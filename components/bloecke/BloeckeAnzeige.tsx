@@ -10,6 +10,7 @@ import { Aufgaben, Funktion, Schreiben } from "./Lernhilfen";
 import MatheBaustein from "./Mathe";
 import { useBeiAbgabe, useUebung } from "./uebung-kontext";
 import FaecherBaustein from "./FaecherBausteine";
+import { DiagrammBaustein, GeometrieBaustein } from "./Anschaulich";
 import { umfrageAnfragen } from "@/components/umfrage/umfrage-client";
 import { funktionGenutzt, nutzungEreignis } from "@/lib/browser/nutzung";
 import { useSprache } from "@/components/SprachKontext";
@@ -127,6 +128,11 @@ export function BlockAnzeige({ b, materialien }: { b: Block; materialien: Record
     case "beschriftung":
     case "kreislauf":
       return <FaecherBaustein b={b} />;
+    // Anschaulich (Paket A1): Geometrie (Schalter mathe_interaktiv) und Diagramm (Schalter faecher_bausteine), sonst als Text
+    case "geometrie":
+      return <GeometrieBaustein b={b} />;
+    case "diagramm":
+      return <DiagrammBaustein b={b} />;
     case "bild": {
       const m = materialien[b.materialId];
       if (!m) return null;

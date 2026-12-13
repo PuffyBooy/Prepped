@@ -370,7 +370,8 @@ export default function UebungFelder({ b, setze }: Props) {
     case "variante":
     case "graph":
     case "waage":
-      // Etappe 12: Mathe-Bausteine bearbeitet man im neuen Baukasten
+    case "geometrie":
+      // Etappe 12: Mathe-Bausteine (und die Geometrie-Skizze, Paket A1) bearbeitet man im neuen Baukasten
       return <span className="hilfe">{tu.mathe}</span>;
     default:
       return istFaecherTyp(b.typ) ? <DatenFeld b={b} setze={setze} /> : null;

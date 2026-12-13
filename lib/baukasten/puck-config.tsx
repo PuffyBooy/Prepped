@@ -72,6 +72,44 @@ function textListe(label: string, max?: number): CustomField<string[] | undefine
 
 const tipps = textListe("Tipps (höchstens 3)", 3);
 
+/** Punktnamen als eine Zeile („A B C“ oder „A, B, C“) – gespeichert als Liste */
+function namenFeld(label: string): CustomField<string[] | undefined> {
+  return {
+    type: "custom",
+    label,
+    render: ({ value, onChange, readOnly, name }): ReactElement => (
+      <label className="bk-feld-liste">
+        <span className="bk-feld-titel">{label}</span>
+        <input
+          name={name}
+          className="eingabe"
+          defaultValue={(value ?? []).join(" ")}
+          readOnly={readOnly}
+          onChange={(e) => onChange(e.target.value.split(/[\s,;]+/).filter(Boolean).slice(0, 8))}
+        />
+      </label>
+    ),
+  };
+}
+
+/* Anschaulich (Paket A1): Felder der Grafik-Bausteine */
+const schrittFeld = zahl("Schritt (0 = gleich sichtbar, 1, 2 … = nach „Weiter“)", 0, 12, 1);
+const name = (label: string) => text(label);
+/** Frage zur Grafik (für Geometrie und Diagramm gleich) */
+const frageFeld: Field = {
+  type: "object",
+  label: "Frage zur Grafik (optional)",
+  objectFields: {
+    text: lang("Frage (leer = keine Frage), z. B. Wie groß ist α?"),
+    antwort: text("Richtige Antwort zum Eintippen, z. B. 35 (leer bei Auswahl oder offener Frage)"),
+    toleranz: zahl("Erlaubte Abweichung bei Zahlen (z. B. 1 → 34 bis 36 zählt)", 0, 10_000),
+    einheit: text("Einheit hinter dem Eingabefeld (z. B. °, cm, Mio.)"),
+    auswahl: textListe("ODER Antworten zum Auswählen (mind. 2)", 6),
+    richtig: zahl("Richtige Auswahl (0 = erste)", 0, 5, 1),
+    erklaerung: lang("Erklärung (nach dem Prüfen; bei offener Frage zum Aufdecken)"),
+  },
+};
+
 /** Markdown-Feld mit Text-Editor (fett, Listen, Links, Formeln) */
 function reichText(label: string): CustomField<string | undefined> {
   return {
@@ -265,6 +303,66 @@ const FELDER: Record<BlockTyp, Fields> = {
     mitte: text("Beschriftung in der Mitte (optional)"),
     teile: liste("Teile (Nummer = Reihenfolge)", { begriff: text("Begriff"), hinweis: text("Wo im Schema? (z. B. außen, umschließt alles)") }, { begriff: "", hinweis: "" }, (t) => t.begriff),
   },
+  // Anschaulich (Paket A1)
+  geometrie: {
+    titel: text("Titel"),
+    notiz: text("Angabe über der Skizze (z. B. a = 4 cm, b = 3 cm)"),
+    punkte: liste(
+      "Punkte (Koordinaten frei wählbar, die Skizze wird eingepasst)",
+      { name: name("Name (A, B, C …)"), x: zahl("x"), y: zahl("y"), zeigen: janein("Punkt und Namen zeigen?"), schritt: schrittFeld },
+      { name: "", x: 0, y: 0, zeigen: true, schritt: 0 },
+      (p) => (p.name ? `${p.name}(${p.x}|${p.y})` : ""),
+    ),
+    strecken: liste(
+      "Strecken",
+      { von: name("von Punkt"), bis: name("bis Punkt"), label: text("Beschriftung (z. B. a = 4 cm, c = ?)"), gestrichelt: janein("gestrichelt (Hilfslinie)?"), schritt: schrittFeld },
+      { von: "", bis: "", label: "", gestrichelt: false, schritt: 0 },
+      (x) => `${x.von}${x.bis}${x.label ? `: ${x.label}` : ""}`,
+    ),
+    polygone: liste("Vielecke (Fläche)", { ecken: namenFeld("Ecken der Reihe nach, z. B. A B C"), gefuellt: janein("Fläche einfärben?"), schritt: schrittFeld }, { ecken: [], gefuellt: true, schritt: 0 }, (x) => (Array.isArray(x.ecken) ? x.ecken.join("") : "")),
+    rechte_winkel: liste("Rechte Winkel", { scheitel: name("Scheitel (Punkt mit dem rechten Winkel)"), a: name("Schenkel zu Punkt"), b: name("anderer Schenkel zu Punkt"), schritt: schrittFeld }, { scheitel: "", a: "", b: "", schritt: 0 }, (x) => x.scheitel),
+    winkel: liste(
+      "Winkel (Bogen)",
+      { scheitel: name("Scheitel"), a: name("Schenkel zu Punkt"), b: name("anderer Schenkel zu Punkt"), label: text("Beschriftung (z. B. α, 35°, ?)"), schritt: schrittFeld },
+      { scheitel: "", a: "", b: "", label: "", schritt: 0 },
+      (x) => `${x.scheitel}${x.label ? `: ${x.label}` : ""}`,
+    ),
+    kreise: liste("Kreise", { mitte: name("Mittelpunkt"), radius: zahl("Radius", 0), label: text("Beschriftung"), schritt: schrittFeld }, { mitte: "", radius: 1, label: "", schritt: 0 }, (x) => x.mitte),
+    massstabsgetreu: janein("Maßstabsgetreu? (Nein = Hinweis „Skizze“)"),
+    schrittTexte: textListe("Schritt für Schritt: Text je Schritt (1. Eintrag = am Anfang, 2. = nach dem ersten „Weiter“ …)", 13),
+    frage: frageFeld,
+  },
+  diagramm: {
+    art: {
+      type: "select",
+      label: "Art",
+      options: [
+        { label: "Balkendiagramm", value: "balken" },
+        { label: "Kreisdiagramm (Anteile)", value: "kreis" },
+        { label: "Zeitstrahl", value: "zeitstrahl" },
+        { label: "Ablauf (Pfeile nach unten)", value: "ablauf" },
+        { label: "Zahlenstrahl (Intervalle)", value: "zahlenstrahl" },
+      ],
+    },
+    titel: text("Titel"),
+    text: lang("Satz dazu (optional): worum geht es, worauf achten?"),
+    werte: liste("Werte (Balken/Kreis)", { label: text("Beschriftung (z. B. 2020, Wien)"), wert: zahl("Wert") }, { label: "", wert: 0 }, (w) => (w.label ? `${w.label}: ${w.wert}` : "")),
+    einheit: text("Einheit (z. B. Mio., %, °C)"),
+    werteZeigen: janein("Zahlen an den Balken zeigen? (Nein = Skala zum Ablesen)"),
+    ereignisse: liste("Ereignisse (Zeitstrahl, der Reihe nach)", { zeit: text("Wann (z. B. 1914)"), text: text("Was") }, { zeit: "", text: "" }, (e) => `${e.zeit} ${e.text}`),
+    schritte: textListe("Schritte (Ablauf, der Reihe nach)", 8),
+    min: zahl("Zahlenstrahl von"),
+    max: zahl("Zahlenstrahl bis"),
+    markierungen: liste("Punkte am Zahlenstrahl", { wert: zahl("bei"), label: text("Beschriftung") }, { wert: 0, label: "" }, (m) => `${m.wert} ${m.label}`),
+    bereiche: liste(
+      "Bereiche am Zahlenstrahl (Intervalle)",
+      { von: zahl("von"), bis: zahl("bis"), von_offen: janein("„von“ offen (Wert gehört nicht dazu)?"), bis_offen: janein("„bis“ offen?"), label: text("Beschriftung") },
+      { von: 0, bis: 1, von_offen: false, bis_offen: false, label: "" },
+      (x) => `${x.von} – ${x.bis}`,
+    ),
+    quelle: text("Quelle der Zahlen (z. B. Statistik Austria, 2024)"),
+    frage: frageFeld,
+  },
   kreislauf: {
     titel: text("Titel"),
     kreis: janein("Kreislauf (nach dem letzten Schritt geht es von vorne los)?"),
@@ -300,8 +398,24 @@ function inhaltsKomponente(typ: BlockTyp, materialien: Record<number, MaterialIn
     label: name,
     fields,
     defaultProps,
+    // Diagramm: nur die Felder, die zur gewählten Art gehören (sonst wird es unübersichtlich)
+    ...(typ === "diagramm" ? { resolveFields: (data: { props: Props }) => diagrammFelder(fields, String(data.props.art)) } : {}),
     render: (props) => <BlockAnzeige b={alsBlock(typ, props)} materialien={materialien} />,
   };
+}
+
+const DIAGRAMM_FELDER: Record<string, string[]> = {
+  balken: ["werte", "einheit", "werteZeigen", "quelle"],
+  kreis: ["werte", "einheit", "quelle"],
+  zeitstrahl: ["ereignisse"],
+  ablauf: ["schritte"],
+  zahlenstrahl: ["min", "max", "markierungen", "bereiche"],
+};
+const DIAGRAMM_ALLE = new Set(Object.values(DIAGRAMM_FELDER).flat());
+
+function diagrammFelder(fields: Fields, art: string): Fields {
+  const passend = new Set(DIAGRAMM_FELDER[art] ?? DIAGRAMM_FELDER.balken);
+  return Object.fromEntries(Object.entries(fields).filter(([k]) => !DIAGRAMM_ALLE.has(k) || passend.has(k)));
 }
 
 const layoutName = (typ: string) => LAYOUT_TYPEN.find((t) => t.typ === typ)!.name;

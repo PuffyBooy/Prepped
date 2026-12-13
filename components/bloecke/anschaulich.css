@@ -1,0 +1,28 @@
+/*
+ * Anschaulich (Paket A1): Grafik-Bausteine „geometrie“ und „diagramm“ (components/bloecke/Anschaulich.tsx).
+ * Die Zeichnung selbst kommt aus components/zeichnung/Zeichnungen.tsx (.tz-… in app/globals.css, wie im Tutor).
+ * Ruhige Farbregel: Tinte, Fläche, genau eine Akzentfarbe (--fach); Grün/Rot nur für richtig/falsch.
+ */
+.bild-baustein { --b-akzent: var(--fach, var(--accent)); min-width: 0; }
+.bild-kopf { display: grid; gap: 2px; }
+.bild-kopf h3 { margin: 0; }
+.bild-art { font: 700 11.5px/1.2 var(--f-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--b-akzent); }
+.bild-flaeche { margin: 0; display: grid; gap: 6px; background: var(--flaeche, var(--paper)); border-radius: var(--r-klein, 12px); padding: 12px 14px; min-width: 0; }
+.bild-flaeche .tz-svg { max-width: min(100%, 520px); margin-inline: auto; }
+.bild-flaeche .tz-text { stroke: var(--flaeche, var(--paper)); }
+.bild-aufbau { display: grid; gap: 8px; }
+.bild-stufe { margin: 0; display: grid; gap: 2px; min-height: 1.4em; }
+.bild-stufe b { font: 700 12.5px/1.3 var(--f-mono); color: var(--b-akzent); }
+.bild-knoepfe { gap: 8px; flex-wrap: wrap; }
+.bild-frage { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+.bild-frage .md > :first-child { margin-top: 0; }
+.bild-frage .md > :last-child { margin-bottom: 0; }
+.bild-frage-titel { font: 700 11.5px/1.2 var(--f-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.bild-eingabe { gap: 8px; align-items: center; flex-wrap: wrap; }
+.bild-eingabe .eingabe { max-width: 220px; flex: 1 1 140px; }
+.bild-einheit { font-family: var(--f-mono); color: var(--muted); }
+.bild-links { justify-self: start; }
+.bild-live:empty { display: none; }
+.bild-live { display: grid; gap: 8px; }
+.bild-live .meldung { margin: 0; }
+.bild-baustein button:focus-visible, .bild-baustein input:focus-visible { outline: 3px solid var(--b-akzent); outline-offset: 2px; }
