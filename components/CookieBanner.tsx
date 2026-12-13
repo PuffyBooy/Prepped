@@ -26,7 +26,8 @@ export default function CookieBanner({ start, app = false, sprache = "de" }: { s
   const [wahl, setWahl] = useState<CookieWahl | null>(wahlLesen(start));
   const [offen, setOffen] = useState(!wahlLesen(start));
   const [einzeln, setEinzeln] = useState(false);
-  const [entwurf, setEntwurf] = useState<CookieWahl>(wahlLesen(start) ?? { statistik: true, cache: true });
+  // „Auswählen“: ohne gespeicherte Wahl ist nichts Freiwilliges vorab angehakt (EuGH C-673/17 Planet49)
+  const [entwurf, setEntwurf] = useState<CookieWahl>(wahlLesen(start) ?? { statistik: false, cache: false });
   const pfad = usePathname();
 
   useEffect(() => {

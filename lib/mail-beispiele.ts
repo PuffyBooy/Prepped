@@ -7,6 +7,7 @@ import {
   mailFeedbackAntwort,
   mailKontaktAntwort,
   mailMeldungAntwort,
+  mailMeldungEntscheidung,
   mailEinladung,
   mailEmailBestaetigen,
   mailEmailGeaendert,
@@ -45,7 +46,7 @@ export function mailBeispiele(seite: string): { schluessel: string; name: string
     [
       "eltern",
       "Eltern-Zustimmung (unter 14)",
-      mailElternZustimmung({ kind: "Lena", benutzername: "lena.huber", anbieter: "Anthropic PBC, San Francisco, USA (KI-Modell „Claude“)", url: `${s}/eltern/bestaetigen?token=beispiel`, tage: 14 }),
+      mailElternZustimmung({ kind: "Lena", benutzername: "lena.huber", anbieter: "Anthropic PBC, San Francisco, USA (KI-Modell „Claude“)", url: `${s}/eltern/bestaetigen?token=beispiel`, widerrufUrl: `${s}/eltern/widerrufen?token=beispiel`, tage: 14 }),
     ],
     [
       "eltern-plus",
@@ -188,6 +189,7 @@ export function mailBeispiele(seite: string): { schluessel: string; name: string
     ["einreichung-nein", "Einreichung nicht übernommen", mailEinreichungEntschieden({ name: "Lena", dateiname: "Tafelbild.jpg", angenommen: false, antwort: "Leider zu unscharf. Magst du es nochmal fotografieren?", url: `${s}/mitschriften` })],
     ["feedback", "Antwort auf Feedback", mailFeedbackAntwort({ name: "Lena", text: "Bei den Lernkarten wäre ein Dunkelmodus cool.", antwort: "Gute Idee! Ist notiert und kommt mit dem nächsten großen Update.", url: `${s}/postfach` })],
     ["meldung", "Antwort auf Fehlermeldung", mailMeldungAntwort({ name: "Lena", text: "Bei Aufgabe 3 stimmt das Vorzeichen in der Lösung nicht.", status: "erledigt", antwort: "Stimmt, da war ein Minus zu viel. Die Lösung ist jetzt richtig.", url: `${s}/postfach` })],
+    ["meldung-entfernt", "Meldung: Inhalt entfernt (an Betroffene)", mailMeldungEntscheidung({ name: "Max", rolle: "betroffen", was: "die Datei „Spickzettel.pdf“ in der Gruppe 4B Lerngruppe", status: "ausgeblendet", antwort: "Die Datei enthielt ein Foto einer anderen Person ohne deren Zustimmung.", url: `${s}/postfach` })],
     ["kontakt", "Antwort auf Kontaktformular", mailKontaktAntwort({ name: "Anna", text: "Kann man Prepped auch ohne Schule nutzen?", antwort: "Ja, klar. Registrieren, Foto vom Stoff machen, los geht's. Eine Schule brauchst du dafür nicht." })],
     [
       "anfrage",

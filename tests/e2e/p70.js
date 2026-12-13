@@ -130,7 +130,7 @@ const inTagen = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0
     pruef(!/p70 Was ist die Steigung/.test(await fremd.locator('main').innerText()), 'Fremde sehen die Frage nicht unter /fragen');
 
     console.log('8 Datei in der Gruppe teilen');
-    const r = await a.context().request.put(`${B}/api/hochladen/mitschrift?${new URLSearchParams({ name: 'p70-mitschrift.pdf', fuer: 'mathematik', kurs: '', notiz: '', gruppe: String(G) })}`, { data: Buffer.from('%PDF-1.4\np70\n%%EOF\n') });
+    const r = await a.context().request.put(`${B}/api/hochladen/mitschrift?${new URLSearchParams({ name: 'p70-mitschrift.pdf', fuer: 'mathematik', kurs: '', notiz: '', gruppe: String(G), eigen: '1' })}`, { data: Buffer.from('%PDF-1.4\np70\n%%EOF\n') });
     pruef(r.status() === 200, `hochgeladen (${r.status()})`);
     const M = sql(`select id from mitschrift where dateiname='p70-mitschrift.pdf'`);
     pruef(sql(`select klasse_id from mitschrift where id=${M}`) === String(G), 'Mitschrift hat klasse_id der Gruppe');

@@ -99,7 +99,7 @@ function aufraeumen() {
     await f.waitForURL(/\/registrieren$/, { timeout: 15000 });
     const keks = await einladerCookie(f);
     pruef(Boolean(keks) && keks.value === code && keks.httpOnly, `Cookie gemerkt (httpOnly: ${keks?.httpOnly})`);
-    pruef(keks && keks.expires > Date.now() / 1000 + 29 * 86400, 'Cookie gilt rund 30 Tage');
+    pruef(keks && keks.expires > Date.now() / 1000 + 23 * 3600 && keks.expires < Date.now() / 1000 + 25 * 3600, 'Cookie gilt nur 1 Tag (nur für die Registrierung)');
     await f.fill('#vorname', 'Fritz'); await f.fill('#nachname', 'Freund');
     await f.fill('#benutzername', F); await f.fill('#email', F_EMAIL);
     await f.fill('#passwort', 'p96passwort1');

@@ -114,6 +114,7 @@ export function SchuelerAnlegen({ klasseId, ohne }: { klasseId: number; ohne: st
           platzhalter={t.sucheSchueler}
           onWaehle={(t) => ausfuehren(() => schuelerAnlegenAktion(klasseId, t.benutzername))}
         />
+        <span className="hilfe">{t.aufnehmenHilfe}</span>
       </div>
       <form
         className="stapel"

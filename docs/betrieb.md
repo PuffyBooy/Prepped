@@ -150,8 +150,9 @@ deaktiviert. Zum Schluss fragt es, ob es mit **certbot** ein HTTPS-Zertifikat ho
 Ja, das ist empfohlen. Dafür muss die Domain schon auf deinen Server zeigen.
 
 > **Apache statt nginx?** Dann leite die Domain selbst an `http://127.0.0.1:3010` weiter
-> (Modul `proxy_http`, `ProxyPass / http://127.0.0.1:3010/`) und setze den Header
-> `X-Forwarded-For` auf die echte Besucher-IP.
+> (Modul `proxy_http`, `ProxyPass / http://127.0.0.1:3010/`) und setze die Header
+> `X-Forwarded-For` und `X-Real-IP` auf die echte Besucher-IP – überschreiben, nicht anhängen
+> (`RequestHeader set X-Real-IP "%{REMOTE_ADDR}s"`), sonst kann jeder Besucher eine falsche IP mitschicken.
 
 ### Schritt 5: Deinen Admin-Account anlegen
 
@@ -421,10 +422,18 @@ Unerwartete Fehler aus Server und Browser gehen zusätzlich an einen Sentry-komp
 `lib/sentry-server.ts`, `lib/sentry-browser.ts`, gestartet in `instrumentation.ts` bzw. `instrumentation-client.ts`).
 Im Browser wird es nur nachgeladen, wenn ein DSN da ist, und meldet über den eigenen Tunnel `/api/fehler`; der Server
 säubert und schickt weiter (`lib/sentry-saeubern.ts`). Geschickt werden Fehler mit Stacktrace, Pfad als Route (ohne
-Abfrage-Teil), Browser und Fehler-Nr., dazu Leistungsdaten für einen Teil der Aufrufe und, nur mit Einwilligung
-„Statistik“, maskierte Session-Replays. Keine Namen, E-Mail-Adressen, IPs oder Eingaben; Personen nur als
+Abfrage-Teil), Browser und Fehler-Nr. Im **Browser** gehen Sitzungen (Release Health), Ladezeiten (Leistungsdaten für
+einen Teil der Aufrufe) und maskierte Session-Replays **nur mit Einwilligung „Statistik“** raus; ohne Einwilligung nur
+Fehlerberichte ohne Sitzung (`lib/sentry-browser.ts`). Leistungsdaten vom Server (Antwortzeiten) laufen immer. Keine Namen, E-Mail-Adressen, IPs oder Eingaben; Personen nur als
 undurchsichtige Kennung. Source Maps und Release lädt der Build nur hoch, wenn `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` und
 `SENTRY_PROJECT` gesetzt sind (`.env.example`, `next.config.ts`).
 
 Einrichten: bei Sentry ein Projekt (Plattform „Node.js“, Datenstandort EU) bzw. bei GlitchTip anlegen, den DSN aus den
 Projekt-Einstellungen kopieren und im Admin eintragen. „Übernehmen und Testfehler schicken“ prüft die Verbindung.
+
+**EU-Region:** Die Datenschutzerklärung sagt „Speicherort in der EU“. Bei Sentry heißt das: Organisation mit
+Datenstandort **EU (Frankfurt)** – der DSN endet dann auf `ingest.de.sentry.io` (Stand 13.12.2026 auf prepped.at so
+eingetragen). Zeigt der DSN auf einen anderen `sentry.io`-Host (z. B. `ingest.us.sentry.io` oder ohne Region), schreibt
+der Server einmal eine Warnung ins Log (`dsnInEu` in `lib/fehler-sammler.ts`). Den Datenstandort kann man bei Sentry
+nachträglich nicht ändern – dann eine neue Organisation in der EU-Region anlegen. Die Verfügbarkeits-Überwachung
+(Uptime-Monitor) läuft ebenfalls bei Sentry und ruft nur die Prüfadresse auf, ohne Personendaten.

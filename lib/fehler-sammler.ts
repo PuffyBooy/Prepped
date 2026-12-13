@@ -97,6 +97,24 @@ export function dsnZerlegen(dsn: string): Ziel | null {
   };
 }
 
+/**
+ * Liegt der Dienst in der EU? Sentry-Cloud: nur die EU-Region (ingest.de.sentry.io, Frankfurt) – die Datenschutzerklärung
+ * sagt „Speicherort in der EU“. Eigener Server (z. B. GlitchTip) oder Test-Dienst (localhost): gilt als in Ordnung, das
+ * muss der Admin selbst wissen. Nur ein Hinweis (Server-Log, Admin → Überwachung), kein Verbot.
+ */
+export function dsnInEu(dsn: string): boolean {
+  let host = "";
+  try {
+    host = new URL(dsn.trim()).hostname.toLowerCase();
+  } catch {
+    return true;
+  }
+  if (!/(^|\.)sentry\.io$/.test(host)) return true;
+  return /(^|\.)de\.sentry\.io$/.test(host);
+}
+
+let euGewarnt = "";
+
 /** Gibt einen Fehlertext zurück oder null (leer = aus) */
 export async function dsnSpeichern(roh: string): Promise<string | null> {
   const dsn = roh.trim();
@@ -112,6 +130,10 @@ export async function zielJetzt(): Promise<Ziel | null> {
   const aus = dsnAusUmgebung();
   const [dsn] = await Promise.all([aus !== undefined ? aus : dsnLesen().catch(() => ""), ratenLesen()]);
   const z = dsn ? dsnZerlegen(dsn) : null;
+  if (z && !dsnInEu(z.dsn) && euGewarnt !== z.dsn) {
+    euGewarnt = z.dsn;
+    console.warn("[fehler-sammler] Der DSN zeigt nicht auf die EU-Region von Sentry (ingest.de.sentry.io). Die Datenschutzerklärung sagt „Speicherort in der EU“ – bitte ein Projekt in der EU-Region verwenden.");
+  }
   cache = { am: Date.now(), ziel: z };
   return z;
 }
@@ -148,7 +170,7 @@ const KENNUNGEN: [RegExp, string][] = [
   [/^\/profil\/[^/]+/, "/profil/[name]"],
   [/^\/e\/[^/]+/, "/e/[code]"],
   [/^\/einladung\/[^/]+/, "/einladung/[token]"],
-  [/^\/eltern\/(?!bestaetigen(?:\/|$))[^/]+/, "/eltern/[token]"],
+  [/^\/eltern\/(?!(?:bestaetigen|widerrufen)(?:\/|$))[^/]+/, "/eltern/[token]"],
   [/^\/gruppen\/weitergabe\/[^/]+/, "/gruppen/weitergabe/[token]"],
   [/^\/gruppen\/(?!weitergabe(?:\/|$))[^/]+/, "/gruppen/[id]"],
   [/^\/g\/[^/]+/, "/g/[id]"],

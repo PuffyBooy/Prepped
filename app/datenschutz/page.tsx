@@ -45,9 +45,13 @@ export default async function DatenschutzSeite() {
   ]);
   const t = TEXTE[sprache];
   const schule = betreiberArt(b) === "schule";
-  // An Schulen: öffentliches Interesse / Schulrecht; sonst Nutzungsvertrag
-  const nutzung = schule ? "Art. 6 Abs. 1 lit. e DSGVO i. V. m. dem Schulrecht" : "Art. 6 Abs. 1 lit. b DSGVO (Nutzung von Prepped)";
-  const unterricht = "Art. 6 Abs. 1 lit. b DSGVO, an Schulen lit. e i. V. m. dem Schulrecht";
+  // Schul-Installation (Betreiber ist die Schule): deren Rechtsgrundlage (öffentliches Interesse / Schulrecht).
+  // Sonst: Nutzungsvertrag; beim Einsatz im Unterricht verarbeiten wir im Auftrag der Schule (Abschnitt „schule“) –
+  // die Rechtsgrundlage ist dann die der Schule, „lit. e i. V. m. Schulrecht“ steht nur dort.
+  const nutzung = schule ? "Art. 6 Abs. 1 lit. e DSGVO i. V. m. dem Schulrecht (Rechtsgrundlage der Schule)" : "Art. 6 Abs. 1 lit. b DSGVO (Nutzung von Prepped)";
+  const unterricht = schule
+    ? nutzung
+    : "Art. 6 Abs. 1 lit. b DSGVO; nutzt deine Schule Prepped im Unterricht, verarbeiten wir im Auftrag der Schule (siehe „Wenn du Prepped über deine Schule nutzt“)";
   const interesse = "Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse: Sicherheit, Betrieb)";
   const einwilligung = "Art. 6 Abs. 1 lit. a DSGVO (Einwilligung)";
 
@@ -80,8 +84,8 @@ export default async function DatenschutzSeite() {
               <li>Wir speichern nur, was Prepped zum Lernen braucht. Keine Werbung, kein Verkauf von Daten.</li>
               <li>
                 Nur wenn du im Cookie-Banner <b>„Statistik“</b> erlaubst, messen wir, wie Prepped genutzt wird (mit PostHog, Server in der EU, ohne
-                deine IP-Adresse, ohne Namen). Bist du unter 14, ist das in deinem Konto immer aus. Widerrufen kannst du jederzeit über „Cookies“
-                unten auf jeder Seite.
+                deine IP-Adresse, ohne Namen). Bist du unter 14 oder hat eine Lehrkraft dein Konto für eure Klasse angelegt, ist das in deinem Konto
+                immer aus. Widerrufen kannst du jederzeit über „Cookies“ unten auf jeder Seite.
               </li>
               <li>
                 Deine Übungen, Ergebnisse, dein Fehlerheft, deine Noten im Notenrechner und deine Tutor-Gespräche siehst <b>nur du</b> – auch
@@ -96,7 +100,14 @@ export default async function DatenschutzSeite() {
                 {ki.usa ? " – dafür fragen wir dich vorher um deine Einwilligung" : ""}. Dein Name wird nie mitgeschickt; schreib bitte auch selbst keine
                 persönlichen Daten hinein.
               </li>
-              <li>Bist du unter 14, brauchen die KI-Funktionen die Zustimmung deiner Eltern. Alles andere kannst du sofort nutzen.</li>
+              <li>
+                Bist du unter 14, brauchen die KI-Funktionen die Zustimmung deiner Eltern. Alles andere kannst du sofort nutzen. Der KI-Tutor heißt
+                „Mia“ und ist immer als KI gekennzeichnet.
+              </li>
+              <li>
+                Nutzt deine Schule Prepped im Unterricht, ist die Schule für diese Daten verantwortlich und wir arbeiten in ihrem Auftrag (siehe „Wenn
+                du Prepped über deine Schule nutzt“).
+              </li>
               <li>Tutor-Gespräche werden nach {chatTage} Tagen ohne neue Nachricht automatisch gelöscht. Du kannst sie jederzeit selbst löschen.</li>
               <li>
                 Unter <Link href="/konto/daten">Mein Konto → Daten &amp; Privatsphäre</Link> kannst du alle deine Daten herunterladen und dein Konto löschen.
@@ -129,6 +140,28 @@ export default async function DatenschutzSeite() {
             )}
           </section>
 
+          <section className="stapel" id="schule">
+            <Titel id="schule" />
+            <p>
+              <b>Im Unterricht:</b> Setzt eine Schule Prepped im Unterricht ein – zum Beispiel mit Klassen und Kursen, Aufgabenblättern und Abgaben,
+              Mitteilungen der Lehrkraft oder Konten, die eine Lehrkraft für ihre Klasse anlegt –, ist für diese Daten <b>die Schule</b> bzw. ihr
+              Schulerhalter Verantwortliche. Rechtsgrundlage der Schule ist Art. 6 Abs. 1 lit. e DSGVO i. V. m. dem Schulrecht (Erfüllung ihrer
+              gesetzlichen Aufgaben). Wir verarbeiten diese Daten dann nur <b>im Auftrag und nach Weisung der Schule</b> (Art. 28 DSGVO). Dafür
+              schließen wir mit der Schule einen <b>Auftragsverarbeitungsvertrag</b>; Schulen bekommen ihn auf Anfrage an{" "}
+              <span className="mono">{b.email ?? PLATZHALTER}</span>. Die Dienste unter „Empfänger und Auftragsverarbeiter“ sind dann
+              Unterauftragsverarbeiter.
+            </p>
+            <p>
+              Für deine Rechte (Auskunft, Löschung …) zu diesen Daten ist zuerst die Schule zuständig. Du kannst dich aber auch an uns wenden – wir
+              leiten deine Anfrage an die Schule weiter und helfen ihr bei der Antwort.
+            </p>
+            <p>
+              <b>Privat:</b> Nutzt du Prepped für dich selbst – eigenes Konto, eigene Lerngruppen, Tutor, Übungen –, sind wir (siehe oben)
+              verantwortlich. Rechtsgrundlage ist dann der Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO), für KI-Funktionen und Statistik deine
+              Einwilligung (lit. a), für Sicherheit und Betrieb unser berechtigtes Interesse (lit. f).
+            </p>
+          </section>
+
           <section className="stapel" id="daten">
             <Titel id="daten" />
             <p>
@@ -143,7 +176,7 @@ export default async function DatenschutzSeite() {
                 {
                   daten:
                     "Benutzername, Vor- und Nachname (falls angegeben), E-Mail-Adresse und ob sie bestätigt ist, Passwort (nur als Argon2-Hash), Rolle, feste Nutzer-Nummer und kurze Kennung (z. B. P-4K7Q2M), Zeitpunkt der Registrierung und des letzten Logins; welche Einführungen, Seiten-Hinweise und Neuigkeiten du schon gesehen hast; deine Einstellungen (z. B. Farbe des Profilbilds, Baukasten einfach/Profi)",
-                  zweck: "Anmelden, Prepped nutzen, Lehrkräfte und Gruppen finden dich",
+                  zweck: "Anmelden, Prepped nutzen, Lehrkräfte deiner Schule und deine Gruppen finden dich",
                   grundlage: nutzung,
                   dauer: "bis du das Konto löschst oder es gelöscht wird",
                 },
@@ -214,7 +247,7 @@ export default async function DatenschutzSeite() {
                 },
                 {
                   daten:
-                    "Klassen, Kurse und Lerngruppen: wo du Mitglied bist, wer die Gruppe verwaltet, Anfragen „Willst du in meine Gruppe?“ (per Benutzername)",
+                    "Klassen, Kurse und Lerngruppen: wo du Mitglied bist, wer die Gruppe verwaltet, Anfragen „Willst du in meine Gruppe?“ (per Benutzername) und Anfragen einer Lehrkraft, dich in ihre Klasse aufzunehmen. Lehrkräfte finden nur Schüler:innen ihrer eigenen Schule und nehmen ein bestehendes Konto nur auf, wenn du zustimmst",
                   zweck: "den richtigen Stoff, Aufgaben, Prüfungen und Gruppen-Inhalte zeigen",
                   grundlage: unterricht,
                   dauer: "bis du aus der Gruppe gehst, sie gelöscht wird oder du dein Konto löschst; beantwortete Anfragen 30 Tage",
@@ -354,7 +387,8 @@ export default async function DatenschutzSeite() {
                 {
                   daten:
                     "Stoff, den du in eine Gruppe hochlädst (Fotos, PDFs, Word-, PowerPoint- und GoodNotes-Dateien), das Gespräch mit der KI dazu, das Ergebnis der Vorprüfung und die daraus gebauten Lernseiten",
-                  zweck: "aus deinem Stoff Lernseiten für deine Gruppe bauen",
+                  zweck:
+                    "aus deinem Stoff Lernseiten für deine Gruppe bauen. Geteilt wird nur die gebaute Lernseite – deine Originaldateien (Fotos, PDFs …) sehen die anderen Mitglieder nicht. Ausnahme: Material, das eine Lehrkraft für ihre eigene Klasse hochlädt",
                   grundlage: nutzung + "; KI nur mit Einwilligung (lit. a)",
                   dauer:
                     "Lernseiten und hochgeladene Dateien bis die Gruppe sie löscht (gehst du oder löschst du dein Konto, bleiben sie ohne deinen Namen in der Gruppe); Gespräch mit der KI und Vorprüfung 30 Tage nach dem Bau",
@@ -362,16 +396,24 @@ export default async function DatenschutzSeite() {
                 {
                   daten:
                     "Stoff, den du über „+ Hochladen“ nur für dich hochlädst (gewähltes Fach, freiwillig „Wofür?“ und eine eigene Prüfung mit Datum), das Gespräch mit der KI dazu und die daraus gebauten Lernseiten. Wer sie sieht: du, die Lehrkräfte deiner Kurse in diesem Fach (sie bekommen einen Hinweis im Postfach, mit deinem Namen) und der Admin. Die Seiten werden von niemandem vorher geprüft",
-                  zweck: "aus deinem Stoff sofort Lernseiten für dich bauen; der Admin kann sie für deine Klasse oder für alle freigeben (dann gilt auch deine eingetragene Prüfung für die Klasse) oder löschen",
+                  zweck:
+                    "aus deinem Stoff sofort Lernseiten für dich bauen; nur mit deiner ausdrücklichen Zustimmung kann der Admin sie für deine Klasse oder für alle freigeben (dann gilt auch deine eingetragene Prüfung für die Klasse); löschen kann er sie jederzeit",
                   grundlage: nutzung + "; KI nur mit Einwilligung (lit. a)",
                   dauer:
                     "bis du oder der Admin sie löschst, spätestens mit deinem Konto; für die Klasse oder alle freigegebene Seiten bleiben (ohne deinen Namen, wenn du dein Konto löschst); Gespräch mit der KI 30 Tage nach dem Bau",
                 },
                 {
-                  daten: "Meldungen über „Fehler melden“ oder per E-Mail: Seite, Grund, deine Beschreibung, Entscheidung und Begründung",
-                  zweck: "Fehler beheben, rechtswidrige oder unpassende Inhalte entfernen (Melde- und Abhilfeverfahren nach Art. 16 Digital Services Act)",
+                  daten:
+                    "Meldungen über „Fehler melden“, „Melden“ bei Personen, Nachrichten und Gruppen oder per E-Mail: was gemeldet wurde (Seite, Person, Nachricht oder Gruppe), Grund, deine Beschreibung, Entscheidung und Begründung. Meldungen prüft der Admin",
+                  zweck: "Fehler beheben, rechtswidrige oder unpassende Inhalte entfernen, Mobbing und Belästigung stoppen (Melde- und Abhilfeverfahren nach Art. 16 und 17 Digital Services Act)",
                   grundlage: "Art. 6 Abs. 1 lit. c DSGVO i. V. m. Art. 16 und 17 DSA, sonst lit. f",
                   dauer: "12 Monate nach der Entscheidung; löschst du dein Konto, bleibt die Meldung ohne Namen",
+                },
+                {
+                  daten: "Wen du blockiert hast",
+                  zweck: "dich vor dieser Person schützen",
+                  grundlage: nutzung,
+                  dauer: "bis du die Blockierung aufhebst oder eines der beiden Konten gelöscht wird",
                 },
                 {
                   daten: "Feedback über den Feedback-Knopf: Text, Seite, Gerät und Browser, Bildschirmbreite, auf Wunsch ein Bildschirmfoto",
@@ -464,8 +506,8 @@ export default async function DatenschutzSeite() {
                 {
                   daten: (
                     <>
-                      <b>Nutzungsanalyse (PostHog)</b>, falls eingerichtet: welche Seiten du aufrufst, worauf du klickst (welcher Knopf oder Link – nie,
-                      was du eintippst), von welcher Website du kommst, Gerätetyp, Browser und Bildschirmgröße, bei der Registrierung, ob du den zweiten
+                      <b>Nutzungsanalyse (PostHog)</b>, falls eingerichtet: welche Seiten du aufrufst, worauf du klickst (welcher Knopf oder Link, ohne den Text
+                      darauf – nie, was du eintippst), von welcher Website du kommst, Gerätetyp, Browser und Bildschirmgröße, bei der Registrierung, ob du den zweiten
                       Schritt erreicht und abgeschickt hast, welche Funktionen du nutzt (z. B. Tutor, Übungen, Karteikarten), ob du eine Lernseite oder Übung
                       abschließt oder mittendrin verlässt, ob eine Suche Treffer hatte (nur die Anzahl der Wörter, nie der Suchbegriff), ob du deinen
                       Einladungslink teilst, was deine KI-Anfragen ungefähr gekostet haben, ob ein Link aus einer unserer Mails oder Posts kam
@@ -476,7 +518,8 @@ export default async function DatenschutzSeite() {
                       Cookies entfernt – PostHog erfährt deine IP-Adresse nicht. Nur das <b>Land</b>, aus dem du kommst, ermittelt unser Server selbst aus der
                       IP-Adresse (mit einer Länder-Liste auf unserem Server, ohne Anfrage an andere Dienste) und gibt es weiter – keine Stadt, keine Region;
                       die IP-Adresse wird dafür weder gespeichert noch weitergegeben. Nie bei Schüler:innen, die nicht bestätigt haben,
-                      dass sie mindestens 14 sind, nie in Demo-Konten (siehe „Kinder und Jugendliche“)
+                      dass sie mindestens 14 sind, nie in Konten, die eine Lehrkraft für ihre Klasse angelegt hat, nie in Demo-Konten (siehe „Kinder
+                      und Jugendliche“)
                     </>
                   ),
                   zweck: "verstehen, wie Prepped genutzt wird, wo es hakt und wo Neue hängen bleiben – um es zu verbessern; keine Werbung, kein Verkauf",
@@ -486,16 +529,23 @@ export default async function DatenschutzSeite() {
                 },
                 {
                   daten:
-                    "Fehlerberichte: Art und Text des Fehlers, Programmstelle, Seite als allgemeines Muster (z. B. „/profil/[name]“, ohne Namen, Codes oder Teile nach „?“), Browser und Gerätetyp, Programmversion, deine Rolle und eine verschlüsselte Kennung deines Kontos, aus der sich weder Name noch E-Mail-Adresse ablesen lassen – keine IP-Adresse, keine Eingaben. Dazu Warnungen und Fehlermeldungen aus dem Protokoll unseres Servers, mit derselben Säuberung (ohne E-Mail-Adressen und Teile nach „?“)",
+                    "Fehlerberichte: Art und Text des Fehlers, Programmstelle, Seite als allgemeines Muster (z. B. „/profil/[name]“, ohne Namen, Codes oder Teile nach „?“), Browser und Gerätetyp, Programmversion, deine Rolle und eine verschlüsselte Kennung deines Kontos, aus der sich weder Name noch E-Mail-Adresse ablesen lassen – keine IP-Adresse, keine Eingaben, keine Sitzungsdaten. Dazu Warnungen und Fehlermeldungen aus dem Protokoll unseres Servers, mit derselben Säuberung (ohne E-Mail-Adressen und Teile nach „?“)",
                   zweck: "Fehler schnell finden und beheben",
                   grundlage: interesse,
                   dauer: "beim Fehler-Dienst höchstens 90 Tage (siehe Empfänger)",
                 },
                 {
                   daten:
-                    "Leistungsdaten beim Fehler-Dienst, nur für einen zufälligen Teil der Seitenaufrufe: Ladezeiten der Seite und ihrer Teile, Reaktionszeit auf Klicks, Verschieben des Layouts, Dauer der Server-Antwort – mit denselben Angaben wie bei den Fehlerberichten, ohne IP-Adresse und ohne Eingaben",
-                  zweck: "langsame Seiten und Server-Anfragen finden",
+                    "Leistungsdaten unseres Servers beim Fehler-Dienst, nur für einen zufälligen Teil der Anfragen: Dauer der Server-Antwort und der Datenbank-Abfragen, Seite als allgemeines Muster – ohne IP-Adresse und ohne Eingaben",
+                  zweck: "langsame Server-Anfragen finden",
                   grundlage: interesse,
+                  dauer: "beim Fehler-Dienst höchstens 90 Tage",
+                },
+                {
+                  daten:
+                    "Aus deinem Browser beim Fehler-Dienst: Sitzungen (ob ein Besuch ohne Fehler lief, Programmversion, Browser) und, für einen zufälligen Teil der Seitenaufrufe, Ladezeiten der Seite und ihrer Teile, Reaktionszeit auf Klicks und Verschieben des Layouts – mit denselben Angaben wie bei den Fehlerberichten, ohne IP-Adresse und ohne Eingaben. Ohne diese Einwilligung schickt dein Browser nur Fehlerberichte",
+                  zweck: "sehen, wie stabil und schnell Prepped bei euch läuft",
+                  grundlage: einwilligung + " und § 165 Abs. 3 TKG 2021 – nur wenn du im Cookie-Banner „Statistik“ erlaubst",
                   dauer: "beim Fehler-Dienst höchstens 90 Tage",
                 },
                 {
@@ -513,9 +563,16 @@ export default async function DatenschutzSeite() {
                 },
                 {
                   daten: "Sicherungskopien (Backups) aller oben genannten Daten",
-                  zweck: "Wiederherstellung nach einem Fehler",
+                  zweck: "Wiederherstellung nach einem Fehler oder Ausfall",
                   grundlage: interesse,
-                  dauer: "14 Tage – gelöschte Daten verschwinden spätestens dann auch aus den Backups",
+                  dauer:
+                    "auf dem Server 14 Tage; verschlüsselte Kopien auf einem zweiten Server bis zu 8 Wochen; eine Kopie an einem weiteren, nicht öffentlich erreichbaren Ort bis zu 60 Tage. Gelöschte Daten verschwinden also spätestens nach 60 Tagen auch aus allen Backups",
+                },
+                {
+                  daten: "Protokolle der Server-Programme (Start, Warnungen, Fehlermeldungen; ohne Passwörter und ohne Inhalte deiner Lernsachen)",
+                  zweck: "Betrieb und Fehlersuche",
+                  grundlage: interesse,
+                  dauer: "je Dienst höchstens 50 MB, danach werden die ältesten Einträge überschrieben (meist nach wenigen Tagen bis Wochen)",
                 },
               ]}
             />
@@ -539,7 +596,8 @@ export default async function DatenschutzSeite() {
               </li>
               <li>
                 <b>Deine Lehrkraft</b> sieht in ihren Klassen und Kursen deinen Namen, den letzten Login, deine Abgaben, Fragen und Kommentare zu ihren
-                Aufgabenblättern sowie Mitschriften, die du an ihren Kurs schickst.
+                Aufgabenblättern sowie Mitschriften, die du an ihren Kurs schickst. Lehrkräfte finden nur Schüler:innen ihrer eigenen Schule; in eine
+                Klasse kommst du nur mit deiner Zustimmung (oder wenn die Lehrkraft dein Konto für die Klasse angelegt hat).
               </li>
               <li>
                 <b>Schul-Admins</b> deiner Schule sehen Name, Benutzername, Nutzer-Nummer, E-Mail-Adresse, Rolle und wie deine Zugehörigkeit bestätigt
@@ -547,7 +605,8 @@ export default async function DatenschutzSeite() {
               </li>
               <li>
                 <b>Der Admin</b> sieht Benutzernamen, Login-Zeitpunkte, die Zahl der Seitenaufrufe und KI-Fragen, Wünsche, Fragen an die Lehrkraft,
-                Mitschriften, Meldungen, Feedback, Plan und Einladungen sowie ob die Eltern-Zustimmung vorliegt. Zur Hilfe bei Problemen kann er Prepped
+                Mitschriften, Meldungen (auch zu Personen, Nachrichten und Gruppen), Feedback, Plan und Einladungen sowie ob die Eltern-Zustimmung
+                vorliegt. Zur Hilfe bei Problemen kann er Prepped
                 kurz „so sehen wie du“ (nur ansehen, höchstens 30 Minuten, wird protokolliert) – private Daten wie Tutor-Gespräche und Übungen sieht er
                 auch dann nicht.
               </li>
@@ -560,7 +619,10 @@ export default async function DatenschutzSeite() {
           <section className="stapel" id="ki">
             <Titel id="ki">KI-Funktionen{ki.usa ? " und Übermittlung in die USA" : ""}</Titel>
             <p>
-              Der Tutor und alle anderen KI-Funktionen sind eine künstliche Intelligenz, kein Mensch. Wenn du dem Tutor schreibst, gehen deine
+              Der Tutor und alle anderen KI-Funktionen sind eine künstliche Intelligenz, kein Mensch. Der Tutor heißt „Mia“ und ist im Chat immer
+              als <b>„Mia · KI-Tutor“</b> gekennzeichnet. Schreibst du ihm etwas, das nach einer Notlage klingt (z. B. Gedanken, dir etwas anzutun,
+              Gewalt oder Missbrauch), antwortet er nicht mit Lernstoff, sondern weist dich auf Hilfe hin: <b>Rat auf Draht 147</b> (rund um die Uhr,
+              kostenlos und anonym) und <b>Telefonseelsorge 142</b>. Ein Mensch liest dabei nicht mit. Wenn du dem Tutor schreibst, gehen deine
               Nachricht, der bisherige Verlauf des Gesprächs, ein mitgeschicktes Foto und der passende Lernstoff an <b>{ki.name}</b>. Dein Benutzername
               und dein Name werden nicht mitgeschickt.
             </p>
@@ -576,8 +638,9 @@ export default async function DatenschutzSeite() {
             </p>
             {ki.usa ? (
               <p>
-                Anthropic sitzt in den <b>USA</b>. Die Übermittlung ist durch EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO) im
-                Auftragsverarbeitungsvertrag von Anthropic abgesichert. Trotzdem können US-Behörden unter Umständen auf Daten zugreifen, und du hast dort
+                Unser Vertragspartner ist Anthropic Ireland, Limited (Dublin, Irland); verarbeitet werden die Anfragen bei Anthropic PBC in den{" "}
+                <b>USA</b>. Die Übermittlung dorthin ist durch EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO) im Auftragsverarbeitungsvertrag
+                von Anthropic abgesichert; auf das EU-US Data Privacy Framework stützen wir sie nicht. Trotzdem können US-Behörden unter Umständen auf Daten zugreifen, und du hast dort
                 nicht dieselben Rechtsschutzmöglichkeiten wie in der EU. Deshalb nutzen wir die KI-Funktionen nur mit deiner <b>Einwilligung</b>, die du
                 vor der ersten Nutzung gibst und jederzeit unter „Mein Konto“ widerrufen kannst. Ohne Einwilligung funktioniert alles andere ganz normal.
               </p>
@@ -597,7 +660,9 @@ export default async function DatenschutzSeite() {
               <li>
                 <b>Websuche im Tutor:</b> bei aktuellen Themen, bei Fakten, die die KI nicht sicher weiß, oder wenn du Quellen brauchst, sucht der Tutor{" "}
                 <b>selbst im Internet</b>. Dann sucht die KI (Anthropic, mit einem Suchanbieter) mit einem kurzen Suchbegriff, den sie aus deiner Frage
-                bildet – ohne deinen Namen. Die Quellen stehen unter der Antwort. Pro Person und Tag gibt es ein Limit an Suchen. Der Admin kann die
+                bildet – ohne deinen Namen. Die Suche selbst führt ein Suchanbieter im Auftrag von Anthropic aus (laut Anthropics Liste der
+                Unterauftragsverarbeiter derzeit Brave Search, Brave Software, Inc., USA); er bekommt nur den Suchbegriff, nicht deine Frage und
+                nichts über dich. Die Quellen stehen unter der Antwort. Pro Person und Tag gibt es ein Limit an Suchen. Der Admin kann die
                 Websuche ausschalten oder auf bestimmte Seiten beschränken.
               </li>
               <li>
@@ -724,8 +789,9 @@ export default async function DatenschutzSeite() {
                 vertrauen“, merkt sich ein Cookie das 30 Tage lang.
               </li>
               <li>
-                <span className="mono">prepped_einlader</span> – öffnest du einen Einladungslink, ohne angemeldet zu sein, merkt es sich den Code der
-                einladenden Person, bis du dich registrierst (höchstens 30 Tage).
+                <span className="mono">prepped_einlader</span> – nur wenn du selbst einen Einladungslink öffnest, ohne angemeldet zu sein: merkt sich
+                den Code der einladenden Person, damit deine Registrierung über diese Einladung klappt. Wird beim Registrieren gelöscht, sonst nach
+                1 Tag.
               </li>
               <li>
                 <span className="mono">farbmodus</span> – hell oder dunkel, falls du es umstellst.
@@ -755,8 +821,10 @@ export default async function DatenschutzSeite() {
             <ul>
               <li>
                 <b>Statistik:</b> <span className="mono">prepped_besucher</span> (eine Zufallszahl, 12 Monate) – siehe „Website und Betrieb“ oben. Die
-                Besucherstatistik bleibt auf unserem Server. Zusätzlich darf dann bei einem kleinen Teil der Besuche eine Sitzungsaufzeichnung mit
-                unkenntlich gemachten Texten und Eingaben an den Fehler-Dienst gehen (siehe „Website und Betrieb“). Für die Nutzungsanalyse (PostHog)
+                Besucherstatistik bleibt auf unserem Server. Zusätzlich schickt dein Browser dann Sitzungen und Ladezeiten an den Fehler-Dienst, und
+                bei einem kleinen Teil der Besuche darf eine Sitzungsaufzeichnung mit unkenntlich gemachten Texten und Eingaben dorthin gehen (siehe
+                „Website und Betrieb“); ob eine Sitzung aufgezeichnet wird, merkt sich dein Browser nur für die laufende Sitzung (sessionStorage,
+                <span className="mono">prepped_replay</span>). Für die Nutzungsanalyse (PostHog)
                 speichert dein Browser Einträge im localStorage, die mit <span className="mono">ph_</span> beginnen (eine Zufallskennung deines
                 Browsers und die laufende Sitzung) – PostHog setzt keine Cookies. Ziehst du die Einwilligung zurück oder gibst du bei der Registrierung
                 an, unter 14 zu sein, werden diese Einträge gelöscht.
@@ -800,6 +868,8 @@ export default async function DatenschutzSeite() {
             <ul>
               <li>
                 <b>Server (Hosting):</b> {b.hosting ?? PLATZHALTER}
+                {/oracle/i.test(b.hosting ?? "") &&
+                  ". Die Daten liegen in diesem Rechenzentrum in der EU. Oracle ist ein Konzern mit Sitz in den USA; ein Zugriff aus den USA (z. B. durch US-Behörden oder im Support-Fall) lässt sich deshalb nicht ganz ausschließen. Dafür gelten die EU-Standardvertragsklauseln im Auftragsverarbeitungsvertrag von Oracle."}
               </li>
               <li>
                 <b>KI-Funktionen:</b> {ki.name}
@@ -819,27 +889,39 @@ export default async function DatenschutzSeite() {
                   <b>Transkription von Videos:</b> ElevenLabs Inc., USA – bekommt die Tonspur hochgeladener Unterrichtsvideos (Stimme), sonst nichts
                 </li>
               )}
-              {mailAn && (
+              {!schule && (
+                <li>
+                  <b>E-Mail (Postfach {b.email ?? PLATZHALTER} und Versand):</b> World4You Internet Services GmbH, Linz, Österreich – bekommt die Mails,
+                  die du uns schreibst
+                  {mailAn && /world4you/i.test(mk.host) ? (
+                    <>
+                      , und die Mails, die Prepped verschickt (Mailserver <span className="mono">{mk.host}</span>)
+                    </>
+                  ) : null}
+                </li>
+              )}
+              {mailAn && (schule || !/world4you/i.test(mk.host)) && (
                 <li>
                   <b>E-Mail-Versand:</b> über den Mailserver <span className="mono">{mk.host}</span> unseres E-Mail-Anbieters
                 </li>
               )}
               <li>
-                <b>Fehlerberichte, Leistungsdaten und Sitzungsaufzeichnung</b> (falls eingerichtet): Sentry (Functional Software, Inc., USA) mit
-                Speicherort in der EU, als Auftragsverarbeiter. Die Daten gehen zuerst an unseren eigenen Server und erst von dort weiter, Sentry erfährt
+                <b>Fehlerberichte, Leistungsdaten und Sitzungsaufzeichnung</b>: Sentry (Functional Software, Inc., USA) mit Speicherort in der EU
+                (Frankfurt), als Auftragsverarbeiter. Sitzungen, Ladezeiten aus dem Browser und Aufzeichnungen nur mit deiner Einwilligung
+                „Statistik“. Die Daten gehen zuerst an unseren eigenen Server und erst von dort weiter, Sentry erfährt
                 deine IP-Adresse also nicht. Sentry bekommt nur die Angaben aus „Website und Betrieb“, keinen Namen, keine E-Mail-Adresse und keine
                 Eingaben. Für einen Zugriff aus den USA gelten die EU-Standardvertragsklauseln bzw. das EU-US Data Privacy Framework.
               </li>
               <li>
-                <b>Nutzungsanalyse</b> (falls eingerichtet, nur mit deiner Einwilligung „Statistik“): PostHog Inc., USA, als Auftragsverarbeiter. Die
+                <b>Nutzungsanalyse</b> (nur mit deiner Einwilligung „Statistik“, nie unter 14): PostHog Inc., USA, als Auftragsverarbeiter. Die
                 Daten werden in der EU gespeichert (Frankfurt). Sie gehen zuerst an unseren eigenen Server und erst von dort ohne IP-Adresse und ohne
                 Cookies weiter (nur das Land, siehe „Website und Betrieb“; Länder-Daten: <a href="https://db-ip.com">IP Geolocation by DB-IP</a>, CC BY 4.0). PostHog bekommt nur die Angaben aus „Website und Betrieb“, keinen Namen, keine E-Mail-Adresse und keine Eingaben. Ein
                 Zugriff aus den USA (etwa durch den Support von PostHog) ist möglich; dafür gelten das EU-US Data Privacy Framework bzw. die
                 EU-Standardvertragsklauseln (Art. 45 bzw. Art. 46 Abs. 2 lit. c DSGVO).
               </li>
               <li>
-                <b>Verfügbarkeits-Überwachung</b> (falls eingerichtet): unser Server meldet einem Überwachungsdienst alle paar Minuten „läuft“ – ohne
-                Daten von dir.
+                <b>Verfügbarkeits-Überwachung:</b> Sentry (wie oben) prüft alle paar Minuten, ob Prepped erreichbar ist, und unser Server meldet
+                „läuft“ – ohne Daten von dir.
               </li>
             </ul>
             <p>
@@ -850,8 +932,9 @@ export default async function DatenschutzSeite() {
             </p>
             <p>
               Eigenständig verantwortlich und nur, wenn du sie selbst aufrufst: YouTube bzw. Vimeo (beim Abspielen eines Videos), verlinkte Websites,
-              Microsoft (wenn du Teams nutzt), Google bzw. Apple (wenn du dich damit anmeldest), WhatsApp (wenn du darüber teilst). Andere Empfänger
-              gibt es nicht; wir verkaufen keine Daten. Behörden bekommen Daten nur, wenn ein Gesetz uns dazu verpflichtet – etwa bei Hinweisen auf
+              Microsoft (wenn du Teams nutzt), Google bzw. Apple (wenn du dich damit anmeldest), WhatsApp (wenn du darüber teilst). Nutzt du Prepped
+              über deine Schule, bekommt die Schule die Daten, die sie als Verantwortliche braucht (siehe „Wenn du Prepped über deine Schule
+              nutzt“). Andere Empfänger gibt es nicht; wir verkaufen keine Daten. Behörden bekommen Daten nur, wenn ein Gesetz uns dazu verpflichtet – etwa bei Hinweisen auf
               eine Straftat, die Leben oder Sicherheit von Personen bedroht (Art. 18 Digital Services Act).
             </p>
           </section>
@@ -939,10 +1022,12 @@ export default async function DatenschutzSeite() {
             </p>
             <p>
               Bist du jünger, schicken wir auf deinen Wunsch eine E-Mail an einen Elternteil. Erst wenn dort auf „Zustimmen“ getippt wird, kannst du die
-              KI-Funktionen nutzen. Lernseiten, Lernkarten, Gruppen und alles ohne KI gehen
-              sofort. Wir speichern dafür die <b>E-Mail-Adresse der Eltern</b>, wann angefragt und wann zugestimmt wurde (als Nachweis, bis dein Konto
-              gelöscht wird) und einen Bestätigungslink (nur als Hash, 14 Tage gültig). Rechtsgrundlage: Art. 6 Abs. 1 lit. c i. V. m. Art. 8 DSGVO und
-              § 4 Abs. 4 DSG. Eltern können die Zustimmung jederzeit widerrufen und ihre Rechte für ihr Kind über die Adresse oben geltend machen.
+              KI-Funktionen nutzen – ein Häkchen von dir selbst reicht dafür nicht. Lernseiten, Lernkarten, Gruppen und alles ohne KI gehen
+              sofort. Hast du „unter 14“ angegeben, kannst du das nicht selbst auf „mindestens 14“ ändern; dafür braucht es die Bestätigung deiner
+              Eltern. Wir speichern dafür die <b>E-Mail-Adresse der Eltern</b>, wann angefragt, zugestimmt oder widerrufen wurde (als Nachweis, bis
+              dein Konto gelöscht wird) und die Links in der Mail (nur als Hash). Rechtsgrundlage: Art. 6 Abs. 1 lit. c i. V. m. Art. 8 DSGVO und
+              § 4 Abs. 4 DSG. Eltern können die Zustimmung jederzeit über den <b>Widerrufslink in der Mail</b> (oder per Mail an die Adresse oben)
+              widerrufen – dann sind die KI-Funktionen sofort wieder gesperrt. Ihre Rechte für ihr Kind machen sie über die Adresse oben geltend.
             </p>
             <p>
               <b>Statistik:</b> Die Nutzungsanalyse (PostHog) und die Sitzungsaufzeichnung beim Fehler-Dienst sind für unter 14-Jährige ausgeschaltet –
@@ -953,7 +1038,8 @@ export default async function DatenschutzSeite() {
             </p>
             <p>
               Zum Schutz von Kindern zeigen wir bei unter 14-Jährigen auf der öffentlichen Einladungsseite keinen Namen und zeigen niemandem außer dem
-              Admin, ob jemand unter 14 ist.
+              Admin, ob jemand unter 14 ist. Personen, Nachrichten und Gruppen kann jede:r <b>melden</b>, Personen kann man <b>blockieren</b>;
+              Meldungen prüft der Admin, und wer etwas entfernt bekommt, erfährt warum.
             </p>
           </section>
 

@@ -174,12 +174,16 @@ export default function Englisch({ b, art, adressStand }: { b: Betreiber; art: B
             . Matched to the schools and prepared for search.
           </li>
           <li>
-            <b>Formula collection:</b> Formelsammlung Mathematik (SRDP, the standardised school-leaving exam), published by the Austrian Federal
-            Ministry of Education, Science and Research (Bundesministerium für Bildung, Wissenschaft und Forschung),{" "}
+            <b>Formula collection:</b> Formelsammlung Mathematik (SRDP, the standardised school-leaving exam). Source: Austrian Federal Ministry
+            of Education (Bundesministerium für Bildung),{" "}
             <a href="https://www.matura.gv.at/" target="_blank" rel="noopener noreferrer">
               matura.gv.at
             </a>
-            .
+            , licence{" "}
+            <a href={CC_BY_EN} target="_blank" rel="noopener noreferrer">
+              CC BY 4.0
+            </a>
+            ; presentation adapted (chapter links). Not an official version.
           </li>
           <li>
             <b>Images from free sources:</b> Some study pages show public-domain or freely licensed images (CC0, CC BY, CC BY-SA) from{" "}

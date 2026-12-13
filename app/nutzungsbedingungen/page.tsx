@@ -52,7 +52,8 @@ export default async function NutzungsbedingungenSeite() {
               </li>
               <li>Lade nur hoch, was du teilen darfst – keine Fotos von anderen Personen, nichts Beleidigendes, nichts Verbotenes.</li>
               <li>
-                Siehst du etwas Falsches oder Unpassendes, schreib an <span className="mono">{mail}</span> oder nutze auf Lernseiten „Fehler melden“.
+                Siehst du etwas Falsches oder Unpassendes, schreib an <span className="mono">{mail}</span>, nutze auf Lernseiten „Fehler melden“ oder
+                bei Personen, Nachrichten und Gruppen „Melden“. Wer dich stört, kannst du blockieren.
               </li>
               <li>Du kannst dein Konto jederzeit löschen.</li>
             </ul>
@@ -81,7 +82,10 @@ export default async function NutzungsbedingungenSeite() {
               </li>
               <li>
                 Bist du <b>unter 14</b>, kannst du Prepped nutzen, für die KI-Funktionen brauchst du aber die Zustimmung deiner Eltern (Details in der{" "}
-                <Link href="/datenschutz#kinder">Datenschutzerklärung</Link>). Bist du minderjährig, sprich am besten mit deinen Eltern über Prepped.
+                <Link href="/datenschutz#kinder">Datenschutzerklärung</Link>). Ein Häkchen von dir selbst reicht dafür nicht: Wir schicken deinen Eltern
+                eine E-Mail, und erst ihre Zustimmung schaltet die KI frei. Auch von „unter 14“ auf „mindestens 14“ wechseln kannst du nur mit der
+                Bestätigung deiner Eltern. Deine Eltern können ihre Zustimmung jederzeit über den Link in dieser Mail widerrufen. Bist du minderjährig,
+                sprich am besten mit deinen Eltern über Prepped.
               </li>
               <li>Dein Benutzername darf niemanden beleidigen, keine fremde Person oder Marke nachahmen und keine Werbung sein.</li>
             </ul>
@@ -107,7 +111,8 @@ export default async function NutzungsbedingungenSeite() {
             <ul>
               <li>
                 Der Tutor, die Bewertung von Antworten, Probeschularbeiten, Podcasts und der Bau von Lernseiten nutzen <b>künstliche Intelligenz</b>.
-                Wenn du mit dem Tutor schreibst, schreibst du mit einer KI, nicht mit einem Menschen. Von der KI erzeugte Übungen, Probeschularbeiten und Podcasts sind als solche gekennzeichnet.
+                Wenn du mit dem Tutor schreibst, schreibst du mit einer KI („Mia · KI-Tutor“), nicht mit einem Menschen. In einer Notlage weist der
+                Tutor auf Rat auf Draht (147) und die Telefonseelsorge (142) hin – er ersetzt keine Hilfe durch Menschen. Von der KI erzeugte Übungen, Probeschularbeiten und Podcasts sind als solche gekennzeichnet.
               </li>
               <li>
                 KI-Antworten können <b>falsch oder unvollständig</b> sein. Sie sind eine Lernhilfe, keine Bewertung – Noten vergeben nur Lehrkräfte.
@@ -146,10 +151,15 @@ export default async function NutzungsbedingungenSeite() {
                 nächsten Jahrgang weitergegeben, gehen die Lernseiten mit.
               </li>
               <li>
+                Geteilt werden dabei nur die <b>Lernseiten</b>, die die KI aus deinem Stoff baut – deine <b>Originaldateien</b> (Fotos, PDFs, Scans)
+                sehen die anderen Mitglieder nicht. Ausnahme: Material, das eine Lehrkraft für ihre eigene Klasse hochlädt.
+              </li>
+              <li>
                 Baust du über „+ Hochladen“ Lernseiten <b>nur für dich</b> (ein Fach gewählt, keine Gruppe), sehen sie zuerst nur du, die Lehrkräfte
-                deiner Kurse in diesem Fach und wir. Wir dürfen sie für deine Klasse oder für alle freigeben (dann bleiben sie auch, wenn du später
-                dein Konto löschst – ohne deinen Namen) oder löschen. Trägst du dabei eine Prüfung ein und wir geben die Seiten für deine Klasse frei,
-                gilt auch der Prüfungstermin für die ganze Klasse. Was noch nicht freigegeben ist, wird mit deinem Konto gelöscht.
+                deiner Kurse in diesem Fach und wir. Für deine Klasse oder für alle freigeben dürfen wir sie <b>nur, wenn du dem vorher ausdrücklich
+                zustimmst</b> (wir fragen dich dafür); dann bleiben sie auch, wenn du später dein Konto löschst – ohne deinen Namen. Löschen dürfen wir
+                sie jederzeit. Trägst du dabei eine Prüfung ein und die Seiten werden mit deiner Zustimmung für deine Klasse freigegeben, gilt auch der
+                Prüfungstermin für die ganze Klasse. Was nicht freigegeben ist, wird mit deinem Konto gelöscht.
               </li>
               <li>
                 Lade nur hoch, was du <b>teilen darfst</b>: eigene Mitschriften, eigene Fotos von Tafel und Heft, Arbeitsblätter deiner Lehrkraft für
@@ -187,7 +197,7 @@ export default async function NutzungsbedingungenSeite() {
             <p>
               <b>So meldest du etwas:</b> Schreib uns jederzeit an{" "}
               <span className="mono">{mail}</span> – das geht auch ohne Konto. Wo freigeschaltet, gibt es auf Lernseiten außerdem den Knopf „Fehler
-              melden“. Nenne uns bitte, wo genau der Inhalt steht (Link), warum er
+              melden“ und bei Personen, Nachrichten und Gruppen den Knopf „Melden“. Personen kannst du außerdem blockieren. Nenne uns bitte, wo genau der Inhalt steht (Link), warum er
               aus deiner Sicht rechtswidrig oder unpassend ist, und – außer bei Hinweisen auf Darstellungen sexuellen Kindesmissbrauchs – deinen Namen
               und deine E-Mail-Adresse.
             </p>
@@ -232,12 +242,28 @@ export default async function NutzungsbedingungenSeite() {
 
           <section className="stapel" id="haftung">
             <Titel id="haftung" />
-            <p>
-              Wir haften unbeschränkt für Schäden, die wir vorsätzlich oder grob fahrlässig verursachen, und für Personenschäden. Für leicht fahrlässig
-              verursachte Schäden haften wir nicht, soweit das gesetzlich zulässig ist; Personenschäden sind davon nicht betroffen. Für Inhalte, die
-              andere Nutzer:innen hochladen, und für verlinkte fremde Seiten sind wir erst verantwortlich, wenn wir von einem Rechtsverstoß wissen –
-              dann entfernen wir ihn unverzüglich. Zwingende Rechte als Verbraucher:in (z. B. nach dem Konsumentenschutzgesetz) bleiben unberührt.
-            </p>
+            <ul>
+              <li>
+                Für Schäden, die wir <b>vorsätzlich oder grob fahrlässig</b> verursachen, haften wir unbeschränkt.
+              </li>
+              <li>
+                Für <b>Personenschäden</b> (Verletzung von Leben, Körper oder Gesundheit) haften wir unbeschränkt – auch bei leichter Fahrlässigkeit.
+                Ebenso unberührt bleibt die Haftung nach dem Produkthaftungsgesetz.
+              </li>
+              <li>
+                Für <b>andere Schäden</b>, die wir nur <b>leicht fahrlässig</b> verursachen (z. B. verlorene Lernstände), haften wir nicht. Bist du
+                Verbraucher:in, ist das nach § 6 Abs. 1 Z 9 Konsumentenschutzgesetz zulässig, weil Personenschäden ausgenommen sind; weitere zwingende
+                Rechte als Verbraucher:in (etwa Gewährleistung bei einem bezahlten Plan) schränken wir damit nicht ein.
+              </li>
+              <li>
+                <b>KI-Inhalte</b> (Antworten des Tutors, KI-gebaute Lernseiten, Übungen, Bewertungen und Podcasts) entstehen automatisch und können
+                Fehler enthalten. Prüf wichtige Angaben nach; maßgeblich ist, was im Unterricht gilt.
+              </li>
+              <li>
+                Für Inhalte, die andere Nutzer:innen hochladen, und für verlinkte fremde Seiten sind wir erst verantwortlich, wenn wir von einem
+                Rechtsverstoß wissen – dann entfernen wir ihn unverzüglich.
+              </li>
+            </ul>
           </section>
 
           <section className="stapel" id="ende">

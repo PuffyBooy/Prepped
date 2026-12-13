@@ -8,7 +8,7 @@ import { offeneEinreichungen } from "@/lib/einreichungen";
 import { kurseDerLehrkraft, kurseDesSchuelers } from "@/lib/kurse";
 import { mitteilungenLesen } from "@/lib/mitteilungen";
 import { feedbackAntwortenFuer } from "@/lib/feedback";
-import { meldungAntwortenFuer } from "@/lib/meldungen";
+import { meldungAntwortenFuer, meldungenUeberMich, meldungWas } from "@/lib/meldungen";
 import { meineAnfragen } from "@/lib/gruppen-anfrage";
 import { schalterAn } from "@/lib/schalter";
 import { neueSchuelerThemenFuerKurse, schuelerStoffOffenAnzahl } from "@/lib/schueler-stoff-admin";
@@ -99,15 +99,35 @@ async function feedbackAntworten(ich: AktuellerNutzer): Promise<Omit<PostfachEin
 
 /** Etappe 4: Entscheidung des Admins zu eigenen Meldungen („Fehler melden“, lib/meldungen.ts) – mit Begründung */
 async function meldungAntworten(ich: AktuellerNutzer): Promise<Omit<PostfachEintrag, "neu">[]> {
-  const zeilen = await meldungAntwortenFuer(ich.id, seit());
-  return zeilen.map((m) => ({
-    id: `me${m.id}`,
-    art: "antwort" as const,
-    titel: "Antwort auf deine Meldung",
-    text: [m.text && `„${m.text.length > 140 ? `${m.text.slice(0, 140)} …` : m.text}“`, m.entscheidung, m.antwort && `Begründung: ${m.antwort}`].filter(Boolean).join(" – "),
-    href: "/postfach?art=antwort",
-    zeit: m.am ?? new Date(),
-  }));
+  const [zeilen, ueberMich] = await Promise.all([meldungAntwortenFuer(ich.id, seit()), meldungenUeberMich(ich.id, seit())]);
+  return [
+    ...zeilen.map((m) => ({
+      id: `me${m.id}`,
+      art: "antwort" as const,
+      titel: "Antwort auf deine Meldung",
+      text: [
+        m.was && `Zu ${m.was}`,
+        m.text && `„${m.text.length > 140 ? `${m.text.slice(0, 140)} …` : m.text}“`,
+        m.entscheidung,
+        m.antwort && `Begründung: ${m.antwort}`,
+      ]
+        .filter(Boolean)
+        .join(" – "),
+      href: "/postfach?art=antwort",
+      zeit: m.am ?? new Date(),
+    })),
+    // Kinderschutz (DSA Art. 17): etwas von mir wurde nach einer Meldung entfernt – mit Begründung, ohne die meldende Person
+    ...ueberMich.map((m) => ({
+      id: `mu${m.id}`,
+      art: "antwort" as const,
+      titel: "Wir haben etwas von dir entfernt",
+      text: [`Nach einer Meldung haben wir ${meldungWas(m)} geprüft und entfernt.`, m.antwort && `Begründung: ${m.antwort}`, "Findest du das falsch? Schreib uns über Kontakt."]
+        .filter(Boolean)
+        .join(" – "),
+      href: "/kontakt",
+      zeit: m.am ?? new Date(),
+    })),
+  ];
 }
 
 async function fuerSchueler(ich: AktuellerNutzer): Promise<Omit<PostfachEintrag, "neu">[]> {

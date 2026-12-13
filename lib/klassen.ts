@@ -8,6 +8,8 @@ import { benutzernameFrei } from "@/lib/benutzername";
 import { benutzernameSchluessel, lesbaresPasswort, passwortHashen } from "@/lib/passwort";
 import type { AktuellerNutzer } from "@/lib/session";
 import { NutzerFehler } from "@/lib/fehler";
+import { klassenDerLehrkraftSql } from "@/lib/kurse";
+import { istSchulInstallation } from "@/lib/schul-installation";
 
 /**
  * Klassen: Lehrkräfte legen Klassen an, Schüler treten mit dem Klassen-Code bei
@@ -139,6 +141,16 @@ export async function gleichnamigeKlasse(name: string, demo: number | null, ohne
 export async function klasseAnlegen(nutzer: AktuellerNutzer, name: string, schuljahr: string): Promise<{ id: number; bestehend: boolean; name: string }> {
   const da = await gleichnamigeKlasse(name, nutzer.demo);
   if (da) {
+    // Nicht in jede gleichnamige Klasse der Plattform (Zugriffsschutz, Audit K3/SEC-02): nur, wenn die Klasse zum Umfeld
+    // der Lehrkraft gehört (lib/kurse.ts klassenDerLehrkraftSql) – Admin und Schul-Installation wie bisher.
+    if (nutzer.rolle !== "admin" && !istSchulInstallation()) {
+      const [erlaubt] = await db.select({ id: klasse.id }).from(klasse).where(and(eq(klasse.id, da.id), klassenDerLehrkraftSql(nutzer.id)));
+      if (!erlaubt) {
+        throw new NutzerFehler(
+          `Eine Klasse ${da.name} gibt es schon, sie gehört aber nicht zu dir. Bitte die Lehrkraft dieser Klasse, dich dazuzunehmen, oder wähle einen eindeutigen Namen (z. B. „${da.name} Musterschule“).`,
+        );
+      }
+    }
     await db
       .insert(klassenMitglied)
       .values({ klasseId: da.id, userId: nutzer.id, rolle: "lehrkraft" })
@@ -255,22 +267,26 @@ export type AngelegtErgebnis =
   | { ok: true; bestehend: true; benutzername: string; email: string; userId: string }
   | { ok: false; text: string };
 
-/** Einen schon vorhandenen Schüler-Account (per E-Mail oder Benutzername) in die Klasse aufnehmen. */
-async function bestehendenAufnehmen(klasseId: number, u: { id: string; username: string | null; email: string; role: string | null }): Promise<AngelegtErgebnis> {
+/**
+ * Ein schon vorhandener Schüler-Account (per E-Mail oder Benutzername): NICHT direkt aufnehmen (Kinderschutz, Audit
+ * K3/SEC-02). Wer schon ein Konto hat, entscheidet selbst – die Aktion schickt eine Einladung, die die Person annehmen
+ * muss (app/unterricht/aktionen.ts schuelerAnlegenAktion), oder die Person tritt mit dem Klassen-Code selbst bei.
+ */
+async function bestehendenPruefen(klasseId: number, u: { id: string; username: string | null; email: string; role: string | null }): Promise<AngelegtErgebnis> {
   if (u.role === "admin" || u.role === "lehrkraft") return { ok: false, text: "Das ist ein Lehrkraft-Account – Lehrkräfte bitte unten bei „Weitere Lehrkraft“ dazunehmen." };
   const [schon] = await db
     .select({ r: klassenMitglied.rolle })
     .from(klassenMitglied)
     .where(and(eq(klassenMitglied.klasseId, klasseId), eq(klassenMitglied.userId, u.id)));
   if (schon) return { ok: false, text: "ist schon in der Klasse." };
-  await db.insert(klassenMitglied).values({ klasseId, userId: u.id, rolle: "schueler", vonLehrkraftAngelegt: false });
   return { ok: true, bestehend: true, benutzername: u.username ?? "", email: u.email, userId: u.id };
 }
 
 /**
  * Die Lehrkraft legt einem Schüler einen Account an (ohne dass der sich selbst registrieren muss).
  * Eingabe pro Zeile: „E-Mail“, „Benutzername E-Mail“ oder nur „Benutzername“. Gibt es den Account schon (gleiche E-Mail bzw.
- * gleicher Benutzername), wird er einfach in die Klasse aufgenommen. Jeder neue Account braucht eine E-Mail-Adresse.
+ * gleicher Benutzername), kommt er NICHT direkt in die Klasse: Ergebnis „bestehend“, die Aufrufer laden ihn ein (muss
+ * annehmen). Jeder neue Account braucht eine E-Mail-Adresse; neu angelegte Konten sind gleich in der Klasse.
  * Direkt in die Datenbank (wie scripts/create-admin.ts), damit die Lehrkraft dabei nicht selbst als Schüler eingeloggt wird.
  * Das Startpasswort ist nur ein Ersatz: Ist E-Mail eingerichtet, bekommt der Schüler einen Link zum Passwort-Festlegen.
  */
@@ -282,14 +298,14 @@ export async function schuelerAnlegen(klasseId: number, zeile: string): Promise<
   const vorname = woerter.length >= 2 ? woerter[0] : "";
   const nachname = woerter.length >= 2 ? woerter.slice(1).join(" ") : "";
   const nameRoh = woerter.length === 1 ? woerter[0].toLowerCase() : undefined;
-  // Schon vorhandene Accounts (z. B. aus dem Vorjahr oder einer anderen Klasse) einfach aufnehmen
+  // Schon vorhandene Accounts (z. B. aus dem Vorjahr oder einer anderen Klasse): nur mit Zustimmung (Einladung)
   const spalten = { id: user.id, username: user.username, email: user.email, role: user.role };
   if (email) {
     const [da] = await db.select(spalten).from(user).where(eq(user.email, email));
-    if (da) return bestehendenAufnehmen(klasseId, da);
+    if (da) return bestehendenPruefen(klasseId, da);
   } else if (nameRoh) {
     const [da] = await db.select(spalten).from(user).where(eq(user.username, nameRoh));
-    if (da) return bestehendenAufnehmen(klasseId, da);
+    if (da) return bestehendenPruefen(klasseId, da);
     return { ok: false, text: "Diesen Benutzernamen gibt es nicht. Für einen neuen Account bitte die E-Mail-Adresse dazuschreiben." };
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, text: "Jeder Account braucht eine gültige E-Mail-Adresse." };

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { KI_ATTR, kiMeta } from "@/lib/ki-kennzeichnung";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { idAusText } from "@/lib/eingaben";
@@ -17,7 +18,7 @@ import type { Sprache } from "@/lib/sprache";
 import { artName, datumMitZeitIn, TEXTE } from "../texte";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: TEXTE[await spracheAktuell()].set.titel };
+  return { title: TEXTE[await spracheAktuell()].set.titel, ...kiMeta(true) };
 }
 
 type Props = { params: Promise<{ id: string }> };
@@ -79,7 +80,7 @@ export default async function SetSeite({ params }: Props) {
   // Seitenchat zum Fach des Sets (ohne Fach: ganzer Stoff); im Prüfungsmodus blendet SetAnsicht ihn aus (data-tutor-pause)
   const fachName = set.fach ? (await fachNamen()).get(set.fach) : undefined;
   return (
-    <main className="seite" style={{ maxWidth: 820 }}>
+    <main className="seite" style={{ maxWidth: 820 }} {...KI_ATTR}>
       <div className="reihe" style={{ justifyContent: "space-between", gap: 8 }}>
         <Link href="/uebungen" className="knopf geist klein">
           {t.zurueck}

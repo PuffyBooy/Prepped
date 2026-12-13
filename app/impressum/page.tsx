@@ -186,11 +186,15 @@ export default async function ImpressumSeite() {
                 . Den Schulen zugeordnet und für die Suche aufbereitet.
               </li>
               <li>
-                <b>Formelsammlung:</b> Formelsammlung Mathematik (SRDP), herausgegeben vom Bundesministerium für Bildung, Wissenschaft und Forschung –{" "}
+                <b>Formelsammlung:</b> Formelsammlung Mathematik (SRDP). Quelle: Bundesministerium für Bildung,{" "}
                 <a href="https://www.matura.gv.at/" target="_blank" rel="noopener noreferrer">
                   matura.gv.at
                 </a>
-                .
+                , Lizenz{" "}
+                <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener noreferrer">
+                  CC BY 4.0
+                </a>
+                ; Darstellung angepasst (Kapitel-Sprünge). Keine offizielle Fassung.
               </li>
               <li>
                 <b>Bilder aus freien Quellen:</b> Manche Lernseiten zeigen gemeinfreie oder frei lizenzierte Bilder (CC0, CC BY, CC BY-SA) aus{" "}

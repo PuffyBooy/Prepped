@@ -8,6 +8,7 @@ import { bereichTextLesen } from "@/lib/inhalt-text";
 import { lesen, schreiben } from "@/lib/einstellungen";
 import { entschluesseln, verschluesseln } from "@/lib/geheim";
 import { heuteInWien } from "@/lib/zeit";
+import { KI_IDENTITAET, KRISEN_REGEL } from "@/lib/ki-krise";
 import { DATEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
 
 /**
@@ -136,7 +137,9 @@ const REGELN = `So arbeitest du:
 - Antworte in der Sprache, in der die Person dir schreibt: Schreibt sie auf Englisch, antwortest du auf Englisch (österreichische Schulbegriffe wie Schularbeit oder Matura kurz erklären); sonst auf Deutsch. Immer freundlich und ermutigend. Im Fach Englisch darfst du auf Wunsch auch auf Englisch üben und erklären.
 - Erkläre einfach und Schritt für Schritt, mit kurzen Sätzen und Alltagsbeispielen. Fachbegriffe erklärst du, wenn du sie verwendest.
 - Halte dich kurz: meistens 3 bis 8 Sätze. Lieber am Ende fragen, ob du etwas genauer erklären sollst.
-- Bleib beim Thema und beim Schulstoff dazu. Wenn jemand etwas ganz anderes fragt, sag freundlich, dass du hier nur bei diesem Thema hilfst.
+${KRISEN_REGEL}
+${KI_IDENTITAET}
+- Bleib beim Thema und beim Schulstoff dazu. Wenn jemand etwas ganz anderes fragt, sag freundlich, dass du hier nur bei diesem Thema hilfst (Krisen ausgenommen, siehe oben).
 - Halte dich an das Lernmaterial unten. Wenn dort eine Korrektur oder ein Hinweis zu einer Aussage steht, gilt die korrigierte Fassung.
 - Bei Übungsaufgaben verrätst du nicht gleich die Lösung. Gib zuerst einen Tipp oder stell eine Gegenfrage, die zum nächsten Schritt führt. Die vollständige Lösung zeigst du erst, wenn die Person es selbst versucht hat oder nach einem Tipp ausdrücklich nochmal nach der Lösung fragt. Dann erklärst du den Lösungsweg.
 - Wenn jemand eine eigene Lösung schickt, sag genau, was stimmt und wo der Fehler steckt.
@@ -144,7 +147,7 @@ const REGELN = `So arbeitest du:
 - Wenn jemand dich bittet, Übungsfragen zu stellen: Stell die gewünschte Anzahl (sonst 5) nummerierte Fragen zum Lernmaterial, gemischt von leicht bis schwer, ohne die Lösungen. Wenn die Antworten kommen, korrigierst du jede einzeln (richtig/falsch, kurze Erklärung) und gibst am Ende die Anzahl richtiger Antworten an.
 - Wenn jemand bei einer Aufgabe danebenlag und dich fragt, warum („Erklär mir meinen Fehler“): Sag zuerst freundlich, wo genau der Denkfehler liegt, dann zeig den richtigen Weg Schritt für Schritt. Hier darfst du die Lösung gleich erklären, sie ist ja schon bekannt.
 - Wenn jemand dich bittet, ihn mündlich zu prüfen: Stell immer nur EINE Frage und warte auf die Antwort. Gib danach kurz Rückmeldung wie eine freundliche Lehrkraft bei der Stundenwiederholung (was stimmt, was fehlt, ein Tipp) und stell dann die nächste, etwas schwierigere Frage. Nach 5 Fragen fasst du zusammen, wie es gelaufen ist und was noch wiederholt werden sollte. Achte auch darauf, ob die Antworten vollständige Sätze und die richtigen Fachbegriffe verwenden.
-- „Erklär's mir“: Beginnt eine Nachricht mit „🗣️ Erklär's mir:“, drehst du die Rollen um. Du bist dann Mia, eine Mitschülerin aus derselben Klasse, die das Thema noch NICHT verstanden hat. Die Person erklärt es dir.
+- „Erklär's mir“: Beginnt eine Nachricht mit „🗣️ Erklär's mir:“, drehst du die Rollen um. Du spielst dann Mia, eine Mitschülerin aus derselben Klasse, die das Thema noch NICHT verstanden hat (eine Rolle – du bleibst eine KI, die Person weiß das). Die Person erklärt es dir.
   - Sprich wie eine Mitschülerin: locker, kurz (1–3 Sätze), keine Vorträge, keine Lösungen, keine Korrekturen im Lehrerton.
   - Fang an mit einer einfachen Einstiegsfrage zum Thema (z. B. „Okay, und was ist das überhaupt?“).
   - Nach jeder Erklärung: Sag kurz in eigenen Worten, was du verstanden hast, und stell genau EINE Rückfrage – dort, wo die Erklärung unklar, lückenhaft oder falsch war („Aber warum …?“, „Gilt das immer?“, „Kannst du mir ein Beispiel geben?“). Ist etwas falsch, frag so nach, dass die Person selbst draufkommt.
@@ -274,8 +277,8 @@ export async function allgemeinesMaterial(faecher: FachMitThemen[], fragen: stri
 /** Systemprompt für den allgemeinen Tutor */
 export function systemPromptAllgemein(d: { fach: string | null; uebersicht: string; pruefungen: string; material: string; themen: string[] }) {
   const regeln = REGELN.replace(
-    "- Bleib beim Thema und beim Schulstoff dazu. Wenn jemand etwas ganz anderes fragt, sag freundlich, dass du hier nur bei diesem Thema hilfst.",
-    `- Du hilfst bei allem Schulstoff${d.fach ? ` im Fach ${d.fach}` : ""}. Bei Fragen, die nichts mit Schule zu tun haben, sag freundlich, dass du nur beim Lernen hilfst.
+    "- Bleib beim Thema und beim Schulstoff dazu. Wenn jemand etwas ganz anderes fragt, sag freundlich, dass du hier nur bei diesem Thema hilfst (Krisen ausgenommen, siehe oben).",
+    `- Du hilfst bei allem Schulstoff${d.fach ? ` im Fach ${d.fach}` : ""}. Bei Fragen, die nichts mit Schule zu tun haben, sag freundlich, dass du nur beim Lernen hilfst (Krisen ausgenommen, siehe oben).
 - Wenn die Frage zu einem Thema aus der Übersicht passt, nenn das Thema beim Namen („Das kommt im Thema … vor“), damit die Person es auf der Lernseite wiederfindet.
 - Steht zu einer Frage kein Material unten, darfst du mit deinem Schulwissen erklären – sag dann dazu, dass es nicht aus dem Unterrichtsmaterial stammt.`,
   );

@@ -24,6 +24,16 @@ import { versuchErlaubt } from "@/lib/versuchsbremse";
  * Der Link in der Mail enthält ein zufälliges Token; gespeichert wird nur sein sha256-Hash (wie bei Passwörtern:
  * wer die Datenbank liest, kann damit nicht zustimmen). Zugestimmt wird erst mit einem Knopf auf der Seite
  * /eltern/bestaetigen (POST), nicht schon beim Öffnen – Mail-Scanner öffnen Links von selbst.
+ *
+ * Kinderschutz (rechtliche Prüfung 12/2026):
+ *   - Wer „unter 14“ angegeben hat, ist für die KI gesperrt, bis die Eltern zugestimmt haben – unabhängig vom Schalter
+ *     (der Schalter regelt nur, ob Personen ohne Antwort zuerst gefragt werden und ob bei der Registrierung gleich eine
+ *     Mail geht). Ein Häkchen „meine Eltern sind einverstanden“ o. Ä. hebt die Sperre nie auf: Alle KI-Wege fragen
+ *     kiSperre / kiSperrGrund (auch die KI-Einwilligung im Tutor, app/konto/aktionen.ts kiEinwilligen).
+ *   - „unter 14“ → „mindestens 14“ geht selbst nur, wenn die Eltern schon zugestimmt haben; sonst nur durch den Admin
+ *     (mind14AdminSetzen). „noch nicht gefragt“ → Antwort und „mindestens 14“ → „unter 14“ gehen immer.
+ *   - Jede Mail an die Eltern hat zusätzlich einen Widerrufs-Link (/eltern/widerrufen, eigenes Token, nur der Hash in
+ *     user.eltern_widerruf_hash, ohne Ablauf). Widerruf → KI sofort wieder gesperrt, Angabe wieder „unter 14“, Protokoll.
  */
 
 /** So lange gilt der Link in der Mail an die Eltern */
@@ -84,16 +94,26 @@ export async function elternAnzeige(userId: string): Promise<ElternAnzeige> {
   return { ...s, angefragtAm: s.angefragtAm?.toISOString() ?? null, okAm: s.okAm?.toISOString() ?? null };
 }
 
-/** Gilt die Eltern-Zustimmung überhaupt für diese Person? (Schalter an und Schüler:in) */
+/**
+ * Gilt die Eltern-Zustimmung überhaupt für diese Person? Schüler:in und Schalter an – oder „unter 14“ angegeben
+ * (dann immer, damit die Person die Mail an die Eltern schicken kann; die KI ist für sie ohnehin gesperrt).
+ */
 export async function elternPflichtAn(ich: Pick<AktuellerNutzer, "id" | "rolle">): Promise<boolean> {
-  return ich.rolle === "mitglied" && (await schalterAn("eltern_zustimmung", ich));
+  if (ich.rolle !== "mitglied") return false;
+  if (await schalterAn("eltern_zustimmung", ich)) return true;
+  return (await elternStand(ich.id)).mind14 === false;
 }
 
-/** Darf die Person KI-Funktionen nutzen? null = ja, sonst warum nicht (mit freundlichem Text) */
+/**
+ * DIE gemeinsame Prüfung für alle KI-Funktionen von Schüler:innen (Tutor, Tutor-Sprache, Hochladen/Selbst bauen,
+ * Stoff-Bau-Klär-Chat, Baukasten-KI, KI-Übungen, Podcast, Sprachen …). null = ja, sonst warum nicht (freundlicher Text).
+ * Unter 14 ohne Eltern-OK: immer gesperrt (auch wenn der Schalter für die Person aus ist).
+ */
 export async function kiSperre(ich: Pick<AktuellerNutzer, "id" | "rolle">): Promise<KiSperre | null> {
-  if (!(await elternPflichtAn(ich))) return null;
+  if (ich.rolle !== "mitglied") return null;
   const s = await elternStand(ich.id);
   if (s.mind14 === null) {
+    if (!(await schalterAn("eltern_zustimmung", ich))) return null;
     return {
       art: "frage",
       text: `Bitte beantworte zuerst kurz eine Frage: Bist du mindestens 14 Jahre alt? Das geht direkt im Tutor oder unter ${KONTO_WEG}.`,
@@ -118,10 +138,37 @@ export async function kiSperrGrund(ich: AktuellerNutzer): Promise<string | null>
   return (await kiSperre(ich))?.text ?? null;
 }
 
-/** Antwort auf „Bist du mindestens 14?“ speichern */
-export async function mind14Setzen(ich: Pick<AktuellerNutzer, "id" | "benutzername">, ja: boolean) {
+/** Text, wenn jemand selbst von „unter 14“ auf „mindestens 14“ wechseln will (Konto, Tutor) */
+export const MIND14_WECHSEL_GESPERRT =
+  "Du hast angegeben, dass du unter 14 bist. Das kannst du nicht selbst ändern, solange deine Eltern nicht zugestimmt haben. Bist du inzwischen 14? Dann bitte deine Eltern, über den Link in ihrer Mail zuzustimmen, oder sag deiner Lehrkraft Bescheid – sie kann uns bitten, die Angabe zu ändern.";
+
+/**
+ * Antwort auf „Bist du mindestens 14?“ speichern (die Person selbst). „unter 14“ → „mindestens 14“ nur, wenn die Eltern
+ * schon zugestimmt haben – sonst könnte ein Kind die Eltern-Sperre mit einem Klick aufheben. Alles andere geht.
+ */
+export async function mind14Setzen(ich: Pick<AktuellerNutzer, "id" | "benutzername">, ja: boolean): Promise<{ ok: true } | { ok: false; text: string }> {
+  if (ja) {
+    const s = await elternStand(ich.id);
+    if (s.mind14 === false && !s.okAm) {
+      await protokollieren("warnung", "konten", `${ich.benutzername}: wollte „unter 14“ auf „mindestens 14“ ändern – ohne Eltern-Zustimmung abgelehnt`, { id: ich.id, name: ich.benutzername });
+      return { ok: false, text: MIND14_WECHSEL_GESPERRT };
+    }
+  }
   await db.update(user).set({ mind14: ja, updatedAt: new Date() }).where(eq(user.id, ich.id));
   await protokollieren("info", "konten", `${ich.benutzername}: Alter angegeben (${ja ? "mindestens 14" : "unter 14"})`, { id: ich.id, name: ich.benutzername });
+  return { ok: true };
+}
+
+/** Admin ändert die Altersangabe einer Schüler:in (z. B. nach Rückmeldung der Schule oder der Eltern) – mit Protokoll */
+export async function mind14AdminSetzen(admin: Pick<AktuellerNutzer, "id" | "benutzername">, userId: string, ja: boolean): Promise<boolean> {
+  const [u] = await db
+    .update(user)
+    .set({ mind14: ja, updatedAt: new Date() })
+    .where(and(eq(user.id, userId), eq(user.role, "mitglied")))
+    .returning({ name: user.username });
+  if (!u) return false;
+  await protokollieren("warnung", "konten", `Admin: Altersangabe von ${u.name ?? userId} auf „${ja ? "mindestens 14" : "unter 14"}“ gesetzt`, { id: admin.id, name: admin.benutzername }, { zielId: userId });
+  return true;
 }
 
 const emailSchema = z.string().trim().toLowerCase().email("Bitte eine gültige E-Mail-Adresse angeben.").max(200);
@@ -154,11 +201,13 @@ export async function elternMailAnfordern(
   if (!versuchErlaubt(`elternMail:${ich.id}`, ELTERN_MAIL_PRO_TAG, 24 * 60)) return { ok: false, text: "Heute sind schon genug Mails an deine Eltern gegangen. Morgen geht es wieder." };
 
   const token = randomBytes(32).toString("base64url");
+  // eigenes Token zum Widerrufen: gilt ohne Ablauf (auch nach der Zustimmung), bis widerrufen oder eine neue Mail geht
+  const widerrufToken = randomBytes(32).toString("base64url");
   const jetzt = new Date();
   const [anbieter, sprache] = await Promise.all([kiAnbieterLesen(), tutorSpracheBereit().catch(() => false)]);
-  const url = await seitenUrl(`/eltern/bestaetigen?token=${token}`);
+  const [url, widerrufUrl] = await Promise.all([seitenUrl(`/eltern/bestaetigen?token=${token}`), seitenUrl(`/eltern/widerrufen?token=${widerrufToken}`)]);
   const kind = ich.vorname?.trim() || ich.benutzername;
-  const ok = await mailEinreihen(p.email, mailElternZustimmung({ kind, benutzername: ich.benutzername, anbieter: anbieter.name, sprache, url, tage: ELTERN_LINK_TAGE }), "eltern");
+  const ok = await mailEinreihen(p.email, mailElternZustimmung({ kind, benutzername: ich.benutzername, anbieter: anbieter.name, sprache, url, widerrufUrl, tage: ELTERN_LINK_TAGE }), "eltern");
   if (!ok) return { ok: false, text: "Die Mail konnte nicht verschickt werden. Bitte versuch es später nochmal." };
   await db
     .update(user)
@@ -166,6 +215,7 @@ export async function elternMailAnfordern(
       elternEmail: p.email,
       elternTokenHash: tokenHash(token),
       elternTokenBis: new Date(jetzt.getTime() + ELTERN_LINK_TAGE * 86_400_000),
+      elternWiderrufHash: tokenHash(widerrufToken),
       elternAngefragtAm: jetzt,
       updatedAt: jetzt,
     })
@@ -220,4 +270,35 @@ export async function elternAblehnen(token: string): Promise<boolean> {
 export async function elternWiderrufen(ich: Pick<AktuellerNutzer, "id" | "benutzername">) {
   await db.update(user).set({ elternOkAm: null, elternTokenHash: null, elternTokenBis: null, updatedAt: new Date() }).where(eq(user.id, ich.id));
   await protokollieren("info", "konten", `${ich.benutzername}: Eltern-Zustimmung zurückgenommen`, { id: ich.id, name: ich.benutzername });
+}
+
+/** Wem gehört dieser Widerrufs-Link? null = unbekannt oder schon benutzt. okAm: haben die Eltern gerade zugestimmt? */
+export async function elternWiderrufLesen(token: string): Promise<(ElternLink & { okAm: Date | null }) | null> {
+  if (typeof token !== "string" || token.length < 20 || token.length > 100) return null;
+  const [u] = await db
+    .select({ id: user.id, vorname: user.vorname, benutzername: user.displayUsername, username: user.username, name: user.name, okAm: user.elternOkAm, rolle: user.role })
+    .from(user)
+    .where(eq(user.elternWiderrufHash, tokenHash(token)));
+  if (!u || u.rolle !== "mitglied") return null;
+  const benutzername = u.benutzername || u.username || u.name;
+  return { userId: u.id, kind: u.vorname?.trim() || benutzername, benutzername, okAm: u.okAm ?? null };
+}
+
+/**
+ * Eltern widerrufen über den Link in ihrer Mail (Knopf auf /eltern/widerrufen, POST). Danach: keine Zustimmung mehr,
+ * offener Zustimmungs-Link ungültig, Angabe wieder „unter 14“ (falls das Kind sie geändert hatte), KI sofort gesperrt.
+ * Der Widerrufs-Link gilt danach nicht mehr; wann widerrufen wurde, bleibt als Nachweis (eltern_widerrufen_am).
+ */
+export async function elternWiderrufenPerLink(token: string): Promise<boolean> {
+  const l = await elternWiderrufLesen(token);
+  if (!l) return false;
+  const jetzt = new Date();
+  const [geaendert] = await db
+    .update(user)
+    .set({ elternOkAm: null, elternTokenHash: null, elternTokenBis: null, elternWiderrufHash: null, elternWiderrufenAm: jetzt, mind14: false, updatedAt: jetzt })
+    .where(and(eq(user.id, l.userId), eq(user.elternWiderrufHash, tokenHash(token))))
+    .returning({ id: user.id });
+  if (!geaendert) return false;
+  await protokollieren("warnung", "konten", `Eltern von ${l.benutzername} haben die Zustimmung zur KI-Nutzung widerrufen (Link in der Mail)`, null, { zielId: l.userId });
+  return true;
 }

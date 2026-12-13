@@ -24,7 +24,9 @@ export async function altersFrageBeantworten(ja: boolean): Promise<Antwort> {
   ja = pruefeWahr(ja, "ja");
   const p = await ichPruefen();
   if ("fehler" in p) return { ok: false, text: p.fehler };
-  await mind14Setzen(p.ich, ja);
+  // „unter 14“ → „mindestens 14“ geht selbst nur nach Eltern-Zustimmung (lib/eltern.ts mind14Setzen)
+  const r = await mind14Setzen(p.ich, ja);
+  if (!r.ok) return { ok: false, text: r.text, stand: await elternAnzeige(p.ich.id) };
   revalidatePath("/konto", "layout");
   revalidatePath("/tutor");
   return {

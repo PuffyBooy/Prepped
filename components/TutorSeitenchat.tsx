@@ -41,7 +41,6 @@ export function seitenchatKontext(fach: { slug: string; name: string } | null | 
 export default async function TutorSeitenchat({ nutzer, bereichId, titel, startChat = null, knopfHinweis = false, an, plus }: Props) {
   if (nutzer.ansichtVon) return null;
   if (!(an ?? (await schalterAn("ki_tutor", nutzer)))) return null;
-  const allgemein = bereichId.startsWith("allgemein/");
   const [limit, gestellt, einwilligung, chatTage, einst, anbieter, hinweis, stimme, kiZaehler, plusDaten, sperre] = await Promise.all([
     tageslimitFuer(nutzer.id),
     fragenHeute(nutzer.id),
@@ -53,8 +52,9 @@ export default async function TutorSeitenchat({ nutzer, bereichId, titel, startC
     !nutzer.demo && tutorSpracheBereit(),
     schalterAn("baukasten_modi", nutzer),
     plus ?? plusAnzeige(nutzer),
-    // allgemein wie auf /tutor: fehlt Alter/Eltern-Zustimmung, zeigt der Tutor das gleich (Lernseite: erst als Antwort der API)
-    allgemein ? kiSperre(nutzer).then((s) => (s ? elternAnzeige(nutzer.id) : null)) : null,
+    // wie auf /tutor: fehlt Alter/Eltern-Zustimmung, zeigt der Tutor das gleich – vor der KI-Einwilligung (deren Häkchen
+    // ersetzt die Zustimmung der Eltern nicht)
+    kiSperre(nutzer).then((s) => (s ? elternAnzeige(nutzer.id) : null)),
   ]);
   return (
     <Tutor

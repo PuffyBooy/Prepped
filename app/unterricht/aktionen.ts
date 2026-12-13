@@ -5,14 +5,15 @@ import { demoGesperrt } from "@/lib/session";
  * JEDE Funktion prüft zuerst lehrkraftPflicht() und dann darfKlasse() für genau diese Klasse.
  */
 import { nutzerSuchen, type NutzerTreffer } from "@/lib/nutzer-suche";
-import { eq } from "drizzle-orm";
+import { istSchulInstallation } from "@/lib/schul-installation";
+import { and, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { blattAendern, blattAnlegen, blattLesen, blattLoeschen, darfBlatt, frageBeantwortetSetzen, type BlattDaten } from "@/lib/abgaben";
 import { darfKurs, kurseDerLehrkraft } from "@/lib/kurse";
 import { einladungMitMail } from "@/lib/einladung-verschicken";
-import { einladungWiderrufen, qrSvg } from "@/lib/einladungen";
+import { einladungAnlegen, einladungPfad, einladungWiderrufen, qrSvg, zugangscodeAnzeige, zugangscodeWaehlen } from "@/lib/einladungen";
 import {
   codeErneuern,
   darfKlasse,
@@ -31,7 +32,7 @@ import { einladung, klasse, user } from "@/lib/db/schema";
 import { istPlatzhalterEmail } from "@/lib/passwort";
 import { zugangMailSchicken } from "@/lib/konto-mails";
 import { mailBereit, mailEinreihen, seitenUrl } from "@/lib/mail";
-import { mailBauen } from "@/lib/mail-vorlagen";
+import { mailEinladung } from "@/lib/mail-vorlagen";
 import { klassenBezug, protokollieren } from "@/lib/protokoll";
 import { lehrkraftPflicht, type AktuellerNutzer } from "@/lib/session";
 import { wienZuDate } from "@/lib/zeit";
@@ -67,7 +68,12 @@ export async function klasseAnlegenAktion(_vorher: Ergebnis | null, formular: Fo
   const ich = await lehrkraftPflicht();
   const g = klassenSchema.safeParse({ name: formular.get("name"), schuljahr: formular.get("schuljahr") ?? "" });
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
-  const k = await klasseAnlegen(ich, g.data.name, g.data.schuljahr);
+  let k: Awaited<ReturnType<typeof klasseAnlegen>>;
+  try {
+    k = await klasseAnlegen(ich, g.data.name, g.data.schuljahr);
+  } catch (e) {
+    return { ok: false, text: fehlerText(e) };
+  }
   await protokollieren(
     "info",
     "klassen",
@@ -154,7 +160,8 @@ export async function schuelerAnlegenAktion(klasseId: number, eingabe: string): 
     const [k] = await db.select({ name: klasse.name }).from(klasse).where(eq(klasse.id, klasseId));
     const passwoerter: { name: string; passwort: string }[] = [];
     const perMail: string[] = [];
-    const aufgenommen: string[] = [];
+    const eingeladen: string[] = [];
+    const ohneMail: string[] = [];
     const fehler: string[] = [];
     for (const z of zeilen) {
       const e = await schuelerAnlegen(klasseId, z);
@@ -163,23 +170,16 @@ export async function schuelerAnlegenAktion(klasseId: number, eingabe: string): 
         continue;
       }
       if (e.bestehend) {
-        // schon vorhandener Account: nur aufnehmen und Bescheid geben
-        aufgenommen.push(e.benutzername);
-        await protokollieren("info", "konten", `${ich.benutzername} hat ${e.benutzername} in die Klasse ${k?.name ?? klasseId} aufgenommen`, { id: ich.id, name: ich.benutzername }, await klassenBezug(klasseId, e.userId));
+        // Schon vorhandener Account: nicht direkt aufnehmen (Kinderschutz, Audit K3/SEC-02). Die Person bekommt eine
+        // Einladung für genau diese Klasse (1 Nutzung, 14 Tage) und entscheidet selbst – oder tritt mit dem Klassen-Code bei.
+        const name = e.benutzername || "Konto";
         if (mailAn && !istPlatzhalterEmail(e.email)) {
-          await mailEinreihen(
-            e.email,
-            mailBauen({
-              betreff: `Du bist jetzt in der ${k?.name ?? "Klasse"}`,
-              vorschau: `${ich.benutzername} hat dich aufgenommen. Stoff und Prüfungen siehst du ab sofort.`,
-              ueberzeile: "Klasse",
-              titel: `Willkommen in der ${k?.name ?? "Klasse"}.`,
-              absaetze: [`Hallo ${e.benutzername}, ${ich.benutzername} hat dich in die Klasse ${k?.name ?? ""} aufgenommen. Stoff, Prüfungen und Abgaben der Kurse siehst du ab jetzt bei dir.`],
-              knopf: ["Zu meinen Kursen", await seitenUrl("/kurse")],
-              linkZeigen: false,
-            }),
-            "klasse-aufgenommen",
-          );
+          const neu = await bestehendeEinladen(ich, klasseId, k?.name ?? null, e);
+          eingeladen.push(name);
+          if (neu)
+            await protokollieren("info", "einladungen", `${ich.benutzername} hat ${name} in die Klasse ${k?.name ?? klasseId} eingeladen (muss annehmen)`, { id: ich.id, name: ich.benutzername }, await klassenBezug(klasseId, e.userId));
+        } else {
+          ohneMail.push(name);
         }
         continue;
       }
@@ -194,7 +194,12 @@ export async function schuelerAnlegenAktion(klasseId: number, eingabe: string): 
     return {
       ok: fehler.length === 0,
       text: [
-        aufgenommen.length ? `${aufgenommen.length} schon vorhandene ${aufgenommen.length === 1 ? "Person" : "Personen"} aufgenommen: ${aufgenommen.join(", ")}.` : "",
+        eingeladen.length
+          ? `${eingeladen.length === 1 ? "Hat" : "Haben"} schon ein Konto, Einladung per Mail geschickt: ${eingeladen.join(", ")}. In der Klasse erst, wenn die Einladung angenommen ist.`
+          : "",
+        ohneMail.length
+          ? `${ohneMail.length === 1 ? "Hat" : "Haben"} schon ein Konto: ${ohneMail.join(", ")}. Gib den Klassen-Code oder einen Einladungslink weiter – beitreten geht nur selbst.`
+          : "",
         perMail.length ? `${perMail.length} angelegt, der Link zum Passwort-Festlegen ist per Mail unterwegs: ${perMail.join(", ")}.` : "",
         passwoerter.length ? `${passwoerter.length} angelegt. Startpasswörter jetzt notieren, sie werden nur einmal angezeigt:` : "",
         ...fehler,
@@ -206,6 +211,37 @@ export async function schuelerAnlegenAktion(klasseId: number, eingabe: string): 
   } catch (e) {
     return { ok: false, text: fehlerText(e) };
   }
+}
+
+/**
+ * Einladung für einen schon vorhandenen Schüler-Account in diese Klasse (Kinderschutz, Audit K3/SEC-02): 1 Nutzung,
+ * 14 Tage, per Mail an die Adresse des Kontos (die Lehrkraft sieht die Adresse nicht). In der Klasse ist die Person erst,
+ * wenn sie die Einladung mit ihrem Konto annimmt (app/einladung). Gibt es schon eine offene Einladung, keine zweite.
+ * false = schon eingeladen.
+ */
+async function bestehendeEinladen(ich: AktuellerNutzer, klasseId: number, klasseName: string | null, e: { benutzername: string; email: string }) {
+  const notiz = `Einladung an @${e.benutzername}`.slice(0, 120);
+  const [offen] = await db
+    .select({ id: einladung.id })
+    .from(einladung)
+    .where(
+      and(
+        eq(einladung.klasseId, klasseId),
+        eq(einladung.notiz, notiz),
+        eq(einladung.rolle, "mitglied"),
+        eq(einladung.widerrufen, false),
+        sql`${einladung.gueltigBis} > now()`,
+        sql`${einladung.nutzungen} < ${einladung.maxNutzungen}`,
+      ),
+    )
+    .limit(1);
+  if (offen) return false;
+  const tage = 14;
+  const gewaehlt = await zugangscodeWaehlen("");
+  const neu = await einladungAnlegen({ code: "code" in gewaehlt ? gewaehlt.code : null, rolle: "mitglied", klasseId, email: null, notiz, maxNutzungen: 1, tage, von: ich.id });
+  const link = await seitenUrl(einladungPfad(neu.token));
+  await mailEinreihen(e.email, mailEinladung(ich.benutzername, "Schüler:in", klasseName, tage, link, zugangscodeAnzeige(neu.code)), "einladung");
+  return true;
 }
 
 export async function passwortNeuAktion(klasseId: number, userId: string): Promise<Ergebnis> {
@@ -427,8 +463,11 @@ export async function nutzerSuchenAktion(suche: string, art: "schueler" | "lehrk
   ohne = ohne === undefined ? [] : pruefeTexte(ohne, "ohne");
   const ich = await lehrkraftPflicht();
   if (ich.demo) return [];
-  // Lehrkräfte: keine E-Mail-Adressen in der Antwort und keine Teil-Suche darin (lib/nutzer-suche.ts)
-  return nutzerSuchen(suche, art, ohne.slice(0, 500), { mitEmail: ich.rolle === "admin" });
+  // Lehrkräfte: keine E-Mail-Adressen in der Antwort und keine Teil-Suche darin (lib/nutzer-suche.ts).
+  // Kinderschutz (K3/SEC-02): Schüler:innen findet eine Lehrkraft nur in ihren Klassen/Kursen und an ihren bestätigten Schulen
+  // (in einer Schul-Installation gehören alle Konten zur einen Schule, lib/schul-installation.ts).
+  const admin = ich.rolle === "admin";
+  return nutzerSuchen(suche, art, ohne.slice(0, 500), { mitEmail: admin, fuerLehrkraft: admin || istSchulInstallation() ? undefined : ich.id });
 }
 
 /** Neuen Schüler-Account anlegen: Vorname, Nachname, E-Mail */

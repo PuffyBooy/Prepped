@@ -72,7 +72,9 @@ import {
   einladung,
   umfrageAntwort,
   umfrageGezeigt,
+  blockierung,
 } from "@/lib/db/schema";
+import { meineBlockierten } from "@/lib/blockieren";
 import { UPLOAD_ORDNER } from "@/lib/mitschriften";
 import { feedbackBildPfad } from "@/lib/feedback";
 import { eigeneSchuelerThemenLoeschen } from "@/lib/schueler-stoff-admin";
@@ -110,6 +112,8 @@ export async function meineDatenSammeln(userId: string) {
       elternEmail: user.elternEmail,
       elternAngefragtAm: user.elternAngefragtAm,
       elternOkAm: user.elternOkAm,
+      // Widerruf durch die Eltern über den Link in ihrer Mail (lib/eltern.ts) – nur das Datum, kein Token/Hash
+      elternWiderrufenAm: user.elternWiderrufenAm,
     })
     .from(user)
     .leftJoin(schule, eq(schule.id, user.hauptSchuleId))
@@ -203,7 +207,27 @@ export async function meineDatenSammeln(userId: string) {
       beantwortetAm: g.beantwortetAm,
     })),
     // Etappe 4: „Fehler melden“
-    meldungen: (await db.select().from(meldung).where(eq(meldung.userId, userId))).map((m) => ({ grund: m.grund, text: m.text, seite: m.pfad, status: m.status, antwort: m.antwort, wann: m.erstelltAm, bearbeitetAm: m.bearbeitetAm })),
+    // Kinderschutz: auch Meldungen zu Personen, Gruppen und Gruppeninhalten (art, was gemeldet wurde)
+    meldungen: (await db.select().from(meldung).where(eq(meldung.userId, userId))).map((m) => ({
+      art: m.art,
+      grund: m.grund,
+      text: m.text,
+      gemeldet: m.objektText || undefined,
+      seite: m.pfad,
+      status: m.status,
+      antwort: m.antwort,
+      wann: m.erstelltAm,
+      bearbeitetAm: m.bearbeitetAm,
+    })),
+    // Entscheidungen nach Meldungen über mich, die etwas entfernt haben (ohne die meldende Person – Rechte Dritter, Art. 15 Abs. 4)
+    meldungenUeberMich: (
+      await db
+        .select({ art: meldung.art, gemeldet: meldung.objektText, antwort: meldung.antwort, entschieden: meldung.bearbeitetAm })
+        .from(meldung)
+        .where(and(eq(meldung.zielUserId, userId), eq(meldung.status, "ausgeblendet"), sql`${meldung.art} <> 'seite'`))
+    ),
+    // Kinderschutz (lib/blockieren.ts): wen ich blockiert habe
+    blockiert: (await meineBlockierten(userId)).map((b) => ({ benutzername: b.benutzername, seit: b.seit })),
     wunschStimmen: await db.select().from(wunschStimme).where(eq(wunschStimme.userId, userId)),
     fragenAnLehrkraft: await db.select().from(lehrerFrage).where(eq(lehrerFrage.userId, userId)),
     klassen: await db
@@ -377,6 +401,10 @@ export async function kontoLoeschen(userId: string) {
     await tx.delete(feedback).where(eq(feedback.userId, userId));
     await tx.delete(planZuweisung).where(and(eq(planZuweisung.zielArt, "person"), eq(planZuweisung.zielId, userId)));
     await tx.delete(gruppenAnfrage).where(or(eq(gruppenAnfrage.userId, userId), eq(gruppenAnfrage.vonId, userId)));
+    // Kinderschutz: Blockierlisten in beide Richtungen (ginge auch per „cascade“, hier ausdrücklich)
+    await tx.delete(blockierung).where(or(eq(blockierung.userId, userId), eq(blockierung.blockiertId, userId)));
+    // Meldungen über mich als Person: Name und Benutzername aus dem gespeicherten Ausschnitt (ziel_user_id → null per FK)
+    await tx.update(meldung).set({ objektText: "(Konto gelöscht)" }).where(and(eq(meldung.zielUserId, userId), eq(meldung.art, "person")));
     await tx.update(seitenaufruf).set({ userId: null }).where(eq(seitenaufruf.userId, userId));
     await tx.update(tutorFrage).set({ userId: null }).where(eq(tutorFrage.userId, userId));
     await tx.update(umfrageAntwort).set({ userId: null, text: "", feedbackId: null }).where(eq(umfrageAntwort.userId, userId));

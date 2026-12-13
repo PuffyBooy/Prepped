@@ -6,7 +6,7 @@
 import { revalidatePath } from "next/cache";
 import { pruefeAuswahl, pruefeText, pruefeZahl } from "@/lib/eingaben";
 import { fehlerText } from "@/lib/fehler";
-import { ANTWORT_MAX, meldungEntscheiden, meldungInhaltAusblenden, meldungWiederOeffnen, meldungZuId } from "@/lib/meldungen";
+import { ANTWORT_MAX, meldungEntscheiden, meldungInhaltAusblenden, meldungInhaltEntfernen, meldungWiederOeffnen, meldungZuId } from "@/lib/meldungen";
 import { klassenBezug, protokollieren } from "@/lib/protokoll";
 import { adminPflicht } from "@/lib/session";
 import { webbildErsetzen, webbildSperren } from "@/lib/freie-bilder";
@@ -40,7 +40,11 @@ export async function meldungEntscheidenAktion(id: number, entscheidung: string,
     const m = await meldungZuId(id);
     if (!m) return { ok: false, text: "Diese Meldung gibt es nicht mehr." };
     let was = "";
-    if (st === "ausgeblendet") {
+    const kontakt = m.art !== "seite";
+    if (st === "ausgeblendet" && kontakt) {
+      // Kinderschutz: Gruppeninhalt entfernen (Personen und Gruppen: der Admin handelt auf deren Seite)
+      was = (await meldungInhaltEntfernen(m)) || `${m.art} als entfernt vermerkt`;
+    } else if (st === "ausgeblendet") {
       const art = await meldungInhaltAusblenden(m);
       was = art === "seite" ? `Seite #${m.seiteId} (${m.themaId}) ausgeblendet` : `Thema ${m.themaId} ausgeblendet`;
     }
@@ -50,14 +54,16 @@ export async function meldungEntscheidenAktion(id: number, entscheidung: string,
     await protokollieren(
       st === "ausgeblendet" ? "warnung" : "info",
       "meldungen",
-      `Meldung #${id}: ${st}${begruendung}${was ? ` – ${was}` : ""}${r.mail ? " (Mail verschickt)" : ""}`,
+      `Meldung #${id}: ${st}${begruendung}${was ? ` – ${was}` : ""}${r.mail ? " (Mail verschickt)" : ""}${r.mailBetroffen ? " (Mail an die betroffene Person)" : ""}`,
       wer(ich),
       await klassenBezug(r.klasseId, r.userId),
     );
     neuLaden(st === "ausgeblendet");
     const an = r.userId ? (r.mail ? " Die Person bekommt Bescheid (Postfach und Mail)." : " Die Person sieht es in ihrem Postfach.") : "";
-    const text = st === "ausgeblendet" ? `${was.startsWith("Seite") ? "Seite" : "Thema"} ausgeblendet.` : st === "erledigt" ? "Erledigt." : "Abgelehnt.";
-    return { ok: true, text: text + an };
+    const betroffen = kontakt && st === "ausgeblendet" && m.zielUserId ? " Die betroffene Person bekommt die Begründung." : "";
+    const text =
+      st === "ausgeblendet" ? (kontakt ? "Entfernt." : `${was.startsWith("Seite") ? "Seite" : "Thema"} ausgeblendet.`) : st === "erledigt" ? "Erledigt." : "Abgelehnt.";
+    return { ok: true, text: text + an + betroffen };
   } catch (e) {
     return { ok: false, text: fehlerText(e, "admin") };
   }

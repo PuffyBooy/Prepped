@@ -15,15 +15,21 @@ import { klarnameFehler } from "@/lib/namenspruefung";
 import { protokollieren } from "@/lib/protokoll";
 import { versuchErlaubt } from "@/lib/versuchsbremse";
 import { kiEinwilligungErteilen, kiEinwilligungWiderrufen } from "@/lib/einwilligung";
+import { elternAnzeige, kiSperre, type ElternAnzeige } from "@/lib/eltern";
 import { abmeldungSetzen, ERINNERUNG_ARTEN, type ErinnerungArt } from "@/lib/erinnerungen";
 import { kontoLoeschen } from "@/lib/meine-daten";
 import { nutzerPflicht } from "@/lib/session";
 import { passkeyAnzahl } from "@/lib/passkeys";
 import { pruefeAuswahl, pruefeFormular, pruefeText, pruefeWahr } from "@/lib/eingaben";
 
-/** Einwilligung in den KI-Tutor geben (aus dem Tutor-Fenster heraus). */
-export async function kiEinwilligen(): Promise<{ ok: true }> {
+/**
+ * Einwilligung in den KI-Tutor geben (aus dem Tutor-Fenster heraus). Unter 14 ohne Eltern-OK (oder Altersfrage offen)
+ * wird NICHT gespeichert: das Häkchen im Tutor ersetzt die Zustimmung der Eltern nicht (lib/eltern.ts kiSperre).
+ */
+export async function kiEinwilligen(): Promise<{ ok: true } | { ok: false; text: string; eltern: ElternAnzeige }> {
   const ich = await nutzerPflicht();
+  const sperre = await kiSperre(ich);
+  if (sperre) return { ok: false, text: sperre.text, eltern: await elternAnzeige(ich.id) };
   await kiEinwilligungErteilen(ich.id);
   return { ok: true };
 }

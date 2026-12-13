@@ -171,6 +171,8 @@ export type MailTeile = {
   nachsatz?: string;
   /** Link zum Kopieren unter dem Knopf zeigen (Standard: ja) */
   linkZeigen?: boolean;
+  /** zweiter, kleiner Link unter dem Knopf mit eigenem Satz davor (z. B. Widerrufs-Link der Eltern) */
+  nebenLink?: { satz: string; text: string; url: string };
   /** Link zum Abbestellen (Fußzeile) – nur bei Mails, die man abbestellen kann */
   abmelden?: string;
   /** Beschriftung des Abbestell-Links, Standard „Erinnerungen abbestellen“ */
@@ -392,6 +394,12 @@ export function mailBauen(t: MailTeile): MailInhalt {
   } else if (t.nachsatz) {
     inhalt += `<p class="m-l" style="margin:0 0 8px;${stil(13, F.leise)}">${hz(t.nachsatz)}</p>`;
   }
+  if (t.nebenLink) {
+    const n = t.nebenLink;
+    inhalt +=
+      `<p class="m-l" style="margin:12px 0 8px;${stil(13, F.leise)}">${hz(n.satz)} ` +
+      `<a class="m-link" href="${h(n.url)}" style="color:${F.tinte};text-decoration:underline;word-break:break-all;">${h(n.text)}</a></p>`;
+  }
 
   const fussLink = (url: string, text: string) => `<a class="m-l" href="${h(url)}" style="color:${F.leise};text-decoration:underline;">${h(text)}</a>`;
   const abmeldenText = t.abmeldenText ?? r.abmelden;
@@ -457,6 +465,7 @@ export function mailBauen(t: MailTeile): MailInhalt {
   if (t.hinweis && !t.hinweisOben) text += `» ${ohneFett(t.hinweis[0])}\n\n`;
   if (knopf?.url) text += `${knopf.text}: ${knopf.url}\n${t.nachsatz ? `${ohneFett(t.nachsatz)}\n` : ""}\n`;
   else if (t.nachsatz) text += `${ohneFett(t.nachsatz)}\n\n`;
+  if (t.nebenLink) text += `${ohneFett(t.nebenLink.satz)} ${t.nebenLink.text}: ${t.nebenLink.url}\n\n`;
   text += "--\n";
   text += `${grund}\n`;
   if (t.abmelden) text += `${abmeldenText}: ${t.abmelden}\n`;
@@ -662,7 +671,7 @@ export function mailTest(name: string, url: string): MailInhalt {
  * Etappe 4: Bitte an die Eltern (Kind unter 14), der KI-Nutzung zuzustimmen (lib/eltern.ts). Der Knopf führt zur
  * Seite /eltern/bestaetigen – zugestimmt wird erst dort mit einem Knopf, nicht schon beim Öffnen des Links.
  */
-export function mailElternZustimmung(d: { kind: string; benutzername: string; anbieter: string; sprache?: boolean; url: string; tage: number }): MailInhalt {
+export function mailElternZustimmung(d: { kind: string; benutzername: string; anbieter: string; sprache?: boolean; url: string; widerrufUrl: string; tage: number }): MailInhalt {
   const usa = d.anbieter.includes("USA");
   return mailBauen({
     betreff: `${d.kind} möchte den KI-Tutor nutzen – bitte um Ihre Zustimmung`,
@@ -690,7 +699,12 @@ export function mailElternZustimmung(d: { kind: string; benutzername: string; an
       ["Ohne Zustimmung", "Lernseiten, Lernkarten und Gruppen gehen trotzdem."],
     ],
     knopf: ["Ansehen und zustimmen", d.url],
-    nachsatz: `Zugestimmt wird erst auf der Seite, nicht schon mit dem Klick. Der Link gilt ${d.tage} Tage. Sie können die Zustimmung jederzeit zurücknehmen: Ihr Kind unter „Mein Konto“, oder Sie schreiben uns (Kontakt im Impressum). Wissen Sie nichts davon? Dann ignorieren Sie diese Mail einfach. Klappt der Knopf nicht? Diese Adresse in den Browser kopieren:`,
+    nachsatz: `Zugestimmt wird erst auf der Seite, nicht schon mit dem Klick. Der Link gilt ${d.tage} Tage. Wissen Sie nichts davon? Dann ignorieren Sie diese Mail einfach. Klappt der Knopf nicht? Diese Adresse in den Browser kopieren:`,
+    nebenLink: {
+      satz: "Sie können Ihre Zustimmung jederzeit selbst zurücknehmen – auch später, ohne Ablauf. Bitte heben Sie diese Mail dafür auf. Danach sind die KI-Funktionen für Ihr Kind sofort wieder gesperrt.",
+      text: "Zustimmung widerrufen",
+      url: d.widerrufUrl,
+    },
     grund: "Sie bekommen diese Mail, weil Ihr Kind Ihre Adresse bei Prepped als Eltern-Adresse eingetragen hat.",
   });
 }
@@ -940,6 +954,61 @@ export function mailMeldungAntwort(d: { name: string; text: string; status: "aus
       grund: "Du bekommst diese Mail, weil du in Prepped einen Fehler gemeldet hast.",
     }),
     meldungAntwortEn(d),
+  );
+}
+
+/**
+ * Kinderschutz (DSA Art. 17, lib/meldungen.ts): Entscheidung zu einer Meldung über eine Person, eine Gruppe oder einen
+ * Gruppeninhalt. rolle „meldend“: an die Person, die gemeldet hat; „betroffen“: an die Person, deren Inhalt entfernt wurde
+ * (ohne zu sagen, wer gemeldet hat). was = kurz, worum es ging (z. B. „die Datei „Mitschrift.pdf““).
+ */
+export function mailMeldungEntscheidung(d: {
+  name: string;
+  rolle: "meldend" | "betroffen";
+  was: string;
+  status: "ausgeblendet" | "erledigt" | "abgelehnt";
+  antwort: string;
+  url: string;
+}): MailInhalt {
+  const betroffen = d.rolle === "betroffen";
+  const satz = betroffen
+    ? `wir haben ${roh(d.was)} nach einer Meldung geprüft und entfernt. Warum, steht unten. Wenn du findest, dass das falsch ist, antworte einfach auf diese Mail.`
+    : {
+        ausgeblendet: `danke für deine Meldung zu ${roh(d.was)}. Wir haben es geprüft und entfernt.`,
+        erledigt: `danke für deine Meldung zu ${roh(d.was)}. Wir haben es geprüft und uns darum gekümmert.`,
+        abgelehnt: `danke für deine Meldung zu ${roh(d.was)}. Wir haben es geprüft und nichts entfernt. Warum, steht unten.`,
+      }[d.status];
+  const satzEn = betroffen
+    ? `after a report we checked ${roh(d.was)} and removed it. The reason is below. If you think this is wrong, just reply to this email.`
+    : {
+        ausgeblendet: `thanks for your report about ${roh(d.was)}. We checked it and removed it.`,
+        erledigt: `thanks for your report about ${roh(d.was)}. We checked it and took care of it.`,
+        abgelehnt: `thanks for your report about ${roh(d.was)}. We checked it and didn't remove anything. The reason is below.`,
+      }[d.status];
+  return mitEn(
+    mailBauen({
+      betreff: betroffen ? "Wir haben etwas von dir entfernt" : "Zu deiner Meldung",
+      vorschau: d.antwort.slice(0, 120),
+      ueberzeile: betroffen ? "Entscheidung" : "Meldung",
+      titel: betroffen ? "Etwas von dir wurde entfernt." : "Danke fürs Melden.",
+      absaetze: [`Hallo ${roh(d.name)}, ${satz}`],
+      nachricht: d.antwort ? { label: "Begründung", text: roh(d.antwort) } : undefined,
+      knopf: ["Zum Postfach", d.url],
+      linkZeigen: false,
+      grund: betroffen ? "Du bekommst diese Mail, weil wir nach einer Meldung etwas von dir entfernt haben." : "Du bekommst diese Mail, weil du in Prepped etwas gemeldet hast.",
+    }),
+    {
+      sprache: "en",
+      betreff: betroffen ? "We removed something of yours" : "About your report",
+      vorschau: d.antwort.slice(0, 120),
+      ueberzeile: betroffen ? "Decision" : "Report",
+      titel: betroffen ? "Something of yours was removed." : "Thanks for reporting.",
+      absaetze: [`Hi ${roh(d.name)}, ${satzEn}`],
+      nachricht: d.antwort ? { label: "Reason", text: roh(d.antwort) } : undefined,
+      knopf: ["Go to inbox", d.url],
+      linkZeigen: false,
+      grund: betroffen ? "You're getting this email because we removed something of yours after a report." : "You're getting this email because you reported something in Prepped.",
+    },
   );
 }
 

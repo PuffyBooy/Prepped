@@ -1,5 +1,6 @@
 import "server-only";
 import { lesen, schreiben } from "@/lib/einstellungen";
+import { BETREIBER_ANSCHRIFT, KONTAKT_MAIL } from "@/lib/kontakt";
 
 /**
  * Angaben für Impressum und Datenschutzerklärung. Der Admin trägt sie im Admin-Bereich ein
@@ -54,10 +55,25 @@ async function feld(f: RechtlichesFeld): Promise<string | null> {
   return ausEnv ? ausEnv : null;
 }
 
+/** Steht eine Postleitzahl mit Ort in der Anschrift (z. B. „1070 Wien“)? */
+export function mitPlzUndOrt(adresse: string | null | undefined): boolean {
+  return /\b\d{4,5}\s+\p{L}/u.test(adresse ?? "");
+}
+
+/**
+ * Betreiber als Privatperson: Anschrift und E-Mail kommen immer aus EINER Quelle (lib/kontakt.ts), damit prepped.at und
+ * die Schul-Installationen dasselbe zeigen (früher: „Siebensterngasse 23“ ohne Tür, PLZ und Ort, dazu hallo@/hello@).
+ * Was im Admin für Anschrift/E-Mail eingetragen ist, gilt nur für Vereine, Unternehmen und Schulen.
+ */
+function vereinheitlichen(b: Betreiber): Betreiber {
+  if (betreiberArt(b) !== "privat") return b;
+  return { ...b, adresse: BETREIBER_ANSCHRIFT, email: KONTAKT_MAIL };
+}
+
 export async function betreiberLesen(): Promise<Betreiber> {
   const felder = Object.keys(RECHTLICHE_FELDER) as RechtlichesFeld[];
   const werte = await Promise.all(felder.map(feld));
-  return Object.fromEntries(felder.map((f, i) => [f, werte[i]])) as Betreiber;
+  return vereinheitlichen(Object.fromEntries(felder.map((f, i) => [f, werte[i]])) as Betreiber);
 }
 
 export async function betreiberSpeichern(werte: Betreiber) {
@@ -76,6 +92,7 @@ export async function fehlendeAngaben(): Promise<string[]> {
   const fehlt: string[] = [];
   if (!b.name) fehlt.push("Name");
   if (!b.adresse) fehlt.push("Adresse");
+  else if (!mitPlzUndOrt(b.adresse)) fehlt.push("Postleitzahl und Ort in der Adresse");
   if (!b.email) fehlt.push("E-Mail");
   if (!b.hosting) fehlt.push("Hosting");
   const art = betreiberArt(b);
@@ -102,10 +119,10 @@ export async function kiAnbieterLesen() {
 }
 
 /** Stand der Nutzungsbedingungen (wird oben auf der Seite angezeigt) */
-export const NUTZUNGSBEDINGUNGEN_STAND = "2026-12-12";
+export const NUTZUNGSBEDINGUNGEN_STAND = "2026-12-14";
 
 /** Stand der Datenschutzerklärung (wird oben auf der Seite angezeigt) */
-export const DATENSCHUTZ_STAND = "2026-12-12";
+export const DATENSCHUTZ_STAND = "2026-12-14";
 
 /**
  * Fassung der KI-Einwilligung. Nur ändern, wenn sich bei der KI etwas Wesentliches ändert (neuer Anbieter, neue

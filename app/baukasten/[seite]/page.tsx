@@ -68,8 +68,10 @@ export default async function BaukastenSeite({ params }: Props) {
     : null;
   // Schalter freie_bilder: Lizenzzeile zu Bildern aus dem Internet (vom Admin entfernte fehlen)
   const web = await webbildInfos(material.map((m) => m.id));
+  // Schüler-Weg: eigene Dateien nicht als Baustein anbieten (Originale bleiben privat, lib/baukasten-schueler.ts
+  // originaleGrund) – nur für „KI aus Material“ (eigenesMaterial)
   const materialien = Object.fromEntries([
-    ...material
+    ...(zugang.art === "gruppe" ? [] : material)
       .filter((m) => !web.gesperrt.has(m.id))
       .map((m) => [m.id, { id: m.id, titel: m.titel, dateiname: m.dateiname, typ: m.typ, art: m.art, groesse: m.groesse, url: m.url ?? undefined, webbild: web.infos[m.id] }] as const),
     ...Object.values(extra).map((m) => [m.id, m] as const),

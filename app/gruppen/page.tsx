@@ -6,6 +6,7 @@ import { meineAnfragen } from "@/lib/gruppen-anfrage";
 import { schalterAn } from "@/lib/schalter";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { AnfrageKnoepfe } from "./NameEinladen";
+import { Blockieren, Melden } from "@/components/MeldenBlockieren";
 import { istLehrkraft, nutzerPflicht } from "@/lib/session";
 import Ikon, { type IkonName } from "@/components/Ikon";
 import Info from "@/components/Info";
@@ -34,6 +35,8 @@ export default async function GruppenSeite() {
   const leer = gruppen.length === 0;
   // Etappe 8: Einladungen per Benutzername an mich (Schalter „gruppe_einladen_name“, lib/gruppen-anfrage.ts)
   const anfragen = (await schalterAn("gruppe_einladen_name", ich)) ? await meineAnfragen(ich) : [];
+  // Kinderschutz (Schalter „melden“): Einladungen melden
+  const meldenAn = anfragen.length > 0 && !ich.demo && !ich.ansichtVon && (await schalterAn("melden", ich));
 
   return (
     <main className="seite">
@@ -57,7 +60,11 @@ export default async function GruppenSeite() {
                     · {a.von ? l.eingeladenVon(a.von) : l.einladung} · {t.datum(a.erstelltAm)}
                   </span>
                 </span>
-                <AnfrageKnoepfe id={a.id} gruppe={a.gruppe} />
+                <span className="reihe" style={{ gap: 6 }}>
+                  <AnfrageKnoepfe id={a.id} gruppe={a.gruppe} />
+                  {meldenAn && <Melden art="einladung" ziel={a.id} />}
+                  {meldenAn && a.vonId && <Blockieren userId={a.vonId} name={a.von ? `@${a.von}` : "?"} blockiert={false} />}
+                </span>
               </li>
             ))}
           </ul>

@@ -70,6 +70,10 @@ export const EN: Record<string, string> = {
   "Die Subdomain darf nur a–z, 0–9 und Bindestriche enthalten (nicht am Anfang oder Ende).": "The subdomain may only contain a–z, 0–9 and hyphens (not at the start or end).",
   // Hinweis „Hintergrund-Arbeit steht“ (lib/job-einstellungen.ts)
   "Der Worker hat sich noch nie gemeldet.": "The worker has never checked in.",
+  // app/admin/nutzer/alter-aktionen.ts (Altersangabe, lib/eltern.ts)
+  "Das geht nur bei Schüler:innen.": "This only works for students.",
+  "Auf „mindestens 14“ gesetzt.": "Set to “at least 14”.",
+  "Auf „unter 14“ gesetzt.": "Set to “under 14”.",
 };
 
 /** Meldungen mit wechselnden Teilen: Muster → Ersetzung ($1 …) */

@@ -11,7 +11,7 @@ const de = {
   ergebnis: {
     ja: {
       titel: "Danke, Ihre Zustimmung ist gespeichert ✓",
-      text: "Ihr Kind kann die KI-Funktionen von Prepped ab sofort nutzen. Zurücknehmen geht jederzeit: Ihr Kind kann das unter „Mein Konto“, oder Sie schreiben uns (Kontakt im Impressum).",
+      text: "Ihr Kind kann die KI-Funktionen von Prepped ab sofort nutzen. Zurücknehmen geht jederzeit: über den Link „Zustimmung widerrufen“ in unserer Mail (bitte aufheben), Ihr Kind unter „Mein Konto“, oder Sie schreiben uns (Kontakt im Impressum).",
     },
     nein: {
       titel: "Sie haben nicht zugestimmt",
@@ -47,7 +47,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
     ergebnis: {
       ja: {
         titel: "Thank you, your consent has been saved ✓",
-        text: "Your child can use the AI features of Prepped from now on. You can withdraw consent at any time: your child can do this under “My account”, or you can write to us (contact details in the legal notice).",
+        text: "Your child can use the AI features of Prepped from now on. You can withdraw consent at any time: via the “Withdraw consent” link in our email (please keep it), your child under “My account”, or you can write to us (contact details in the legal notice).",
       },
       nein: {
         titel: "You have not given consent",

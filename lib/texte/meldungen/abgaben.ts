@@ -14,6 +14,8 @@ export const EN: Record<string, string> = {
   "Bitte eine Datei auswählen (diese ist leer).": "Please choose a file (this one is empty).",
   "Bei diesem Blatt gibt es keine Datei-Abgabe.": "This sheet doesn't take file uploads.",
   "Ungültiger Dateiname.": "Invalid file name.",
+  "Teilen in der Gruppe geht nur mit eigenen Mitschriften. Bitte bestätige, dass die Datei keine Fotos oder Kopien aus Schulbüchern, Arbeitsheften oder fremden Arbeitsblättern enthält – solche Unterlagen lädst du besser unter „+ Hochladen“ nur für dich hoch.":
+    "Sharing in the group only works with your own notes. Please confirm that the file doesn't contain photos or copies from textbooks, workbooks or other people's worksheets – it's better to upload those under “+ Upload” just for yourself.",
   "Nur Fotos (JPG, PNG, HEIC, WebP) oder PDF.": "Only photos (JPG, PNG, HEIC, WebP) or PDF.",
   "Die Datei ist zu groß für den Webserver.": "The file is too big for the web server.",
   "Zu viele Uploads auf einmal. Bitte kurz warten und nochmal versuchen.": "Too many uploads at once. Please wait a moment and try again.",

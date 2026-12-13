@@ -8,7 +8,7 @@ const de = {
   meta: {
     titel: "Für Schulen und Träger · Prepped",
     beschreibung:
-      "Lehrkräfte laden Stoff hoch, die KI baut Lernseite, Lernkarten und Quiz, du gibst frei. Abgaben mit 80-%-Regel, Schularbeitsplan, Schulseite. AVV für Schule und Träger, keine Werbung.",
+      "Lehrkräfte laden Stoff hoch, die KI baut Lernseite, Lernkarten und Quiz, du gibst frei. Abgaben mit 80-%-Regel, Schularbeitsplan, Schulseite. Auftragsverarbeitungsvertrag auf Anfrage, keine Werbung.",
   },
   pfad: { label: "Pfad", seite: "Für Schulen" },
   held: {
@@ -67,8 +67,8 @@ const de = {
       },
       {
         titel: "Bildungsdirektion & Träger",
-        text: "Mehrere Schulen, ein Vertrag. Mit AVV und einer festen Ansprechperson.",
-        punkte: ["Schulverbund", "Auftragsverarbeitung (AVV)", "Eigene Ansprechperson"],
+        text: "Mehrere Schulen, ein Vertrag. Auftragsverarbeitungsvertrag auf Anfrage, eine feste Ansprechperson.",
+        punkte: ["Schulverbund", "Auftragsverarbeitungsvertrag auf Anfrage", "Eigene Ansprechperson"],
       },
     ],
   },
@@ -168,7 +168,7 @@ const de = {
     traeger: "Für Schulen & Träger",
     mehrereSchulen: "mehrere Schulen",
     traegerFuer: "Für Bildungsdirektion, Schulverbund, Träger",
-    traegerPunkte: ["Alles aus dem Schul-Plan, für jede Schule", "Ein Vertrag mit AVV für alle", "Eigene Ansprechperson"],
+    traegerPunkte: ["Alles aus dem Schul-Plan, für jede Schule", "Ein Vertrag für alle, Auftragsverarbeitungsvertrag auf Anfrage", "Eigene Ansprechperson"],
     traegerKnopf: "Gespräch vereinbaren",
   },
   fragen: {
@@ -185,10 +185,11 @@ const de = {
     installAntwort: "Nein. Prepped läuft im Browser. Wer will, legt es als App auf den Startbildschirm.",
     datenFrage: "Was passiert mit den Daten?",
     datenUsa:
-      "Daten in der EU, KI-Anfragen ohne Namen über Anthropic (USA, EU-US Data Privacy Framework bzw. Standardvertragsklauseln). ",
-    datenEu: "Daten in der EU, KI-Anfragen ohne Namen über Anthropic mit Verarbeitung in der EU. ",
+      "Server und Datenbank liegen in der EU (Oracle, Frankfurt). KI-Anfragen gehen ohne Namen an Anthropic in den USA (EU-Standardvertragsklauseln über Anthropic Ireland). Im Unterricht ist die Schule Verantwortliche, Prepped verarbeitet in ihrem Auftrag; den Auftragsverarbeitungsvertrag gibt es auf Anfrage. ",
+    datenEu:
+      "Server und Datenbank liegen in der EU (Oracle, Frankfurt), KI-Anfragen gehen ohne Namen an Anthropic mit Verarbeitung in der EU. Im Unterricht ist die Schule Verantwortliche, Prepped verarbeitet in ihrem Auftrag; den Auftragsverarbeitungsvertrag gibt es auf Anfrage. ",
     datenRest:
-      "AVV für Schule und Träger, keine Werbung und keine fremden Tracker. Der KI-Tutor nur mit Einwilligung. Alle können ihre Daten herunterladen und das Konto löschen. Details in der",
+      "Keine Werbung, kein Verkauf von Daten. Fehlerberichte gehen an Sentry (Speicherort EU); Nutzungsanalyse mit PostHog (EU) nur mit Einwilligung, nie unter 14 und nie in Konten, die eine Lehrkraft angelegt hat. Der KI-Tutor nur mit Einwilligung, unter 14 mit Zustimmung der Eltern. Alle können ihre Daten herunterladen und das Konto löschen. Details in der",
     datenLink: "Datenschutzerklärung",
     ersetztFrage: "Ersetzt Prepped den Unterricht?",
     ersetztAntwort: "Nein. Prepped ist zum Üben und Wiederholen. Noten gibt weiterhin die Lehrkraft.",
@@ -248,7 +249,7 @@ export const TEXTE: Sprachdatei<FuerSchulenTexte> = {
     meta: {
       titel: "For schools and school authorities · Prepped",
       beschreibung:
-        "Teachers upload material, the AI builds a study page, flashcards and a quiz, you approve. Homework with the 80% rule, class test (Schularbeit) schedule, school page. Data processing agreement for schools and authorities, no ads.",
+        "Teachers upload material, the AI builds a study page, flashcards and a quiz, you approve. Homework with the 80% rule, class test (Schularbeit) schedule, school page. Data processing agreement on request, no ads.",
     },
     pfad: { label: "Breadcrumb", seite: "For schools" },
     held: {
@@ -306,8 +307,8 @@ export const TEXTE: Sprachdatei<FuerSchulenTexte> = {
         },
         {
           titel: "Education authorities",
-          text: "Several schools, one contract. With a data processing agreement and a dedicated contact person.",
-          punkte: ["School networks", "Data processing agreement (AVV)", "Dedicated contact person"],
+          text: "Several schools, one contract. Data processing agreement on request, a dedicated contact person.",
+          punkte: ["School networks", "Data processing agreement on request", "Dedicated contact person"],
         },
       ],
     },
@@ -410,7 +411,7 @@ export const TEXTE: Sprachdatei<FuerSchulenTexte> = {
       traegerFuer: "For education authorities, school networks, school operators",
       traegerPunkte: [
         "Everything in the school plan, for every school",
-        "One contract with a data processing agreement for all",
+        "One contract for all, data processing agreement on request",
         "Dedicated contact person",
       ],
       traegerKnopf: "Arrange a call",
@@ -429,10 +430,11 @@ export const TEXTE: Sprachdatei<FuerSchulenTexte> = {
       installAntwort: "No. Prepped runs in the browser. If you like, you can add it to your home screen as an app.",
       datenFrage: "What happens to the data?",
       datenUsa:
-        "Data stays in the EU, AI requests go without names via Anthropic (USA, EU-US Data Privacy Framework or standard contractual clauses). ",
-      datenEu: "Data stays in the EU, AI requests go without names via Anthropic with processing in the EU. ",
+        "Server and database are in the EU (Oracle, Frankfurt). AI requests go without names to Anthropic in the USA (EU standard contractual clauses via Anthropic Ireland). In lessons, the school is the controller and Prepped processes on its behalf; the data processing agreement is available on request. ",
+      datenEu:
+        "Server and database are in the EU (Oracle, Frankfurt), AI requests go without names to Anthropic with processing in the EU. In lessons, the school is the controller and Prepped processes on its behalf; the data processing agreement is available on request. ",
       datenRest:
-        "Data processing agreement for schools and authorities, no ads and no third-party trackers. The AI tutor only with consent. Everyone can download their data and delete their account. Details in the",
+        "No ads, no selling of data. Error reports go to Sentry (storage in the EU); usage analytics with PostHog (EU) only with consent, never under 14 and never in accounts created by a teacher. The AI tutor only with consent, under 14 with parental consent. Everyone can download their data and delete their account. Details in the",
       datenLink: "privacy policy",
       ersetztFrage: "Does Prepped replace teaching?",
       ersetztAntwort: "No. Prepped is for practice and revision. Grades are still given by the teacher.",

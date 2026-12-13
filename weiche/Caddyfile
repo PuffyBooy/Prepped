@@ -7,6 +7,9 @@
 	servers {
 		# nginx/Caddy am Server und Docker liefern aus privaten Netzen – deren X-Forwarded-* Angaben gelten
 		trusted_proxies static private_ranges
+		# X-Forwarded-For von rechts lesen: der letzte nicht vertraute Eintrag ist der Besucher (nicht der erste,
+		# den könnte der Browser selbst mitschicken)
+		trusted_proxies_strict
 	}
 }
 

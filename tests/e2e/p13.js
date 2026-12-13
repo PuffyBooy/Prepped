@@ -129,8 +129,10 @@ const C = "(select id from \"user\" where username='schueler.c')";
   await a.waitForTimeout(700);
   pruef((await text(a, '.nutzer-treffer')).includes('Carla Clever'), 'Suche nach #Nummer');
   await such.press('Enter');
-  await a.waitForSelector('text=vorhandene Person', { timeout: 8000 });
-  pruef(sql(`select count(*) from klassen_mitglied where klasse_id=15 and user_id=${C}`) === '1', 'Enter nimmt den markierten Treffer auf');
+  await a.waitForSelector('text=schon ein Konto', { timeout: 8000 });
+  pruef(sql(`select count(*) from klassen_mitglied where klasse_id=15 and user_id=${C}`) === '0' && sql(`select count(*) from einladung where klasse_id=15 and notiz='Einladung an @schueler.c'`) === '1', 'Enter lädt den markierten Treffer ein (erst nach dem Annehmen in der Klasse)');
+  sql(`insert into klassen_mitglied (klasse_id, user_id, rolle) values (15, ${C}, 'schueler'); delete from einladung where klasse_id=15 and notiz='Einladung an @schueler.c'`); // wie nach dem Annehmen
+  await a.reload();
   await a.waitForFunction((n) => document.querySelector('main')?.innerText.includes('#' + n), nr, { timeout: 8000 }).catch(() => {});
   t = await text(a);
   pruef(t.includes('Carla Clever') && t.includes('#' + nr), 'Schülerliste zeigt Name und Nummer');
@@ -172,6 +174,9 @@ const C = "(select id from \"user\" where username='schueler.c')";
   await l.goto(B + '/unterricht/15').catch(() => {});
   const lehrerinKlasse = sql("select count(*) from klassen_mitglied where klasse_id=16 and user_id=(select id from \"user\" where username='lehrerin')");
   if (lehrerinKlasse === '0') sql("insert into klassen_mitglied (klasse_id, user_id, rolle) values (16, (select id from \"user\" where username='lehrerin'), 'lehrkraft')");
+  // Suche nur im eigenen Umfeld (Audit K3/SEC-02): max (9a) ist erst zu finden, wenn die Lehrerin auch die 9a unterrichtet
+  const lehrerin9a = sql("select count(*) from klassen_mitglied where klasse_id=15 and user_id=(select id from \"user\" where username='lehrerin')");
+  if (lehrerin9a === '0') sql("insert into klassen_mitglied (klasse_id, user_id, rolle) values (15, (select id from \"user\" where username='lehrerin'), 'lehrkraft')");
   await l.goto(B + '/unterricht/16');
   await l.locator('input[aria-label^="Schüler suchen"]').fill('max');
   await l.waitForSelector('.nutzer-treffer li[role=option]', { timeout: 8000 });
@@ -179,6 +184,7 @@ const C = "(select id from \"user\" where username='schueler.c')";
   pruef(t.length > 0 && !t.includes('@x.at') && !t.includes('•••'), 'Lehrkraft sieht in der Suche keine E-Mail-Adressen');
   await l.screenshot({ path: S + 'p13-suche.png' });
   if (lehrerinKlasse === '0') sql("delete from klassen_mitglied where klasse_id=16 and user_id=(select id from \"user\" where username='lehrerin')");
+  if (lehrerin9a === '0') sql("delete from klassen_mitglied where klasse_id=15 and user_id=(select id from \"user\" where username='lehrerin')");
 
   console.log('8 Admin: Nutzer suchen');
   await a.goto(B + '/admin/nutzer?q=%23' + nr);

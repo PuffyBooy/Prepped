@@ -7,6 +7,9 @@ const GRUND_TEXT: Record<string, string> = {
   urheberrecht: "Urheberrecht verletzt",
   anderes: "Etwas anderes",
   vorpruefung: "Vorprüfung",
+  belaestigung: "Belästigung oder Mobbing",
+  unangemessen: "Unangemessene Inhalte",
+  spam: "Spam",
 };
 const STATUS_TEXT: Record<string, string> = { neu: "Neu", ausgeblendet: "Ausgeblendet", erledigt: "Erledigt", abgelehnt: "Abgelehnt" };
 
@@ -19,7 +22,7 @@ const de = {
   testerLink: "Tester & Schalter",
   zwischen: " ",
   hinweisNach:
-    "ein) und von der Vorprüfung beim Schüler-Upload. „Ausblenden“ macht die Seite sofort unsichtbar. Deine Entscheidung – mit Begründung, wenn du willst – sieht die meldende Person in ihrem Postfach, mit Begründung auch per Mail.",
+    "ein), über „Melden“ an Personen, Gruppen, Dateien, Fragen und Einladungen und von der Vorprüfung beim Schüler-Upload. „Ausblenden“ macht die Seite sofort unsichtbar. Deine Entscheidung – mit Begründung, wenn du willst – sieht die meldende Person in ihrem Postfach, mit Begründung auch per Mail.",
   statusLabel: "Status",
   alle: "Alle",
   keineOffenen: "Keine offenen Meldungen.",
@@ -60,6 +63,19 @@ const de = {
   webbildErsetzen: "Anderes Bild suchen",
   webbildErsetzenTitel: "Sucht mit demselben Begriff ein anderes freies Bild (mit KI-Prüfung) und tauscht es überall aus",
   arbeitet: "Arbeitet …",
+  // Kinderschutz: Meldungen zu Personen, Gruppen und Gruppeninhalten
+  arten: { person: "Person", gruppe: "Gruppe", datei: "Datei", frage: "Frage", einladung: "Einladung" } as Record<string, string>,
+  betroffen: (name: string, nummer: number) => `Betroffen: ${name} #${nummer}`,
+  unter14: "unter 14",
+  entfernen: { datei: "Aus der Gruppe nehmen", frage: "Frage löschen", einladung: "Einladung zurückziehen", person: "Maßnahme getroffen", gruppe: "Maßnahme getroffen" } as Record<string, string>,
+  entfernenTitel: {
+    datei: "Datei aus der Gruppe nehmen (bleibt bei der Person). Die betroffene Person bekommt die Begründung.",
+    frage: "Frage löschen. Die betroffene Person bekommt die Begründung.",
+    einladung: "Offene Einladung zurückziehen. Die einladende Person bekommt die Begründung.",
+    person: "Sperren geht unter Personen. Hier festhalten, dass du gehandelt hast – die Person bekommt die Begründung.",
+    gruppe: "Löschen oder Mitglieder entfernen geht unter Klassen. Hier festhalten, dass du gehandelt hast – der Gruppen-Admin bekommt die Begründung.",
+  } as Record<string, string>,
+  begruendungBeide: "Geht an die meldende Person und – bei „Entfernen“ – an die betroffene Person (ohne den Namen der meldenden).",
 };
 
 export const TEXTE: Sprachdatei<typeof de> = {
@@ -68,12 +84,21 @@ export const TEXTE: Sprachdatei<typeof de> = {
     metaTitel: "Reports",
     titel: "Reports",
     status: { neu: "New", ausgeblendet: "Hidden", erledigt: "Done", abgelehnt: "Rejected" },
-    gruende: { falsch: "Content is wrong", unpassend: "Inappropriate or hurtful", urheberrecht: "Copyright infringed", anderes: "Something else", vorpruefung: "Pre-check" },
+    gruende: {
+      falsch: "Content is wrong",
+      unpassend: "Inappropriate or hurtful",
+      urheberrecht: "Copyright infringed",
+      anderes: "Something else",
+      vorpruefung: "Pre-check",
+      belaestigung: "Harassment or bullying",
+      unangemessen: "Inappropriate content",
+      spam: "Spam",
+    },
     hinweisVor: "Come in via “Report a mistake” on study pages (who sees the button is set under",
     testerLink: "Testers & switches",
     zwischen: "",
     hinweisNach:
-      ") and from the pre-check on student uploads. “Hide” makes the page invisible straight away. The reporting person sees your decision (with a reason, if you like) in their inbox, and by email too if you give a reason.",
+      "), via “Report” on people, groups, files, questions and invitations, and from the pre-check on student uploads. “Hide” makes the page invisible straight away. The reporting person sees your decision (with a reason, if you like) in their inbox, and by email too if you give a reason.",
     statusLabel: "Status",
     alle: "All",
     keineOffenen: "No open reports.",
@@ -112,5 +137,17 @@ export const TEXTE: Sprachdatei<typeof de> = {
     webbildErsetzen: "Find another image",
     webbildErsetzenTitel: "Searches for another free image with the same term (with AI check) and swaps it everywhere",
     arbeitet: "Working …",
+    arten: { person: "Person", gruppe: "Group", datei: "File", frage: "Question", einladung: "Invitation" },
+    betroffen: (name, nummer) => `Affected: ${name} #${nummer}`,
+    unter14: "under 14",
+    entfernen: { datei: "Remove from group", frage: "Delete question", einladung: "Withdraw invitation", person: "Action taken", gruppe: "Action taken" },
+    entfernenTitel: {
+      datei: "Remove the file from the group (the person keeps it). The affected person gets the reason.",
+      frage: "Delete the question. The affected person gets the reason.",
+      einladung: "Withdraw the open invitation. The inviting person gets the reason.",
+      person: "Blocking accounts happens under People. Record here that you acted – the person gets the reason.",
+      gruppe: "Deleting or removing members happens under Classes. Record here that you acted – the group admin gets the reason.",
+    },
+    begruendungBeide: "Goes to the reporting person and – with “Remove” – to the affected person (without the reporter's name).",
   },
 };

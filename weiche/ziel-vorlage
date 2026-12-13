@@ -1,7 +1,10 @@
 reverse_proxy ZIEL:3000 {
-	# die IP der Besucher unverändert weitergeben (Login-Sperre, Bremsen, Protokoll lesen sie)
-	header_up X-Forwarded-For {http.request.header.X-Forwarded-For}
-	header_up X-Real-IP {http.request.header.X-Real-IP}
+	# Die IP der Besucher (Login-Sperre, Bremsen, Protokoll lesen sie, lib/versuchsbremse.ts ipAusHeadern).
+	# NIE den Header aus der Anfrage durchreichen (Audit K4/SEC-03): {client_ip} ist die Adresse des direkten Absenders,
+	# bei einem vertrauten Vor-Proxy (trusted_proxies in weiche/Caddyfile: Caddy, nginx, Eingang) dessen Eintrag in
+	# X-Forwarded-For – den setzt der Erst-Hop selbst und überschreibt dabei, was der Browser mitschickt.
+	header_up X-Forwarded-For {client_ip}
+	header_up X-Real-IP {client_ip}
 	# Antworten sofort weiterreichen (Tutor schreibt Wort für Wort)
 	flush_interval -1
 }

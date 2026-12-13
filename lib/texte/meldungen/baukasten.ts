@@ -3,6 +3,8 @@ export const EN: Record<string, string> = {
   // Baukasten (app/baukasten/[seite]/aktionen.ts, modus-aktionen.ts)
   "Diese Seite gehört nicht dir.": "This page isn't yours.",
   "Gespeichert.": "Saved.",
+  "Originaldateien (Fotos, PDFs, z. B. aus Schulbüchern) kommen nicht auf geteilte Lernseiten – dort steht nur, was die KI daraus gemacht hat. Nimm deine Datei stattdessen für „KI aus Material“.":
+    "Original files (photos, PDFs, e.g. from textbooks) don't go on shared study pages – only what the AI made from them. Use your file for “AI from material” instead.",
   "Der gewählte Block ist nicht gültig.": "The selected block isn't valid.",
   "Dieses Material gehört nicht dir.": "This material isn't yours.",
   "Bitte beschreibe kurz, was die KI tun soll.": "Please briefly describe what the AI should do.",

@@ -11,7 +11,7 @@ function weiter(ziel: string) {
 
 /**
  * Persönlicher Einladungslink /e/<code> (Etappe 5, Schalter „einladungslinks“, lib/einladungslinks.ts):
- * merkt sich den Code 30 Tage (Cookie, nur für den Server) und schickt zum Registrieren. Ist das Registrieren ohne Code
+ * merkt sich den Code höchstens 1 Tag (Cookie, nur für den Server, EINLADER_TAGE) und schickt zum Registrieren. Ist das Registrieren ohne Code
  * aus, kommt nur ein Hinweis – der Link gibt dann keinen Zugang, er ordnet nur zu. Ungültige Codes: einfach weiter, ohne
  * etwas zu merken. Wer schon angemeldet ist, landet auf der Startseite.
  *

@@ -75,9 +75,17 @@ export default function ElternBereich({ start, imTutor = false, frei }: { start:
           {!imTutor && (
             <p className="reihe" style={{ gap: 8 }}>
               <span>{t.angegeben(Boolean(stand.mind14))}</span>
-              <button type="button" className="link klein" id="alter-aendern" onClick={() => setAendern(true)}>
-                {t.aendern}
-              </button>
+              {/* „unter 14“ → „mindestens 14“ nicht per Klick: erst nach Eltern-Zustimmung oder durch den Admin (lib/eltern.ts mind14Setzen) */}
+              {stand.mind14 === false && !stand.okAm ? null : (
+                <button type="button" className="link klein" id="alter-aendern" onClick={() => setAendern(true)}>
+                  {t.aendern}
+                </button>
+              )}
+            </p>
+          )}
+          {!imTutor && stand.mind14 === false && !stand.okAm && (
+            <p className="leise klein" id="alter-gesperrt">
+              {t.aendernGesperrt}
             </p>
           )}
           {stand.mind14 === false &&

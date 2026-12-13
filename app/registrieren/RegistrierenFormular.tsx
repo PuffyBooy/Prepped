@@ -246,6 +246,13 @@ export default function RegistrierenFormular({ einladung, codeNoetig = true, fes
             {m(status.fehler)}
           </p>
         )}
+        <p className="leise klein" id="reg-datenschutz-kurz">
+          {t.schritt1Datenschutz}{" "}
+          <a href="/datenschutz" target="_blank" rel="noopener">
+            {t.datenschutzerklaerung}
+          </a>
+          .
+        </p>
         <button className="auth-knopf" type="button" id="weiter" onClick={() => void weiter()}>
           {t.weiter} <span className="pfeil">→</span>
         </button>

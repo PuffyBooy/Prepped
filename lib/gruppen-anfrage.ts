@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { gruppenAnfrage, klasse, klassenMitglied, user } from "@/lib/db/schema";
 import { personBild, type PersonBild } from "@/lib/avatar";
 import { personZuBenutzername } from "@/lib/benutzername";
+import { blockierteIds, kontaktErlaubt, UNTER14_HINWEIS } from "@/lib/blockieren";
 import { NutzerFehler } from "@/lib/fehler";
 import { gruppePruefen } from "@/lib/gruppen";
 import type { AktuellerNutzer } from "@/lib/session";
@@ -51,6 +52,10 @@ async function zielPerson(ich: AktuellerNutzer, klasseId: number, nameRoh: strin
   // Demo-Konten und gesperrte Konten gibt es für Einladungen nicht (gleiche Antwort wie „nicht gefunden“)
   if (!u || u.gesperrt || (u.demo ?? null) !== (ich.demo ?? null)) throw new NutzerFehler(NICHT_GEFUNDEN);
   if (u.id === ich.id) throw new NutzerFehler("Das bist du selbst.");
+  // Kinderschutz (lib/blockieren.ts): blockiert oder Kind ohne gemeinsame Klasse/Gruppe → wie „nicht gefunden“
+  // (verrät weder Blockierung noch Alter); wer selbst unter 14 ist, bekommt einen Hinweis
+  const kontakt = await kontaktErlaubt(ich.id, u.id);
+  if (!kontakt.ok) throw new NutzerFehler(kontakt.grund === "unter14_ich" ? UNTER14_HINWEIS : NICHT_GEFUNDEN);
   const [schon] = await db
     .select({ r: klassenMitglied.rolle })
     .from(klassenMitglied)
@@ -111,7 +116,7 @@ export async function anfrageZurueckziehen(ich: AktuellerNutzer, anfrageId: numb
   return a.klasseId;
 }
 
-export type MeineAnfrage = { id: number; klasseId: number; gruppe: string; kurzId: string; von: string | null; erstelltAm: Date };
+export type MeineAnfrage = { id: number; klasseId: number; gruppe: string; kurzId: string; von: string | null; vonId: string | null; erstelltAm: Date };
 
 /** Offene Einladungen an mich (für /gruppen und das Postfach). Gruppen der anderen Welt (Demo) nicht. */
 export async function meineAnfragen(ich: Pick<AktuellerNutzer, "id" | "demo">): Promise<MeineAnfrage[]> {
@@ -123,15 +128,18 @@ export async function meineAnfragen(ich: Pick<AktuellerNutzer, "id" | "demo">): 
       kurzId: klasse.kurzId,
       demo: klasse.demoWelt,
       von: sql<string | null>`(select coalesce(v.display_username, v.username) from "user" v where v.id = ${gruppenAnfrage.vonId})`,
+      vonId: gruppenAnfrage.vonId,
       erstelltAm: gruppenAnfrage.erstelltAm,
     })
     .from(gruppenAnfrage)
     .innerJoin(klasse, eq(klasse.id, gruppenAnfrage.klasseId))
     .where(and(eq(gruppenAnfrage.userId, ich.id), eq(gruppenAnfrage.status, "offen")))
     .orderBy(desc(gruppenAnfrage.erstelltAm));
+  // Einladungen von Personen, die ich blockiert habe, sehe ich nicht (lib/blockieren.ts)
+  const blockiert = zeilen.length ? await blockierteIds(ich.id) : new Set<string>();
   return zeilen
-    .filter((z) => (z.demo ?? null) === (ich.demo ?? null))
-    .map((z) => ({ id: z.id, klasseId: z.klasseId, gruppe: z.gruppe, kurzId: z.kurzId, von: z.von, erstelltAm: z.erstelltAm }));
+    .filter((z) => (z.demo ?? null) === (ich.demo ?? null) && !(z.vonId && blockiert.has(z.vonId)))
+    .map((z) => ({ id: z.id, klasseId: z.klasseId, gruppe: z.gruppe, kurzId: z.kurzId, von: z.von, vonId: z.vonId, erstelltAm: z.erstelltAm }));
 }
 
 /**
