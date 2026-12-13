@@ -1748,9 +1748,11 @@ export const feedback = pgTable(
 /**
  * Etappe 4: „Fehler melden“ (lib/meldungen.ts) – Meldungen zu Stoff (meist von der KI erstellt) und automatische
  * Meldungen der Vorprüfung. Warteschlange im Admin (Postfach → Meldungen).
- *   grund:  falsch | unpassend | urheberrecht | anderes | vorpruefung
+ * Kinderschutz (DSA Art. 16/17, drizzle/0071_melden_blockieren.sql): auch Meldungen zu Personen, Gruppen und Gruppeninhalten.
+ *   art:    seite | person | gruppe | datei | frage | einladung
+ *   grund:  falsch | unpassend | urheberrecht | anderes | vorpruefung (Seiten) · belaestigung | unangemessen | spam | urheberrecht | anderes (sonst)
  *   quelle: person | vorpruefung
- *   status: neu | ausgeblendet | erledigt | abgelehnt
+ *   status: neu | ausgeblendet (bei Personen/Gruppen/Inhalten: „entfernt“) | erledigt | abgelehnt
  */
 export const meldung = pgTable(
   "meldung",
@@ -1772,9 +1774,41 @@ export const meldung = pgTable(
     bearbeitetAm: zeit("bearbeitet_am"),
     bearbeitetVon: text("bearbeitet_von").references(() => user.id, { onDelete: "set null" }),
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    /** Was gemeldet ist (seite = Lernseite wie bisher) */
+    art: text("art").notNull().default("seite"),
+    /** Betroffene Person (gemeldete Person, Urheber:in des Inhalts, Absender:in der Einladung) – bekommt bei Entfernung die Begründung */
+    zielUserId: text("ziel_user_id").references(() => user.id, { onDelete: "set null" }),
+    /** id des gemeldeten Inhalts (mitschrift.id, lehrer_frage.id, gruppen_anfrage.id) */
+    objektId: integer("objekt_id"),
+    /** Was zum Zeitpunkt der Meldung zu sehen war (Name, Dateiname, Text) – für die Prüfung, auch wenn es danach weg ist */
+    objektText: text("objekt_text").notNull().default(""),
   },
-  // user: Antworten auf eigene Meldungen (Postfach, bei jedem Seitenaufruf)
-  (t) => [index("meldung_status_idx").on(t.status, t.erstelltAm), index("meldung_thema_idx").on(t.themaId), index("meldung_user_idx").on(t.userId, t.bearbeitetAm)],
+  // user: Antworten auf eigene Meldungen (Postfach, bei jedem Seitenaufruf); ziel: Entscheidungen für Betroffene
+  (t) => [
+    index("meldung_status_idx").on(t.status, t.erstelltAm),
+    index("meldung_thema_idx").on(t.themaId),
+    index("meldung_user_idx").on(t.userId, t.bearbeitetAm),
+    index("meldung_ziel_idx").on(t.zielUserId, t.bearbeitetAm),
+  ],
+);
+
+/**
+ * Kinderschutz (lib/blockieren.ts): Person A (user_id) hat Person B (blockiert_id) blockiert. Dann gibt es zwischen
+ * beiden keine Einladungen per Name, B sieht das Mini-Profil von A nicht, offene Einladungen zwischen beiden fallen weg.
+ * Geht beim Löschen eines der beiden Konten mit (cascade).
+ */
+export const blockierung = pgTable(
+  "blockierung",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    blockiertId: text("blockiert_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.blockiertId] }), index("blockierung_blockiert_idx").on(t.blockiertId)],
 );
 
 /**

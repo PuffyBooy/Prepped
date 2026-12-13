@@ -491,6 +491,13 @@
       "when": 1797196877211,
       "tag": "0069_eltern_widerruf",
       "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1797201532551,
+      "tag": "0070_melden_blockieren",
+      "breakpoints": true
     }
   ]
 }

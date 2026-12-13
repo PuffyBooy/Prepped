@@ -170,7 +170,11 @@ async function loeschfristenAnwenden() {
   await db
     .delete(umfrageGezeigt)
     .where(sql`${umfrageGezeigt.zuletztAm} < now() - make_interval(months => ${UMFRAGE_GEZEIGT_MONATE}) and ${umfrageGezeigt.wegAnzahl} < ${NICHT_NERVEN.wegHoechstens}`);
-  await db.delete(meldung).where(sql`coalesce(${meldung.bearbeitetAm}, ${meldung.erstelltAm}) < now() - make_interval(months => ${FEEDBACK_AUFBEWAHRUNG_MONATE})`);
+  // Meldungen (auch zu Personen, Gruppen und Gruppeninhalten): 12 Monate nach der Entscheidung weg; offene bleiben, bis
+  // der Admin entschieden hat (sonst verschwände eine nie bearbeitete Meldung über ein Kind still)
+  await db
+    .delete(meldung)
+    .where(sql`${meldung.status} <> 'neu' and coalesce(${meldung.bearbeitetAm}, ${meldung.erstelltAm}) < now() - make_interval(months => ${FEEDBACK_AUFBEWAHRUNG_MONATE})`);
   // alter Name nicht mehr reserviert → /@alt leitet ohnehin nicht mehr weiter (lib/benutzername.ts prüft reserviert_bis)
   await db.delete(benutzernameVerlauf).where(lt(benutzernameVerlauf.reserviertBis, new Date()));
   // Gruppen-Einladungen: offene haben keinen Ablauf und bleiben; beantwortete/zurückgezogene 30 Tage danach weg
