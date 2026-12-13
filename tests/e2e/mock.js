@@ -172,6 +172,19 @@ function seiteJson(j, kopf) {
     if (texte.includes('Erzeuge eine passende Übung')) return { hinweis: '', bloecke: [{ typ: 'quiz', titel: 'P72 KI-Übung', fragen: [{ frage: 'P72 Was gilt?', antworten: ['$a^2$', '$2a$'], richtig: 0, erklaerung: 'P72 weil.' }] }] };
     return { hinweis: 'P72 Hinweis der KI.', bloecke: [{ typ: 'text', md: 'P72 von der KI **verbessert**: $x^2$.' }] };
   }
+  // P148 (Paket A1): KI-Seitenbau mit Grafiken – Geometrie-Skizze (Schritt für Schritt, Frage), Diagramm (mit fehlenden
+  // Feldern, die ergänzt werden) und eine kaputte Skizze, die allein wegfällt; Prompt → mock-p148.json
+  if (texte.includes('P148BILD')) {
+    fs.writeFileSync(__dirname + '/mock-p148.json', JSON.stringify({ texte: texte.slice(0, 200000) }));
+    return { titel: 'P148 Grafik-Seite', beschreibung: 'Mit Grafiken', hinweis: '', ansicht: 'kapitel', bloecke: [
+      { typ: 'ueberschrift', text: 'P148 Pythagoras' },
+      { typ: 'geometrie', titel: 'P148 KI-Dreieck', notiz: 'a = 3 cm, b = 4 cm', punkte: [{ name: 'A', x: 0, y: 0, zeigen: true, schritt: 0 }, { name: 'B', x: 4, y: 0, zeigen: true, schritt: 0 }, { name: 'C', x: 4, y: 3, zeigen: true, schritt: 0 }],
+        strecken: [{ von: 'A', bis: 'C', label: 'c = ?', gestrichelt: false, schritt: 1 }], polygone: [{ ecken: ['A', 'B', 'C'], gefuellt: true, schritt: 0 }], rechte_winkel: [{ scheitel: 'B', a: 'A', b: 'C', schritt: 0 }], winkel: [], kreise: [],
+        massstabsgetreu: false, schrittTexte: ['P148 Zuerst das Dreieck.', 'P148 Dann die Hypotenuse.'], frage: { text: 'P148 Wie lang ist c?', antwort: '5', toleranz: 0, einheit: 'cm', auswahl: [], richtig: 0, erklaerung: '3² + 4² = 25' } },
+      { typ: 'diagramm', art: 'balken', titel: 'P148 KI-Diagramm', werte: [{ label: '2010', wert: 3 }, { label: '2020', wert: 5 }], einheit: 'Mio.', frage: { text: 'P148 Wann waren es mehr?', auswahl: ['2010', '2020'], richtig: 1 } },
+      { typ: 'geometrie', titel: 'P148 kaputt', punkte: [{ name: 'A', x: 0, y: 0 }], strecken: [{ von: 'A', bis: 'Z' }] },
+    ] };
+  }
   // P75: Seite aus dem geklärten Auftrag („Neue Seite mit KI“ → „Mit der KI besprechen“ → „Jetzt bauen“)
   if (texte.includes('P75 Auftrag')) return { ...standardSeite(), titel: 'P75 Seite geklärt', hinweis: '' };
   // P53: zu lange Seite – abgeschnitten (max_tokens), Fortsetzung liefert den Rest

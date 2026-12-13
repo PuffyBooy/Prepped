@@ -234,6 +234,8 @@ export const TEXTE: Sprachdatei<typeof de> = {
       quelle: { name: "Source work", hilfe: "source text with guiding questions and a model answer to reveal" },
       beschriftung: { name: "Labelling", hilfe: "match terms to a numbered diagram (biology, chemistry …)" },
       kreislauf: { name: "Process / cycle", hilfe: "steps as a sequence of arrows or in a circle, to reveal" },
+      geometrie: { name: "Geometry sketch", hilfe: "triangle, angle, circle … drawn – also step by step, with a question" },
+      diagramm: { name: "Chart", hilfe: "bar, pie, timeline, process, number line – with a reading question" },
     },
     gruende: { "KI-Änderung": "AI change", Bearbeitung: "edit", gesichert: "save point", Baukasten: "builder edit" },
     seite: {

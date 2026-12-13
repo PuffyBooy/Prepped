@@ -235,6 +235,9 @@ const beispiele: Record<Block["typ"], Block> = {
   quelle: { id: "qu", typ: "quelle", titel: "Q1", text: "„Text“", herkunft: "Franz Joseph, 1914", fragen: [{ frage: "Nenne den Verfasser.", muster: "Franz Joseph" }] },
   beschriftung: { id: "be", typ: "beschriftung", titel: "", form: "schichten", mitte: "Zelle", teile: [{ begriff: "Zellwand", hinweis: "außen" }, { begriff: "Zellkern", hinweis: "innen" }] },
   kreislauf: { id: "kr", typ: "kreislauf", titel: "", kreis: true, schritte: [{ titel: "Verdunsten", text: "" }, { titel: "Regen", text: "" }] },
+  // Anschaulich (Paket A1)
+  geometrie: { ...(leererBlock("geometrie") as Extract<Block, { typ: "geometrie" }>), id: "ge" },
+  diagramm: { ...(leererBlock("diagramm") as Extract<Block, { typ: "diagramm" }>), id: "di", art: "zeitstrahl", ereignisse: [{ zeit: "1914", text: "Krieg" }, { zeit: "1918", text: "Ende" }] },
 };
 
 for (const { typ } of BLOCK_TYPEN) {

@@ -171,13 +171,13 @@ export const SCHALTER = {
   },
   mathe_interaktiv: {
     name: "Mathe interaktiv",
-    beschreibung: "Neue Lernseiten-Bausteine für Mathe und Naturwissenschaften: Rechenweg Schritt für Schritt (auch selbst probieren), Varianten mit neuen Zahlen, Funktionsgraph mit Reglern, Gleichungs-Waage. Ohne Schalter stehen sie als Text (Aufgabe + Lösung) da und fehlen in der Baukasten-Palette.",
+    beschreibung: "Neue Lernseiten-Bausteine für Mathe und Naturwissenschaften: Rechenweg Schritt für Schritt (auch selbst probieren), Varianten mit neuen Zahlen, Funktionsgraph mit Reglern, Gleichungs-Waage, Geometrie-Skizze (auch Schritt für Schritt, mit Frage). Ohne Schalter stehen sie als Text (Aufgabe + Lösung) da und fehlen in der Baukasten-Palette.",
     vorgabe: "tester",
     gruppe: "neu",
   },
   faecher_bausteine: {
     name: "Fach-Bausteine (Geschichte, Bio …)",
-    beschreibung: "Neue Lernseiten-Bausteine: Ursache → Folge, Personen-Karte, Pro/Contra, Zeitstrahl-Quiz, Begriffe-Memo, Quellen-Arbeit, Beschriftung und Ablauf/Kreislauf. Ohne Schalter erscheinen sie als einfacher Text.",
+    beschreibung: "Neue Lernseiten-Bausteine: Ursache → Folge, Personen-Karte, Pro/Contra, Zeitstrahl-Quiz, Begriffe-Memo, Quellen-Arbeit, Beschriftung, Ablauf/Kreislauf und Diagramm (Balken, Kreis, Zeitstrahl, Zahlenstrahl, mit Ablese-Frage). Ohne Schalter erscheinen sie als einfacher Text.",
     vorgabe: "tester",
     gruppe: "neu",
   },
