@@ -12,6 +12,8 @@ export const FORMELSAMMLUNG = {
   herausgeber: "Bundesministerium für Bildung, Wissenschaft und Forschung",
   /** neueste Fassung immer dort */
   original: "https://www.matura.gv.at/",
+  /** Lizenz der SRDP-Materialien (matura.gv.at): CC BY 4.0 – Quelle und Lizenz müssen dabeistehen, kein Wappen */
+  lizenzUrl: "https://creativecommons.org/licenses/by/4.0/deed.de",
   datei: "public/formelsammlung/srdp-mathematik.pdf",
   dateiname: "SRDP-Formelsammlung-Mathematik.pdf",
   seiten: 24,

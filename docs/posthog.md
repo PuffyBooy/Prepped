@@ -4,7 +4,9 @@ Prepped misst mit [PostHog](https://posthog.com) (EU-Cloud, Frankfurt), wie die 
 den Weg von der Startseite bis zur fertigen Registrierung und maskierte Sitzungsaufzeichnungen.
 
 **Nur mit Einwilligung „Statistik“** im Cookie-Banner. Nie für Schüler:innen, die nicht „mindestens 14“ angegeben haben,
-nie in Demo-Konten oder beim „Als Nutzer ansehen“. Nie auf `test.`/`test-sc.`/`staging.`-Adressen. Auf
+nie für Konten, die eine Lehrkraft für ihre Klasse angelegt hat (`klassen_mitglied.von_lehrkraft_angelegt`), nie in
+Demo-Konten oder beim „Als Nutzer ansehen“. Autocapture schickt Klicks **ohne** den sichtbaren Text der Elemente
+(`mask_all_text: true`), Eingaben nie. Nie auf `test.`/`test-sc.`/`staging.`-Adressen. Auf
 Schul-Installationen (`SCHUL_INSTALLATION`, z. B. sacrecoeur.prepped.at) nur mit zusätzlich `POSTHOG_SCHULE=ja` (siehe unten).
 Jedes Ereignis hat das Merkmal `installation` (`prepped` bzw. Slug der Schule, z. B. `sacre-coeur`). Code: `lib/nutzung.ts`, `components/NutzungMessen.tsx`, Proxy `app/api/nutzung/`.
 
@@ -44,6 +46,13 @@ Ereignisse vor dieser Änderung bleiben bei „Germany“.
    ```
 
    Danach die App neu starten, damit sie die neuen Werte liest: `docker compose up -d app`.
+
+   **Ohne `POSTHOG_PERSONAL_KEY` und `POSTHOG_PROJEKT` wird beim Konto-Löschen bei PostHog nichts gelöscht.** Die
+   Datenschutzerklärung sagt aber, dass wir dort mitlöschen. Darum beides setzen, wenn `POSTHOG_KEY` gesetzt ist. Fehlt es
+   doch, steht bei jedem gelöschten Konto im Server-Log (`docker compose logs app`, auch in Sentry als Warnung):
+   `PostHog: Konto gelöscht, aber POSTHOG_PERSONAL_KEY/POSTHOG_PROJEKT fehlen – … (Kennung …)`. Dann die Person mit
+   dieser Kennung (= `distinct_id`) in PostHog unter **People** suchen und mit „Delete person“ samt Ereignissen und
+   Aufzeichnungen löschen.
 
 Ausschalten: `POSTHOG_KEY=aus` (oder Zeile löschen) und neu starten.
 

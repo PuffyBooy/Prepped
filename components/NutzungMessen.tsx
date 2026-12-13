@@ -50,9 +50,10 @@ function personMerkmale(konfig: Pick<NutzungKonfig, "rolle" | "herkunft">): Reco
 
 /**
  * Nutzungsmessung mit PostHog (lib/nutzung.ts): lädt das SDK NUR, wenn im Cookie-Banner „Statistik“ erlaubt ist und
- * die Person gemessen werden darf (nicht unter 14, keine Demo, kein „Als Nutzer ansehen“). Alles geht über
+ * die Person gemessen werden darf (nicht unter 14, kein von einer Lehrkraft angelegtes Konto, keine Demo, kein „Als Nutzer ansehen“). Alles geht über
  * /api/nutzung (eigener Server, ohne IP und Cookies weiter). Keine PostHog-Cookies: Kennung im localStorage („ph_…“),
- * beim Widerruf gelöscht. Sitzungsaufzeichnung mit allen Texten und Eingaben maskiert, Bilder/Videos ausgeblendet.
+ * beim Widerruf gelöscht. Klicks ohne Text der Elemente, Sitzungsaufzeichnung mit allen Texten und Eingaben maskiert,
+ * Bilder/Videos ausgeblendet.
  */
 export default function NutzungMessen({ konfig }: { konfig: NutzungKonfig }) {
   const ph = useRef<PostHog | null>(null);
@@ -103,9 +104,10 @@ export default function NutzungMessen({ konfig }: { konfig: NutzungKonfig }) {
         person_profiles: "identified_only",
         capture_pageview: "history_change",
         capture_pageleave: true,
+        // Klicks ja, aber ohne sichtbaren Text der Elemente (könnte Namen, Gruppennamen, Lerninhalte enthalten);
+        // Eingaben nie, Attribute (z. B. value, href mit Tokens) nie
         autocapture: true,
-        // Texte in Feldern nie, Attribute (z. B. value, href mit Tokens) nie
-        mask_all_text: false,
+        mask_all_text: true,
         mask_all_element_attributes: true,
         mask_personal_data_properties: true,
         disable_external_dependency_loading: true,

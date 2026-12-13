@@ -12,6 +12,9 @@ const de = {
   seite: (n: number) => `S. ${n}`,
   neueste: "Die neueste Fassung gibt es immer auf",
   schreibweise: ". Prepped baut Matura-Aufgaben in derselben Schreibweise.",
+  /** Quelle und Lizenz (CC BY 4.0, Namensnennung) – vor und nach dem Link „CC BY 4.0“ */
+  quelle: "Quelle: Bundesministerium für Bildung, matura.gv.at, Lizenz",
+  quelleNach: "; Darstellung angepasst (Kapitel-Sprünge). Keine offizielle Fassung – maßgeblich ist die Fassung auf matura.gv.at.",
 };
 
 export const TEXTE: Sprachdatei<typeof de> = {
@@ -27,5 +30,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
     seite: (n) => `p. ${n}`,
     neueste: "You can always find the latest version at",
     schreibweise: ". Prepped writes Matura questions using the same notation.",
+    quelle: "Source: Bundesministerium für Bildung (Austrian Federal Ministry of Education), matura.gv.at, licence",
+    quelleNach: "; presentation adapted (chapter links). Not an official version – the version on matura.gv.at is authoritative.",
   },
 };

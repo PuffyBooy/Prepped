@@ -8,6 +8,7 @@ import type { Sprachdatei } from "@/lib/sprache";
 /** Die nummerierten Abschnitte – „Kurz gesagt“ steht davor ohne Nummer. Die Nummer ergibt sich aus der Reihenfolge hier. */
 export const IDS = [
   "verantwortlich",
+  "schule",
   "daten",
   "sichtbar",
   "ki",
@@ -35,6 +36,7 @@ const de = {
   spalten: ["Daten", "Wofür", "Rechtsgrundlage", "Wie lange"] as [string, string, string, string],
   inhalt: {
     verantwortlich: "Wer ist verantwortlich?",
+    schule: "Wenn du Prepped über deine Schule nutzt",
     daten: "Welche Daten, wofür und wie lange?",
     sichtbar: "Wer sieht was?",
     ki: "KI-Funktionen",
@@ -64,6 +66,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
     spalten: ["Data", "What for", "Legal basis", "How long"],
     inhalt: {
       verantwortlich: "Who is responsible?",
+      schule: "If you use Prepped through your school",
       daten: "What data, what for and for how long?",
       sichtbar: "Who sees what?",
       ki: "AI features",

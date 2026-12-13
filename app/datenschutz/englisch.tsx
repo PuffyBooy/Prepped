@@ -39,9 +39,11 @@ export default function Englisch({
   // Übersetzung von kiAnbieterLesen().name (lib/rechtliches.ts) – bei Änderungen dort hier mitziehen
   const kiName = kiUsa ? "Anthropic PBC, San Francisco, USA (AI model “Claude”)" : "Anthropic (Claude) via a cloud provider with processing in the EU";
   const fehlt = PLATZHALTER_EN;
-  // At schools: public interest / school law; otherwise the contract of use
-  const nutzung = schule ? "Art. 6(1)(e) GDPR in conjunction with school law" : "Art. 6(1)(b) GDPR (use of Prepped)";
-  const unterricht = "Art. 6(1)(b) GDPR, at schools point (e) in conjunction with school law";
+  // School installation: the school's legal basis; otherwise contract of use, in lessons on behalf of the school (section „schule“)
+  const nutzung = schule ? "Art. 6(1)(e) GDPR in conjunction with school law (the school’s legal basis)" : "Art. 6(1)(b) GDPR (use of Prepped)";
+  const unterricht = schule
+    ? nutzung
+    : "Art. 6(1)(b) GDPR; if your school uses Prepped in lessons, we process on behalf of the school (see “If you use Prepped through your school”)";
   const interesse = "Art. 6(1)(f) GDPR (legitimate interest: security, operation)";
   const einwilligung = "Art. 6(1)(a) GDPR (consent)";
   // First mention: the German abbreviation once in brackets
@@ -55,7 +57,7 @@ export default function Englisch({
           <li>We only store what Prepped needs for learning. No advertising, no selling of data.</li>
           <li>
             Only if you allow <b>“Statistics”</b> in the cookie banner do we measure how Prepped is used (with PostHog, servers in the EU, without
-            your IP address, without names). If you are under 14, this is always off in your account. You can withdraw your consent at any time
+            your IP address, without names). If you are under 14 or a teacher created your account for your class, this is always off in your account. You can withdraw your consent at any time
             via “Cookies” at the bottom of every page.
           </li>
           <li>
@@ -72,7 +74,14 @@ export default function Englisch({
             {kiUsa ? ", and we ask for your consent before this happens" : ""}. Your name is never sent along; please do not write any personal data
             into it yourself either.
           </li>
-          <li>If you are under 14, the AI features need your parents’ consent. You can use everything else straight away.</li>
+          <li>
+            If you are under 14, the AI features need your parents’ consent. You can use everything else straight away. The AI tutor is called
+            “Mia” and is always labelled as AI.
+          </li>
+          <li>
+            If your school uses Prepped in lessons, the school is responsible for that data and we work on its behalf (see “If you use Prepped
+            through your school”).
+          </li>
           <li>Tutor conversations are deleted automatically after {chatTage} days without a new message. You can delete them yourself at any time.</li>
           <li>
             Under <Link href="/konto/daten">My account → Data &amp; privacy</Link> (“Mein Konto → Daten &amp; Privatsphäre”) you can download all
@@ -106,6 +115,27 @@ export default function Englisch({
         )}
       </section>
 
+      <section className="stapel" id="schule">
+        <Titel id="schule" />
+        <p>
+          <b>In lessons:</b> If a school uses Prepped in lessons – for example with classes and courses, worksheets and submissions, teacher
+          announcements or accounts a teacher creates for their class –, <b>the school</b> or its school authority (Schulerhalter) is the
+          controller for this data. The school’s legal basis is Art. 6(1)(e) GDPR in conjunction with school law (performing its statutory tasks).
+          We then process this data only <b>on behalf of and on the instructions of the school</b> (Art. 28 GDPR). For this, we conclude a{" "}
+          <b>data processing agreement</b> with the school; schools can request it at <span className="mono">{b.email ?? fehlt}</span>. The
+          services under “Recipients and processors” are then sub-processors.
+        </p>
+        <p>
+          For your rights (access, erasure …) regarding this data, the school is the first point of contact. You can also contact us, though – we
+          forward your request to the school and help it answer.
+        </p>
+        <p>
+          <b>Privately:</b> If you use Prepped for yourself – your own account, your own study groups, tutor, exercises –, we (see above) are the
+          controller. The legal basis is then the contract of use (Art. 6(1)(b) GDPR), for AI features and statistics your consent (point (a)),
+          for security and operation our legitimate interest (point (f)).
+        </p>
+      </section>
+
       <section className="stapel" id="daten">
         <Titel id="daten" />
         <p>
@@ -120,7 +150,7 @@ export default function Englisch({
             {
               daten:
                 "Username, first and last name (if given), email address and whether it is confirmed, password (only as an Argon2 hash), role, permanent user number and short ID (e.g. P-4K7Q2M), time of registration and of the last login; which introductions, page tips and news you have already seen; your settings (e.g. colour of your profile picture, page builder simple/pro)",
-              zweck: "logging in, using Prepped, teachers and groups can find you",
+              zweck: "logging in, using Prepped, teachers at your school and your groups can find you",
               grundlage: nutzungErst,
               dauer: "until you delete the account or it is deleted",
             },
@@ -191,7 +221,7 @@ export default function Englisch({
             },
             {
               daten:
-                "Classes, courses and study groups: where you are a member, who manages the group, requests “Do you want to join my group?” (by username)",
+                "Classes, courses and study groups: where you are a member, who manages the group, requests “Do you want to join my group?” (by username) and requests from a teacher to add you to their class. Teachers only find students at their own school and only add an existing account if you agree",
               zweck: "showing the right material, assignments, exams and group content",
               grundlage: unterricht,
               dauer: "until you leave the group, it is deleted or you delete your account; answered requests 30 days",
@@ -333,7 +363,8 @@ export default function Englisch({
             {
               daten:
                 "Material you upload to a group (photos, PDFs, Word, PowerPoint and GoodNotes files), the conversation with the AI about it, the result of the pre-check and the learning pages built from it",
-              zweck: "building learning pages for your group from your material",
+              zweck:
+                "building learning pages for your group from your material. Only the built learning page is shared – the other members do not see your original files (photos, PDFs …). Exception: material a teacher uploads for their own class",
               grundlage: nutzung + "; AI only with consent (point (a))",
               dauer:
                 "learning pages and uploaded files until the group deletes them (if you leave or delete your account, they stay in the group without your name); conversation with the AI and pre-check 30 days after building",
@@ -341,16 +372,24 @@ export default function Englisch({
             {
               daten:
                 "Material you upload just for yourself via “+ Upload” (chosen subject, optionally “What for?” and your own test or exam with a date), the conversation with the AI about it and the learning pages built from it. Who sees them: you, the teachers of your courses in that subject (they get a note in their inbox, with your name) and the admin. Nobody checks the pages beforehand",
-              zweck: "building learning pages for you straight away from your material; the admin can release them for your class or for everyone (then the test you entered also applies to the class) or delete them",
+              zweck:
+                "building learning pages for you straight away from your material; only with your explicit consent can the admin release them for your class or for everyone (then the test you entered also applies to the class); the admin can delete them at any time",
               grundlage: nutzung + "; AI only with consent (point (a))",
               dauer:
                 "until you or the admin delete them, at the latest with your account; pages released for your class or for everyone stay (without your name if you delete your account); conversation with the AI 30 days after building",
             },
             {
-              daten: "Reports via “Report an error” (“Fehler melden”) or by email: page, reason, your description, decision and reasons",
-              zweck: "fixing errors, removing illegal or inappropriate content (notice and action mechanism under Art. 16 Digital Services Act)",
+              daten:
+                "Reports via “Report an error” (“Fehler melden”), “Report” on people, messages and groups, or by email: what was reported (page, person, message or group), reason, your description, decision and reasons. Reports are reviewed by the admin",
+              zweck: "fixing errors, removing illegal or inappropriate content, stopping bullying and harassment (notice and action mechanism under Art. 16 and 17 Digital Services Act)",
               grundlage: "Art. 6(1)(c) GDPR in conjunction with Art. 16 and 17 DSA, otherwise point (f)",
               dauer: "12 months after the decision; if you delete your account, the report stays without your name",
+            },
+            {
+              daten: "Whom you have blocked",
+              zweck: "protecting you from this person",
+              grundlage: nutzung,
+              dauer: "until you lift the block or one of the two accounts is deleted",
             },
             {
               daten: "Feedback via the feedback button: text, page, device and browser, screen width, a screenshot if you want",
@@ -443,7 +482,7 @@ export default function Englisch({
             {
               daten: (
                 <>
-                  <b>Usage analytics (PostHog)</b>, if set up: which pages you open, what you click on (which button or link, never what you type),
+                  <b>Usage analytics (PostHog)</b>, if set up: which pages you open, what you click on (which button or link, without the text on it, never what you type),
                   which website you come from, device type, browser and screen size, when signing up whether you reached and submitted the second
                   step, which features you use (e.g. tutor, exercises, flashcards), whether you finish a learning page or exercise or leave it halfway,
                   whether a search had results (only the number of words, never the search term), whether you share your invite link, roughly what your
@@ -453,8 +492,8 @@ export default function Englisch({
                   teacher, admin). Everything runs through our own server, which removes your IP address and cookies, so PostHog does not learn your
                   IP address. Only the <b>country</b> you are in is determined by our own server from the IP address (using a country list on our
                   server, without asking any other service) and passed on – no city, no region; the IP address is neither stored nor passed on for
-                  this. Never for students who have not confirmed that they are at least 14, never in demo accounts (see
-                  “Children and young people”)
+                  this. Never for students who have not confirmed that they are at least 14, never in accounts a teacher created for their
+                  class, never in demo accounts (see “Children and young people”)
                 </>
               ),
               zweck: "understanding how Prepped is used, where things go wrong and where newcomers get stuck, in order to improve it; no advertising, no selling",
@@ -466,16 +505,23 @@ export default function Englisch({
             },
             {
               daten:
-                "Error reports: type and text of the error, place in the program, page as a general pattern (e.g. “/profil/[name]”, without names, codes or parts after “?”), browser and device type, program version, your role and an encrypted ID of your account, from which neither your name nor your email address can be read; no IP address, no inputs. Also warnings and error messages from our server’s log, cleaned in the same way (without email addresses and parts after “?”)",
+                "Error reports: type and text of the error, place in the program, page as a general pattern (e.g. “/profil/[name]”, without names, codes or parts after “?”), browser and device type, program version, your role and an encrypted ID of your account, from which neither your name nor your email address can be read; no IP address, no inputs, no session data. Also warnings and error messages from our server’s log, cleaned in the same way (without email addresses and parts after “?”)",
               zweck: "finding and fixing errors quickly",
               grundlage: interesse,
               dauer: "at the error service at most 90 days (see Recipients)",
             },
             {
               daten:
-                "Performance data at the error service, only for a random share of page views: loading times of the page and its parts, response time to clicks, layout shifts, duration of the server response; with the same details as for error reports, without IP address and without inputs",
-              zweck: "finding slow pages and server requests",
+                "Performance data of our server at the error service, only for a random share of requests: duration of the server response and of database queries, page as a general pattern; without IP address and without inputs",
+              zweck: "finding slow server requests",
               grundlage: interesse,
+              dauer: "at the error service at most 90 days",
+            },
+            {
+              daten:
+                "From your browser at the error service: sessions (whether a visit ran without errors, program version, browser) and, for a random share of page views, loading times of the page and its parts, response time to clicks and layout shifts; with the same details as for error reports, without IP address and without inputs. Without this consent, your browser only sends error reports",
+              zweck: "seeing how stable and fast Prepped runs for you",
+              grundlage: einwilligung + " and § 165(3) TKG 2021, only if you allow “Statistics” in the cookie banner",
               dauer: "at the error service at most 90 days",
             },
             {
@@ -493,9 +539,16 @@ export default function Englisch({
             },
             {
               daten: "Backups of all the data listed above",
-              zweck: "restoring after an error",
+              zweck: "restoring after an error or outage",
               grundlage: interesse,
-              dauer: "14 days; deleted data disappears from the backups by then at the latest",
+              dauer:
+                "on the server 14 days; encrypted copies on a second server up to 8 weeks; one copy at a further location not reachable from the internet up to 60 days. Deleted data therefore disappears from all backups after 60 days at the latest",
+            },
+            {
+              daten: "Logs of the server programs (start-up, warnings, error messages; no passwords and no content of your learning material)",
+              zweck: "operation and troubleshooting",
+              grundlage: interesse,
+              dauer: "at most 50 MB per service, after that the oldest entries are overwritten (usually after a few days to weeks)",
             },
           ]}
         />
@@ -520,14 +573,15 @@ export default function Englisch({
           </li>
           <li>
             <b>Your teacher</b> sees, in their classes and courses, your name, your last login, your submissions, questions and comments on their
-            worksheets, and notes you send to their course.
+            worksheets, and notes you send to their course. Teachers only find students at their own school; you only join a class with your
+            consent (or if the teacher created your account for the class).
           </li>
           <li>
             <b>School admins</b> of your school see your name, username, user number, email address, role and how your membership was confirmed.
           </li>
           <li>
             <b>The admin</b> sees usernames, login times, the number of page views and AI questions, topic requests, questions to the teacher,
-            notes, reports, feedback, plan and invitations, and whether parental consent has been given. To help with problems, the admin can
+            notes, reports (including on people, messages and groups), feedback, plan and invitations, and whether parental consent has been given. To help with problems, the admin can
             briefly “see Prepped as you do” (view only, at most 30 minutes, logged); even then, the admin cannot see private data such as tutor
             conversations and exercises.
           </li>
@@ -540,7 +594,10 @@ export default function Englisch({
       <section className="stapel" id="ki">
         <Titel id="ki">AI features{kiUsa ? " and transfer to the USA" : ""}</Titel>
         <p>
-          The tutor and all other AI features are an artificial intelligence, not a person. When you write to the tutor, your message, the
+          The tutor and all other AI features are an artificial intelligence, not a person. The tutor is called “Mia” and is always labelled{" "}
+          <b>“Mia · KI-Tutor”</b> (AI tutor) in the chat. If you write something that sounds like an emergency (e.g. thoughts of hurting yourself,
+          violence or abuse), it does not answer with learning material but points you to help: <b>Rat auf Draht 147</b> (around the clock, free
+          and anonymous) and <b>Telefonseelsorge 142</b>. No person reads along. When you write to the tutor, your message, the
           conversation so far, any photo you send and the matching learning material go to <b>{kiName}</b>. Your username and your name are not
           sent along.
         </p>
@@ -555,8 +612,9 @@ export default function Englisch({
         </p>
         {kiUsa ? (
           <p>
-            Anthropic is based in the <b>USA</b>. The transfer is safeguarded by EU standard contractual clauses (Art. 46(2)(c) GDPR) in
-            Anthropic’s data processing agreement. Even so, US authorities may under certain circumstances access data, and you do not have the
+            Our contracting party is Anthropic Ireland, Limited (Dublin, Ireland); the requests are processed by Anthropic PBC in the{" "}
+            <b>USA</b>. The transfer there is safeguarded by EU standard contractual clauses (Art. 46(2)(c) GDPR) in Anthropic’s data processing
+            agreement; we do not rely on the EU-US Data Privacy Framework for it. Even so, US authorities may under certain circumstances access data, and you do not have the
             same legal remedies there as in the EU. That is why we only use the AI features with your <b>consent</b>, which you give before the
             first use and can withdraw at any time under “My account”. Without consent, everything else works as normal.
           </p>
@@ -576,7 +634,9 @@ export default function Englisch({
           <li>
             <b>Web search in the tutor:</b> for current topics, for facts the AI does not know for sure, or if you need sources, the tutor{" "}
             <b>searches the internet itself</b>. The AI (Anthropic, with a search provider) then searches using a short search term that it forms
-            from your question, without your name. The sources are shown below the answer. There is a limit on searches per person per day. The
+            from your question, without your name. The search itself is carried out by a search provider on Anthropic’s behalf (according to
+            Anthropic’s list of sub-processors currently Brave Search, Brave Software, Inc., USA); it only receives the search term, not your question
+            and nothing about you. The sources are shown below the answer. There is a limit on searches per person per day. The
             admin can switch web search off or restrict it to certain websites.
           </li>
           <li>
@@ -701,8 +761,8 @@ export default function Englisch({
             days.
           </li>
           <li>
-            <span className="mono">prepped_einlader</span>: if you open an invitation link without being logged in, it remembers the code of the
-            person who invited you until you sign up (at most 30 days).
+            <span className="mono">prepped_einlader</span>: only if you open an invitation link yourself without being logged in: remembers the
+            code of the person who invited you so that your sign-up through this invitation works. Deleted when you sign up, otherwise after 1 day.
           </li>
           <li>
             <span className="mono">farbmodus</span>: light or dark, if you change it.
@@ -731,8 +791,10 @@ export default function Englisch({
         <ul>
           <li>
             <b>Statistics:</b> <span className="mono">prepped_besucher</span> (a random number, 12 months), see “Website and operation” above. The
-            visitor statistics stay on our server. In addition, for a small share of visits, a session recording with texts and inputs made
-            unreadable may then go to the error service (see “Website and operation”). For usage analytics (PostHog), your browser stores entries in
+            visitor statistics stay on our server. In addition, your browser then sends sessions and loading times to the error service, and for a
+            small share of visits a session recording with texts and inputs made unreadable may go there (see “Website and operation”); whether a
+            session is recorded is only remembered by your browser for the current session (sessionStorage,{" "}
+            <span className="mono">prepped_replay</span>). For usage analytics (PostHog), your browser stores entries in
             localStorage that start with <span className="mono">ph_</span> (a random ID of your browser and the current session); PostHog does not
             set any cookies. If you withdraw your consent or state when signing up that you are under 14, these entries are deleted.
           </li>
@@ -775,6 +837,8 @@ export default function Englisch({
         <ul>
           <li>
             <b>Server (hosting):</b> {b.hosting ?? fehlt}
+            {/oracle/i.test(b.hosting ?? "") &&
+              ". The data is stored in this data centre in the EU. Oracle is a group based in the USA, so access from the USA (e.g. by US authorities or in a support case) cannot be completely ruled out. The EU standard contractual clauses in Oracle’s data processing agreement apply to this."}
           </li>
           <li>
             <b>AI features:</b> {kiName}
@@ -795,19 +859,30 @@ export default function Englisch({
               <b>Transcription of videos:</b> ElevenLabs Inc., USA; receives the audio track of uploaded lesson videos (voice), nothing else
             </li>
           )}
-          {mailHost !== null && (
+          {!schule && (
+            <li>
+              <b>Email (mailbox {b.email ?? fehlt} and sending):</b> World4You Internet Services GmbH, Linz, Austria; receives the emails you write
+              to us
+              {mailHost !== null && /world4you/i.test(mailHost) ? (
+                <>
+                  , and the emails Prepped sends (mail server <span className="mono">{mailHost}</span>)
+                </>
+              ) : null}
+            </li>
+          )}
+          {mailHost !== null && (schule || !/world4you/i.test(mailHost)) && (
             <li>
               <b>Sending emails:</b> via the mail server <span className="mono">{mailHost}</span> of our email provider
             </li>
           )}
           <li>
-            <b>Error reports, performance data and session recording</b> (if set up): Sentry (Functional Software, Inc., USA) with storage in the
-            EU, as a processor. The data first goes to our own server and only from there onwards, so Sentry does not learn your IP address. Sentry
+            <b>Error reports, performance data and session recording</b>: Sentry (Functional Software, Inc., USA) with storage in the EU
+            (Frankfurt), as a processor. Sessions, loading times from the browser and recordings only with your “Statistics” consent. The data first goes to our own server and only from there onwards, so Sentry does not learn your IP address. Sentry
             only receives the details from “Website and operation”, no name, no email address and no inputs. For access from the USA, the EU
             standard contractual clauses or the EU-US Data Privacy Framework apply.
           </li>
           <li>
-            <b>Usage analytics</b> (if set up, only with your “Statistics” consent): PostHog Inc., USA, as a processor. The data is stored in the
+            <b>Usage analytics</b> (only with your “Statistics” consent, never under 14): PostHog Inc., USA, as a processor. The data is stored in the
             EU (Frankfurt). It first goes to our own server and only from there onwards, without IP address and without cookies (only the country, see “Website and operation”; country data:{" "}
             <a href="https://db-ip.com">IP Geolocation by DB-IP</a>, CC BY 4.0). PostHog only
             receives the details from “Website and operation”, no name, no email address and no inputs. Access from the USA (for example by
@@ -815,8 +890,8 @@ export default function Englisch({
             Art. 46(2)(c) GDPR).
           </li>
           <li>
-            <b>Availability monitoring</b> (if set up): our server reports “running” to a monitoring service every few minutes, without any data
-            from you.
+            <b>Availability monitoring:</b> Sentry (as above) checks every few minutes whether Prepped can be reached, and our server reports
+            “running”, without any data from you.
           </li>
         </ul>
         <p>
@@ -827,8 +902,9 @@ export default function Englisch({
         </p>
         <p>
           Independently responsible, and only if you use them yourself: YouTube or Vimeo (when playing a video), linked websites, Microsoft (if
-          you use Teams), Google or Apple (if you log in with them), WhatsApp (if you share through it). There are no other recipients; we do not
-          sell data. Authorities only receive data if a law obliges us to do so, for example if there are indications of a criminal offence that
+          you use Teams), Google or Apple (if you log in with them), WhatsApp (if you share through it). If you use Prepped through your school,
+          the school receives the data it needs as controller (see “If you use Prepped through your school”). There are no other recipients; we
+          do not sell data. Authorities only receive data if a law obliges us to do so, for example if there are indications of a criminal offence that
           threatens the life or safety of persons (Art. 18 Digital Services Act).
         </p>
       </section>
@@ -913,11 +989,13 @@ export default function Englisch({
           no.
         </p>
         <p>
-          If you are younger, we send an email to a parent at your request. Only once “Agree” has been tapped there can you use the AI features.
-          Learning pages, flashcards, groups and everything without AI work straight away. For this, we store the <b>parent’s email address</b>,
-          when the request was made and when consent was given (as proof, until your account is deleted) and a confirmation link (only as a hash,
-          valid for 14 days). Legal basis: Art. 6(1)(c) in conjunction with Art. 8 GDPR and § 4(4) DSG. Parents can withdraw their consent at any
-          time and exercise their rights for their child via the address above.
+          If you are younger, we send an email to a parent at your request. Only once “Agree” has been tapped there can you use the AI features – a
+          tick by yourself is not enough. Learning pages, flashcards, groups and everything without AI work straight away. If you said “under 14”,
+          you cannot change this to “at least 14” yourself; this needs your parents’ confirmation. For this, we store the <b>parent’s email
+          address</b>, when the request was made and when consent was given or withdrawn (as proof, until your account is deleted) and the links in
+          the email (only as a hash). Legal basis: Art. 6(1)(c) in conjunction with Art. 8 GDPR and § 4(4) DSG. Parents can withdraw their consent
+          at any time via the <b>withdrawal link in the email</b> (or by email to the address above) – the AI features are then blocked again
+          straight away. They exercise their rights for their child via the address above.
         </p>
         <p>
           <b>Statistics:</b> Usage analytics (PostHog) and session recording at the error service are switched off for under-14s, even if
@@ -928,7 +1006,8 @@ export default function Englisch({
         </p>
         <p>
           To protect children, we do not show a name for under-14s on the public invitation page, and we do not show anyone except the admin
-          whether someone is under 14.
+          whether someone is under 14. Anyone can <b>report</b> people, messages and groups, and people can be <b>blocked</b>; reports are
+          reviewed by the admin, and anyone whose content is removed is told why.
         </p>
       </section>
 
