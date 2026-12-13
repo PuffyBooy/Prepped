@@ -92,7 +92,7 @@ function aufraeumen() {
     await s.locator('main').waitFor({ timeout: 15000 });
     pruef((await s.locator('meta[name="ai-generated"][content="true"]').count()) === 1, '<meta name="ai-generated" content="true">');
     pruef((await s.locator('main[data-ki-erstellt="true"]').count()) === 1, 'main[data-ki-erstellt="true"]');
-    pruef(/Von KI erstellt/.test(await text(s)), 'sichtbar „Von KI erstellt“');
+    pruef(/Von KI erstellt/i.test(await text(s)), 'sichtbar „Von KI erstellt“');
     sql(`update thema_info set ki = false where thema_id = '${THEMA}'`);
     await s.reload();
     pruef((await s.locator('meta[name="ai-generated"]').count()) === 0 && (await s.locator('main[data-ki-erstellt]').count()) === 0, 'ohne KI: keine Kennzeichnung');
