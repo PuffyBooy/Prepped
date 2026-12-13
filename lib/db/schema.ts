@@ -1748,7 +1748,7 @@ export const feedback = pgTable(
 /**
  * Etappe 4: „Fehler melden“ (lib/meldungen.ts) – Meldungen zu Stoff (meist von der KI erstellt) und automatische
  * Meldungen der Vorprüfung. Warteschlange im Admin (Postfach → Meldungen).
- * Kinderschutz (DSA Art. 16/17, drizzle/0070_melden_blockieren.sql): auch Meldungen zu Personen, Gruppen und Gruppeninhalten.
+ * Kinderschutz (DSA Art. 16/17, drizzle/0072_melden_blockieren.sql): auch Meldungen zu Personen, Gruppen und Gruppeninhalten.
  *   art:    seite | person | gruppe | datei | frage | einladung
  *   grund:  falsch | unpassend | urheberrecht | anderes | vorpruefung (Seiten) · belaestigung | unangemessen | spam | urheberrecht | anderes (sonst)
  *   quelle: person | vorpruefung

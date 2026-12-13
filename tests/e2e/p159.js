@@ -1,4 +1,4 @@
-// P154: Rechtstexte und Cookie-Banner nach dem Rechts-Check (BERICHT Punkte 5–7)
+// P159: Rechtstexte und Cookie-Banner nach dem Rechts-Check (BERICHT Punkte 5–7)
 //  - „Auswählen“ im Cookie-Banner: Statistik und Schneller laden NICHT vorab angehakt; nur „Auswahl speichern“ = nur nötige
 //  - Impressum: vollständige Anschrift mit Postleitzahl und Ort, eine Kontakt-Mail
 //  - Datenschutzerklärung: nennt World4You (Mail) und die echte Backup-Frist (bis 60 Tage)

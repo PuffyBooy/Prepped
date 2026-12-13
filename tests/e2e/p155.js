@@ -7,7 +7,7 @@
 // 3 Eltern-Mail mit Widerrufs-Link (nur Hash in der Datenbank) → zustimmen → Tutor frei → Widerrufs-Link öffnen
 //   (öffnen allein widerruft nicht) → Knopf → KI wieder gesperrt, mind14 = false, eltern_widerrufen_am, Protokoll;
 //   derselbe Link danach ungültig; Datenexport enthält eltern_widerrufen_am
-// Am Ende: Person p150.kind gelöscht.
+// Am Ende: Person p155.kind gelöscht.
 const DB = process.env.TEST_DATABASE_URL || 'postgres://sl:sl@localhost:5432/sl';
 const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
@@ -21,9 +21,9 @@ const qp = (s) => s.replace(/=\r?\n/g, '').replace(/=([0-9A-F]{2})/g, (_, h) => 
 const mails = () => { try { return fs.readFileSync(__dirname + '/mails.log', 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse).map((m) => ({ ...m, msg: qp(m.msg) })); } catch { return []; } };
 const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText()).replace(/\s+/g, ' ');
 
-const NAME = 'p150.kind';
+const NAME = 'p155.kind';
 const PW = 'schueler.apass1'; // Passwort-Hash von schueler.a wird kopiert (Grunddaten nur gelesen)
-const ELTERN = 'p150.eltern@example.org';
+const ELTERN = 'p155.eltern@example.org';
 const UID = `(select id from "user" where username = '${NAME}')`;
 const FASSUNG = '2026-12-03'; // lib/rechtliches.ts EINWILLIGUNG_FASSUNG
 
@@ -44,7 +44,7 @@ async function login(b, n, pw) {
 }
 const tutorFragen = (p) =>
   p.evaluate(async () => {
-    const a = await fetch('/api/tutor', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ bereich: 'allgemein/alle', verlauf: [{ rolle: 'user', text: 'P150 Hallo' }] }) });
+    const a = await fetch('/api/tutor', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ bereich: 'allgemein/alle', verlauf: [{ rolle: 'user', text: 'P155 Hallo' }] }) });
     const t = await a.text();
     let j = {};
     try { j = JSON.parse(t); } catch { /* Antwort als Strom */ }
@@ -59,9 +59,9 @@ function aufraeumen() {
 
 (async () => {
   aufraeumen();
-  const id = 'p150_kind-id';
+  const id = 'p155_kind-id';
   sql(`insert into "user" (id, name, email, email_verified, username, display_username, role, vorname, nachname, haupt_schule_id, tester, mind14, tour_gesehen_am, hinweise_gesehen)
-    select '${id}', '${NAME}', '${NAME}@example.org', true, '${NAME}', '${NAME}', 'mitglied', 'Pia', 'P150', haupt_schule_id, false, false, now(), '["*"]'::jsonb from "user" where username = 'schueler.a'`);
+    select '${id}', '${NAME}', '${NAME}@example.org', true, '${NAME}', '${NAME}', 'mitglied', 'Pia', 'P155', haupt_schule_id, false, false, now(), '["*"]'::jsonb from "user" where username = 'schueler.a'`);
   sql(`insert into account (id, account_id, provider_id, user_id, password) select '${id}-acc', '${id}', 'credential', '${id}', password from account where provider_id = 'credential' and user_id = (select id from "user" where username = 'schueler.a')`);
   const b = await chromium.launch();
   const fehler = [];

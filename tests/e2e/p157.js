@@ -1,6 +1,6 @@
 // Kinderschutz bei Lehrkräften (Audit K3/SEC-02, Rechts-Check 5.4/5.5; lib/nutzer-suche.ts lehrkraftUmfeldSql,
 // lib/kurse.ts klassenDerLehrkraftSql, lib/klassen.ts schuelerAnlegen, lib/einladungen.ts, app/unterricht/aktionen.ts):
-// - Lehrkraft (lehrer.b) mit eigener Klasse „P152 Klasse“ sucht eine Schülerin außerhalb ihrer Klassen/Kurse und ohne
+// - Lehrkraft (lehrer.b) mit eigener Klasse „P157 Klasse“ sucht eine Schülerin außerhalb ihrer Klassen/Kurse und ohne
 //   gemeinsame bestätigte Schule → niemand gefunden
 // - Beide an derselben Schule, die Lehrkraft dort BESTÄTIGT → gefunden; nur selbst angegeben (nicht bestätigt) → nicht
 // - Bestehendes Konto eintragen („Mehrere auf einmal“) → NICHT in der Klasse, Einladung (1 Nutzung) per Mail;
@@ -23,10 +23,10 @@ const qp = (s) => s.replace(/=\r?\n/g, '').replace(/=([0-9A-F]{2})/g, (_, h) => 
 const mails = () => { try { return fs.readFileSync(__dirname + '/mails.log', 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse).map((m) => ({ ...m, msg: qp(m.msg) })); } catch { return []; } };
 const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText()).replace(/\s+/g, ' ');
 
-const KLASSE = 'P152 Klasse';
-const KCODE = 'P152KLAS1';
-const SCHULE = 'p152-schule';
-const NEU = 'p152.neu@example.org';
+const KLASSE = 'P157 Klasse';
+const KCODE = 'P157KLAS1';
+const SCHULE = 'p157-schule';
+const NEU = 'p157.neu@example.org';
 const LB = `(select id from "user" where username = 'lehrer.b')`;
 const SA = `(select id from "user" where username = 'schueler.a')`;
 const KID = `(select id from klasse where code = '${KCODE}')`;
@@ -49,7 +49,7 @@ async function login(b, n, pw) {
 }
 
 function aufraeumen() {
-  sql(`delete from einladung where klasse_id = ${KID} or code in ('P152LKALT', 'P152LKADM')`);
+  sql(`delete from einladung where klasse_id = ${KID} or code in ('P157LKALT', 'P157LKADM')`);
   sql(`delete from klasse where code = '${KCODE}'`);
   sql(`delete from schule where slug = '${SCHULE}'`);
   sql(`delete from "user" where email = '${NEU}'`);
@@ -87,7 +87,7 @@ async function suchen(p, q) {
     if (umfeld === '0' && schuleGemeinsam === '0') {
       let t = await suchen(lb, 'albrecht');
       pruef(!t.includes('Anna'), 'Schülerin außerhalb der eigenen Klassen/Kurse und Schule: nicht gefunden');
-      sql(`insert into schule (slug, name) values ('${SCHULE}', 'P152 Schule')`);
+      sql(`insert into schule (slug, name) values ('${SCHULE}', 'P157 Schule')`);
       sql(`insert into schul_mitglied (schule_id, user_id, rolle) values (${SID}, ${SA}, 'schueler'), (${SID}, ${LB}, 'lehrkraft')`);
       t = await suchen(lb, 'albrecht');
       pruef(!t.includes('Anna'), 'gleiche Schule, Lehrkraft dort aber nicht bestätigt: nicht gefunden');
@@ -141,15 +141,15 @@ async function suchen(p, q) {
     const optionen = await lb.locator('#rolle option').evaluateAll((o) => o.map((x) => x.value));
     pruef(!optionen.includes('lehrkraft'), 'Lehrkraft: keine Rolle „Lehrkraft“ zur Auswahl (' + optionen.join(',') + ')');
     sql(`insert into einladung (token, token_hash, code, rolle, max_nutzungen, gueltig_bis, erstellt_von) values
-      ('x', 'p152-alt-' || md5(random()::text), 'P152LKALT', 'lehrkraft', 0, now() + interval '7 days', ${LB}),
-      ('x', 'p152-adm-' || md5(random()::text), 'P152LKADM', 'lehrkraft', 1, now() + interval '7 days', (select id from "user" where username = 'admin'))`);
+      ('x', 'p157-alt-' || md5(random()::text), 'P157LKALT', 'lehrkraft', 0, now() + interval '7 days', ${LB}),
+      ('x', 'p157-adm-' || md5(random()::text), 'P157LKADM', 'lehrkraft', 1, now() + interval '7 days', (select id from "user" where username = 'admin'))`);
     const sa = await login(b, 'schueler.a', 'schueler.apass1');
     await sa.goto(B + '/konto/schule');
-    await sa.locator('#code input[name=code]').fill('P152LKALT');
+    await sa.locator('#code input[name=code]').fill('P157LKALT');
     await sa.locator('#code').getByRole('button', { name: 'Einlösen' }).click(); await warte(1500);
     pruef(sql(`select role from "user" where username = 'schueler.a'`) === 'mitglied', 'alter Lehrkraft-Code einer Lehrkraft: gilt nicht, bleibt Schülerin');
     pruef((await text(sa, '#code')).includes('widerrufen'), 'Meldung: Code widerrufen');
-    await sa.locator('#code input[name=code]').fill('P152LKADM');
+    await sa.locator('#code input[name=code]').fill('P157LKADM');
     await sa.locator('#code').getByRole('button', { name: 'Einlösen' }).click(); await warte(1500);
     pruef(sql(`select role from "user" where username = 'schueler.a'`) === 'lehrkraft', 'Lehrkraft-Code des Admins gilt');
     sql(`update "user" set role = 'mitglied' where username = 'schueler.a'`);
