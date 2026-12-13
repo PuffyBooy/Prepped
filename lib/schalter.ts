@@ -457,7 +457,8 @@ export async function schalterAn(schluessel: SchalterSchluessel, ich: { id: stri
   return true;
 }
 
-async function schalterStufeAn(schluessel: SchalterSchluessel, ich: { id: string; rolle: string } | null): Promise<boolean> {
+/** Wie schalterAn, aber ohne die Kinderschutz-Regel (UNTER14_AUS) – nur zum Anzeigen fremder Dinge, z. B. Sticker im Mini-Profil */
+export async function schalterStufeAn(schluessel: SchalterSchluessel, ich: { id: string; rolle: string } | null): Promise<boolean> {
   const w = (await alleZeilen()).get(schluessel);
   const stufe = w?.stufe ?? SCHALTER[schluessel].vorgabe;
   if (stufe === "alle" || stufe === "fertig") return true;

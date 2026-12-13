@@ -7,7 +7,7 @@ import { EinladeRahmen, EinladeSticker } from "@/components/EinladeSchmuck";
 import { profilSchmuck } from "@/lib/einladen-programm";
 import { gruppenPfad } from "@/lib/kurz-id";
 import { miniProfil } from "@/lib/profil";
-import { schalterAn } from "@/lib/schalter";
+import { schalterAn, schalterStufeAn } from "@/lib/schalter";
 import { nutzerPflicht } from "@/lib/session";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { TEXTE } from "../texte";
@@ -34,8 +34,9 @@ export default async function ProfilSeite({ params }: Props) {
   if ("weiter" in p) redirect(`/@${p.weiter}`);
   // andere Schreibweise (Lena.Maier, lena_maier) → die richtige Adresse
   if (roh !== p.benutzername && roh.replace(/^@/, "") !== p.benutzername) redirect(`/@${p.benutzername}`);
-  // Etappe 9: Sticker und Rahmen aus dem Einladungs-Programm (nur, wenn der Schalter für die Person, die schaut, an ist)
-  const schmuck = (await schalterAn("einladen_programm", ich)) ? await profilSchmuck(p.id) : { stufen: [], rahmen: null };
+  // Etappe 9: Sticker und Rahmen aus dem Einladungs-Programm (nur, wenn der Schalter für die Person, die schaut, an ist;
+  // ohne Kinderschutz-Regel: fremde Sticker anschauen ist auch unter 14 harmlos, nur selbst werben nicht)
+  const schmuck = (await schalterStufeAn("einladen_programm", ich)) ? await profilSchmuck(p.id) : { stufen: [], rahmen: null };
   return (
     <main className="seite profil-seite" data-profil={p.benutzername}>
       <section className="panel profil-karte">
