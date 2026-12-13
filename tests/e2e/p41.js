@@ -136,6 +136,8 @@ async function markiert(p, sel) {
     neueFunktionen('alle');
     await schalterNeuLaden(a);
     neuMachen('schueler.c');
+    // „Freunde einladen“ gibt es für Schüler:innen nur mit „mindestens 14“ (Kinderschutz, lib/schalter.ts UNTER14_AUS)
+    sql(`update "user" set mind14 = true where username = 'schueler.c'`);
     const n = await login(b, 'schueler.c', 'schueler.cpass1');
     await n.locator('.tour-karte').waitFor();
     const nTitel = [];
@@ -192,6 +194,7 @@ async function markiert(p, sel) {
     fail++;
   } finally {
     sql(`update "user" set tour_gesehen_am = now() where username in ('schueler.a','schueler.c','lehrerin','admin')`);
+    sql(`update "user" set mind14 = null where username = 'schueler.c'`);
     // zurück auf „tester“ wie in den Grunddaten (tests/e2e/basis/daten.sql; Vorgabe ist „fertig“)
     neueFunktionen('tester');
   }

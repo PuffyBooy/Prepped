@@ -40,7 +40,7 @@ const uid = (n) => sql(`select id from "user" where username = '${n}'`);
 const BILD = path.join(__dirname, 'dateien', 'tafelbild.png');
 
 function aufraeumen() {
-  sql(`update "user" set tester = false where username in ('schueler.a', 'schueler.c')`);
+  sql(`update "user" set tester = false, mind14 = null where username in ('schueler.a', 'schueler.c')`);
   sql(`insert into funktion_schalter (schluessel, stufe) values ('feedback_knopf', 'tester') on conflict (schluessel) do update set stufe = 'tester', schule_id = null`);
   sql(`delete from feedback where text like 'P84%'`);
 }
@@ -106,6 +106,13 @@ async function stufe(admin, wert) {
     pruef((await zeileA.locator('button[aria-pressed="true"]', { hasText: 'Tester' }).count()) === 1, 'Alle Personen: Knopf „Tester“ ist an');
 
     console.log('3 schueler.a: Beta-Abzeichen und Feedback mit Bild');
+    // Bild anhängen nur mit „mindestens 14“ (Kinderschutz) – vorher prüfen, dass es ohne Angabe fehlt
+    await a.reload();
+    await a.locator('.feedback-knopf').click();
+    pruef((await a.locator('.feedback-fenster input[type=file]').count()) === 0, 'ohne „mindestens 14“: kein Bild anhängen');
+    await a.keyboard.press('Escape');
+    sql(`update "user" set mind14 = true where id = '${sa}'`);
+    await a.reload();
     await a.goto(B + '/uebungen?x=1');
     const beta = a.locator('.kopf .beta-abzeichen').first();
     pruef(await beta.isVisible(), 'Beta-Abzeichen in der Kopfzeile');
