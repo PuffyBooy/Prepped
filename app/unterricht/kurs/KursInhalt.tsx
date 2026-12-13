@@ -46,7 +46,7 @@ export default async function KursInhalt({ ich, kursId, admin = false }: { ich: 
     kursUebersicht(kursId),
     kursSchueler(kursId),
     db.select().from(pruefung).where(eq(pruefung.kursId, kursId)).orderBy(asc(pruefung.datum)),
-    alleKlassen(ich),
+    alleKlassen(ich, kursId),
     kurseDerLehrkraft(ich, namen),
   ]);
   // andere eigene Kurse im gleichen Fach (z. B. Mathe 8b neben Mathe 8a) – Admin: nur Kurse, in denen er selbst unterrichtet

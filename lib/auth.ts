@@ -259,8 +259,9 @@ export const auth = betterAuth({
     // prepped.at setzt das nie – dort gilt das Cookie nur für den eigenen Host.
     ...(cookieBasis ? { crossSubDomainCookies: { enabled: true, domain: cookieBasis } } : {}),
     ipAddress: {
-      // Caddy trägt die echte IP des Besuchers hier ein.
-      ipAddressHeaders: ["x-forwarded-for"],
+      // Die Weiche setzt X-Real-IP und X-Forwarded-For bei jeder Anfrage neu auf die echte IP des Besuchers
+      // (weiche/ziel-vorlage, Audit K4/SEC-03) – wie lib/versuchsbremse.ts ipAusHeadern zuerst X-Real-IP.
+      ipAddressHeaders: ["x-real-ip", "x-forwarded-for"],
     },
   },
 

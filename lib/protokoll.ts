@@ -1,6 +1,7 @@
 import "server-only";
 import { and, desc, eq, gte, inArray, isNotNull, isNull, lt, sql, type SQL } from "drizzle-orm";
 import { headers } from "next/headers";
+import { ipAusHeadern } from "@/lib/versuchsbremse";
 import { db } from "@/lib/db";
 import { klasse, kurs, protokoll, schule, user } from "@/lib/db/schema";
 
@@ -44,7 +45,9 @@ export function ipGekuerzt(ip: string) {
 async function ipAusAnfrage() {
   try {
     const h = await headers();
-    return ipGekuerzt(h.get("x-real-ip")?.trim() || h.get("x-forwarded-for")?.split(",").pop()?.trim() || "");
+    // gleiche Quelle wie die Bremsen (nur was der eigene Proxy setzt, Audit K4/SEC-03)
+    const ip = ipAusHeadern(h);
+    return ipGekuerzt(ip === "unbekannt" ? "" : ip);
   } catch {
     return ""; // außerhalb einer Anfrage (z. B. Hintergrund)
   }

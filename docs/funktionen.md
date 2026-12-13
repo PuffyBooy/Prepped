@@ -458,6 +458,13 @@ dort „Nochmal“ starten, wartende abbrechen. Abgearbeitet wird im App-Prozess
 für 1 Person oder mehrere). Wer den Link öffnet, registriert sich **ohne Klassen-Code** und bekommt die Rolle sofort.
 Mit E-Mail-Adresse geht der Link gleich per Mail raus. Links lassen sich widerrufen; abgelaufene werden nach 30 Tagen gelöscht.
 
+*Unterricht → Einladungen*: Lehrkräfte laden nur Schüler:innen in eigene Klassen ein; Lehrkraft-Einladungen erstellt nur
+der Admin (Audit K3/SEC-02; ältere Lehrkraft-Links von Lehrkräften gelten nicht mehr). In der Klasse findet die
+Schüler-Suche einer Lehrkraft nur Personen aus ihren Klassen/Kursen und von Schulen, an denen sie als Lehrkraft bestätigt
+ist (Schul-Installation: alle). Wer schon ein Konto hat, kommt nicht direkt in die Klasse: die Person bekommt eine
+Einladung (1 Nutzung, 14 Tage) per Mail und nimmt sie selbst an, oder tritt mit dem Klassen-Code bei. Neue Schülerkonten
+legt die Lehrkraft weiter direkt an.
+
 ## Aktives Feedback (kurze Fragen)
 
 Schalter „umfragen“ (*Admin → Personen → Tester & Schalter*). Kleine Karte „Wie war das?“ (🙁 😐 🙂, danach Chips und ein

@@ -46,7 +46,7 @@ export async function befehleLesen(
       { titel: "Mediathek", href: "/unterricht/material", symbol: "📎" },
       { titel: "Termine", unter: "Schularbeitsplan einlesen", href: "/unterricht/termine", symbol: "🗓️" },
       { titel: "Einreichungen", unter: "Uploads der Schüler", href: "/unterricht/einreichungen", symbol: "📥" },
-      { titel: "Einladungen", unter: "Schüler und Lehrkräfte einladen", href: "/unterricht/einladungen", symbol: "✉️" },
+      { titel: "Einladungen", unter: nutzer.rolle === "admin" ? "Schüler und Lehrkräfte einladen" : "Schüler einladen", href: "/unterricht/einladungen", symbol: "✉️" },
       { titel: "Kurs anlegen", href: "/unterricht/kurs-neu", symbol: "➕" },
     );
   }
