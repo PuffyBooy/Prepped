@@ -229,6 +229,12 @@ export const SCHALTER = {
     vorgabe: "tester",
     gruppe: "neu",
   },
+  bezahlen: {
+    name: "Bezahlen für Plus (Stripe)",
+    beschreibung: "Plus kaufen statt nur mit Code: Monatsabo über die Stripe-Kasse (Lehrkräfte und volljährige Schüler:innen selbst, sonst zahlen die Eltern über einen Mail-Link), Kündigen und Karte ändern im Stripe-Kundenportal. Braucht STRIPE_SECRET_KEY und STRIPE_PREIS_PLUS in der .env (docs/bezahlen.md); echte Schlüssel nur mit BEZAHLEN_LIVE=ja.",
+    vorgabe: "aus",
+    gruppe: "neu",
+  },
   // ---- Ältere, fertige Funktionen (Vorgabe „fertig“): stehen hier, damit man sie im Notfall abschalten kann. ----
   // Was zu welchem Schalter gehört (Seiten, Server-Funktionen, Links): lib/funktion-pfade.ts und lib/funktion-pflicht.ts.
   pruefungen: {

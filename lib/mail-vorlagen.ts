@@ -37,6 +37,7 @@ import {
   lehrkraftPruefungEn,
   anLehrkraftEn,
   testEn,
+  plusBestaetigungEn,
   type AnLehrkraftEn,
 } from "./mail-vorlagen-en";
 
@@ -988,4 +989,99 @@ export function mailAnLehrkraft(d: {
     linkZeigen: false,
   });
   return d.en ? mitEn(de, anLehrkraftEn({ name: d.name, zitat: d.zitat, url: d.knopf[1], en: d.en })) : de;
+}
+
+/* ---------------------------- Bezahlen für Plus (lib/zahlung-dienst.ts) ---------------------------- */
+
+/** Daten der Bestätigung nach dem Kauf von Plus (lib/zahlung-stripe.ts, Webhook checkout.session.completed) */
+export type PlusBestaetigungDaten = {
+  /** Anrede (Vorname bzw. Benutzername); bei Eltern leer */
+  name: string;
+  /** Eltern zahlen für ihr Kind (Sie-Form, Verwalten-Link statt Konto) */
+  eltern: boolean;
+  /** Vorname des Kindes (nur Eltern) */
+  kind?: string;
+  preis: string;
+  intervall: string;
+  /** Beginn, z. B. „13.12.2026“ */
+  beginnText: string;
+  /** bezahlt bis, z. B. „13.1.2027“ */
+  bisText: string | null;
+  /** wann die beiden Häkchen gesetzt wurden, z. B. „13.12.2026, 14:05“ */
+  zustimmungText: string;
+  /** Selbst: Konto → Mitgliedschaft; Eltern: /eltern/plus/verwalten?t=… */
+  url: string;
+  testmodus: boolean;
+  managedPayments: boolean;
+};
+
+const TESTMODUS_TEXT = "Testmodus: Es wurde kein echtes Geld abgebucht (Stripe-Testkarte).";
+
+/**
+ * Bestätigung des Kaufs auf einem dauerhaften Datenträger (FAGG § 7 Abs 3): was gekauft wurde, Preis, Laufzeit,
+ * Kündigung und die Zustimmung zum sofortigen Beginn samt Verlust des Rücktrittsrechts (§ 18 Abs 1 Z 11 FAGG).
+ * Selbst zahlend mit englischer Fassung; an Eltern nur Deutsch (wie die Eltern-Zustimmung).
+ */
+export function mailPlusBestaetigung(d: PlusBestaetigungDaten): MailInhalt {
+  const sie = d.eltern;
+  const wer = sie ? `Plus für ${roh(d.kind ?? "Ihr Kind")}` : "Plus";
+  const verzicht = sie
+    ? `Sie haben vor dem Kauf ausdrücklich verlangt, dass Plus sofort beginnt, und bestätigt, dass Sie wissen: Damit verlieren Sie Ihr Rücktrittsrecht (Widerrufsrecht) nach § 18 Abs. 1 Z 11 FAGG. Zugestimmt am ${d.zustimmungText}.`
+    : `Du hast vor dem Kauf ausdrücklich verlangt, dass Plus sofort beginnt, und bestätigt, dass du weißt: Damit verlierst du dein Rücktrittsrecht (Widerrufsrecht) nach § 18 Abs. 1 Z 11 FAGG. Zugestimmt am ${d.zustimmungText}.`;
+  const zahlung = d.managedPayments
+    ? "Die Zahlung wickelt Stripe als Verkäufer (Merchant of Record) ab; Rechnung und Zahlungsbelege kommen von Stripe."
+    : "Die Zahlung wickelt unser Zahlungsdienstleister Stripe ab; Zahlungsbelege kommen von Stripe.";
+  const de = mailBauen({
+    betreff: sie ? `Bestätigung: Plus für ${roh(d.kind ?? "Ihr Kind")} ist aktiv` : "Bestätigung: Plus ist aktiv",
+    vorschau: `${d.preis} ${d.intervall}, jederzeit zum Ende der Laufzeit kündbar.`,
+    ueberzeile: d.testmodus ? "Plus · Testmodus" : "Plus",
+    titel: sie ? `Danke! ${roh(d.kind ?? "Ihr Kind")} hat jetzt Plus.` : "Danke! Du hast jetzt Plus.",
+    absaetze: [
+      sie
+        ? `Guten Tag! Hier ist die Bestätigung Ihres Kaufs. Bitte heben Sie diese Mail auf – über den Knopf unten können Sie das Abo jederzeit verwalten (kündigen, Zahlungsmittel ändern, Belege ansehen).`
+        : `Hallo ${roh(d.name)}, hier ist die Bestätigung deines Kaufs. Bitte heb diese Mail auf. Verwalten (kündigen, Karte ändern, Belege) kannst du das Abo unter „Mein Konto → Mitgliedschaft“.`,
+    ],
+    fakten: [
+      ["Was", wer],
+      ["Preis", `${d.preis} ${d.intervall} (inkl. USt.)`],
+      ["Beginn", d.beginnText],
+      ...(d.bisText ? ([["Bezahlt bis", d.bisText]] as [string, string][]) : []),
+      ["Laufzeit", "verlängert sich automatisch; jederzeit zum Ende der laufenden Periode kündbar"],
+    ],
+    hoehepunkt: "fakten",
+    hinweis: [d.testmodus ? `${TESTMODUS_TEXT} ${verzicht}` : verzicht, "info", "schild"],
+    knopf: [sie ? "Abo verwalten" : "Meine Mitgliedschaft", d.url],
+    nachsatz: sie ? `${zahlung} Der Link ist persönlich – bitte nicht weitergeben. Klappt der Knopf nicht? Diese Adresse in den Browser kopieren:` : zahlung,
+    linkZeigen: sie,
+    grund: sie ? "Sie bekommen diese Mail, weil Sie bei Prepped Plus für Ihr Kind gekauft haben." : "Du bekommst diese Mail, weil du bei Prepped Plus gekauft hast.",
+  });
+  return sie ? de : mitEn(de, plusBestaetigungEn(d));
+}
+
+/**
+ * Bitte an die Eltern, Plus für ihr Kind zu bezahlen (lib/zahlung-dienst.ts → elternZahlungAnfragen). Der Knopf führt
+ * zur Seite /eltern/plus – bezahlt wird erst dort (Häkchen, dann Stripe-Kasse), nicht schon beim Öffnen des Links.
+ */
+export function mailElternPlusAnfrage(d: { kind: string; preis: string; intervall: string; funktionen: string[]; url: string; tage: number; testmodus: boolean }): MailInhalt {
+  const kind = roh(d.kind);
+  return mailBauen({
+    betreff: `${kind} fragt: Würden Sie Prepped Plus bezahlen?`,
+    vorschau: `${d.preis} ${d.intervall}, monatlich kündbar. Bezahlt wird erst auf der Seite, nicht mit dem Klick.`,
+    ueberzeile: d.testmodus ? "Plus · Testmodus" : "Plus",
+    titel: `${kind} möchte Prepped Plus.`,
+    absaetze: [
+      `Guten Tag! ${kind} lernt mit Prepped, einer Lernplattform für die Schule, und hat Sie gebeten, Plus zu bezahlen. Das Wichtigste bleibt auch ohne Plus gratis (Stoff, Lernseiten, Lernkarten). Plus schaltet zusätzliche Funktionen frei.`,
+    ],
+    liste: d.funktionen.length ? { titel: "Das kann Plus", eintraege: d.funktionen.map((text) => ({ text, erledigt: true })) } : undefined,
+    fakten: [
+      ["Preis", `${d.preis} ${d.intervall} (inkl. USt.)`],
+      ["Laufzeit", "verlängert sich automatisch; jederzeit zum Ende der laufenden Periode kündbar"],
+      ["Zahlung", "über Stripe (Karte u. a.) – Prepped sieht keine Kartendaten"],
+    ],
+    hoehepunkt: d.funktionen.length ? "liste" : "fakten",
+    hinweis: d.testmodus ? [`${TESTMODUS_TEXT} Zum Ausprobieren: Karte 4242 4242 4242 4242.`, "info"] : undefined,
+    knopf: ["Ansehen und entscheiden", d.url],
+    nachsatz: `Bezahlt wird erst auf der Seite, nicht schon mit dem Klick. Der Link gilt ${d.tage} Tage. Wissen Sie nichts davon oder möchten Sie nicht? Dann ignorieren Sie diese Mail einfach. Klappt der Knopf nicht? Diese Adresse in den Browser kopieren:`,
+    grund: "Sie bekommen diese Mail, weil Ihr Kind Ihre Adresse bei Prepped eingetragen und um Plus gebeten hat.",
+  });
 }

@@ -1,4 +1,5 @@
 import "server-only";
+import { abosVonPersonBeenden } from "@/lib/zahlung-stripe";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
@@ -363,6 +364,8 @@ export async function meineDatenSammeln(userId: string) {
  * kurzen Fragen (lib/umfragen.ts) – ohne Person und ohne freiwilligen Text (umfrage_gezeigt geht per „cascade“).
  */
 export async function kontoLoeschen(userId: string) {
+  // Bezahlen für Plus: laufende Stripe-Abos sofort beenden, sonst würde nach dem Löschen weiter abgebucht (wirft nie)
+  await abosVonPersonBeenden(userId);
   // Selbst bauen: Lernseiten, die nur für diese Person gebaut und noch nicht freigegeben sind, gehen mit (sonst sähe sie niemand mehr)
   await eigeneSchuelerThemenLoeschen(userId);
   const dateien = await db.select({ datei: mitschrift.datei }).from(mitschrift).where(eq(mitschrift.userId, userId));
