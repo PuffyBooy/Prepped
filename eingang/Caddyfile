@@ -25,6 +25,9 @@
 	}
 	handle {
 		reverse_proxy 127.0.0.1:{args[0]} {
+			# Die echte IP des Besuchers – überschreibt, was der Browser selbst mitschickt (Audit K4/SEC-03)
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-For {remote_host}
 			# Antworten sofort weiterreichen (Streaming des Tutors)
 			flush_interval -1
 		}

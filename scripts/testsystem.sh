@@ -118,7 +118,8 @@ code_holen() { # commit
 caddy_test() { # an|aus
   mkdir -p weiche/test
   if [[ $1 == an ]]; then
-    printf '%s {\n\treverse_proxy %s-weiche-1:3000 {\n\t\tflush_interval -1\n\t}\n}\n' "$TEST_DOMAIN" "$TEST_PROJEKT" >weiche/test/test.caddy
+    # header_up: die echte IP des Besuchers, nie die aus der Anfrage (Audit K4/SEC-03, wie im Caddyfile)
+    printf '%s {\n\treverse_proxy %s-weiche-1:3000 {\n\t\theader_up X-Real-IP {remote_host}\n\t\theader_up X-Forwarded-For {remote_host}\n\t\tflush_interval -1\n\t}\n}\n' "$TEST_DOMAIN" "$TEST_PROJEKT" >weiche/test/test.caddy
     docker network create "$TEST_NETZ" >/dev/null 2>&1 || true
     for c in "$(docker compose ps -q caddy 2>/dev/null)" "$TEST_PROJEKT-weiche-1"; do
       [[ -n $c ]] && docker network connect "$TEST_NETZ" "$c" >/dev/null 2>&1 || true

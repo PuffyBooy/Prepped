@@ -150,8 +150,9 @@ deaktiviert. Zum Schluss fragt es, ob es mit **certbot** ein HTTPS-Zertifikat ho
 Ja, das ist empfohlen. Dafür muss die Domain schon auf deinen Server zeigen.
 
 > **Apache statt nginx?** Dann leite die Domain selbst an `http://127.0.0.1:3010` weiter
-> (Modul `proxy_http`, `ProxyPass / http://127.0.0.1:3010/`) und setze den Header
-> `X-Forwarded-For` auf die echte Besucher-IP.
+> (Modul `proxy_http`, `ProxyPass / http://127.0.0.1:3010/`) und setze die Header
+> `X-Forwarded-For` und `X-Real-IP` auf die echte Besucher-IP – überschreiben, nicht anhängen
+> (`RequestHeader set X-Real-IP "%{REMOTE_ADDR}s"`), sonst kann jeder Besucher eine falsche IP mitschicken.
 
 ### Schritt 5: Deinen Admin-Account anlegen
 

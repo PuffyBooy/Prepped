@@ -19,6 +19,10 @@
 
 	# an die Weiche (die reicht weiter an die App – bei Updates ohne Lücke, siehe docker-compose.yml)
 	reverse_proxy weiche:3000 {
+		# Die echte IP des Besuchers – überschreibt, was der Browser selbst mitschickt (Audit K4/SEC-03).
+		# Caddy reicht X-Real-IP sonst unverändert durch; damit wären alle Bremsen umgehbar.
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-For {remote_host}
 		# Antworten sofort weiterreichen (wichtig für das Streaming des Tutors)
 		flush_interval -1
 	}

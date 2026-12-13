@@ -86,7 +86,7 @@ export async function kursAendernAktion(kursId: number, name: string, klassenIds
     const g = kursSchema.pick({ name: true, klassenIds: true }).safeParse({ name, klassenIds });
     if (!g.success) return { ok: false, text: g.error.issues[0].message };
     if (!g.data.klassenIds.length) return { ok: false, text: "Ein Kurs braucht mindestens eine Klasse." };
-    if (!(await klassenErlaubt(ich, g.data.klassenIds))) return { ok: false, text: "Diese Klasse gibt es nicht." };
+    if (!(await klassenErlaubt(ich, g.data.klassenIds, kursId))) return { ok: false, text: "Diese Klasse gibt es nicht." };
     await kursAendern(kursId, g.data);
     await protokollieren("info", "klassen", `Kurs #${kursId} geändert`, wer(ich), await kursBezug(kursId));
     revalidatePath(`/unterricht/kurs/${kursId}`);
@@ -335,8 +335,8 @@ const einladungSchema = z.object({
 });
 
 /**
- * Lehrkräfte laden Schüler in ihre Klassen und andere Lehrkräfte ein (wie der Admin, nur für eigene Klassen).
- * Der Admin bekommt bei einer Lehrkraft-Einladung eine Benachrichtigung; alles steht im Protokoll.
+ * Lehrkräfte laden Schüler in ihre Klassen ein (wie der Admin, nur für eigene Klassen). Lehrkraft-Einladungen
+ * (Rolle Lehrkraft) erstellt nur der Admin – auch wenn er diese Seite benutzt; alles steht im Protokoll.
  */
 export async function einladungLehrkraft(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
   await funktionPflicht("unterricht");
@@ -356,6 +356,9 @@ export async function einladungLehrkraft(_vorher: Ergebnis | null, formular: For
   });
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
   const d = g.data;
+  // Die Rolle Lehrkraft vergibt nur der Admin (Audit K3/SEC-02): sonst könnte jede Lehrkraft beliebig viele weitere
+  // Lehrkräfte schaffen – auch aus bestehenden Schülerkonten.
+  if (d.rolle === "lehrkraft" && ich.rolle !== "admin") return { ok: false, text: "Lehrkräfte lädt nur der Admin ein. Schreib ihm, wen du dazuholen möchtest." };
   if (d.klasseId) {
     // eigene Klasse oder Klasse eines eigenen Kurses
     const meineKlassen = new Set((await kurseDerLehrkraft(ich)).flatMap((k) => k.klassen.map((x) => x.id)));
