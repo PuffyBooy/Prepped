@@ -26,7 +26,23 @@ import { gruppenSeitenNeuLaden } from "@/lib/gruppen-link";
  */
 
 /** Rohe Angaben aus der Adresse (so bleiben sie auch für einen Upload in Teilen gespeichert) */
-export type MitschriftRoh = { fuer: string; kurs: string; notiz: string; /** id einer Gruppe/Klasse, in der die Datei geteilt wird ("" = privat) */ gruppe?: string };
+export type MitschriftRoh = {
+  fuer: string;
+  kurs: string;
+  notiz: string;
+  /** id einer Gruppe/Klasse, in der die Datei geteilt wird ("" = privat) */
+  gruppe?: string;
+  /** "1" = Schüler:in bestätigt beim Teilen in einer Gruppe: eigene Mitschrift, keine Kopie aus Schulbuch & Co. */
+  eigen?: string;
+};
+
+/**
+ * Urheberrecht (§ 42 Abs 5, § 18a UrhG): Originale aus Schulbüchern, Arbeitsheften oder Verlags-Arbeitsblättern dürfen
+ * Schüler:innen nicht mit einer Gruppe/Klasse teilen – nur Eigenes. Darum beim Teilen die Bestätigung „eigen“.
+ * Lehrkräfte teilen in ihrer eigenen Klasse im Rahmen von § 42g UrhG (ohne diese Bestätigung).
+ */
+export const NUR_EIGENES_TEILEN =
+  "Teilen in der Gruppe geht nur mit eigenen Mitschriften. Bitte bestätige, dass die Datei keine Fotos oder Kopien aus Schulbüchern, Arbeitsheften oder fremden Arbeitsblättern enthält – solche Unterlagen lädst du besser unter „+ Hochladen“ nur für dich hoch.";
 export type MitschriftAngaben = { fach: string | null; thema: string | null; notiz: string; kursId: number | null; klasseId?: number | null };
 
 export async function mitschriftAngabenPruefen(ich: AktuellerNutzer, name: string, roh: MitschriftRoh): Promise<MitschriftAngaben> {
@@ -48,6 +64,7 @@ export async function mitschriftAngabenPruefen(ich: AktuellerNutzer, name: strin
     } catch (e) {
       throw new UploadFehler(403, e instanceof NutzerFehler ? e.message : "Diese Gruppe gibt es nicht.");
     }
+    if (ich.rolle === "mitglied" && roh.eigen !== "1") throw new UploadFehler(400, NUR_EIGENES_TEILEN);
   }
   if ((await hochgeladenHeute(ich.id)) >= MAX_PRO_TAG) throw new UploadFehler(429, `Du hast heute schon ${MAX_PRO_TAG} Dateien hochgeladen. Morgen geht's weiter.`);
   return { ...ziel, notiz: roh.notiz.trim().slice(0, 500), kursId, klasseId };

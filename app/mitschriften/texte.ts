@@ -15,6 +15,8 @@ const de = {
   hinweisKlasse: ", die Klasse sieht sie nicht",
   hinweisRest: ". Die Lehrkraft prüft sie und baut daraus vielleicht Lernstoff. Bitte nichts Privates hochladen (keine Fotos von Personen, keine Namen oder Adressen).",
   dateienGruppe: "Dateien der Gruppe",
+  nurEigenes:
+    "Das ist meine eigene Mitschrift – keine Fotos oder Kopien aus Schulbüchern, Arbeitsheften oder fremden Arbeitsblättern (die darf man nicht mit der Gruppe teilen).",
   deineDateien: "Deine Dateien",
   keineDateien: "Noch keine Dateien",
   leerGruppe: "Was ihr hier teilt, steht dann in dieser Liste. Sobald eine Lehrkraft daraus Lernstoff macht, bekommt die Datei einen Haken.",
@@ -74,6 +76,8 @@ export const TEXTE: Sprachdatei<typeof de> = {
     hinweisKlasse: ", your class can't see it",
     hinweisRest: ". The teacher checks it and may turn it into study material. Please don't upload anything private (no photos of people, no names or addresses).",
     dateienGruppe: "Group files",
+    nurEigenes:
+      "These are my own notes – no photos or copies from textbooks, workbooks or other people's worksheets (those may not be shared with the group).",
     deineDateien: "Your files",
     keineDateien: "No files yet",
     leerGruppe: "Whatever you share here will appear in this list. Once a teacher turns it into study material, the file gets a tick.",

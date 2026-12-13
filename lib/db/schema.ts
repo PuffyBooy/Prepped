@@ -97,6 +97,13 @@ export const user = pgTable("user", {
   elternAngefragtAm: zeit("eltern_angefragt_am"),
   /** wann die Eltern zugestimmt haben (null = noch nicht) */
   elternOkAm: zeit("eltern_ok_am"),
+  /**
+   * Widerrufs-Link für die Eltern (lib/eltern.ts elternWiderrufLesen): Hash des Tokens (sha256, hex). Steht in jeder
+   * Mail an die Eltern, gilt ohne Ablauf, bis widerrufen oder eine neue Mail geschickt wurde.
+   */
+  elternWiderrufHash: text("eltern_widerruf_hash"),
+  /** wann die Eltern zuletzt über den Widerrufs-Link widerrufen haben (Nachweis, null = nie) */
+  elternWiderrufenAm: zeit("eltern_widerrufen_am"),
   /** Konto neu: Farbe des Profilbilds (Initialen, kein Foto) – Schlüssel aus lib/konto-bereiche.ts BILD_FARBEN, null = Standard */
   bildFarbe: text("bild_farbe"),
   /**

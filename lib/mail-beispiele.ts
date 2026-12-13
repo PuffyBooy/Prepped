@@ -43,7 +43,7 @@ export function mailBeispiele(seite: string): { schluessel: string; name: string
     [
       "eltern",
       "Eltern-Zustimmung (unter 14)",
-      mailElternZustimmung({ kind: "Lena", benutzername: "lena.huber", anbieter: "Anthropic PBC, San Francisco, USA (KI-Modell „Claude“)", url: `${s}/eltern/bestaetigen?token=beispiel`, tage: 14 }),
+      mailElternZustimmung({ kind: "Lena", benutzername: "lena.huber", anbieter: "Anthropic PBC, San Francisco, USA (KI-Modell „Claude“)", url: `${s}/eltern/bestaetigen?token=beispiel`, widerrufUrl: `${s}/eltern/widerrufen?token=beispiel`, tage: 14 }),
     ],
     ["klasse", "In Klasse aufgenommen", mailBauen({
       betreff: "Du bist jetzt in der 6B",

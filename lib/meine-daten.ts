@@ -109,6 +109,8 @@ export async function meineDatenSammeln(userId: string) {
       elternEmail: user.elternEmail,
       elternAngefragtAm: user.elternAngefragtAm,
       elternOkAm: user.elternOkAm,
+      // Widerruf durch die Eltern über den Link in ihrer Mail (lib/eltern.ts) – nur das Datum, kein Token/Hash
+      elternWiderrufenAm: user.elternWiderrufenAm,
     })
     .from(user)
     .leftJoin(schule, eq(schule.id, user.hauptSchuleId))

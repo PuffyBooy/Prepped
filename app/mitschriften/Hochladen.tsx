@@ -23,9 +23,12 @@ export default function Hochladen({
   maxMb,
   erlaubtText,
   gruppe,
+  eigenPflicht = false,
 }: {
   /** in dieser Gruppe/Klasse teilen (deren Mitglieder sehen die Datei) */
   gruppe?: number;
+  /** Schüler:in teilt in einer Gruppe: Bestätigung „nur eigene Mitschrift“ nötig (Urheberrecht, lib/mitschriften-hochladen.ts) */
+  eigenPflicht?: boolean;
   ziele: Ziel[];
   kurse: { id: number; name: string }[];
   accept: string;
@@ -43,12 +46,13 @@ export default function Hochladen({
   const [laeuft, setLaeuft] = useState(false);
   const [gewaehlt, setGewaehlt] = useState<string[]>([]);
   const [drueber, setDrueber] = useState(false);
+  const [eigen, setEigen] = useState(false);
   const merken = () => setGewaehlt([...(dateiRef.current?.files ?? [])].map((d) => d.name));
 
   async function los(e: React.FormEvent) {
     e.preventDefault();
     const dateien = [...(dateiRef.current?.files ?? [])];
-    if (!dateien.length || laeuft) return;
+    if (!dateien.length || laeuft || (eigenPflicht && !eigen)) return;
     setLaeuft(true);
     const liste: Zeile[] = dateien.map((d) => ({ name: d.name, status: "wartet" }));
     setZeilen([...liste]);
@@ -66,7 +70,7 @@ export default function Hochladen({
         setZeilen([...liste]);
         continue;
       }
-      const p = new URLSearchParams({ name: d.name, fuer, kurs, notiz, ...(gruppe ? { gruppe: String(gruppe) } : {}) });
+      const p = new URLSearchParams({ name: d.name, fuer, kurs, notiz, ...(gruppe ? { gruppe: String(gruppe) } : {}), ...(eigenPflicht && eigen ? { eigen: "1" } : {}) });
       const r = await hochladen(d, { einzeln: `/api/hochladen/mitschrift?${p}`, teile: `/api/hochladen/teile?zweck=mitschrift&${p}`, maxMb }, (prozent) => {
         liste[i] = { ...liste[i], prozent };
         setZeilen([...liste]);
@@ -165,7 +169,13 @@ export default function Hochladen({
           ))}
         </ul>
       )}
-      <button className="knopf lime gross" type="submit" disabled={laeuft} style={{ justifySelf: "start" }}>
+      {eigenPflicht && (
+        <label className="haken klein" data-nur-eigenes>
+          <input type="checkbox" id="ms-eigen" checked={eigen} onChange={(e) => setEigen(e.target.checked)} required />
+          {t.nurEigenes}
+        </label>
+      )}
+      <button className="knopf lime gross" type="submit" disabled={laeuft || (eigenPflicht && !eigen)} style={{ justifySelf: "start" }}>
         <Ikon name="hochladen" />
         {laeuft ? t.laedt : t.hochladenKnopf}
       </button>

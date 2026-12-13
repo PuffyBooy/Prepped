@@ -105,6 +105,8 @@ export const EN: Record<string, string> = {
   "Der Mail-Versand ist gerade nicht eingerichtet. Bitte sag deiner Lehrkraft Bescheid.": "Sending emails isn't set up right now. Please tell your teacher.",
   "Heute sind schon genug Mails an deine Eltern gegangen. Morgen geht es wieder.": "Enough emails have gone to your parents today. You can send another one tomorrow.",
   "Die Mail konnte nicht verschickt werden. Bitte versuch es später nochmal.": "The email couldn't be sent. Please try again later.",
+  "Du hast angegeben, dass du unter 14 bist. Das kannst du nicht selbst ändern, solange deine Eltern nicht zugestimmt haben. Bist du inzwischen 14? Dann bitte deine Eltern, über den Link in ihrer Mail zuzustimmen, oder sag deiner Lehrkraft Bescheid – sie kann uns bitten, die Angabe zu ändern.":
+    "You said you are under 14. You can't change this yourself as long as your parents haven't given consent. Are you 14 now? Then ask your parents to give consent via the link in their email, or tell your teacher – they can ask us to change it.",
 
   // lib/funktion-pflicht.ts (components/Abgeschaltet.tsx)
   "Diese Funktion ist gerade abgeschaltet. Bitte versuch es später nochmal.": "This feature is switched off right now. Please try again later.",

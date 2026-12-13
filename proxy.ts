@@ -22,7 +22,7 @@ type SprachZiel = { sprache: Sprache; dePfad: string };
 /** gesetzt, solange der Admin die Seite als andere Person ansieht (app/admin/aktionen.ts) */
 const ANSICHT_COOKIE = "prepped_ansicht";
 
-const OEFFENTLICH = ["/", "/demo", "/eingeladen", "/demo/rundgang", "/api/besuch", "/api/botschutz", "/api/schulen/suche", "/login", "/registrieren", "/datenschutz", "/impressum", "/nutzungsbedingungen", "/hilfe", "/passwort-vergessen", "/passwort-neu", "/email-bestaetigen", "/eltern/bestaetigen",
+const OEFFENTLICH = ["/", "/demo", "/eingeladen", "/demo/rundgang", "/api/besuch", "/api/botschutz", "/api/schulen/suche", "/login", "/registrieren", "/datenschutz", "/impressum", "/nutzungsbedingungen", "/hilfe", "/passwort-vergessen", "/passwort-neu", "/email-bestaetigen", "/eltern/bestaetigen", "/eltern/widerrufen",
   // Etappe 6: öffentliche Seiten (components/oeffentlich)
   "/preise", "/funktionen", "/so-funktionierts", "/fuer-schulen", "/anfrage", "/faq", "/kontakt", "/presse", "/schulen",
   // Ratgeber (lib/ratgeber): Übersicht; Artikel /ratgeber/<slug> unten über startsWith

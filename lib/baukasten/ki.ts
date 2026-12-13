@@ -6,7 +6,7 @@ import { bloeckeFlach, bloeckeZuText, kiBlockSchema, kiBloeckeUebernehmen, MATHE
 import { db } from "@/lib/db";
 import { kiNutzung } from "@/lib/db/schema";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
-import { BAUSTEINE_TEXT, kostenMikro, MATHE_BAUSTEINE_TEXT, materialTeile } from "@/lib/ki-bau";
+import { BAUSTEINE_TEXT, kostenMikro, MATHE_BAUSTEINE_TEXT, materialTeile, URHEBER_REGEL } from "@/lib/ki-bau";
 import { DATEN_REGEL, datenText } from "@/lib/ki-sicher";
 import { protokollieren } from "@/lib/protokoll";
 import type { AktuellerNutzer } from "@/lib/session";
@@ -84,6 +84,7 @@ Regeln:
 - Halte dich an den Inhalt und das Material. Erfinde keine Fakten. Was unsicher ist oder fehlt, kommt kurz in „hinweis“ (an die Lehrkraft, 1–2 Sätze, sonst leer).
 - Mathematik und Naturwissenschaften: Formeln in LaTeX ($…$ im Text, $$…$$ abgesetzt), Einheiten angeben.
 - Kein HTML.
+${URHEBER_REGEL}
 
 ${DATEN_REGEL}`;
 

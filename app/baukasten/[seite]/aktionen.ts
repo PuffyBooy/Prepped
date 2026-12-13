@@ -7,8 +7,8 @@
  * lib/baukasten-schueler.ts (baukastenZugang); die KI dann nur mit Plus, Eltern-OK und Budget (baukastenKiGrund).
  */
 import { revalidatePath } from "next/cache";
-import { bloeckeFlach, bloeckeZuText, seitenBloeckeSchema, webLinkLesen, type SeitenBlock } from "@/lib/bloecke";
-import { baukastenKiGrund, baukastenZugang, darfMaterialImBaukasten } from "@/lib/baukasten-schueler";
+import { bloeckeFlach, bloeckeZuText, seitenBloeckeSchema, verwendeteMaterialien, webLinkLesen, type SeitenBlock } from "@/lib/bloecke";
+import { baukastenKiGrund, baukastenZugang, darfMaterialImBaukasten, originaleGrund } from "@/lib/baukasten-schueler";
 import { KI_AKTIONEN, KI_SEITE_ZU_GROSS, kiBaustein, kiGanzeSeite, kiSeiteZuGross, type KiAktion, type KiBausteinErgebnis, type KiSeitenErgebnis } from "@/lib/baukasten/ki";
 import { pruefeAuswahl, pruefeText, pruefeWahr, pruefeZahl, pruefeZahlen } from "@/lib/eingaben";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
@@ -62,9 +62,12 @@ export async function baukastenSpeichernAktion(seiteId: number, daten: unknown, 
   const demo = await demoGesperrt();
   if (demo) return { ok: false, text: demo };
   try {
-    const { ich, s } = await seitePruefen(seiteId);
+    const { ich, s, zugang } = await seitePruefen(seiteId);
     const g = bloeckePruefen(daten);
     if (!g.ok) return g;
+    // Schüler-Weg: keine (neuen) Originaldateien auf der Seite – geteilt wird nur die Lernseite (lib/baukasten-schueler.ts)
+    const original = originaleGrund(zugang, verwendeteMaterialien(bloeckeFlach(s.bloecke)), verwendeteMaterialien(bloeckeFlach(g.bloecke)));
+    if (original) return { ok: false, text: original };
     const r = await seiteBaukastenSpeichern(ich, seiteId, g.bloecke, { version, grund: version ? "gesichert" : "Baukasten" });
     if (r.geaendert) {
       revalidatePath(`/${s.themaId}`, "layout");

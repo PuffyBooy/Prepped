@@ -2,6 +2,7 @@ import Ikon from "@/components/Ikon";
 import VorschlagKnopf from "./VorschlagKnopf";
 import { themaInfosLesen } from "@/lib/kurse";
 import type { Metadata } from "next";
+import { kiMeta } from "@/lib/ki-kennzeichnung";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import OfflineMerken from "@/components/OfflineMerken";
@@ -58,7 +59,9 @@ type Props = {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { fach, thema, bereich } = await params;
   const [g, sprache] = await Promise.all([bereichLesen(fach, thema, bereich, { auchUnsichtbare: true }), spracheAktuell()]);
-  return { title: g ? `${g.bereich.titel} · ${g.thema.titel}` : TEXTE[sprache].bereich };
+  // AI Act Art. 50: KI-Stoff (thema_info.ki) auch maschinenlesbar kennzeichnen (lib/ki-kennzeichnung.ts)
+  const ki = g ? (await themaKiInfo(g.thema.id)).ki : false;
+  return { title: g ? `${g.bereich.titel} · ${g.thema.titel}` : TEXTE[sprache].bereich, ...kiMeta(ki) };
 }
 
 /**
@@ -176,6 +179,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
       style={ansichten ? fachTypStil(ansichten.typ) : fachStil(fach.slug)}
       data-art={info.bereich.art}
       data-fach-typ={ansichten?.typ}
+      data-ki-erstellt={kiInfo.ki ? "true" : undefined}
     >
       <FunktionGenutzt funktion="lernseite" />
       <SeitenLeiste info={info} unsichtbar={unsichtbar}>

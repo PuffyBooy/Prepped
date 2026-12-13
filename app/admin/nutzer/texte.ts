@@ -41,6 +41,9 @@ const de = {
   elternOk: (datum: string) => `zugestimmt am ${datum}`,
   elternMail: (datum: string) => `ausstehend (Mail am ${datum})`,
   elternOffen: "ausstehend (noch keine Mail)",
+  alterKnopf: "ist 14+",
+  alterFrage:
+    "Altersangabe auf „mindestens 14“ ändern? Nur, wenn das von der Schule oder den Eltern bestätigt ist – danach ist die KI ohne Eltern-Zustimmung frei.",
   nochKeine: "– noch keine –",
   bestaetigt: "bestätigt",
   unbestaetigt: "unbestätigt",
@@ -190,6 +193,9 @@ export const TEXTE: Sprachdatei<typeof de> = {
     elternOk: (datum) => `agreed on ${datum}`,
     elternMail: (datum) => `pending (email on ${datum})`,
     elternOffen: "pending (no email yet)",
+    alterKnopf: "is 14+",
+    alterFrage:
+      "Change the age information to “at least 14”? Only if the school or the parents have confirmed it – the AI is then available without parental consent.",
     nochKeine: "– none yet –",
     bestaetigt: "confirmed",
     unbestaetigt: "unconfirmed",

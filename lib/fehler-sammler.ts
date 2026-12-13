@@ -148,7 +148,7 @@ const KENNUNGEN: [RegExp, string][] = [
   [/^\/profil\/[^/]+/, "/profil/[name]"],
   [/^\/e\/[^/]+/, "/e/[code]"],
   [/^\/einladung\/[^/]+/, "/einladung/[token]"],
-  [/^\/eltern\/(?!bestaetigen(?:\/|$))[^/]+/, "/eltern/[token]"],
+  [/^\/eltern\/(?!(?:bestaetigen|widerrufen)(?:\/|$))[^/]+/, "/eltern/[token]"],
   [/^\/gruppen\/weitergabe\/[^/]+/, "/gruppen/weitergabe/[token]"],
   [/^\/gruppen\/(?!weitergabe(?:\/|$))[^/]+/, "/gruppen/[id]"],
   [/^\/g\/[^/]+/, "/g/[id]"],

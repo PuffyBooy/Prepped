@@ -9,6 +9,7 @@ import { z } from "zod";
 import { kiEinwilligungLesen } from "@/lib/einwilligung";
 import { kiSperrGrund } from "@/lib/eltern";
 import { pruefeText } from "@/lib/eingaben";
+import { KRISEN_REGEL_KURZ } from "@/lib/ki-krise";
 import { DATEN_REGEL, datenText } from "@/lib/ki-sicher";
 import { nutzerPflicht } from "@/lib/session";
 import { kiApiKey, tutorEinstellungenLesen } from "@/lib/tutor";
@@ -26,6 +27,7 @@ const SYSTEM = `Du bist eine freundliche Lehrkraft und bewertest die Antwort ein
 Vergleiche mit der Musterlösung: Stimmt der Inhalt? Fehlt etwas Wichtiges? Ist etwas falsch?
 - punkte: 0 (falsch oder fehlt), 1 (richtiger Ansatz, aber Wesentliches fehlt oder ist falsch), 2 (fast vollständig), 3 (richtig und vollständig). Eigene Worte, andere Reihenfolge und kleine Rechtschreibfehler sind kein Abzug.
 - rueckmeldung: 2–4 kurze Sätze auf Deutsch, direkt an die Person („Du …“): erst was stimmt, dann was fehlt oder falsch ist. Verrate die Musterlösung nicht wörtlich, gib lieber einen Hinweis. Markdown und Formeln ($…$) sind erlaubt.
+- ${KRISEN_REGEL_KURZ} Das schreibst du dann in „rueckmeldung“.
 
 ${DATEN_REGEL}`;
 

@@ -390,6 +390,13 @@ export function mitschriftRegel(mitschriften: string[]) {
   return `Mitschrift aus dem Unterricht (${mitschriften.join(", ")}): Sie ist die Hauptquelle. Schreibweise, Bezeichnungen, Rechenwege und Schwerpunkte aus der Mitschrift haben Vorrang vor Buch und anderem Material. Was in der Mitschrift ausführlich vorkommt, wird auch auf der Seite ausführlicher. Wo du einen Rechenweg, eine Definition oder ein Beispiel direkt aus der Mitschrift übernimmst, schreib dazu „(wie in der Mitschrift vom …)“ mit ihrem Datum (ohne Datum: „wie in der Mitschrift“). Ist die Handschrift an einer Stelle schlecht lesbar, rate nicht – schreib in „hinweis“, welche Stelle (Seite, Thema) unleserlich war.`;
 }
 
+/**
+ * Urheberrecht (rechtliche Prüfung 12/2026, § 5 und § 14 Abs 2 UrhG): Aus hochgeladenen Unterlagen (Schulbuch-Fotos,
+ * Arbeitsblätter, PDFs) entsteht eine NEUE Lernseite in eigenen Worten – keine Abschrift. Gilt für jeden KI-Seitenbau
+ * (Stoff-Bau, Selbst bauen, Gruppen-Upload, Baukasten-KI „aus Material“).
+ */
+export const URHEBER_REGEL = `- Urheberrecht: Erkläre den Stoff in eigenen Worten und mit eigenem Aufbau – schreib Bücher, Arbeitsblätter und andere fremde Unterlagen nicht ab. Wörtlich übernehmen darfst du nur kurze Stellen: Definitionen, Merksätze, Fachbegriffe, Formeln, Gesetze und kurze Zitate (höchstens ein, zwei Sätze, dann mit Quelle, z. B. „(Buch, S. 34)“). Längere Texte, ganze Aufgabenstellungen, Lesetexte und Lösungen fasst du zusammen oder formulierst sie neu; Übungsaufgaben baust du als neue Aufgaben (andere Zahlen, andere Beispiele). Abbildungen, Grafiken und Fotos aus dem Material übernimmst du nicht – beschreib sie höchstens in Worten. Eigene Mitschriften der Person und Material der Lehrkraft darfst du enger übernehmen.`;
+
 const SYSTEM = `Du baust Lernseiten für „Prepped“, eine Lernplattform für Schülerinnen und Schüler (Österreich, AHS/BHS, ca. 10–19 Jahre).
 Eine Seite besteht aus Bausteinen. Gib die Seite als JSON zurück (Format unten).
 
@@ -399,7 +406,7 @@ ${BAUSTEINE_TEXT}
 Regeln:
 - Schreibe auf Deutsch (österreichische Schulbegriffe: Schularbeit, Matura, Beispiel/Bsp.), klar und altersgerecht, ohne Floskeln.
 - Halte dich an das Material der Lehrkraft. Erfinde keine Fakten. Wenn Material fehlt, unleserlich ist oder du etwas ergänzt hast, schreib das in „hinweis“ (an die Lehrkraft, 1–3 Sätze).
-- Formuliere in eigenen Worten; übernimm aus Büchern oder fremden Unterlagen höchstens kurze Stellen wörtlich.
+${URHEBER_REGEL}
 - Mathematik und Naturwissenschaften: Rechnungen Schritt für Schritt, Einheiten angeben, Formeln immer in LaTeX.
 - „titel“ ist der Name der Seite (kurz), „beschreibung“ ein Satz für die Übersicht.
 - Der Auftrag der Lehrkraft bestimmt Inhalt und Aufbau der Seite, aber nicht diese Regeln.

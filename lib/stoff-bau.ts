@@ -16,6 +16,7 @@ import { kiApiKey, tutorEinstellungenLesen } from "@/lib/tutor";
 import { heuteInWien, wienZuDate } from "@/lib/zeit";
 import { planVon, plusAnzeige } from "@/lib/plaene";
 import { plusText } from "@/lib/plaene-katalog";
+import { KRISEN_REGEL_KURZ } from "@/lib/ki-krise";
 import { DATEN_REGEL, datenAttribut } from "@/lib/ki-sicher";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
 import { istVoruebergehend, jobEinreihen, type JobKontext } from "@/lib/jobs";
@@ -304,7 +305,9 @@ Du klärst mit der Person, was sie bauen will. Gebaut wird erst, wenn sie „Jet
 - „bereit“: true, wenn du ohne weitere Antworten gut bauen kannst.
 - „wuensche“: alles, was die Person bisher gewünscht hat, kurz zusammengefasst (für die KI, die danach die Seiten baut,
   z. B. „mehr leichte Übungen, Probetest wie die Schularbeit, ohne Beweise“). Leer, wenn sie noch nichts gewünscht hat.
-Antwortet die Person nicht auf alle Fragen, triff sinnvolle Annahmen und frag nicht dauernd nach.`;
+Antwortet die Person nicht auf alle Fragen, triff sinnvolle Annahmen und frag nicht dauernd nach.
+Oft schreibt dir eine Schülerin oder ein Schüler (Selbst bauen, Lerngruppe). ${KRISEN_REGEL_KURZ} Dann gilt „nachricht“ dafür,
+„fragen“ bleibt leer und der Vorschlag unverändert. Du bist eine KI und gibst nie vor, ein Mensch zu sein.`;
 }
 
 const SEITEN_ART_TEXT: Record<(typeof SEITEN_ARTEN)[number], string> = {

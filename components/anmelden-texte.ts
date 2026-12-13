@@ -38,6 +38,8 @@ const de = {
     abbrechen: "Abbrechen",
     angegeben: (mind14: boolean) => `Du hast angegeben: ${mind14 ? "mindestens 14 Jahre" : "unter 14 Jahre"}.`,
     aendern: "Ändern",
+    aendernGesperrt:
+      "Ändern auf „mindestens 14“ geht erst, wenn deine Eltern zugestimmt haben. Bist du schon 14 und die Angabe war ein Versehen? Sag deiner Lehrkraft Bescheid oder schreib uns – wir ändern das dann.",
     zugestimmt: (datum: string) => `Deine Eltern haben am ${datum} zugestimmt. Du kannst die KI-Funktionen nutzen.`,
     zuruecknehmenFrage: "Zustimmung wirklich zurücknehmen? Danach sind die KI-Funktionen gesperrt, bis deine Eltern wieder zustimmen.",
     zuruecknehmen: "Zustimmung zurücknehmen",
@@ -90,6 +92,8 @@ export const TEXTE: Sprachdatei<typeof de> = {
       abbrechen: "Cancel",
       angegeben: (mind14) => `You said you are ${mind14 ? "at least 14 years old" : "under 14 years old"}.`,
       aendern: "Change",
+      aendernGesperrt:
+        "You can only change this to “at least 14” once your parents have given consent. Are you already 14 and this was a mistake? Tell your teacher or write to us and we'll change it.",
       zugestimmt: (datum) => `Your parents gave their consent on ${datum}. You can use the AI features.`,
       zuruecknehmenFrage: "Really withdraw consent? The AI features will then be blocked until your parents give consent again.",
       zuruecknehmen: "Withdraw consent",

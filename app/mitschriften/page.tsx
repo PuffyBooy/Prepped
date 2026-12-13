@@ -68,6 +68,7 @@ export default async function MitschriftenSeite({ searchParams }: Props) {
         <section className="app-kachel" aria-label={t.dateienHochladen}>
           <Hochladen
             gruppe={gruppe?.g.id}
+            eigenPflicht={Boolean(gruppe) && ich.rolle === "mitglied"}
             ziele={ziele}
             kurse={kurse.map((k) => ({ id: k.id, name: k.anzeige }))}
             accept={accept}

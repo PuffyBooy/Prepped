@@ -1,5 +1,6 @@
 import "../../etappe14.css";
 import type { Metadata } from "next";
+import { KI_ATTR, kiMeta } from "@/lib/ki-kennzeichnung";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import FormelsammlungKnopf from "@/components/FormelsammlungKnopf";
@@ -16,7 +17,7 @@ import { spracheAktuell } from "@/lib/sprache-server";
 import { TEXTE } from "../texte";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: TEXTE[await spracheAktuell()].titel };
+  return { title: TEXTE[await spracheAktuell()].titel, ...kiMeta(true) };
 }
 
 type Props = { params: Promise<{ id: string }> };
@@ -30,7 +31,7 @@ export default async function ProbeSeite({ params }: Props) {
   if (!p) notFound();
   const [namen, vorige, rechnerAn] = await Promise.all([fachNamen(), p.probe.status === "abgegeben" ? vorigeProbe(ich.id, p.probe.fach, p.probe.id) : null, funktionAn("notenrechner")]);
   return (
-    <main className="seite" style={{ maxWidth: 820 }}>
+    <main className="seite" style={{ maxWidth: 820 }} {...KI_ATTR}>
       <div className="reihe" style={{ justifyContent: "space-between", gap: 8 }}>
         <Link href="/uebungen/probeschularbeit" className="knopf geist klein">
           {t.zurueck}

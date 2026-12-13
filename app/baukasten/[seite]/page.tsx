@@ -63,8 +63,10 @@ export default async function BaukastenSeite({ params }: Props) {
   const modi = (await schalterAn("baukasten_modi", ich))
     ? { modus: await modusBeimOeffnen(ich, s.id), zaehler: zugang.art === "gruppe" ? await kiZaehler(ich.id) : null, phase: await plusPhase() }
     : null;
+  // Schüler-Weg: eigene Dateien nicht als Baustein anbieten (Originale bleiben privat, lib/baukasten-schueler.ts
+  // originaleGrund) – nur für „KI aus Material“ (eigenesMaterial)
   const materialien = Object.fromEntries([
-    ...material.map((m) => [m.id, { id: m.id, titel: m.titel, dateiname: m.dateiname, typ: m.typ, art: m.art, groesse: m.groesse, url: m.url ?? undefined }] as const),
+    ...(zugang.art === "gruppe" ? [] : material).map((m) => [m.id, { id: m.id, titel: m.titel, dateiname: m.dateiname, typ: m.typ, art: m.art, groesse: m.groesse, url: m.url ?? undefined }] as const),
     ...Object.values(extra).map((m) => [m.id, m] as const),
   ]);
 

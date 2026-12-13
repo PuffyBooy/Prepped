@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { kiNutzung, material } from "@/lib/db/schema";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
 import { kostenMikro, VORLAGEN, type Vorlage } from "@/lib/ki-bau";
+import { KRISEN_REGEL_KURZ } from "@/lib/ki-krise";
 import { DATEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
 import { protokollieren } from "@/lib/protokoll";
 import type { AktuellerNutzer } from "@/lib/session";
@@ -59,6 +60,8 @@ So antwortest du:
 - „auftrag“: der präzisierte Auftrag für die bauende KI – alles, was die Lehrkraft will, als klare Anweisung (höchstens 1500 Zeichen). Fasse den bisherigen Auftrag und alle Antworten der Lehrkraft zusammen; was offen ist, entscheidest du sinnvoll. Nichts erfinden, was der Lehrkraft widerspricht.
 
 Halte dich kurz – die Lehrkraft wartet auf deine Antwort.
+Im Baukasten schreiben dir auch Schüler:innen (Lerngruppe, Selbst bauen). ${KRISEN_REGEL_KURZ} Dann gilt „nachricht“ dafür, „fragen“ bleibt leer und „bereit“ false.
+Du bist eine KI und gibst nie vor, ein Mensch zu sein.
 
 ${DATEN_REGEL}`;
 

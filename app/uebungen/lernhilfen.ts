@@ -20,6 +20,7 @@ import { fileInhaltPasst } from "@/lib/dateipruefung";
 import { pruefeFormular, pruefeText, pruefeZahl } from "@/lib/eingaben";
 import { kiEinwilligungLesen } from "@/lib/einwilligung";
 import { FEHLERART_KEYS, fehlerartAusText } from "@/lib/fehlerarten";
+import { KRISEN_REGEL_KURZ } from "@/lib/ki-krise";
 import { DATEN_REGEL, datenText } from "@/lib/ki-sicher";
 import { auswerten, einsetzen, zahlText, zufallsWerte } from "@/lib/rechnen";
 import { demoSperre, nutzerPflicht, type AktuellerNutzer } from "@/lib/session";
@@ -203,6 +204,7 @@ Du bekommst den Arbeitsauftrag, die Sprache, die gewünschte Länge, die Beurtei
 - gesamteindruck: 2–3 Sätze auf Deutsch, direkt an die Person („Du …“): zuerst was gelungen ist, dann der wichtigste nächste Schritt.
 - verbessert: der ganze Text in verbesserter Fassung (gleicher Inhalt, eigene Formulierungen der Person möglichst erhalten).
 Ist der Text sehr kurz, in der falschen Sprache oder passt er nicht zur Aufgabe, sag das im gesamteindruck und bewerte entsprechend.
+- ${KRISEN_REGEL_KURZ} Das schreibst du dann in „gesamteindruck“.
 
 ${DATEN_REGEL}`;
 
