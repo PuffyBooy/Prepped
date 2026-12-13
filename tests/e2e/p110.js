@@ -41,6 +41,7 @@ const EINFACH = ['bild', 'kasten', 'lernkarten', 'quiz', 'text', 'ueberschrift']
 const HEUTE = `(now() at time zone 'Europe/Vienna')::date`;
 const LEHRERIN = sql(`select id from "user" where username = 'lehrerin'`);
 const lehrerinAlt = sql(`select tester::text || '|' || coalesce(baukasten_modus, '') from "user" where id = '${LEHRERIN}'`).split('|');
+// ohne Zeile: „tester“ wie in den Grunddaten (tests/e2e/basis/daten.sql; die Vorgabe in lib/schalter.ts ist „fertig“)
 const stufeAlt = sql(`select coalesce((select stufe from funktion_schalter where schluessel = 'baukasten_modi'), 'tester')`);
 
 function aufraeumen() {
@@ -59,9 +60,18 @@ function aufraeumen() {
 /** Stufe des Schalters über die Admin-Seite setzen (leert auch den Zwischenspeicher am Server) – wie in p97 */
 async function stufe(admin, wert) {
   await admin.goto(B + '/admin/tester');
+  // Vorgabe „fertig“: auf „Aus“ steht der Schalter unter „Dauerhaft freigegeben“ ohne Auswahlfeld – erst über
+  // „Wieder einschalten“ und „Zurück in den Test“ zurück nach „Im Test“
+  for (const aktion of ['wieder', 'test']) {
+    const k = admin.locator(`#schalter-fertig tr[data-schalter="baukasten_modi"] [data-aktion="${aktion}"]`);
+    if (!(await k.count())) continue;
+    await k.locator('button').first().click();
+    await k.locator('button[data-bestaetigen]').click();
+    await k.waitFor({ state: 'detached', timeout: 10000 });
+  }
   const sel = admin.locator('select[name="stufe-baukasten_modi"]');
   if ((await sel.inputValue()) === wert) {
-    await sel.selectOption(wert === 'alle' ? 'aus' : 'alle');
+    await sel.selectOption(wert === 'alle' ? 'tester' : 'alle');
     await admin.locator('tr[data-schalter="baukasten_modi"] .meldung.ok').waitFor({ timeout: 10000 });
     await admin.goto(B + '/admin/tester');
   }

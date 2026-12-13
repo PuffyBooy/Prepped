@@ -62,10 +62,11 @@ function aufraeumen() {
 
 (async () => {
   aufraeumen();
-  // Der Schalter soll auf der Vorgabe „nur Tester“ stehen. Steht er anders (und war schon im Speicher), 30 s warten.
+  // Der Schalter soll auf „nur Tester“ stehen (wie in den Grunddaten; ohne Zeile gilt die Vorgabe „fertig“). Steht er anders
+  // (und war schon im Speicher), 30 s warten.
   const stufeVorher = sql(`select coalesce((select stufe from funktion_schalter where schluessel = 'eltern_zustimmung'), '')`);
-  if (stufeVorher && stufeVorher !== 'tester') {
-    sql(`delete from funktion_schalter where schluessel = 'eltern_zustimmung'`);
+  if (stufeVorher !== 'tester') {
+    sql(`insert into funktion_schalter (schluessel, stufe) values ('eltern_zustimmung', 'tester') on conflict (schluessel) do update set stufe = 'tester', schule_id = null`);
     await warte(31000);
   }
   const klassenCode = sql(`select code from klasse where code is not null order by id limit 1`);

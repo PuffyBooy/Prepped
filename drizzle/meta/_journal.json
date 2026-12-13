@@ -477,6 +477,13 @@
       "when": 1797090785572,
       "tag": "0067_selbst_bauen",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1797090786572,
+      "tag": "0068_schalter_fertig",
+      "breakpoints": true
     }
   ]
 }

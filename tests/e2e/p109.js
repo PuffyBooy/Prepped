@@ -1,5 +1,5 @@
 // Etappe 14 · Probeschularbeit, Notenrechner, Dranbleiben (Schalter „probeschularbeit“, „notenrechner“, „tagesziel“,
-// alle Vorgabe „tester“; lib/probeschularbeit.ts, lib/notenrechner-rechnen.ts, lib/dranbleiben.ts, app/uebungen/…):
+// alle in den Grunddaten auf „tester“; lib/probeschularbeit.ts, lib/notenrechner-rechnen.ts, lib/dranbleiben.ts, app/uebungen/…):
 // Zwei eigene Personen in den Klassen von schueler.a: p109.a (Tester, mind. 14, KI-Einwilligung), p109.b (kein Tester).
 // Eine Prüfung „P109 Schularbeit“ (Mathematik, in 5 Tagen, Notenschlüssel der Lehrkraft 90/75/60/45), eine Lernseite mit Quiz.
 // 1 Tagesziel auf „5 Aufgaben“ stellen, Quiz auf der Lernseite → 2 Aufgaben gezählt

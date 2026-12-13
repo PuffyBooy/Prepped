@@ -10,21 +10,27 @@ async function login(b, n, pw, opt = { viewport: { width: 1200, height: 900 } })
 const neuMachen = (n) => sql(`update "user" set tour_gesehen_am = null where username='${n}'`);
 const gesehen = (n) => sql(`select tour_gesehen_am is not null from "user" where username='${n}'`) === 't';
 const titel = (p) => p.locator('#tour-titel').innerText();
-/** neue Funktionen (Tester-Schalter) für alle an oder aus – die Tour zeigt nur, was an ist */
+/** neue Funktionen (in der Test-Welt auf „tester“, tests/e2e/basis/daten.sql) für alle an oder aus – die Tour zeigt nur, was an ist */
 const NEU = ['sprachen_trainer','probeschularbeit','notenrechner','tagesziel','mathe_interaktiv','faecher_bausteine','baukasten_modi','app_installieren','einladen_programm','avatar','pruefungskalender','challenges'];
 const neueFunktionen = (stufe) => sql(`delete from funktion_schalter where schluessel in (${NEU.map((k) => `'${k}'`).join(',')}); insert into funktion_schalter (schluessel, stufe) values ${NEU.map((k) => `('${k}','${stufe}')`).join(',')}`);
-/** Die App merkt sich die Schalter 30 Sekunden – Speichern im Admin leert den Speicher (Schalter „challenges“ auf denselben Stand) */
+/** Die App merkt sich die Schalter 30 Sekunden – Speichern im Admin leert den Speicher. Gespeichert wird „google_login“
+ *  (Vorgabe „tester“, steht immer unter „Im Test“ mit Auswahlfeld) auf denselben Stand: die NEU-Schalter selbst haben die
+ *  Vorgabe „fertig“, mit Zeile „aus“ stehen sie unter „Dauerhaft freigegeben“ ohne Auswahlfeld. */
 async function schalterNeuLaden(admin) {
-  const wert = sql(`select stufe from funktion_schalter where schluessel='challenges'`);
+  const G = 'google_login';
+  const wert = sql(`select coalesce((select stufe from funktion_schalter where schluessel='${G}'), '')`);
+  const ziel = wert || 'tester';
   await admin.goto(B + '/admin/tester');
-  const sel = admin.locator('select[name="stufe-challenges"]');
-  if ((await sel.inputValue()) === wert) {
-    await sel.selectOption(wert === 'alle' ? 'aus' : 'alle');
-    await admin.locator('tr[data-schalter="challenges"] .meldung.ok').waitFor({ timeout: 10000 });
+  const sel = admin.locator(`select[name="stufe-${G}"]`);
+  if ((await sel.inputValue()) === ziel) {
+    await sel.selectOption(ziel === 'alle' ? 'tester' : 'alle');
+    await admin.locator(`tr[data-schalter="${G}"] .meldung.ok`).waitFor({ timeout: 10000 });
     await admin.goto(B + '/admin/tester');
   }
-  await admin.locator('select[name="stufe-challenges"]').selectOption(wert);
-  await admin.locator('tr[data-schalter="challenges"] .meldung.ok').waitFor({ timeout: 10000 });
+  await admin.locator(`select[name="stufe-${G}"]`).selectOption(ziel);
+  await admin.locator(`tr[data-schalter="${G}"] .meldung.ok`).waitFor({ timeout: 10000 });
+  // ohne Zeile = Vorgabe „tester“: Zeile wieder weg (der Speicher ist trotzdem geleert)
+  if (!wert) sql(`delete from funktion_schalter where schluessel='${G}'`);
 }
 /** markiert die Tour gerade (ungefähr) dieses Element? */
 async function markiert(p, sel) {
@@ -186,7 +192,8 @@ async function markiert(p, sel) {
     fail++;
   } finally {
     sql(`update "user" set tour_gesehen_am = now() where username in ('schueler.a','schueler.c','lehrerin','admin')`);
-    sql(`delete from funktion_schalter where schluessel in (${NEU.map((k) => `'${k}'`).join(',')})`);
+    // zurück auf „tester“ wie in den Grunddaten (tests/e2e/basis/daten.sql; Vorgabe ist „fertig“)
+    neueFunktionen('tester');
   }
   await b.close();
   console.log(`\n${ok} ok, ${fail} fehlgeschlagen`);

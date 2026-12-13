@@ -12,7 +12,7 @@
 //   schueler.a sieht die Antwort im Postfach
 // - Schalter auf „Alle“: schueler.c (kein Tester) sieht den Knopf; Schalter auf „Aus“: niemand (auch schueler.a nicht)
 // - Protokoll: Einträge „schalter“ und „feedback“
-// Am Ende: tester=false, funktion_schalter-Zeile und Feedback (P84%) gelöscht.
+// Am Ende: tester=false, funktion_schalter-Zeile wieder auf „tester“ (wie in den Grunddaten), Feedback (P84%) gelöscht.
 const DB = process.env.TEST_DATABASE_URL || 'postgres://sl:sl@localhost:5432/sl';
 const fs = require('fs');
 const path = require('path');
@@ -41,17 +41,26 @@ const BILD = path.join(__dirname, 'dateien', 'tafelbild.png');
 
 function aufraeumen() {
   sql(`update "user" set tester = false where username in ('schueler.a', 'schueler.c')`);
-  sql(`delete from funktion_schalter where schluessel = 'feedback_knopf'`);
+  sql(`insert into funktion_schalter (schluessel, stufe) values ('feedback_knopf', 'tester') on conflict (schluessel) do update set stufe = 'tester', schule_id = null`);
   sql(`delete from feedback where text like 'P84%'`);
 }
 
 /** Stufe des Schalters „Feedback-Knopf“ über die Admin-Seite setzen (leert auch den Zwischenspeicher am Server) */
 async function stufe(admin, wert) {
   await admin.goto(B + '/admin/tester');
+  // Vorgabe „fertig“: auf „Aus“ steht der Schalter unter „Dauerhaft freigegeben“ ohne Auswahlfeld – erst über
+  // „Wieder einschalten“ und „Zurück in den Test“ zurück nach „Im Test“
+  for (const aktion of ['wieder', 'test']) {
+    const k = admin.locator(`#schalter-fertig tr[data-schalter="feedback_knopf"] [data-aktion="${aktion}"]`);
+    if (!(await k.count())) continue;
+    await k.locator('button').first().click();
+    await k.locator('button[data-bestaetigen]').click();
+    await k.waitFor({ state: 'detached', timeout: 10000 });
+  }
   const sel = admin.locator('select[name="stufe-feedback_knopf"]');
   if ((await sel.inputValue()) === wert) {
     // gleiche Stufe nochmal speichern geht über einen Umweg (sonst kein „change“)
-    await sel.selectOption(wert === 'alle' ? 'aus' : 'alle');
+    await sel.selectOption(wert === 'alle' ? 'tester' : 'alle');
     await admin.locator('tr[data-schalter="feedback_knopf"] .meldung.ok').waitFor({ timeout: 10000 });
     await admin.goto(B + '/admin/tester');
   }
@@ -195,7 +204,7 @@ async function stufe(admin, wert) {
     pruef(await warte(() => sql(`select count(*) from feedback where id = ${fid}`) === '0'), 'Feedback gelöscht');
     r = await admin.request.get(`${B}/api/admin/feedback/${fid}/bild`);
     pruef(r.status() === 404, 'Bild danach weg (404)');
-    // Stufe zurück auf die Vorgabe (leert den Zwischenspeicher am Server)
+    // Stufe zurück auf „tester“ wie in den Grunddaten (leert den Zwischenspeicher am Server)
     await stufe(admin, 'tester');
 
     fehler.push(...a.__fehler, ...c.__fehler, ...admin.__fehler);
@@ -206,7 +215,7 @@ async function stufe(admin, wert) {
   }
   await b.close();
   aufraeumen();
-  pruef(sql(`select count(*) from feedback where text like 'P84%'`) === '0' && sql(`select count(*) from funktion_schalter where schluessel = 'feedback_knopf'`) === '0' && sql(`select count(*) from "user" where tester and username in ('schueler.a', 'schueler.c')`) === '0', 'aufgeräumt');
+  pruef(sql(`select count(*) from feedback where text like 'P84%'`) === '0' && sql(`select stufe from funktion_schalter where schluessel = 'feedback_knopf'`) === 'tester' && sql(`select count(*) from "user" where tester and username in ('schueler.a', 'schueler.c')`) === '0', 'aufgeräumt');
   console.log(`${ok} ok, ${fail} fehlgeschlagen`);
   process.exit(fail ? 1 : 0);
 })();

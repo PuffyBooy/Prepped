@@ -1,5 +1,5 @@
 // Aktives Feedback (In-App-Mikro-Umfragen): lib/umfragen.ts, lib/umfragen-stellen.ts, app/api/umfrage,
-// components/umfrage/*, app/admin/umfragen, app/konto/UmfragenAus.tsx. Schalter „umfragen“ (Vorgabe: nur Tester).
+// components/umfrage/*, app/admin/umfragen, app/konto/UmfragenAus.tsx. Schalter „umfragen“ (in den Grunddaten: nur Tester).
 // - schueler.c (kein Tester): API sagt „nicht an“ (keine Karte, keine Tutor-Daumen)
 // - schueler.a als Tester: Karte „Findest du dich … zurecht?“ (Stelle tour) erscheint, 🙁 → Chips + Textfeld →
 //   „Schicken“ → „Danke“; gespeichert (wert 1, Grund menue, Text) und zusätzlich im Feedback-Postfach

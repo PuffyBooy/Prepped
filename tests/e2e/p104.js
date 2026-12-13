@@ -72,9 +72,13 @@ function aufraeumen() {
   aufraeumen();
   offenVorher = sql(`select coalesce((select wert from einstellung where schluessel = 'registrierung_offen'), '')`);
   sql(`insert into einstellung (schluessel, wert) values ('registrierung_offen', 'ja') on conflict (schluessel) do update set wert = 'ja'`);
-  // Schalter auf ihren Vorgaben (einladungslinks, einladen_programm, google_login: „nur Tester“). Standen sie anders, 30 s warten.
+  // Schalter auf „nur Tester“ (einladungslinks, einladen_programm, mini_profil wie in den Grunddaten – ihre Vorgabe ist „fertig“;
+  // google_login ohne Zeile = Vorgabe „tester“). Standen sie anders, 30 s warten.
   const anders = sql(`select count(*) from funktion_schalter where schluessel in ('einladungslinks', 'einladen_programm', 'google_login', 'mini_profil') and stufe <> 'tester'`);
-  sql(`delete from funktion_schalter where schluessel in ('einladungslinks', 'einladen_programm', 'google_login', 'mini_profil')`);
+  const ohneZeile = sql(`select count(*) from (values ('einladungslinks'), ('einladen_programm'), ('mini_profil')) v(k) where not exists (select 1 from funktion_schalter where schluessel = v.k)`);
+  sql(`delete from funktion_schalter where schluessel = 'google_login'`);
+  sql(`insert into funktion_schalter (schluessel, stufe) values ('einladungslinks', 'tester'), ('einladen_programm', 'tester'), ('mini_profil', 'tester') on conflict (schluessel) do update set stufe = 'tester', schule_id = null`);
+  if (anders !== '0' || ohneZeile !== '0') await warte(31000);
   if (anders !== '0') await warte(31000);
 
   // Lena (Tester, Mail bestätigt) mit dem Passwort von schueler.a

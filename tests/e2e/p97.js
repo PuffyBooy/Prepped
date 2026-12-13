@@ -66,7 +66,7 @@ async function stufe(admin, wert) {
   await admin.goto(B + '/admin/tester');
   const sel = admin.locator('select[name="stufe-baukasten_schueler"]');
   if ((await sel.inputValue()) === wert) {
-    await sel.selectOption(wert === 'alle' ? 'aus' : 'alle');
+    await sel.selectOption(wert === 'alle' ? 'tester' : 'alle');
     await admin.locator('tr[data-schalter="baukasten_schueler"] .meldung.ok').waitFor({ timeout: 10000 });
     await admin.goto(B + '/admin/tester');
   }
@@ -167,7 +167,7 @@ async function stufe(admin, wert) {
     pruef(!hoch.url().includes('/baukasten') && (await hoch.locator('.bkx-voll').count()) === 0, 'p97.hoch: anderer Stoff bleibt gesperrt');
 
     console.log('5 KI nur mit Eltern-OK');
-    const eltern = sql(`select coalesce((select stufe from funktion_schalter where schluessel = 'eltern_zustimmung'), 'tester')`);
+    const eltern = sql(`select coalesce((select stufe from funktion_schalter where schluessel = 'eltern_zustimmung'), 'fertig')`); // ohne Zeile: Vorgabe „fertig“
     await hoch.goto(B + '/baukasten/' + S1);
     await hoch.waitForSelector('.bkx-neu', { timeout: 60000 });
     const kiVorher = (await hoch.locator('.bkx-neu').getAttribute('data-ki')) === 'ja';

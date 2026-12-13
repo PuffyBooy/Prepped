@@ -11,7 +11,7 @@
 //   ausgeblendet, Protokoll; Mail an a@x.at; schueler.a: Seite weg (404), Antwort im Postfach
 // - zweite Meldung auf einer Datei-Seite (ohne seite_id) → „Ablehnen“ ohne Begründung: Thema bleibt sichtbar,
 //   Entscheidung steht trotzdem im Postfach
-// Am Ende: Meldungen (P90%), Testseite, Schalter-Zeile und thema_info.ki wieder weg.
+// Am Ende: Meldungen (P90%), Testseite und thema_info.ki wieder weg, Schalter wieder auf „tester“ (wie in den Grunddaten).
 const DB = process.env.TEST_DATABASE_URL || 'postgres://sl:sl@localhost:5432/sl';
 const fs = require('fs');
 const { chromium } = require('playwright');
@@ -46,15 +46,24 @@ function aufraeumen() {
   sql(`delete from thema_sichtbarkeit where thema_id = '${THEMA}/${SLUG}'`);
   sql(`delete from stoff_seite where thema_id = '${THEMA}' and slug = '${SLUG}'`);
   sql(`update thema_info set ki = false where thema_id = '${THEMA}'`);
-  sql(`delete from funktion_schalter where schluessel = 'fehler_melden'`);
+  sql(`insert into funktion_schalter (schluessel, stufe) values ('fehler_melden', 'tester') on conflict (schluessel) do update set stufe = 'tester', schule_id = null`);
 }
 
 /** Stufe des Schalters „Fehler melden“ über die Admin-Seite setzen (leert auch den Zwischenspeicher am Server) */
 async function stufe(admin, wert) {
   await admin.goto(B + '/admin/tester');
+  // Vorgabe „fertig“: auf „Aus“ steht der Schalter unter „Dauerhaft freigegeben“ ohne Auswahlfeld – erst über
+  // „Wieder einschalten“ und „Zurück in den Test“ zurück nach „Im Test“
+  for (const aktion of ['wieder', 'test']) {
+    const k = admin.locator(`#schalter-fertig tr[data-schalter="fehler_melden"] [data-aktion="${aktion}"]`);
+    if (!(await k.count())) continue;
+    await k.locator('button').first().click();
+    await k.locator('button[data-bestaetigen]').click();
+    await k.waitFor({ state: 'detached', timeout: 10000 });
+  }
   const sel = admin.locator('select[name="stufe-fehler_melden"]');
   if ((await sel.inputValue()) === wert) {
-    await sel.selectOption(wert === 'alle' ? 'aus' : 'alle');
+    await sel.selectOption(wert === 'alle' ? 'tester' : 'alle');
     await admin.locator('tr[data-schalter="fehler_melden"] .meldung.ok').waitFor({ timeout: 10000 });
     await admin.goto(B + '/admin/tester');
   }
@@ -181,7 +190,7 @@ async function melden(p, grund, text) {
     main = await a.locator('main').innerText();
     pruef(main.includes('Wir haben es uns angesehen und lassen die Seite so.'), 'Postfach: Ablehnung steht da (auch ohne Begründung)');
 
-    // Stufe zurück auf die Vorgabe (leert den Zwischenspeicher am Server)
+    // Stufe zurück auf „tester“ wie in den Grunddaten (leert den Zwischenspeicher am Server)
     await stufe(admin, 'tester');
     fehler.push(...a.__fehler, ...admin.__fehler);
     pruef(fehler.length === 0, 'keine Fehler im Browser' + (fehler.length ? ': ' + fehler.join(' | ') : ''));

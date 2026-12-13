@@ -214,7 +214,7 @@ export const HILFE: HilfeArtikel[] = [
     id: "gruppen-baukasten",
     gruppe: "schueler",
     titel: "Lernstoff der Gruppe nachbessern",
-    kurz: "Wer die Unterlagen hochgeladen hat und die Gruppen-Admins können die Lernseiten der Gruppe im Baukasten ändern (Beta).",
+    kurz: "Wer die Unterlagen hochgeladen hat und die Gruppen-Admins können die Lernseiten der Gruppe im Baukasten ändern.",
     schritte: [
       "Lernseite der Gruppe öffnen → „✎ Bearbeiten“. Die anderen Mitglieder sehen stattdessen „Fehler melden“.",
       "Im Baukasten Blöcke ändern, verschieben oder neu einfügen – gespeichert wird von selbst. Unter „Versionen“ holst du frühere Fassungen zurück.",
@@ -239,7 +239,7 @@ export const HILFE: HilfeArtikel[] = [
     id: "gruppen-kalender",
     gruppe: "schueler",
     titel: "Prüfungskalender und Lernplan in der Gruppe",
-    kurz: "Oben in der Gruppe: wie lange es noch bis zur nächsten Prüfung ist, ein Monatskalender und dein Lernplan (Beta).",
+    kurz: "Oben in der Gruppe: wie lange es noch bis zur nächsten Prüfung ist, ein Monatskalender und dein Lernplan.",
     schritte: [
       "Gruppe öffnen → „Prüfungskalender“: Countdown („noch 5 Tage“), Monatsansicht und alle kommenden Prüfungen.",
       "Beim Eintragen einer Prüfung („+ Prüfung oder Termin eintragen“) unter „Was kommt dran?“ die Themen ankreuzen – auch den Lernstoff der Gruppe.",
@@ -251,7 +251,7 @@ export const HILFE: HilfeArtikel[] = [
     id: "gruppen-wer-lernt-was",
     gruppe: "schueler",
     titel: "Wer lernt was",
-    kurz: "In der Gruppe siehst du, wer in den letzten 7 Tagen welches Thema geöffnet oder geübt hat – ohne Punkte (Beta).",
+    kurz: "In der Gruppe siehst du, wer in den letzten 7 Tagen welches Thema geöffnet oder geübt hat – ohne Punkte.",
     schritte: [
       "Gruppe öffnen → „Wer lernt was“: Name, Thema und wann (z. B. „vor 2 Tagen“), höchstens 3 Themen pro Person.",
       "Es erscheinen nur Themen, die alle in der Gruppe sehen dürfen – nichts aus anderen Gruppen oder Kursen.",
@@ -264,7 +264,7 @@ export const HILFE: HilfeArtikel[] = [
     id: "gruppen-teilen",
     gruppe: "schueler",
     titel: "Lernstoff teilen und weitergeben",
-    kurz: "Gruppen-Admins geben Themen für Parallelgruppen frei oder geben die Gruppe an den nächsten Jahrgang weiter (Beta).",
+    kurz: "Gruppen-Admins geben Themen für Parallelgruppen frei oder geben die Gruppe an den nächsten Jahrgang weiter.",
     schritte: [
       "Gruppe öffnen → „Teilen“ → beim Thema „Für Parallelgruppen freigeben“. Parallelgruppen sind Gruppen und Klassen derselben Schule und Schulstufe – sie können das Thema nur lesen.",
       "Ohne Schule oder Schulstufe gibt es keine Parallelgruppen. Die Stufe stellst du dort unter „Schulstufe der Gruppe“ ein.",

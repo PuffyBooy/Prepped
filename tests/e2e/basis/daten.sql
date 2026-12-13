@@ -2552,6 +2552,43 @@ SELECT pg_catalog.setval('public.wunsch_id_seq', 548, true);
 
 
 --
+-- Feature-Schalter der Test-Welt: Die neuen Funktionen haben in lib/schalter.ts seit der Freigabe die Vorgabe „fertig“.
+-- Die e2e-Tests sind für „nur Tester“ geschrieben (ohne Zeile galt früher die Vorgabe „tester“) – deshalb stehen
+-- diese Schalter hier fest auf „tester“, damit die Tests weiter dieselbe Welt sehen (keine neuen Knöpfe, Umfragen …).
+-- Tests, die einen dieser Schalter umstellen, setzen ihn am Ende wieder auf „tester“ (nicht löschen).
+-- (google_login bleibt ohne Zeile: Vorgabe weiter „tester“.)
+--
+
+INSERT INTO public.funktion_schalter (schluessel, stufe) VALUES
+  ('feedback_knopf', 'tester'),
+  ('schueler_upload', 'tester'),
+  ('selbst_bauen', 'tester'),
+  ('fehler_melden', 'tester'),
+  ('eltern_zustimmung', 'tester'),
+  ('teilen', 'tester'),
+  ('pruefungskalender', 'tester'),
+  ('wer_lernt_was', 'tester'),
+  ('challenges', 'tester'),
+  ('einladungslinks', 'tester'),
+  ('baukasten_schueler', 'tester'),
+  ('avatar', 'tester'),
+  ('mini_profil', 'tester'),
+  ('gruppe_einladen_name', 'tester'),
+  ('lernseiten_ansichten', 'tester'),
+  ('einladen_programm', 'tester'),
+  ('sprachen_trainer', 'tester'),
+  ('mathe_interaktiv', 'tester'),
+  ('faecher_bausteine', 'tester'),
+  ('baukasten_modi', 'tester'),
+  ('app_installieren', 'tester'),
+  ('probeschularbeit', 'tester'),
+  ('notenrechner', 'tester'),
+  ('tagesziel', 'tester'),
+  ('mitdenken', 'tester'),
+  ('umfragen', 'tester')
+ON CONFLICT (schluessel) DO NOTHING;
+
+--
 -- PostgreSQL database dump complete
 --
 

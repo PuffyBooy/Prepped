@@ -40,10 +40,10 @@ async function cacheLeeren(admin) {
   await admin.goto(B + '/admin/tester');
   const sel = () => admin.locator('select[name="stufe-feedback_knopf"]');
   const gespeichert = () => admin.locator('tr[data-schalter="feedback_knopf"] .meldung.ok').waitFor({ timeout: 10000 });
-  await sel().selectOption(wert === 'alle' ? 'aus' : 'alle'); await gespeichert();
+  await sel().selectOption(wert === 'alle' ? 'tester' : 'alle'); await gespeichert();
   await admin.goto(B + '/admin/tester');
   await sel().selectOption(wert); await gespeichert();
-  if (!FB_VORHER) sql(`delete from funktion_schalter where schluessel = 'feedback_knopf'`);
+  if (!FB_VORHER) sql(`insert into funktion_schalter (schluessel, stufe) values ('feedback_knopf', 'tester') on conflict (schluessel) do update set stufe = 'tester', schule_id = null`);
   await admin.waitForTimeout(300);
 }
 const karte = (p) => p.locator('.o-held [data-test=probier-gleich]');
