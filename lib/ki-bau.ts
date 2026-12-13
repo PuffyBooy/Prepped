@@ -3,7 +3,8 @@ import fs from "node:fs/promises";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
-import { kiBloeckeUebernehmen, kiSeiteLesen, kiSeiteSchema, type Block, type KiVideos } from "@/lib/bloecke";
+import { bloeckeFlach, kiBloeckeUebernehmen, kiSeiteLesen, kiSeiteSchema, type Block, type KiVideos, type SeitenBlock } from "@/lib/bloecke";
+import { kiSeitenBloeckeUebernehmen, vorhersageHerausziehen } from "@/lib/vorhersage";
 import { letzteSekunde, zeitText } from "@/lib/zeitmarken";
 import { brauchtAuszug } from "@/lib/pdf-grenzen";
 import { db } from "@/lib/db";
@@ -385,6 +386,17 @@ export const MATHE_BAUSTEINE_TEXT = `Mathe-Bausteine (Mathematik, Physik, Chemie
 - waage: lineare Gleichung zum Umformen mit Knöpfen (auf beiden Seiten +, −, ·, ÷): links und rechts als einfache Terme in x ohne LaTeX (z. B. links „3x + 4“, rechts „10“ oder links „5x − 2“, rechts „3x + 6“), genau eine Lösung, möglichst ganzzahlig; text = kurzer Auftrag.
 - geometrie: Geometrie-Skizze, die der Browser selbst zeichnet – setze sie VON DIR AUS ein, wo eine Figur beim Verstehen hilft (Dreiecke, Pythagoras, Winkel, Vierecke, Kreis, Trigonometrie, Vektoren; in Physik z. B. Kräfteparallelogramm, schiefe Ebene). punkte mit name (A, B, C, M, P' …), x, y (Koordinaten in einer sinnvollen Einheit, die Skizze wird eingepasst), zeigen (true); strecken (von, bis, label wie „a = 4 cm“ oder „c = ?“ – Gesuchtes nie verraten, gestrichelt für Hilfslinien wie Höhen); polygone (ecken der Reihe nach, gefuellt); rechte_winkel (scheitel, a, b = Punkte auf den Schenkeln); winkel (scheitel, a, b, label wie „α“ oder „35°“); kreise (mitte, radius, label); massstabsgetreu = true nur, wenn die Koordinaten genau stimmen; notiz = die Angabe in einer Zeile. Schritt für Schritt (gut für Konstruktionen und Beweise): jedes Teil hat schritt (0 = gleich sichtbar, 1, 2, … = erscheint nach so vielen Klicks auf „Weiter“, höchstens 6 Schritte) und schrittTexte erklärt jede Stufe in einem Satz ([0] = am Anfang, [1] = nach dem ersten „Weiter“ …); sonst alle schritt 0 und schrittTexte leer. frage wie bei diagramm: z. B. „Wie groß ist α?“ mit antwort „35“, toleranz 1, einheit „°“, oder auswahl; oder eine offene Leitfrage („Warum ist c die längste Seite?“) mit erklaerung.`;
 
+/**
+ * Schalter lernen_interaktiv: Baustein „Erst raten, dann aufdecken“ (lib/vorhersage.ts). Kommt nur beim Bau einer neuen
+ * Seite dazu, wenn der Schalter für die Lehrkraft an ist; steht nicht im JSON-Schema, sondern wird vorher herausgezogen.
+ */
+export const VORHERSAGE_TEXT = `Zusatz-Baustein „Erst raten, dann aufdecken“ (vorhersage) – SPARSAM: höchstens 1 pro Seite, und nur, wo Raten wirklich etwas bringt: vor allem in Naturwissenschaften (Physik, Chemie, Biologie) bei Experimenten und überraschenden Ergebnissen („Was passiert, wenn …?“), auch bei Funktionsgraphen. Bei reinen Merk- oder Definitions-Seiten weglassen.
+Format: {"typ":"vorhersage","frage":"…","antworten":[…],"richtig":0,"erklaerung":"…","aufdecken":1}
+- frage: offene Leitfrage, die zum Nachdenken bringt (z. B. „Was passiert mit dem Wasserstand, wenn der Eiswürfel schmilzt?“), kurz, ohne die Antwort zu verraten.
+- antworten: 2–4 kurze Auswahl-Antworten mit typischen Fehlvorstellungen, ODER leer ([]) für eine freie Vorhersage (meist besser bei offenen Fragen); richtig = Index der richtigen Antwort (0 = erste), -1 bei freier Vorhersage.
+- erklaerung: das „Warum?“ in 2–4 Sätzen (Markdown/LaTeX), auch, warum die typische falsche Vermutung nicht stimmt.
+- aufdecken: wie viele der DIREKT FOLGENDEN Bausteine (1–3) erst nach dem Raten aufgehen – z. B. der Versuch/das Ergebnis als text oder kasten, eine Funktion oder ein Graph. Danach geht die Seite normal weiter. Die Vorhersage steht in „bloecke“ an der Stelle vor diesen Bausteinen.`;
+
 /** Regel, wenn Videos mit Transkript im Material sind */
 export const VIDEO_REGEL = `Videos der Lehrkraft: Zu jedem <video> gibt es das Transkript mit Zeitmarken „[12:34] …“. Nutze den Inhalt wie anderes Material. Setze an passenden Stellen der Seite (meist direkt nach dem Abschnitt, um den es geht) einen Baustein video-stelle: materialId = die material-id des Videos, start = eine Zeitmarke aus dem Transkript, an der genau dieses Thema beginnt (z. B. "12:34"), titel = worum es ab dort geht (z. B. „Hauptsatz der Differential- und Integralrechnung“). Nur Zeitmarken, die im Transkript stehen; höchstens eine Video-Stelle pro Abschnitt.`;
 
@@ -632,6 +644,9 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: Jo
       if ((await fachTypLesen({ slug: fachSlug, name: f?.name ?? fachSlug })).typ === "mathe_naturwiss" && (await schalterAn("mathe_interaktiv", ich))) inhalt.push({ type: "text", text: MATHE_BAUSTEINE_TEXT });
     }
     if (matKontext.videos.size) inhalt.push({ type: "text", text: VIDEO_REGEL });
+    // Schalter lernen_interaktiv: „Erst raten, dann aufdecken“ – nur bei neuen Seiten (Ändern liest die Seite flach)
+    const vorhersageAn = a.art === "neu" && (await schalterAn("lernen_interaktiv", ich));
+    if (vorhersageAn) inhalt.push({ type: "text", text: VORHERSAGE_TEXT });
     // Etappe 13: Fach-Bausteine nur mit Schalter faecher_bausteine
     if (!(await schalterAn("faecher_bausteine", ich))) inhalt.push({ type: "text", text: FAECHER_AUS });
     if (opt.zwischenspeichern && teile.length) {
@@ -707,9 +722,14 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: Jo
       }
       nachricht = [...inhalt, { type: "text", text: fortsetzungText(fertig) }];
     }
-    const g = kiSeiteLesen(roh);
+    // Vorhersage („Erst raten, dann aufdecken“) kennt das Schema nicht: vorher herausziehen, danach um ihren Inhalt legen
+    const vh = vorhersageHerausziehen(roh);
+    const g = kiSeiteLesen(vorhersageAn ? vh.roh : roh);
     if (!g.success) throw new NutzerFehler("Die Antwort der KI war unvollständig. Bitte nochmal versuchen.");
-    const bloecke = kiBloeckeUebernehmen(g.data.bloecke, alt?.bloecke ?? [], matKontext.videos);
+    const seitenBloecke: SeitenBlock[] = vorhersageAn
+      ? kiSeitenBloeckeUebernehmen(g.data.bloecke, vh.marken, alt?.bloecke ?? [], matKontext.videos)
+      : kiBloeckeUebernehmen(g.data.bloecke, alt?.bloecke ?? [], matKontext.videos);
+    const bloecke = bloeckeFlach(seitenBloecke);
     if (bloecke.length === 0) throw new NutzerFehler("Die KI hat keine Bausteine geliefert. Bitte nochmal versuchen.");
     const ergebnis: KiErgebnis = {
       titel: g.data.titel.trim().slice(0, 200) || vorlage.titel,
@@ -726,15 +746,15 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: Jo
       const fachSlug = a.themaId.split("/")[0];
       const fach = await fachLesen(fachSlug);
       const { typ } = await fachTypLesen({ slug: fachSlug, name: fach?.name ?? fachSlug });
-      const moeglich = ansichtenPruefen(bloecke);
-      const ansichtVorschlag = g.data.ansicht && moeglich[g.data.ansicht].an ? g.data.ansicht : ansichtVorschlagen(bloecke, typ);
+      const moeglich = ansichtenPruefen(seitenBloecke);
+      const ansichtVorschlag = g.data.ansicht && moeglich[g.data.ansicht].an ? g.data.ansicht : ansichtVorschlagen(seitenBloecke, typ);
       const seiteId = await seiteAnlegen(ich, a.themaId, {
         ansichtVorschlag,
         slug: freierSlug(slugAus(ergebnis.titel), vorhanden),
         titel: ergebnis.titel,
         beschreibung: ergebnis.beschreibung,
         ordner,
-        bloecke,
+        bloecke: seitenBloecke,
         sichtbar: false,
       });
       await db.update(kiAuftrag).set({ status: "uebernommen", seiteId, ergebnis, fertigAm: new Date() }).where(eq(kiAuftrag.id, id));

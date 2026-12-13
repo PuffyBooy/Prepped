@@ -15,6 +15,7 @@ import { umfrageAnfragen } from "@/components/umfrage/umfrage-client";
 import { funktionGenutzt, nutzungEreignis } from "@/lib/browser/nutzung";
 import { useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
+import { MitErklaerAnders, Vorhersage } from "./LernenInteraktiv";
 
 /** url: nur bei Links (YouTube/Vimeo für Video-Stellen) */
 export type MaterialInfo = { id: number; titel: string; dateiname: string; typ: string; art: string; groesse: number; url?: string };
@@ -33,7 +34,16 @@ export default function BloeckeAnzeige({ bloecke, materialien }: Props) {
 }
 
 function Liste({ bloecke, materialien }: Props) {
-  return bloecke.map((b) => (istLayout(b) ? <LayoutAnzeige key={b.id} b={b} materialien={materialien} /> : <BlockAnzeige key={b.id} b={b} materialien={materialien} />));
+  // Schalter lernen_interaktiv: „Erklär's mir anders“ unter passenden Bausteinen (nur auf der Lernseite, LernenInteraktiv.tsx)
+  return bloecke.map((b) =>
+    istLayout(b) ? (
+      <LayoutAnzeige key={b.id} b={b} materialien={materialien} />
+    ) : (
+      <MitErklaerAnders key={b.id} b={b}>
+        <BlockAnzeige b={b} materialien={materialien} />
+      </MitErklaerAnders>
+    ),
+  );
 }
 
 /** Kinder eines Layout-Blocks: untereinander wie die Seite selbst */
@@ -64,6 +74,12 @@ function LayoutAnzeige({ b, materialien }: { b: LayoutBlock; materialien: Record
         <LayoutAufklappen titel={b.titel} offen={b.offen}>
           <Stapel bloecke={b.bloecke} materialien={materialien} />
         </LayoutAufklappen>
+      );
+    case "vorhersage":
+      return (
+        <Vorhersage b={b}>
+          <Stapel bloecke={b.bloecke} materialien={materialien} />
+        </Vorhersage>
       );
   }
 }
