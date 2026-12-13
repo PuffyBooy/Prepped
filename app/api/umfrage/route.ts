@@ -34,7 +34,7 @@ export async function POST(anfrage: Request) {
       const an = await stelleAn(ich, stelle);
       if (!an) return antwort(200, { an: false, freitext: false });
       const [u] = await db.select({ mind14: user.mind14 }).from(user).where(eq(user.id, ich.id));
-      return antwort(200, { an: true, freitext: u?.mind14 !== false });
+      return antwort(200, { an: true, freitext: ich.rolle !== "mitglied" || u?.mind14 === true });
     }
     case "weg":
       if (!(await stelleAn(ich, stelle))) return antwort(200, { ok: false });

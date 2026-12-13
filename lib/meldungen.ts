@@ -198,7 +198,7 @@ export async function meldungenLesen({ status, seite = 0 }: { status?: string; s
         zielUserId: meldung.zielUserId,
         zielName: sql<string | null>`coalesce(nullif(trim(${betroffen.vorname} || ' ' || ${betroffen.nachname}), ''), ${betroffen.displayUsername}, ${betroffen.username})`,
         zielNummer: betroffen.nummer,
-        zielUnter14: sql<boolean>`coalesce(${betroffen.mind14} = false, false)`,
+        zielUnter14: sql<boolean>`coalesce(${betroffen.role} = 'mitglied' and ${betroffen.mind14} is not true, false)`,
       })
       .from(meldung)
       .leftJoin(user, eq(user.id, meldung.userId))

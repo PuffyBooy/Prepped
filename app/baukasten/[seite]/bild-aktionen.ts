@@ -6,6 +6,7 @@
  */
 import type { MaterialInfo } from "@/components/bloecke/BloeckeAnzeige";
 import { baukastenZugang } from "@/lib/baukasten-schueler";
+import { kiSperrGrund } from "@/lib/eltern";
 import { pruefeText, pruefeZahl } from "@/lib/eingaben";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
 import { bilderSuchen, bildUebernehmen, mitVorschau, type TrefferAnzeige } from "@/lib/freie-bilder";
@@ -21,6 +22,9 @@ async function pruefen(seiteId: number) {
   if (demo) throw new NutzerFehler(demo);
   if (ich.ansichtVon) throw new NutzerFehler("Nur ansehen: Das geht hier nicht.");
   if (!(await schalterAn("freie_bilder", ich))) throw new NutzerFehler("Bilder aus dem Internet sind noch nicht eingeschaltet.");
+  // die Bildsuche prüft jedes Bild mit der KI – unter 14 ohne Eltern-OK gesperrt wie alle KI-Funktionen
+  const kiGrund = await kiSperrGrund(ich);
+  if (kiGrund) throw new NutzerFehler(kiGrund);
   const s = Number.isInteger(seiteId) && seiteId > 0 ? await seiteRohLesen(seiteId) : null;
   if (!s || !(await baukastenZugang(ich, s))) throw new NutzerFehler("Diese Seite gehört nicht dir.");
   return { ich, s };

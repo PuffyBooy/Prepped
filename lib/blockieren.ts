@@ -114,13 +114,13 @@ export async function gemeinsamDabei(a: string, b: string): Promise<boolean> {
   return (z?.n ?? 0) > 0;
 }
 
-/** user.mind14 = false (ausdrücklich unter 14). null (noch nicht gefragt) und true zählen nicht als „unter 14“. */
+/** Schüler:innen ohne ausdrückliches „mindestens 14“ (mind14 false oder noch nicht beantwortet) zählen als „unter 14“ – wie überall im Kinderschutz. */
 export async function unter14(ids: string[]): Promise<Set<string>> {
   if (!ids.length) return new Set();
   const zeilen = await db
     .select({ id: user.id })
     .from(user)
-    .where(and(inArray(user.id, [...new Set(ids)]), sql`${user.mind14} = false`));
+    .where(and(inArray(user.id, [...new Set(ids)]), eq(user.role, "mitglied"), sql`${user.mind14} is not true`));
   return new Set(zeilen.map((z) => z.id));
 }
 
