@@ -129,7 +129,7 @@ const C = "(select id from \"user\" where username='schueler.c')";
   await a.waitForTimeout(700);
   pruef((await text(a, '.nutzer-treffer')).includes('Carla Clever'), 'Suche nach #Nummer');
   await such.press('Enter');
-  await a.waitForSelector('text=schon ein Konto', { timeout: 8000 });
+  await a.waitForSelector('.meldung:has-text("schon ein Konto")', { timeout: 8000 }); // nicht der Hilfetext unter der Suche
   pruef(sql(`select count(*) from klassen_mitglied where klasse_id=15 and user_id=${C}`) === '0' && sql(`select count(*) from einladung where klasse_id=15 and notiz='Einladung an @schueler.c'`) === '1', 'Enter lädt den markierten Treffer ein (erst nach dem Annehmen in der Klasse)');
   sql(`insert into klassen_mitglied (klasse_id, user_id, rolle) values (15, ${C}, 'schueler'); delete from einladung where klasse_id=15 and notiz='Einladung an @schueler.c'`); // wie nach dem Annehmen
   await a.reload();

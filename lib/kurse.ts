@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { alsSystem } from "@/lib/db/rls";
 import { klasse, klassenMitglied, kurs, kursKlasse, kursLehrkraft, kursThema, themaInfo, user } from "@/lib/db/schema";
 import type { AktuellerNutzer } from "@/lib/session";
 import { istSchulInstallation } from "@/lib/schul-installation";
@@ -259,6 +260,7 @@ export async function lehrkraefteLesen() {
  *   2. Klassen an einer Schule, an der die Lehrkraft als Lehrkraft/Schul-Admin BESTÄTIGT ist (klasse.schule_id),
  *   3. Klassen, die eine Kollegin/ein Kollege dieser Schule unterrichtet (Lehrkraft der Klasse oder eines Kurses mit ihr).
  * In einer Schul-Installation (eine Schule, eigene Datenbank, lib/schul-installation.ts) gehören alle Klassen zur Schule.
+ * Liest schul_mitglied anderer Personen: nur in einer Abfrage mit alsSystem() verwenden (RLS, siehe alleKlassen).
  */
 export function klassenDerLehrkraftSql(lehrkraftId: string) {
   return sql`(
@@ -293,7 +295,7 @@ export function klassenDerLehrkraftSql(lehrkraftId: string) {
  */
 export async function alleKlassen(nutzer: Pick<AktuellerNutzer, "demo" | "rolle" | "id">, kursId?: number) {
   const begrenzt = nutzer.rolle !== "admin" && !istSchulInstallation();
-  return db
+  const abfrage = () => db
     .select({ id: klasse.id, name: klasse.name, schuljahr: klasse.schuljahr })
     .from(klasse)
     .where(
@@ -308,6 +310,9 @@ export async function alleKlassen(nutzer: Pick<AktuellerNutzer, "demo" | "rolle"
       ),
     )
     .orderBy(asc(klasse.name));
+  // klassenDerLehrkraftSql liest schul_mitglied von Kolleg:innen – mit RLS sähe die Lehrkraft nur die eigene Zeile
+  // (drizzle/0046_schulen.sql). Darum als System; die Grenze zieht die Bedingung selbst.
+  return begrenzt ? alsSystem(async () => abfrage()) : abfrage();
 }
 
 /** Prüft am Server die Klassen-IDs aus dem Formular: nur Klassen, die alleKlassen(nutzer) auch anbietet. */

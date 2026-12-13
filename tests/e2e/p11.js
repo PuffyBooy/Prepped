@@ -31,7 +31,8 @@ const C = 'tznc4rBnB2lFDtDJ7BWzrkMVWIeK80oO';
   await such.fill('c@x.at');
   await a.waitForSelector('.nutzer-treffer li[role=option]', { timeout: 8000 });
   await such.press('Enter');
-  await a.waitForSelector('text=schon ein Konto', { timeout: 8000 }).catch(() => {});
+  // auf die Meldung der Aktion warten – „schon ein Konto“ steht auch im Hilfetext unter der Suche
+  await a.waitForSelector('.meldung:has-text("schon ein Konto")', { timeout: 8000 }).catch(() => {});
   let t = await text(a);
   pruef(t.includes('Einladung') && t.includes('schueler.c'), 'schueler.c (Account aus 8c) per Suche eingeladen');
   pruef(sql(`select count(*) from klassen_mitglied where klasse_id=15 and user_id='${C}'`) === '0', 'NICHT ohne Zustimmung in 9a');

@@ -33,11 +33,11 @@ export async function POST(anfrage: Request) {
   // Etappe 3: mit dem Tutor sprechen ist Plus (lib/plaene.ts)
   if (!(await darf(nutzer, "tutor_muendlich")).erlaubt) return fehler(403, plusText("tutor_muendlich"), { plus: "tutor_muendlich" });
   if (!(await tutorSpracheBereit())) return fehler(503, "Die Spracheingabe ist gerade ausgeschaltet. Bitte tippe deine Antwort.");
-  // Die Aufnahme geht an ElevenLabs: nur mit derselben Einwilligung wie der Tutor (der Hinweis nennt die Spracheingabe)
-  if (!(await kiEinwilligungLesen(nutzer.id)).erteilt) return fehler(403, "Bitte stimme zuerst dem Hinweis zum KI-Tutor zu.", { einwilligung: false });
-  // Etappe 4: unter 14 erst mit Zustimmung der Eltern (lib/eltern.ts)
+  // Etappe 4: unter 14 erst mit Zustimmung der Eltern (lib/eltern.ts) – vor der Einwilligung, wie app/api/tutor/route.ts
   const sperre = await kiSperrGrund(nutzer);
   if (sperre) return fehler(403, sperre, { kiSperre: true });
+  // Die Aufnahme geht an ElevenLabs: nur mit derselben Einwilligung wie der Tutor (der Hinweis nennt die Spracheingabe)
+  if (!(await kiEinwilligungLesen(nutzer.id)).erteilt) return fehler(403, "Bitte stimme zuerst dem Hinweis zum KI-Tutor zu.", { einwilligung: false });
 
   // Größe schon vor dem Lesen prüfen: ohne gültige Content-Length (z. B. „chunked“) gar nicht erst lesen,
   // sonst könnte formData() beliebig viel in den Arbeitsspeicher holen. Danach nochmal am echten Inhalt.

@@ -106,8 +106,9 @@ async function suchen(p, q) {
     await lb.locator('summary', { hasText: 'Mehrere auf einmal' }).click();
     await lb.fill('textarea[aria-label="Mehrere Schüler"]', 'schueler.a');
     await lb.getByRole('button', { name: 'Alle anlegen' }).click();
-    await lb.waitForSelector('text=schon ein Konto', { timeout: 8000 }).catch(() => {});
-    pruef((await text(lb)).includes('schon ein Konto'), 'Meldung: hat schon ein Konto');
+    // auf die Meldung der Aktion warten – „schon ein Konto“ steht auch im Hilfetext unter der Suche
+    await lb.waitForSelector('.meldung:has-text("schon ein Konto")', { timeout: 8000 }).catch(() => {});
+    pruef((await lb.locator('.meldung', { hasText: 'schon ein Konto' }).count()) > 0, 'Meldung: hat schon ein Konto');
     pruef(sql(`select count(*) from klassen_mitglied where klasse_id = ${KID} and user_id = ${SA}`) === '0', 'NICHT ohne Zustimmung in der Klasse');
     pruef(sql(`select count(*) from einladung where klasse_id = ${KID} and rolle = 'mitglied' and max_nutzungen = 1`) === '1', 'Einladung für diese Klasse (1 Nutzung)');
     await warte(2500);

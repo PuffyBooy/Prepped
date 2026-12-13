@@ -150,13 +150,15 @@ export async function POST(anfrage: Request) {
     return fehler(403, "Deine Schule hat den KI-Tutor ausgeschaltet.");
   }
 
+  // Etappe 4: unter 14 erst mit Zustimmung der Eltern (lib/eltern.ts) – der Tutor zeigt dann Frage bzw. Eltern-Formular.
+  // VOR der KI-Einwilligung geprüft, in derselben Reihenfolge wie die Oberfläche (components/Tutor.tsx zeigt die
+  // Eltern-Sperre vor dem Hinweis) und die Übungen: unter 14 zählt die eigene Einwilligung allein nicht.
+  const sperre = await kiSperre(nutzer);
+  if (sperre) return fehler(403, sperre.text, { kiSperre: sperre.art, eltern: await elternAnzeige(nutzer.id) });
   // Ohne Einwilligung (Übermittlung an den KI-Anbieter) keine Frage weiterleiten
   if (!(await kiEinwilligungLesen(nutzer.id)).erteilt) {
     return fehler(403, "Bitte stimme zuerst dem Hinweis zum KI-Tutor zu.", { einwilligung: false });
   }
-  // Etappe 4: unter 14 erst mit Zustimmung der Eltern (lib/eltern.ts) – der Tutor zeigt dann Frage bzw. Eltern-Formular
-  const sperre = await kiSperre(nutzer);
-  if (sperre) return fehler(403, sperre.text, { kiSperre: sperre.art, eltern: await elternAnzeige(nutzer.id) });
 
   const geprueft = anfrageSchema.safeParse(await anfrage.json().catch(() => null));
   if (!geprueft.success) return fehler(400, "Ungültige Anfrage.");

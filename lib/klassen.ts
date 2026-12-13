@@ -3,6 +3,7 @@ import { MAX_STUFE } from "@/lib/stufen";
 import { randomInt, randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { alsSystem } from "@/lib/db/rls";
 import { abgabe, abgabeFrage, abgabeKommentar, account, aufgabenblatt, klasse, klassenMitglied, session, user } from "@/lib/db/schema";
 import { benutzernameFrei } from "@/lib/benutzername";
 import { benutzernameSchluessel, lesbaresPasswort, passwortHashen } from "@/lib/passwort";
@@ -144,7 +145,10 @@ export async function klasseAnlegen(nutzer: AktuellerNutzer, name: string, schul
     // Nicht in jede gleichnamige Klasse der Plattform (Zugriffsschutz, Audit K3/SEC-02): nur, wenn die Klasse zum Umfeld
     // der Lehrkraft gehört (lib/kurse.ts klassenDerLehrkraftSql) – Admin und Schul-Installation wie bisher.
     if (nutzer.rolle !== "admin" && !istSchulInstallation()) {
-      const [erlaubt] = await db.select({ id: klasse.id }).from(klasse).where(and(eq(klasse.id, da.id), klassenDerLehrkraftSql(nutzer.id)));
+      // als System: die Bedingung liest schul_mitglied von Kolleg:innen (RLS, lib/kurse.ts alleKlassen)
+      const [erlaubt] = await alsSystem(async () =>
+        db.select({ id: klasse.id }).from(klasse).where(and(eq(klasse.id, da.id), klassenDerLehrkraftSql(nutzer.id))),
+      );
       if (!erlaubt) {
         throw new NutzerFehler(
           `Eine Klasse ${da.name} gibt es schon, sie gehört aber nicht zu dir. Bitte die Lehrkraft dieser Klasse, dich dazuzunehmen, oder wähle einen eindeutigen Namen (z. B. „${da.name} Musterschule“).`,

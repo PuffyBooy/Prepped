@@ -1,6 +1,7 @@
 import "server-only";
 import { and, asc, eq, inArray, isNull, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { alsSystem } from "@/lib/db/rls";
 import { benutzernameVerlauf, klasse, klassenMitglied, user } from "@/lib/db/schema";
 import { kurzIdLesen } from "@/lib/kurz-id";
 import { istPlatzhalterEmail } from "@/lib/passwort";
@@ -70,7 +71,8 @@ export async function nutzerSuchen(
   const bed = nutzerSuchBedingung(suche, mitEmail);
   if (!bed) return [];
   const rollen = art === "schueler" ? ["mitglied"] : art === "lehrkraft" ? ["lehrkraft", "admin"] : ["mitglied", "lehrkraft", "admin"];
-  const zeilen = await db
+  const umfeld = fuerLehrkraft && art !== "lehrkraft";
+  const abfrage = () => db
     .select({ id: user.id, name: anzeigeNameSql, benutzername: user.username, nummer: user.nummer, kurzId: user.kurzId, email: user.email, rolle: user.role, gesperrt: user.banned })
     .from(user)
     .where(
@@ -81,11 +83,15 @@ export async function nutzerSuchen(
         isNull(user.demoWelt), // Demo-Accounts nie anbieten
         ohne.length ? notInArray(user.id, ohne) : undefined,
         // Lehrkräfte finden Schüler:innen nur in ihrem Umfeld (Lehrkräfte selbst weiter plattformweit)
-        fuerLehrkraft && art !== "lehrkraft" ? lehrkraftUmfeldSql(fuerLehrkraft) : undefined,
+        umfeld ? lehrkraftUmfeldSql(fuerLehrkraft) : undefined,
       ),
     )
     .orderBy(asc(user.nachname), asc(user.vorname), asc(user.username))
     .limit(Math.max(1, Math.min(100, grenze)));
+  // Die Umfeld-Bedingung liest schul_mitglied-Zeilen ANDERER Personen (die gefundene Schülerin). Die RLS-Regel dort
+  // zeigt einer Lehrkraft nur die eigene Zeile – mit Rolle und Person liefe der Schul-Teil nie an. Darum als System:
+  // wer gefunden werden darf, entscheidet allein lehrkraftUmfeldSql (drizzle/0046_schulen.sql, lib/db/rls.ts).
+  const zeilen = umfeld ? await alsSystem(async () => abfrage()) : await abfrage();
   if (!zeilen.length) return [];
   const kl = await db
     .select({ userId: klassenMitglied.userId, name: klasse.name })
@@ -115,6 +121,7 @@ export async function nutzerSuchen(
  *   2. Personen an einer ihrer Schulen – aber nur, wenn die Lehrkraft dort als Lehrkraft/Schul-Admin BESTÄTIGT ist
  *      (Mail-Domain, Schul-Code oder Admin). Eine bloß selbst angegebene Schule reicht nicht.
  * Alles andere bleibt unsichtbar. Aufnehmen geht trotzdem nur mit Zustimmung der Person (lib/klassen.ts schuelerAnlegen).
+ * Liest schul_mitglied fremder Personen: nur in einer Abfrage mit alsSystem() verwenden (RLS, siehe nutzerSuchen).
  */
 export function lehrkraftUmfeldSql(lehrkraftId: string): SQL {
   return sql`(
