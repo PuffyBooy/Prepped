@@ -12,6 +12,7 @@ import type { SeitenBlock } from "@/lib/bloecke";
  *   raster     ↔ raster     { karten: [{ titel, inhalt }] }
  *   tabs       ↔ tabs       { tabs: [{ titel, inhalt }] }
  *   aufklappen ↔ aufklappen { titel, offen, inhalt }
+ *   vorhersage ↔ vorhersage { frage, antworten, richtig, erklaerung, inhalt }
  *
  * Puck braucht auf der ganzen Seite eindeutige ids. Kommt eine Block-id doppelt (oder leer) vor, bekommt der Puck-Eintrag
  * eine neue id und die alte steht in `props._blockId` – ausPuck stellt sie wieder her.
@@ -23,7 +24,7 @@ type Props = Record<string, unknown>;
 type Roh = Record<string, unknown>;
 
 /** Puck-Typen der Layout-Blöcke */
-export const LAYOUT_KOMPONENTEN = ["abschnitt", "spalten2", "spalten3", "raster", "tabs", "aufklappen"] as const;
+export const LAYOUT_KOMPONENTEN = ["abschnitt", "spalten2", "spalten3", "raster", "tabs", "aufklappen", "vorhersage"] as const;
 const SPALTEN_SLOTS = ["spalte1", "spalte2", "spalte3"] as const;
 
 export class UmwandlerFehler extends Error {}
@@ -60,7 +61,8 @@ export function zuPuck(bloecke: SeitenBlock[]): PuckDaten {
     const typS = typ as string;
     switch (typS) {
       case "abschnitt":
-      case "aufklappen": {
+      case "aufklappen":
+      case "vorhersage": {
         const { bloecke: kinder, ...r } = rest;
         return ein(typS, { ...r, ...kopf, inhalt: liste(kinder) });
       }
@@ -126,7 +128,8 @@ function blockAus(e: Eintrag): SeitenBlock {
   let b: Roh;
   switch (e.type) {
     case "abschnitt":
-    case "aufklappen": {
+    case "aufklappen":
+    case "vorhersage": {
       const { inhalt, ...r } = rest;
       b = { ...kopf(e.type), ...r, bloecke: listeAus(inhalt) };
       break;

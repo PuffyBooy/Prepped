@@ -181,6 +181,12 @@ export const SCHALTER = {
     vorgabe: "tester",
     gruppe: "neu",
   },
+  lernen_interaktiv: {
+    name: "Interaktiver lernen: Erst raten, „Erklär's mir anders“",
+    beschreibung: "Neuer Lernseiten-Baustein „Erst raten, dann aufdecken“: Schüler:innen tippen erst ihre Vermutung („Was passiert, wenn …?“), dann gehen Versuch, Grafik oder Video und die Erklärung auf – mit kurzer „Warum?“-Frage. Die KI setzt ihn sparsam ein (v. a. Naturwissenschaften). Dazu ein kleiner Knopf „Erklär's mir anders“ an Texten, Kästen, Funktionen, Rechenwegen und Übungen: Vergleich, Alltagsbeispiel, einfacher oder als Zeichnung – öffnet den Tutor (nur für Personen, die die KI nutzen dürfen). Aus = der Baustein steht offen als normaler Abschnitt da, kein Knopf.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
   baukasten_modi: {
     name: "Baukasten Einfach/Profi und Plus-Abzeichen",
     beschreibung: "Umschalter im Baukasten: Einfach (wenige Bausteine, große Knöpfe, KI-Knopf „Mach daraus eine Lernseite“) oder Profi (alles); Schüler:innen starten in Einfach, Lehrkräfte in Profi, die Wahl wird gemerkt. Dazu Abzeichen „Plus · gerade gratis“ an späteren Plus-Funktionen und der KI-Zähler „heute noch X von Y“.",

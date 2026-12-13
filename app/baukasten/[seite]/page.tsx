@@ -57,6 +57,8 @@ export default async function BaukastenSeite({ params }: Props) {
   const mathe = await schalterAn("mathe_interaktiv", ich);
   // Etappe 13: Fach-Bausteine nur mit Schalter in der Auswahl
   const faecher = await schalterAn("faecher_bausteine", ich);
+  // Schalter lernen_interaktiv: „Erst raten, dann aufdecken“ in der Palette
+  const lernen = await schalterAn("lernen_interaktiv", ich);
   const beta = zugang.art === "gruppe" ? await istBeta("baukasten_schueler") : false;
   const gruppenLink = zugang.art === "gruppe" && zugang.klasseId ? await gruppenPfadVon(zugang.klasseId) : null;
   // Etappe 15 (Schalter baukasten_modi): Einfach/Profi, KI-Zähler (zählt nur auf dem Gruppen-Weg), Plus-Abzeichen
@@ -83,6 +85,7 @@ export default async function BaukastenSeite({ params }: Props) {
       gespeichertAm={s.aktualisiertAm.toISOString()}
       mathe={mathe}
       faecher={faecher}
+      lernen={lernen}
       modi={modi}
     />
     {tour && <SeitenTour id="baukasten" />}

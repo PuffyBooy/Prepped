@@ -167,6 +167,7 @@ export type BlockTyp = Block["typ"];
  * - raster:     { karten: [{ titel, bloecke }, …] } – Karten-Raster
  * - tabs:       { tabs: [{ titel, bloecke }, …] }
  * - aufklappen: { titel, offen, bloecke }
+ * - vorhersage: { frage, antworten, richtig, erklaerung, bloecke } – „Erst raten, dann aufdecken“ (Schalter lernen_interaktiv)
  * Layout-Blöcke dürfen ineinander stecken. Wer sie (noch) nicht kennt, liest die Seite über `bloeckeSchema`
  * und bekommt mit `bloeckeFlach` nur die Inhalts-Blöcke der Reihe nach.
  */
@@ -175,7 +176,14 @@ export type LayoutBlock =
   | { id: string; typ: "spalten"; spalten: { bloecke: SeitenBlock[] }[] }
   | { id: string; typ: "raster"; karten: { titel: string; bloecke: SeitenBlock[] }[] }
   | { id: string; typ: "tabs"; tabs: { titel: string; bloecke: SeitenBlock[] }[] }
-  | { id: string; typ: "aufklappen"; titel: string; offen: boolean; bloecke: SeitenBlock[] };
+  | { id: string; typ: "aufklappen"; titel: string; offen: boolean; bloecke: SeitenBlock[] }
+  | VorhersageBlock;
+/**
+ * „Erst raten, dann aufdecken“ (Schalter lernen_interaktiv): erst die Vorhersage (Auswahl oder freie Eingabe, leere
+ * `antworten` = frei), dann gehen der Inhalt (`bloecke`) und die Erklärung („Warum?“) auf. `richtig`: Index der richtigen
+ * Antwort, -1 = keine (bzw. freie Eingabe). Ohne Schalter: ein normaler Abschnitt mit der Frage als Überschrift.
+ */
+export type VorhersageBlock = { id: string; typ: "vorhersage"; frage: string; antworten: string[]; richtig: number; erklaerung: string; bloecke: SeitenBlock[] };
 export type LayoutTyp = LayoutBlock["typ"];
 /** Ein Eintrag einer gespeicherten Seite: Inhalts-Block oder Layout-Block */
 export type SeitenBlock = Block | LayoutBlock;
@@ -186,10 +194,11 @@ export const LAYOUT_TYPEN: { typ: LayoutTyp; name: string; hilfe: string }[] = [
   { typ: "raster", name: "Karten-Raster", hilfe: "mehrere Karten im Raster" },
   { typ: "tabs", name: "Tabs", hilfe: "Reiter zum Umschalten" },
   { typ: "aufklappen", name: "Aufklappen", hilfe: "Inhalt erst nach einem Klick" },
+  { typ: "vorhersage", name: "Erst raten, dann aufdecken", hilfe: "Frage „Was passiert, wenn …?“ – der Inhalt geht erst nach dem Raten auf" },
 ];
 
 export function istLayout(b: SeitenBlock): b is LayoutBlock {
-  return b.typ === "abschnitt" || b.typ === "spalten" || b.typ === "raster" || b.typ === "tabs" || b.typ === "aufklappen";
+  return b.typ === "abschnitt" || b.typ === "spalten" || b.typ === "raster" || b.typ === "tabs" || b.typ === "aufklappen" || b.typ === "vorhersage";
 }
 
 /** Die Kinder-Listen eines Layout-Blocks in Anzeige-Reihenfolge */
@@ -197,6 +206,7 @@ export function layoutKinder(b: LayoutBlock): SeitenBlock[][] {
   switch (b.typ) {
     case "abschnitt":
     case "aufklappen":
+    case "vorhersage":
       return [b.bloecke];
     case "spalten":
       return b.spalten.map((s) => s.bloecke);
@@ -212,7 +222,12 @@ export function bloeckeFlach(bloecke: SeitenBlock[]): Block[] {
   const aus: Block[] = [];
   const gehe = (liste: SeitenBlock[]) => {
     for (const b of liste) {
-      if (istLayout(b)) layoutKinder(b).forEach(gehe);
+      // Vorhersage: Frage und Erklärung bleiben als Text erhalten (Tutor, Suche, alter Editor)
+      if (b.typ === "vorhersage") {
+        if (b.frage.trim()) aus.push({ id: `${b.id}~frage`, typ: "ueberschrift", text: b.frage.slice(0, 300) });
+        gehe(b.bloecke);
+        if (b.erklaerung.trim()) aus.push({ id: `${b.id}~warum`, typ: "kasten", art: "info", titel: "Warum?", md: b.erklaerung });
+      } else if (istLayout(b)) layoutKinder(b).forEach(gehe);
       else aus.push(b);
     }
   };
@@ -245,6 +260,7 @@ const layoutBlockSchema = z.discriminatedUnion("typ", [
   z.object({ id, typ: z.literal("raster"), karten: z.array(z.object({ titel: kurz, bloecke: kinder })).max(24) }),
   z.object({ id, typ: z.literal("tabs"), tabs: z.array(z.object({ titel: kurz, bloecke: kinder })).max(12) }),
   z.object({ id, typ: z.literal("aufklappen"), titel: kurz, offen: z.boolean(), bloecke: kinder }),
+  z.object({ id, typ: z.literal("vorhersage"), frage: z.string().max(1000), antworten: z.array(z.string().max(500)).max(6), richtig: z.number().int().min(-1).max(5), erklaerung: md, bloecke: kinder }),
 ]);
 export const seitenBlockSchema: z.ZodType<SeitenBlock> = z.union([blockSchema, layoutBlockSchema]);
 

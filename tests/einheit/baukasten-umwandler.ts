@@ -37,7 +37,7 @@ function puckPruefen(d: PuckDaten) {
       assert.ok(!ids.has(e.props.id), `Puck-id doppelt: ${e.props.id}`);
       ids.add(e.props.id);
       const p = e.props as Record<string, unknown>;
-      if (e.type === "abschnitt" || e.type === "aufklappen") gehe(p.inhalt);
+      if (e.type === "abschnitt" || e.type === "aufklappen" || e.type === "vorhersage") gehe(p.inhalt);
       if (e.type === "spalten2" || e.type === "spalten3") for (const s of ["spalte1", "spalte2", ...(e.type === "spalten3" ? ["spalte3"] : [])]) gehe(p[s]);
       if (e.type === "raster" || e.type === "tabs") for (const x of p[e.type === "raster" ? "karten" : "tabs"] as { inhalt: unknown }[]) gehe(x.inhalt);
     }
@@ -309,6 +309,18 @@ const layouts: Record<string, { block: SeitenBlock; puckTyp: string }> = {
       bloecke: kinder("au"),
     },
     puckTyp: "aufklappen",
+  },
+  vorhersage: {
+    block: {
+      id: "vo",
+      typ: "vorhersage",
+      frage: "Was passiert, wenn man k vergrößert?",
+      antworten: ["steiler", "flacher"],
+      richtig: 0,
+      erklaerung: "Weil k die **Steigung** ist.",
+      bloecke: kinder("vo"),
+    },
+    puckTyp: "vorhersage",
   },
 };
 for (const [name, { block, puckTyp }] of Object.entries(layouts)) {

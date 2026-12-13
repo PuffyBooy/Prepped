@@ -7,6 +7,7 @@ import { BlockAnzeige, type MaterialInfo } from "@/components/bloecke/BloeckeAnz
 import { LayoutAbschnitt, LayoutAufklappen, LayoutRaster, LayoutSpalten, LayoutTabs } from "@/components/bloecke/Layouts";
 import { BLOCK_TYPEN, FAECHER_TYPEN, KASTEN_ARTEN, KASTEN_NAME, KETTEN_ARTEN, KETTEN_NAME, LAYOUT_TYPEN, leererBlock, MATHE_TYPEN, SCHEMA_FORMEN, SCHEMA_NAME, type Block, type BlockTyp } from "@/lib/bloecke";
 import { LAYOUT_KOMPONENTEN } from "./umwandler";
+import { Vorhersage } from "@/components/bloecke/LernenInteraktiv";
 
 /**
  * Puck-Konfiguration des Baukastens: alle Inhalts-Blöcke (lib/bloecke.ts) und die Layout-Blöcke.
@@ -364,6 +365,23 @@ const LAYOUTS: Record<(typeof LAYOUT_KOMPONENTEN)[number], ComponentConfig> = {
       </LayoutAufklappen>
     ),
   },
+  // Schalter lernen_interaktiv: „Erst raten, dann aufdecken“ – im Baukasten immer offen (Frage, Antworten, Inhalt, Erklärung)
+  vorhersage: {
+    label: layoutName("vorhersage"),
+    fields: {
+      frage: lang("Frage (z. B. „Was passiert, wenn …?“)"),
+      antworten: textListe("Auswahl-Antworten (leer = freie Eingabe)", 6),
+      richtig: zahl("Richtige Antwort (0 = erste, −1 = keine)", -1, 5, 1),
+      erklaerung: lang("Erklärung „Warum?“ (Markdown)"),
+      inhalt: slot,
+    },
+    defaultProps: { frage: "Was passiert, wenn …?", antworten: [], richtig: -1, erklaerung: "", inhalt: [] },
+    render: ({ frage, antworten, richtig, erklaerung, inhalt }) => (
+      <Vorhersage immerOffen b={{ typ: "vorhersage", frage: String(frage ?? ""), antworten: (antworten as string[]) ?? [], richtig: Number(richtig ?? -1), erklaerung: String(erklaerung ?? "") }}>
+        {st(inhalt)}
+      </Vorhersage>
+    ),
+  },
 };
 
 const UEBUNGEN: BlockTyp[] = ["lernkarten", "quiz", "aufgaben", "lueckentext", "zuordnen", "reihenfolge", "richtigfalsch", "rechnen", "fehlersuche", "erklaeren", "vokabeln", "schreiben", "funktion"];
@@ -375,14 +393,17 @@ const MEDIEN: BlockTyp[] = ["bild", "video", "video-stelle", "datei", "link"];
  * Etappe 13: `faecher` = Schalter faecher_bausteine – dann gibt es die Gruppe „Fächer“. Ohne Schalter bleiben die
  * Komponenten bekannt (vorhandene Blöcke lassen sich bearbeiten), stehen aber nicht in der Auswahl.
  */
-export function baukastenConfig(materialien: Record<number, MaterialInfo> = {}, { mathe = false, faecher = false }: { mathe?: boolean; faecher?: boolean } = {}): Config {
+export function baukastenConfig(
+  materialien: Record<number, MaterialInfo> = {},
+  { mathe = false, faecher = false, lernen = false }: { mathe?: boolean; faecher?: boolean; /** Schalter lernen_interaktiv: „Erst raten“ in der Palette */ lernen?: boolean } = {},
+): Config {
   const components = {} as Record<PuckTyp, ComponentConfig>;
   for (const { typ } of BLOCK_TYPEN) components[typ] = inhaltsKomponente(typ, materialien);
   Object.assign(components, LAYOUTS);
   return {
     components,
     categories: {
-      layout: { title: "Layout", components: [...LAYOUT_KOMPONENTEN] },
+      layout: { title: "Layout", components: LAYOUT_KOMPONENTEN.filter((k) => lernen || k !== "vorhersage") },
       inhalt: { title: "Inhalt", components: ["ueberschrift", "text", "kasten"] },
       uebungen: { title: "Übungen", components: UEBUNGEN },
       medien: { title: "Medien", components: MEDIEN },

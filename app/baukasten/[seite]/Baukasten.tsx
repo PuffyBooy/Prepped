@@ -46,6 +46,8 @@ type Props = {
   mathe?: boolean;
   /** Etappe 13: Schalter faecher_bausteine */
   faecher?: boolean;
+  /** Schalter lernen_interaktiv: Baustein „Erst raten, dann aufdecken“ in der Palette */
+  lernen?: boolean;
   /** Etappe 15 (Schalter baukasten_modi): Einfach/Profi, KI-Zähler, Plus-Abzeichen; null/fehlt = wie bisher (Profi) */
   modi?: Modi | null;
 };
@@ -100,6 +102,7 @@ function slotListen(e: ComponentData): Liste[] {
   switch (e.type) {
     case "abschnitt":
     case "aufklappen":
+    case "vorhersage":
       return liste(p.inhalt);
     case "spalten2":
     case "spalten3":
@@ -134,9 +137,9 @@ const Kontext = createContext<{
 } | null>(null);
 const useBk = () => useContext(Kontext)!;
 
-export default function Baukasten({ seite, start, materialien, eigenesMaterial, versionen: startVersionen, ki, gespeichertAm, mathe = false, faecher = false, modi = null }: Props) {
+export default function Baukasten({ seite, start, materialien, eigenesMaterial, versionen: startVersionen, ki, gespeichertAm, mathe = false, faecher = false, lernen = false, modi = null }: Props) {
   const t = TEXTE[useSprache()];
-  const config = useMemo(() => baukastenConfig(materialien, { mathe, faecher }), [materialien, mathe, faecher]);
+  const config = useMemo(() => baukastenConfig(materialien, { mathe, faecher, lernen }), [materialien, mathe, faecher, lernen]);
   const [startDaten] = useState<PuckDaten>(() => zuPuck(start));
   const [status, setStatus] = useState<Status>({ art: "gespeichert", am: new Date(gespeichertAm).getTime() });
   const [versionen, setVersionen] = useState(startVersionen);
