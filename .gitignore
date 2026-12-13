@@ -79,3 +79,4 @@ service-account*.json
 
 # Testsystem (scripts/testsystem.sh)
 /.testsystem-code
+/geoip/

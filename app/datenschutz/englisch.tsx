@@ -450,8 +450,10 @@ export default function Englisch({
                   AI requests cost, whether a link came from one of our emails or posts (“utm_…” tags in the address), and a random ID of your browser. In addition, session recordings: how the page was laid out and where was clicked and
                   scrolled; all texts and inputs made unreadable, images hidden, no content of requests. If you are logged in, an encrypted ID of
                   your account is added, from which neither your name, email address nor account number can be read, and your role (student,
-                  teacher, admin). Everything runs through our own server, which removes your IP address and cookies, so PostHog learns neither your
-                  IP address nor your location. Never for students who have not confirmed that they are at least 14, never in demo accounts (see
+                  teacher, admin). Everything runs through our own server, which removes your IP address and cookies, so PostHog does not learn your
+                  IP address. Only the <b>country</b> you are in is determined by our own server from the IP address (using a country list on our
+                  server, without asking any other service) and passed on – no city, no region; the IP address is neither stored nor passed on for
+                  this. Never for students who have not confirmed that they are at least 14, never in demo accounts (see
                   “Children and young people”)
                 </>
               ),
@@ -806,7 +808,8 @@ export default function Englisch({
           </li>
           <li>
             <b>Usage analytics</b> (if set up, only with your “Statistics” consent): PostHog Inc., USA, as a processor. The data is stored in the
-            EU (Frankfurt). It first goes to our own server and only from there onwards, without IP address and without cookies. PostHog only
+            EU (Frankfurt). It first goes to our own server and only from there onwards, without IP address and without cookies (only the country, see “Website and operation”; country data:{" "}
+            <a href="https://db-ip.com">IP Geolocation by DB-IP</a>, CC BY 4.0). PostHog only
             receives the details from “Website and operation”, no name, no email address and no inputs. Access from the USA (for example by
             PostHog’s support) is possible; for this, the EU-US Data Privacy Framework or the EU standard contractual clauses apply (Art. 45 or
             Art. 46(2)(c) GDPR).
