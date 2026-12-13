@@ -61,14 +61,14 @@ export type OeffentlicheLage = {
   sp: OeffentlicheStartphase | null;
   /** KI-Anfragen gehen an Anthropic in den USA (Admin → Rechtliches → KI-Region) */
   kiUsa: boolean;
-  /** Eltern-Zustimmung unter 14 ist eingeschaltet (Schalter „eltern_zustimmung“ nicht aus) */
+  /** Eltern-Zustimmung unter 14 gilt für alle (Schalter „eltern_zustimmung“ auf „fertig“ – „tester“ gilt nicht für alle) */
   unter14: boolean;
   demo: boolean;
 };
 
 export async function oeffentlicheLage(): Promise<OeffentlicheLage> {
   const [sp, ki, stufe, demo] = await Promise.all([startphaseOeffentlich(), kiAnbieterLesen(), schalterStufe("eltern_zustimmung"), demoAn()]);
-  return { sp, kiUsa: ki.usa, unter14: stufe !== "aus", demo };
+  return { sp, kiUsa: ki.usa, unter14: stufe === "fertig", demo };
 }
 
 /** Hinweis für unter 14 (R6), wo „alles drin, auch Plus“ steht */

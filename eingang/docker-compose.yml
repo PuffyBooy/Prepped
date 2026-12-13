@@ -27,6 +27,12 @@ name: eingang
 services:
   caddy:
     image: caddy:2.10-alpine
+    # Protokolle: höchstens 5 Dateien à 10 MB (wie docker-compose.yml im Projekt)
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
     restart: unless-stopped
     network_mode: host
     # wenig Speicher: nur Weiterleiten und Zertifikate

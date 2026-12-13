@@ -13,7 +13,7 @@ import { personInSchule, schulNameSql, type SchulWahlWert } from "@/lib/schul-fi
 /**
  * Etappe 5 (Schalter „einladungslinks“): persönlicher Einladungslink /e/<code> für jede Person.
  *   - Der Code (8 Zeichen ohne Verwechsler, wie die Plus-Codes) entsteht beim ersten Anzeigen im Konto.
- *   - /e/<code> merkt sich den Code 30 Tage im Cookie EINLADER_COOKIE und schickt zum Registrieren
+ *   - /e/<code> merkt sich den Code im Cookie EINLADER_COOKIE (höchstens 1 Tag) und schickt zum Registrieren
  *     (ist das Registrieren ohne Code aus, nur ein Hinweis – der Link gibt keinen Zugang, er ordnet nur zu).
  *   - Nach dem Registrieren (app/registrieren/aktionen.ts) steht in user.eingeladenVon, wer eingeladen hat.
  *   - Keine Belohnung. Ungültige Codes und Selbst-Einladungen werden still übergangen.
@@ -23,7 +23,12 @@ import { personInSchule, schulNameSql, type SchulWahlWert } from "@/lib/schul-fi
  */
 
 export const EINLADER_COOKIE = "prepped_einlader";
-export const EINLADER_TAGE = 30;
+/**
+ * Wie lange das Cookie gilt. Es entsteht nur, wenn jemand selbst einen Einladungslink öffnet, und dient nur dazu, die
+ * gewünschte Registrierung über diese Einladung abzuschließen (§ 165 Abs. 3 TKG: für den ausdrücklich gewünschten Dienst
+ * nötig) – darum kurz: 1 Tag statt früher 30 Tage, nach dem Registrieren sofort gelöscht.
+ */
+export const EINLADER_TAGE = 1;
 const CODE_LAENGE = 8;
 
 /** Code aus der Adresse oder dem Cookie: nur Großbuchstaben/Ziffern, genau 8 Zeichen – sonst null */

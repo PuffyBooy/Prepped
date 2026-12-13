@@ -63,6 +63,13 @@ export default async function FormelsammlungSeite() {
         </a>
         {t.schreibweise}
       </p>
+      <p className="leise klein" id="formel-quelle">
+        {t.quelle}{" "}
+        <a href={FORMELSAMMLUNG.lizenzUrl} target="_blank" rel="noopener noreferrer">
+          CC BY 4.0
+        </a>
+        {t.quelleNach}
+      </p>
     </main>
   );
 }

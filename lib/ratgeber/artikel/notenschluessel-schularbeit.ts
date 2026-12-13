@@ -99,7 +99,7 @@ export default {
     {
       nachAbschnitt: 5,
       titel: "Probe-Schularbeit mit Note",
-      text: "Der Probetest in Prepped läuft wie die echte Schularbeit: Zeitlimit an, lösen, abgeben. Danach siehst du deine Punkte, die ungefähre Note und jeden Lösungsweg. Gehört zu Plus.",
+      text: "Der Probetest in Prepped läuft ähnlich wie eine Schularbeit: Zeitlimit an, lösen, abgeben. Danach siehst du deine Punkte, die ungefähre Note und jeden Lösungsweg. Gehört zu Plus.",
       bild: "/bilder/ratgeber/probetest.webp",
       bildHoehe: 1600,
       alt: "Probetest in Prepped: Länge Kurz oder Normal wählen, Zeitlimit wie bei der Schularbeit, Knopf „Probetest starten“",

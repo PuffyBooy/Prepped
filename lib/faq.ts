@@ -48,16 +48,19 @@ function gratisAntwortEn({ sp, unter14 }: Pick<Lage, "sp" | "unter14">, lang: bo
     : [`Yes. Until ${sp.bis}, everything is free, including Plus. After that, the free plan stays.${gruender} No subscription starts.${u14}`];
 }
 
-/** Rechts-Check R2: nicht pauschal „Server in der EU“ – der KI-Tutor läuft über Anthropic (Region aus lib/rechtliches.ts) */
+/**
+ * Rechts-Check R2: nicht pauschal „Server in der EU“ / „keine fremden Tracker“ – KI über Anthropic (Region aus
+ * lib/rechtliches.ts), Sentry, PostHog (nur mit Einwilligung), Mail über World4You. Gleich wie die Datenschutzerklärung.
+ */
 function datenAntwort({ kiUsa }: Lage, mitLoeschen: boolean, sprache: Sprache): AntwortTeil[] {
   if (sprache === "en")
     return [
-      `Your data is stored on servers in the EU. When you use the AI tutor, we send your question and the material it needs to our AI provider Anthropic${kiUsa ? " (USA)" : ", processed in the EU"}. Your name is never sent along. No ads, no third-party trackers, no selling of data.${mitLoeschen ? " You can download your data and delete your account at any time." : ""} You can find the details in our `,
+      `Server and database are in the EU (Oracle, Frankfurt). When you use the AI tutor, we send your question and the material it needs to our AI provider Anthropic${kiUsa ? " (USA, EU standard contractual clauses via Anthropic Ireland)" : ", processed in the EU"}. Your name is never sent along. Error reports go to Sentry (storage in the EU). Usage analytics with PostHog (EU) only if you allow “Statistics” in the cookie banner, never under 14. Emails go through World4You (Austria). No ads, no selling of data.${mitLoeschen ? " You can download your data and delete your account at any time." : ""} You can find the details in our `,
       { text: "privacy policy", href: link(sprache, "/datenschutz") },
       ".",
     ];
   return [
-    `Deine Daten liegen auf Servern in der EU. Wenn du den KI-Tutor nutzt, schicken wir deine Frage und den nötigen Stoff an unseren KI-Anbieter Anthropic${kiUsa ? " (USA)" : ", verarbeitet in der EU"}. Dein Name wird dabei nie mitgeschickt. Keine Werbung, keine fremden Tracker, kein Verkauf von Daten.${mitLoeschen ? " Du kannst deine Daten jederzeit herunterladen und dein Konto löschen." : ""} Details stehen in der `,
+    `Server und Datenbank liegen in der EU (Oracle, Frankfurt). Wenn du den KI-Tutor nutzt, schicken wir deine Frage und den nötigen Stoff an unseren KI-Anbieter Anthropic${kiUsa ? " (USA, EU-Standardvertragsklauseln über Anthropic Ireland)" : ", verarbeitet in der EU"}. Dein Name wird dabei nie mitgeschickt. Fehlerberichte gehen an Sentry (Speicherort EU). Nutzungsanalyse mit PostHog (EU) nur, wenn du im Cookie-Banner „Statistik“ erlaubst, nie unter 14. Mails laufen über World4You (Österreich). Keine Werbung, kein Verkauf von Daten.${mitLoeschen ? " Du kannst deine Daten jederzeit herunterladen und dein Konto löschen." : ""} Details stehen in der `,
     { text: "Datenschutzerklärung", href: link(sprache, "/datenschutz") },
     ".",
   ];
@@ -124,7 +127,7 @@ export function faqGruppen(lage: Lage, sprache: Sprache = "de"): FragenGruppe[] 
         { f: "Was passiert mit meinen Daten?", a: datenAntwort(lage, true, sprache) },
         {
           f: "Was bekommt eine Schule?",
-          a: ["Mit dem Schul-Plan haben alle bestätigten Schulmitglieder Plus, die Schule bekommt ein eigenes KI-Budget und eine Schulseite. Es gibt einen AVV. Für mehrere Schulen oder Träger gibt es „Für Schulen & Träger“, Preis auf Anfrage."],
+          a: ["Mit dem Schul-Plan haben alle bestätigten Schulmitglieder Plus, die Schule bekommt ein eigenes KI-Budget und eine Schulseite. Einen Auftragsverarbeitungsvertrag (AVV) gibt es auf Anfrage. Für mehrere Schulen oder Träger gibt es „Für Schulen & Träger“, Preis auf Anfrage."],
         },
       ],
     },
@@ -170,7 +173,7 @@ function faqGruppenEn(lage: Lage): FragenGruppe[] {
         { f: "What happens to my data?", a: datenAntwort(lage, true, "en") },
         {
           f: "What does a school get?",
-          a: ["With the school plan, all confirmed school members get Plus, and the school gets its own AI budget and a school page. There is a data processing agreement (DPA). For several schools or school operators there is “For schools & operators”, price on request."],
+          a: ["With the school plan, all confirmed school members get Plus, and the school gets its own AI budget and a school page. A data processing agreement (DPA) is available on request. For several schools or school operators there is “For schools & operators”, price on request."],
         },
       ],
     },
