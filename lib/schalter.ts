@@ -273,7 +273,7 @@ export const SCHALTER = {
   },
   fehler_training: {
     name: "Fehler-Training",
-    beschreibung: "Das Fehlerheft wird zum Training: Fehler kommen nach 1, 3, 7 und 14 Tagen wieder (erst zweimal richtig = gelernt), Rechenaufgaben mit neuen Zahlen. Mit KI entstehen aus den eigenen Fehlern neue, ähnliche Übungen genau zu diesem Fehler. Ohne KI (z. B. unter 14 ohne Eltern-OK) gibt es das Wiederholen trotzdem.",
+    beschreibung: "Das Fehlerheft wird zum Training: Fehler kommen nach 1, 3, 7 und 14 Tagen wieder (jedes Mal richtig = eine Stufe weiter, nach der letzten Stufe gelernt; falsch = von vorn), Rechenaufgaben mit neuen Zahlen. Mit KI entstehen aus den eigenen Fehlern neue, ähnliche Übungen genau zu diesem Fehler. Ohne KI (z. B. unter 14 ohne Eltern-OK) gibt es das Wiederholen trotzdem.",
     vorgabe: "tester",
     gruppe: "neu",
   },

@@ -21,6 +21,7 @@ import { schalterAn } from "@/lib/schalter";
 import { jetztMs } from "@/lib/start";
 import { MAX_STUFE, trainingStand } from "@/lib/fehler-training";
 import SchalterBeta from "@/components/SchalterBeta";
+import SchrittLoesenKnopf from "@/components/schritt-loesen/SchrittLoesenKnopf";
 import { AehnlicheKnopf, StufenPunkte } from "./training/TrainingTeile";
 import { TEXTE as TRAINING_TEXTE } from "./training/texte";
 
@@ -197,6 +198,8 @@ export default async function FehlerheftSeite({ searchParams }: Props) {
                       </span>
                     </div>
                     {f.deine && f.loesung && !["aufgaben", "erklaeren"].includes(f.block?.typ ?? "") && <WarumFalsch frage={f.frage} deine={f.deine} richtig={f.loesung} />}
+                    {/* „Schritt für Schritt lösen“ (Schalter schritt_loesen): Rechenaufgaben noch einmal selbst lösen, mit Tipps */}
+                    {["rechnen", "aufgaben", "variante", "fehlersuche"].includes(f.block?.typ ?? "") && <SchrittLoesenKnopf aufgabe={f.frage} />}
                     {training && plus.frei.ki_uebungen && f.block ? (
                       <div className="reihe" style={{ gap: 8 }}>
                         <AehnlicheKnopf id={f.id} text={tt.dreiAehnliche} plus={abzeichen("ki_uebungen")} />
