@@ -13,7 +13,7 @@ import { endung, sichererName, UPLOAD_ORDNER } from "@/lib/mitschriften";
 import type { AktuellerNutzer } from "@/lib/session";
 import { seitenMitMaterial } from "@/lib/stoff";
 import { inhaltOptionen } from "@/lib/zugang";
-import { dateiInhaltPasst, FALSCHER_INHALT } from "@/lib/dateipruefung";
+import { CODE_ENDUNGEN, dateiInhaltPasst, FALSCHER_INHALT } from "@/lib/dateipruefung";
 import { UploadFehler } from "@/lib/hochladen";
 import { maxDateiMb, maxVideoMb } from "@/lib/material-einstellungen";
 import { transkriptStand } from "@/lib/zeitmarken";
@@ -47,6 +47,8 @@ export const MATERIAL_TYPEN: Record<string, { typ: string; art: "datei" | "video
   goodnotes: { typ: "application/octet-stream", art: "datei", ki: "goodnotes" },
   txt: { typ: "text/plain; charset=utf-8", art: "datei", ki: "text" },
   md: { typ: "text/plain; charset=utf-8", art: "datei", ki: "text" },
+  // Code-Dateien: immer als Text (text/plain), nie ausgeführt oder als HTML ausgeliefert (lib/dateipruefung.ts CODE_ENDUNGEN)
+  ...Object.fromEntries(Object.keys(CODE_ENDUNGEN).map((e) => [e, { typ: "text/plain; charset=utf-8", art: "datei" as const, ki: "text" as const }])),
   mp4: { typ: "video/mp4", art: "video" },
   m4v: { typ: "video/mp4", art: "video" },
   webm: { typ: "video/webm", art: "video" },
@@ -54,7 +56,7 @@ export const MATERIAL_TYPEN: Record<string, { typ: string; art: "datei" | "video
   mp3: { typ: "audio/mpeg", art: "datei" },
   m4a: { typ: "audio/mp4", art: "datei" },
 };
-export const MATERIAL_TYPEN_TEXT = "PDF, Fotos, Word, PowerPoint, GoodNotes, Text, Videos (MP4, MOV, WebM)";
+export const MATERIAL_TYPEN_TEXT = "PDF, Fotos, Word, PowerPoint, GoodNotes, Text, Code (Python, Java, C#, JavaScript, SQL …), Videos (MP4, MOV, WebM)";
 export const MATERIAL_ACCEPT = Object.keys(MATERIAL_TYPEN)
   .map((e) => "." + e)
   .join(",");
@@ -435,10 +437,22 @@ function xmlZuText(xml: string) {
     .replace(/&amp;/g, "&");
 }
 
-/** Text aus Word (docx), PowerPoint (pptx), OpenDocument (odt) und Textdateien – für die KI. */
+/** Code-Datei als Markdown-Codeblock (die KI sieht so die Sprache; Backticks im Code verlängern den Zaun) */
+function codeAlsMarkdown(code: string, sprache: string) {
+  const zaun = "`".repeat(Math.max(2, ...[...code.matchAll(/`+/g)].map((m) => m[0].length)) + 1);
+  return `${zaun}${sprache}\n${code.replace(/\s+$/, "")}\n${zaun}`;
+}
+
+/** Text aus Word (docx), PowerPoint (pptx), OpenDocument (odt), Text- und Code-Dateien – für die KI. */
 export async function textAuslesen(pfad: string, ext: string): Promise<string | null> {
   let text = "";
   if (ext === "txt" || ext === "md") text = await fs.readFile(pfad, "utf8");
+  else if (CODE_ENDUNGEN[ext]) {
+    // Code nur lesen (nie ausführen); Einrückung bleibt, leere Zeilen werden unten wie bei Text zusammengefasst
+    const code = (await fs.readFile(pfad, "utf8")).replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+    if (!code.trim()) return null;
+    return codeAlsMarkdown(code.slice(0, MAX_TEXT - 40), CODE_ENDUNGEN[ext]);
+  }
   else if (ext === "docx") {
     const mammoth = await import("mammoth");
     text = (await mammoth.extractRawText({ path: pfad })).value;

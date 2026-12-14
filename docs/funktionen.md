@@ -654,6 +654,19 @@ jeder Tutor-Antwort; einmal nach 14 Tagen „Würdest du Prepped weiterempfehlen
   Gauß-Elimination mit Brüchen): Baukasten und KI-Seitenbau zeigen die Lösung bzw. melden „unlösbar“ oder „mehrdeutig“;
   die KI darf nur eindeutig ausgleichbare Gleichungen einsetzen. Schalter aus: Gleichung mit Lösung als Text.
   Beide Chemie-Bausteine brauchen keine KI und sind auch unter 14 nutzbar. Einheitentest: `tests/einheit/chemie.ts`.
+- **Code ausführen** (Schalter „code_feld“, `lib/code/baustein.ts`, `lib/code/sandbox.ts`, `lib/code/ausfuehren.ts`,
+  `components/bloecke/CodeFeld.tsx`): Programmieraufgabe in Python oder JavaScript mit Startcode, Musterlösung, Tests
+  (Ausdruck `aufruf` + Ausdruck `erwartet`, sichtbar oder versteckt), bis zu 3 gestuften Tipps und Eingabezeilen für
+  `input()`/`prompt()`. Der Code läuft **nur im Browser**: in einem unsichtbaren Rahmen `/api/code/sandbox` mit
+  `sandbox="allow-scripts"` (keine eigene Herkunft, also kein Zugriff auf Seite, Cookies oder Speicher von Prepped) und
+  eigener CSP (Netz nur zu `/api/code/pyodide/`), darin ein Web-Worker; Python über Pyodide (WebAssembly, MPL-2.0) aus
+  `node_modules/pyodide`, vom eigenen Server statt von einem CDN. Zeitlimit 6 s pro Lauf (Endlosschleife), Ausgabe
+  höchstens 20 000 Zeichen. „Prüfen“ führt vorher die Musterlösung aus und lässt Tests weg, an denen schon sie scheitert
+  (falscher KI-Test). Fehlerzeile rot, Musterlösung erst nach 3 Prüf-Versuchen, „Tutor fragen“ (nur wenn die Lernseite
+  den Tutor erlaubt) schickt Aufgabe, Code und offene Tests mit der Bitte um einen Hinweis. Der eigene Code bleibt im
+  Browser gespeichert (localStorage). Prepped benotet nicht. Fach-Typ „Informatik & Technik“ (`lib/fach-typ.ts`) erkennt
+  Informatik, SEW, POS, DBI, INSY, NVS, ITP … Code-Dateien (.py, .java, .sql …) gehen als Material (nur als Text, nie
+  ausgeführt). Schalter aus: Aufgabe, Startcode, Tests und Musterlösung als Text. Browser-Test: `tests/e2e/p191.js`.
 
 - **Karte mit Orten** (Schalter „karte“, `lib/karte.ts`, `components/bloecke/Karte.tsx`, Doku `docs/karten.md`):
   Lernseiten-Baustein mit Orten (Ort, Koordinaten, Titel, Erklärung, optional Jahr). Modi zum Umschalten: „Erkunden“

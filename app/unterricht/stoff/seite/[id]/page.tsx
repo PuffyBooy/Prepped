@@ -122,6 +122,7 @@ export default async function SeiteBearbeiten({ params }: Props) {
         ki={{ aktiv: budget.aktiv, grund: meldung(budget.grund, sprache) }}
         laufenderAuftrag={laufend?.id ?? null}
         vorschlag={vorschlag}
+        code={await schalterAn("code_feld", ich)}
       />
       </FaecherBausteineAn>
       {(await hinweisOffen(ich, "editor")) && <SeitenTour id="editor" />}

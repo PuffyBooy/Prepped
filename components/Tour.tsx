@@ -90,6 +90,8 @@ export function schritte(rolle: Rolle, vorname: string, { funktionen, mitLehrkra
       [an("mathe_interaktiv"), t.neues.mathe],
       [eins("bewegung", "kraefte", "welle"), t.neues.physik],
       [eins("molekuel", "reaktionsgleichung"), t.neues.chemie],
+      // Schalter code_feld
+      [an("code_feld"), t.neues.code],
       [eins("karte", "begriffsnetz"), t.neues.karteNetz],
       [eins("bild_antippen", "bilder_quiz"), t.neues.bilder],
       [eins("feld_sofort", "naechster_schritt", "selbst_einschaetzen"), t.neues.ueben],
@@ -221,6 +223,8 @@ export function schritte(rolle: Rolle, vorname: string, { funktionen, mitLehrkra
     [an("sprachen_trainer"), l.bauNeu.sprachen],
     [eins("bewegung", "kraefte", "welle"), l.bauNeu.physik],
     [eins("molekuel", "reaktionsgleichung"), l.bauNeu.chemie],
+    // Schalter code_feld
+    [an("code_feld"), l.bauNeu.code],
     [eins("karte", "begriffsnetz"), l.bauNeu.karteNetz],
     [eins("bild_antippen", "bilder_quiz"), l.bauNeu.bilder],
   ]);

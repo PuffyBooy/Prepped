@@ -15,6 +15,7 @@ import { SimulationBaustein } from "./Simulation";
 import { PhysikBaustein } from "./Physik";
 import { MolekuelBaustein } from "./Molekuel";
 import { ReaktionBaustein } from "./Reaktionsgleichung";
+import { CodeMitSchalter } from "./CodeFeld";
 import { KarteBaustein } from "./Karte";
 import { BegriffsnetzBaustein } from "./Begriffsnetz";
 import { BildAntippenBaustein } from "./BildAntippen";
@@ -173,6 +174,9 @@ export function BlockAnzeige({ b, materialien }: { b: Block; materialien: Record
       return <MolekuelBaustein b={b} />;
     case "reaktionsgleichung":
       return <ReaktionBaustein b={b} />;
+    // Schalter code_feld (sonst als Text)
+    case "code":
+      return <CodeMitSchalter b={b} />;
     // Schalter karte bzw. begriffsnetz (sonst als Text)
     case "karte":
       return <KarteBaustein b={b} />;

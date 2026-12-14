@@ -93,7 +93,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
     wiederNeu: "Mark as new again",
     verarbeitet: "✓ Processed",
     loeschen: "Delete",
-    erlaubt: "Photos (JPG, PNG, HEIC), PDF, Word (DOC, DOCX), GoodNotes, PowerPoint, text",
+    erlaubt: "Photos (JPG, PNG, HEIC), PDF, Word (DOC, DOCX), GoodNotes, PowerPoint, text, code",
     zuGross: (mb) => `too big (max. ${mb} MB)`,
     leer: "The file is empty.",
     angekommen: "received",

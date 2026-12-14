@@ -30,7 +30,10 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "/:path*",
+        // alles außer /api/code/ (Code-Feld, Schalter code_feld): der abgeschottete Rahmen und die Python-Dateien setzen ihre
+        // Kopfzeilen selbst (lib/code/sandbox.ts) – die Python-Dateien muss der Rahmen ohne eigene Herkunft laden dürfen
+        // (Cross-Origin-Resource-Policy), der Rahmen hat seine eigene CSP.
+        source: "/:path((?!api/code/).*)",
         headers: [
           // Browser darf den Dateityp nicht erraten (sonst könnte eine „Textdatei“ als HTML/Skript laufen)
           { key: "X-Content-Type-Options", value: "nosniff" },
@@ -56,13 +59,13 @@ const nextConfig: NextConfig = {
         // Achtung, das ist keine harte Grenze: Lernseiten laufen im iframe mit GLEICHER Herkunft und ohne sandbox – ein Skript
         // darin kann über window.parent die umgebende Prepped-Seite (microphone=self) benutzen. Der Browser fragt dann trotzdem
         // um Erlaubnis bzw. nutzt eine schon erteilte. Die Regel hält nur Inhalte ab, die sich nicht an die Elternseite wenden.
-        source: "/api/:pfad*",
+        source: "/api/:pfad((?!code/).*)",
         headers: [{ key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()" }],
       },
       {
         // API-Antworten (JSON, Kalender, CSV …) sind keine Seiten: nichts laden, nirgends einbetten.
         // Ausgenommen: Routen, die Dateien oder Lernseiten zum Anzeigen ausliefern – die setzen ihre eigene Regel.
-        source: "/api/:pfad((?!inhalt/|material/|abgaben/datei/|mitschriften/|formelsammlung).*)",
+        source: "/api/:pfad((?!inhalt/|material/|abgaben/datei/|mitschriften/|formelsammlung|code/).*)",
         headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" }],
       },
     ];

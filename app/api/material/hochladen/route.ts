@@ -29,7 +29,7 @@ export async function PUT(anfrage: Request) {
     const grund = await selbstUploadGrund(ich, { ki: true });
     if (grund) return antwort(403, false, grund);
     if (p.get("thema")) return antwort(400, false, "Hier ohne Thema hochladen.");
-    if (!selbstDateiErlaubt(p.get("name") ?? "")) return antwort(415, false, "Dieser Dateityp geht hier nicht. Erlaubt: Fotos, PDF, Word, PowerPoint, GoodNotes, Text – keine Videos.");
+    if (!selbstDateiErlaubt(p.get("name") ?? "")) return antwort(415, false, "Dieser Dateityp geht hier nicht. Erlaubt: Fotos, PDF, Word, PowerPoint, GoodNotes, Text, Code – keine Videos.");
   }
   if (gruppe === null && !selbst && ich.rolle !== "lehrkraft" && ich.rolle !== "admin") return antwort(403, false, "Nur für Lehrkräfte.");
   const sperre = selbst ? null : await funktionApiSperre(gruppe === null ? "stoff" : "gruppen");
@@ -41,7 +41,7 @@ export async function PUT(anfrage: Request) {
     const grund = await gruppenUploadGrund(ich, gruppe, { ki: true });
     if (grund) return antwort(403, false, grund);
     if (themaId) return antwort(400, false, "In der Gruppe ohne Thema hochladen.");
-    if (!gruppenDateiErlaubt(name)) return antwort(415, false, "Dieser Dateityp geht hier nicht. Erlaubt: Fotos, PDF, Word, PowerPoint, GoodNotes, Text – keine Videos.");
+    if (!gruppenDateiErlaubt(name)) return antwort(415, false, "Dieser Dateityp geht hier nicht. Erlaubt: Fotos, PDF, Word, PowerPoint, GoodNotes, Text, Code – keine Videos.");
   }
   const titel = p.get("titel") ?? "";
   // Format am Server prüfen: Dateiname 1–255 Zeichen ohne Pfad/Steuerzeichen, Titel höchstens 200 Zeichen

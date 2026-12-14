@@ -7,12 +7,15 @@ import BildSuche from "@/components/baukasten/BildSuche";
 import { AntippStellenAusPuck } from "@/components/baukasten/AntippStellenFeld";
 import { BlockAnzeige, type MaterialInfo } from "@/components/bloecke/BloeckeAnzeige";
 import { LayoutAbschnitt, LayoutAufklappen, LayoutRaster, LayoutSpalten, LayoutTabs } from "@/components/bloecke/Layouts";
-import { BLOCK_TYPEN, FAECHER_TYPEN, PHYSIK_TYPEN, SIMULATION_TYPEN, KASTEN_ARTEN, KASTEN_NAME, KETTEN_ARTEN, KETTEN_NAME, LAYOUT_TYPEN, leererBlock, MATHE_TYPEN, SCHEMA_FORMEN, SCHEMA_NAME, type Block, type BlockTyp, MOLEKUEL_TYPEN, REAKTION_TYPEN, BEGRIFFSNETZ_TYPEN, KARTE_TYPEN, BILDER_TYPEN, type AntippStelle } from "@/lib/bloecke";
+import { BLOCK_TYPEN, FAECHER_TYPEN, PHYSIK_TYPEN, SIMULATION_TYPEN, KASTEN_ARTEN, KASTEN_NAME, KETTEN_ARTEN, KETTEN_NAME, LAYOUT_TYPEN, leererBlock, MATHE_TYPEN, SCHEMA_FORMEN, SCHEMA_NAME, type Block, type BlockTyp, MOLEKUEL_TYPEN, REAKTION_TYPEN, CODE_TYPEN, BEGRIFFSNETZ_TYPEN, KARTE_TYPEN, BILDER_TYPEN, type AntippStelle } from "@/lib/bloecke";
 import { LAYOUT_KOMPONENTEN } from "./umwandler";
 import { Vorhersage } from "@/components/bloecke/LernenInteraktiv";
 import { SIM_FACH_NAME, SIM_MODELLE, simModell, simStartwerte, type SimModell } from "@/lib/simulationen";
 import { ABSCHNITT_ARTEN, ABSCHNITT_NAME, BEWEGUNG_GRAPHEN, BEWEGUNG_GRAPHEN_NAME, KRAEFTE_VORLAGE_NAME, KRAEFTE_VORLAGEN } from "@/lib/physik";
 import { MOLEKUEL_FELDER, molekuelDaten, molekuelFelderAufloesen, REAKTION_FELDER } from "./chemie-felder";
+import { CODE_FELDER } from "./code-felder";
+import { CodeBaustein } from "@/components/bloecke/CodeFeld";
+import type { CodeBlock } from "@/lib/code/baustein";
 import { KARTEN_AUSSCHNITT_NAME, KARTEN_AUSSCHNITTE, KARTEN_MODI, KARTEN_MODUS_NAME } from "@/lib/karte";
 import { NETZ_MODI, NETZ_MODUS_NAME, type NetzKante, type NetzKnoten, type NetzPosition } from "@/lib/begriffsnetz";
 import NetzAnordnung from "@/components/baukasten/NetzAnordnung";
@@ -456,6 +459,8 @@ const FELDER: Record<BlockTyp, Fields> = {
   // Schalter molekuel / reaktionsgleichung (lib/baukasten/chemie-felder.tsx)
   molekuel: MOLEKUEL_FELDER,
   reaktionsgleichung: REAKTION_FELDER,
+  // Schalter code_feld (lib/baukasten/code-felder.tsx)
+  code: CODE_FELDER,
   // Schalter karte: Orte mit Koordinaten (Dezimalgrad, z. B. Wien 48,21 / 16,37)
   karte: {
     titel: text("Titel"),
@@ -800,7 +805,8 @@ function bildFeld(alle: MaterialInfo[], suche: BildSucheOption): CustomField<num
   };
 }
 
-function inhaltsKomponente(typ: BlockTyp, materialien: Record<number, MaterialInfo>, bildSuche?: BildSucheOption): ComponentConfig {
+/** `code`: Schalter code_feld – dann zeigt die Vorschau den Code-Baustein interaktiv (sonst als Text) */
+function inhaltsKomponente(typ: BlockTyp, materialien: Record<number, MaterialInfo>, bildSuche?: BildSucheOption, code = false): ComponentConfig {
   const name = BLOCK_TYPEN.find((t) => t.typ === typ)!.name;
   const { id: _id, typ: _typ, ...defaultProps } = leererBlock(typ) as Props;
   void _id;
@@ -845,7 +851,7 @@ function inhaltsKomponente(typ: BlockTyp, materialien: Record<number, MaterialIn
               ⚠ Alt-Text fehlt (Pflicht): {fehlt.join("; ")}
             </p>
           )}
-          <BlockAnzeige b={b} materialien={materialien} />
+          {typ === "code" && code ? <CodeBaustein b={b as CodeBlock} /> : <BlockAnzeige b={b} materialien={materialien} />}
         </>
       );
     },
@@ -964,6 +970,7 @@ export function baukastenConfig(
     physik,
     molekuel = false,
     reaktion = false,
+    code = false,
     karte = false,
     begriffsnetz = false,
     bildAntippen = false,
@@ -977,6 +984,7 @@ export function baukastenConfig(
     /** Paket C Physik: Schalter bewegung, kraefte, welle – Gruppe „Physik“ mit den eingeschalteten Bausteinen */ physik?: Partial<Record<(typeof PHYSIK_TYPEN)[number], boolean>>;
     /** Schalter molekuel / reaktionsgleichung: Gruppe „Chemie“ mit dem jeweiligen Baustein */ molekuel?: boolean;
     reaktion?: boolean;
+    /** Schalter code_feld: Gruppe „Informatik“ mit dem Baustein „Code ausführen“ */ code?: boolean;
     /** Schalter karte bzw. begriffsnetz: Gruppe „Karte & Netz“ */
     karte?: boolean;
     begriffsnetz?: boolean;
@@ -986,7 +994,7 @@ export function baukastenConfig(
   } = {},
 ): Config {
   const components = {} as Record<PuckTyp, ComponentConfig>;
-  for (const { typ } of BLOCK_TYPEN) components[typ] = inhaltsKomponente(typ, materialien, bildSuche);
+  for (const { typ } of BLOCK_TYPEN) components[typ] = inhaltsKomponente(typ, materialien, bildSuche, code);
   Object.assign(components, LAYOUTS);
   const physikPalette: BlockTyp[] = PHYSIK_TYPEN.filter((t) => physik?.[t]);
   return {
@@ -1001,6 +1009,7 @@ export function baukastenConfig(
       simulation: { title: "Simulation", components: SIMULATION_TYPEN, visible: simulationen },
       physik: { title: "Physik", components: physikPalette, visible: physikPalette.length > 0 },
       chemie: { title: "Chemie", components: [...(molekuel ? MOLEKUEL_TYPEN : []), ...(reaktion ? REAKTION_TYPEN : [])], visible: molekuel || reaktion },
+      informatik: { title: "Informatik", components: code ? CODE_TYPEN : [], visible: code },
       kartenetz: { title: "Karte & Netz", components: [...(karte ? KARTE_TYPEN : []), ...(begriffsnetz ? BEGRIFFSNETZ_TYPEN : [])], visible: karte || begriffsnetz },
       bilder: { title: "Bilder", components: BILDER_TYPEN.filter((t) => (t === "bild_antippen" ? bildAntippen : bilderQuiz)), visible: bildAntippen || bilderQuiz },
       // ohne Schalter: die Mathe-Bausteine in keiner Gruppe – Puck sammelt sie unter „Weitere“, die bleibt verborgen

@@ -4,6 +4,7 @@ import path from "node:path";
 import { and, count, desc, eq, gt, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { mitschrift, user } from "@/lib/db/schema";
+import { CODE_ENDUNGEN } from "@/lib/dateipruefung";
 import { faecherLesen } from "@/lib/inhalte";
 
 /**
@@ -31,8 +32,10 @@ export const ERLAUBT: Record<string, string> = {
   pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
   goodnotes: "application/octet-stream",
   txt: "text/plain",
+  // Code-Dateien (Informatik): nur als Text, Download immer als Datei (app/api/mitschriften/[id], nosniff)
+  ...Object.fromEntries(Object.keys(CODE_ENDUNGEN).map((e) => [e, "text/plain"])),
 };
-export const ERLAUBT_TEXT = "Fotos (JPG, PNG, HEIC), PDF, Word (DOC, DOCX), GoodNotes, PowerPoint, Text";
+export const ERLAUBT_TEXT = "Fotos (JPG, PNG, HEIC), PDF, Word (DOC, DOCX), GoodNotes, PowerPoint, Text, Code";
 
 export function endung(dateiname: string) {
   const m = /\.([a-z0-9]{1,10})$/i.exec(dateiname);

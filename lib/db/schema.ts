@@ -1175,7 +1175,7 @@ export const seitenAnsicht = pgTable(
 );
 
 /**
- * Etappe 10: Fach-Typ (sprache | mathe_naturwiss | text_gesellschaft | sonstiges, lib/fach-typ.ts), vom Admin oder
+ * Etappe 10: Fach-Typ (sprache | mathe_naturwiss | informatik | text_gesellschaft | sonstiges, lib/fach-typ.ts), vom Admin oder
  * einer Lehrkraft gesetzt. Fehlt die Zeile, wird der Typ aus dem Fachnamen abgeleitet. Gilt für Fächer aus der
  * Datenbank und aus dem Ordner inhalte/ (darum nur der Slug, kein Fremdschlüssel).
  */
