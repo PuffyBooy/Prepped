@@ -68,6 +68,8 @@ export const GRENZEN = {
   uebungBewerten: { max: 10, minuten: 1 },
   // „Warum falsch?“ mit KI (app/uebungen/warum-falsch.ts) – nur wenn keine Regel passt
   warumFalsch: { max: 10, minuten: 1 },
+  // „Schritt für Schritt lösen“ (app/uebungen/schritte/aktionen.ts): Schritt prüfen und Tipps zusammen
+  schrittLoesen: { max: 20, minuten: 1 },
   rechnungFoto: { max: 6, minuten: 10 },
   textKorrektur: { max: 5, minuten: 10 },
   fehlerSet: { max: 4, minuten: 60 },
