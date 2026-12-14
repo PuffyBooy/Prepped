@@ -18,6 +18,8 @@ import { useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
 import { MitErklaerAnders, Vorhersage } from "./LernenInteraktiv";
 import WebbildZeile, { type WebbildInfo } from "./WebbildZeile";
+import { NaechsterSchritt, useNaechsterSchrittDaten } from "@/components/ueben/NaechsterSchritt";
+import { vorschlagWaehlen } from "@/lib/naechster-schritt";
 
 /** url: nur bei Links (YouTube/Vimeo für Video-Stellen); webbild: Lizenz-Schnappschuss bei Bildern aus freien Quellen */
 export type MaterialInfo = { id: number; titel: string; dateiname: string; typ: string; art: string; groesse: number; url?: string; webbild?: WebbildInfo };
@@ -305,6 +307,8 @@ function Quiz({ blockId, titel, fragen }: { blockId: string; titel: string; frag
   const t = TEXTE[useSprache()].anzeige;
   const [wahl, setWahl] = useEntwurf<Record<number, number>>(blockId, {});
   const [geprueft, setGeprueft] = useState(false);
+  // Schalter naechster_schritt: nur auf der Lernseite (NaechsterSchrittRahmen), nie im Prüfungsmodus
+  const schritt = useNaechsterSchrittDaten();
   const auswerten = () => {
     setGeprueft(true);
     fragen.forEach((f, i) =>
@@ -314,6 +318,10 @@ function Quiz({ blockId, titel, fragen }: { blockId: string; titel: string; frag
   useBeiAbgabe(auswerten, geprueft);
   if (fragen.length === 0) return null;
   const richtig = fragen.filter((f, i) => wahl[i] === f.richtig).length;
+  const nochmal = () => {
+    setWahl({});
+    setGeprueft(false);
+  };
   return (
     <section className="bk-quiz">
       <h3>{titel || t.quiz}</h3>
@@ -359,10 +367,7 @@ function Quiz({ blockId, titel, fragen }: { blockId: string; titel: string; frag
               <button
                 type="button"
                 className="knopf geist klein"
-                onClick={() => {
-                  setWahl({});
-                  setGeprueft(false);
-                }}
+                onClick={nochmal}
               >
                 {t.nochmal}
               </button>
@@ -376,6 +381,9 @@ function Quiz({ blockId, titel, fragen }: { blockId: string; titel: string; frag
           )
         )}
       </div>
+      {geprueft && !pruefung && schritt && (
+        <NaechsterSchritt vorschlag={vorschlagWaehlen({ richtig, gesamt: fragen.length, ziel: schritt.ziel, fehlerHref: schritt.fehlerHref, training: schritt.training, nochmal: true })} nochmal={nochmal} />
+      )}
     </section>
   );
 }

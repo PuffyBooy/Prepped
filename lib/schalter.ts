@@ -346,7 +346,7 @@ export const SCHALTER = {
   },
   feld_sofort: {
     name: "Feld meldet sich sofort",
-    beschreibung: "Im Übungsmodus färbt sich ein Lücken- oder Zahlenfeld beim Verlassen leise grün oder bekommt einen orangen Rand („nochmal schauen“), ohne die Lösung zu verraten. Nie im Prüfungsmodus (Probeschularbeit, Probe-Matura).",
+    beschreibung: "Im Übungsmodus färbt sich ein Lücken- oder Zahlenfeld (Lückentext, Rechnen, Mathe-Variante, Rechenweg selbst probieren) beim Verlassen leise grün oder bekommt einen orangen Rand („nochmal schauen“), ohne die Lösung zu verraten. Nie im Prüfungsmodus (Übungsset-Prüfung, Probeschularbeit, Probe-Matura).",
     vorgabe: "tester",
     gruppe: "neu",
   },
@@ -370,13 +370,13 @@ export const SCHALTER = {
   },
   naechster_schritt: {
     name: "Ergebnis mit nächstem Schritt",
-    beschreibung: "Die Ergebniskarte am Ende eines Übungssets, Fehler-Trainings oder einer Probeschularbeit zeigt genau einen Vorschlag mit Knopf: Fehler wiederholen, nächstes Thema oder nochmal mit neuen Zahlen.",
+    beschreibung: "Die Ergebniskarte am Ende eines Übungssets, Quiz auf der Lernseite, Fehler-Trainings oder einer Probeschularbeit zeigt genau einen Vorschlag mit Knopf: Fehler wiederholen, nächstes Thema oder nochmal mit neuen Zahlen. Ohne KI.",
     vorgabe: "tester",
     gruppe: "neu",
   },
   selbst_einschaetzen: {
     name: "Vorher schätzen, nachher staunen",
-    beschreibung: "Vor einem Übungsset optional 😬 / 🙂 / 😎 tippen; am Ende vergleicht Prepped Einschätzung und Ergebnis („Du warst unsicher und hast 7 von 8“). Trainiert die Selbsteinschätzung.",
+    beschreibung: "Vor einem Übungsset optional 😬 / 🙂 / 😎 tippen; am Ende vergleicht Prepped Einschätzung und Ergebnis („Du warst unsicher und hast 7 von 8“). Trainiert die Selbsteinschätzung. Nicht im Prüfungsmodus; gemerkt nur im Browser.",
     vorgabe: "tester",
     gruppe: "neu",
   },

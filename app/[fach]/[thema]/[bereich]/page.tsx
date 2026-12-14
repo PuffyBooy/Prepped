@@ -49,6 +49,8 @@ import { MatheInteraktiv } from "@/components/bloecke/mathe-kontext";
 import { FaecherBausteineAn } from "@/components/bloecke/faecher-kontext";
 import { SimulationenAn } from "@/components/bloecke/simulation-kontext";
 import { LernenInteraktiv } from "@/components/bloecke/LernenInteraktiv";
+import { NaechsterSchrittRahmen } from "@/components/ueben/NaechsterSchritt";
+import { naechsterSchrittDaten } from "@/lib/naechster-schritt-server";
 import { kiSperre } from "@/lib/eltern";
 import { kiFuerSchuleErlaubt } from "@/lib/schul-verwaltung";
 import { spracheAktuell } from "@/lib/sprache-server";
@@ -178,6 +180,8 @@ export default async function BereichSeite({ params, searchParams }: Props) {
   ]);
   // Schalter simulationen: Baustein „Simulation“ interaktiv, sonst als Text
   const simulationenAn = seite ? await schalterAn("simulationen", nutzer) : false;
+  // Schalter naechster_schritt: ein Vorschlag unter dem ausgewerteten Quiz (nächstes Thema, Fehler wiederholen, nochmal)
+  const schritt = seite && !challenge ? await naechsterSchrittDaten(nutzer, { fach: fach.slug, themen: [thema.id] }) : null;
   // ?chat=12: gespeichertes Gespräch gleich öffnen (von „Meine Tutor-Chats“)
   const startChat = Number.parseInt(sp.chat ?? "", 10) || null;
   const hoerSichtbar = Boolean(hoer?.datei) || (stimmeBereit && lehrkraft);
@@ -274,6 +278,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
                     <BloeckeAnzeige bloecke={seite.bloecke} materialien={materialien} />
                   </ChallengeProbetest>
                 ) : (
+                <NaechsterSchrittRahmen daten={schritt}>
                 <ErgebnisSammler
                   quelle={nutzer.rolle === "mitglied" && !nutzer.ansichtVon ? `seite:${seite.id}` : null}
                   kiQuelle={!nutzer.demo && !nutzer.ansichtVon ? `seite:${seite.id}` : null}
@@ -292,6 +297,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
                     <BloeckeAnzeige bloecke={seite.bloecke} materialien={materialien} />
                   )}
                 </ErgebnisSammler>
+                </NaechsterSchrittRahmen>
                 )}
               </div>
               <GleichUeben info={info} tutor={!nutzer.ansichtVon && tutorAn} sprachen={sprachen} />
