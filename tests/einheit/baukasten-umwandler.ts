@@ -240,6 +240,9 @@ const beispiele: Record<Block["typ"], Block> = {
   diagramm: { ...(leererBlock("diagramm") as Extract<Block, { typ: "diagramm" }>), id: "di", art: "zeitstrahl", ereignisse: [{ zeit: "1914", text: "Krieg" }, { zeit: "1918", text: "Ende" }] },
   // Schalter simulationen
   simulation: { id: "si", typ: "simulation", titel: "Wurf", modell: "wurf", text: "", start: { alpha: 30 }, frage: { frage: "Weite?", antwort: 19.86, toleranz: 0.1, einheit: "m" } },
+  // Schalter bild_antippen, bilder_quiz
+  bild_antippen: { id: "ba", typ: "bild_antippen", titel: "Zelle", materialId: 7, alt: "Pflanzenzelle", text: "", stellen: [{ titel: "Zellkern", text: "", x: 40, y: 50, r: 6 }, { titel: "Vakuole", text: "", x: null, y: null, r: 6 }], modus: "beides", uebung: "antippen" },
+  bilder_quiz: { id: "bq", typ: "bilder_quiz", titel: "", fragen: [{ frage: "Welche?", materialId: 0, alt: "", antworten: [{ text: "A", materialId: 7, alt: "a" }, { text: "B", materialId: 8, alt: "b" }], richtig: 1, erklaerung: "" }] },
 };
 
 for (const { typ } of BLOCK_TYPEN) {

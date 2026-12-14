@@ -572,6 +572,24 @@ jeder Tutor-Antwort; einmal nach 14 Tagen „Würdest du Prepped weiterempfehlen
   (nicht im Fehlerheft). Im Baukasten: Modell, Startwerte, Arbeitsauftrag und Frage (mit Beispiel-Frage je Modell).
   Beim KI-Seitenbau darf die KI höchstens eine Simulation mit einem der Modelle einsetzen. Schalter aus: der Baustein
   steht als kurzer Text da (Werte, Ergebnis, Frage mit Lösung), die Galerie ist weg.
+- **Bild mit Antippstellen** (Schalter „bild_antippen“, `components/bloecke/BildAntippen.tsx`): Lernseiten-Baustein mit
+  einem echten Bild (Upload aus dem Material oder freies Bild über die Bildsuche, mit Lizenzzeile und „Bild melden“) und
+  Punkten bzw. Bereichen in Prozent-Koordinaten (passen bei jeder Größe). „Erkunden“: Punkt oder Listeneintrag antippen →
+  Titel und Erklärung. „Üben“: „Tipp auf den Zellkern“ (Treffer im Bereich, mindestens Fingerbreite; nach zwei Fehlern
+  wird die Stelle gezeigt; Ergebnis „x von n beim ersten Versuch“) oder Begriffe den Nummern zuordnen (antippen oder
+  ziehen, Prüfen). Tastatur: alle Punkte sind Knöpfe (beim Antipp-Üben unsichtbar, bis sie den Fokus haben oder „Stellen
+  zeigen“ an ist). Im Baukasten: Bild wählen, Punkte direkt aufs Bild klicken, ziehen (Maus/Finger) oder mit Pfeiltasten
+  verschieben, Liste mit Titel, Erklärung, x/y und Bereich; Alt-Text ist Pflicht (Warnung im Feld und in der Vorschau).
+  Der Baustein `beschriftung` (nummeriertes Schema ohne Bild, Schalter faecher_bausteine) bleibt daneben bestehen.
+- **Bilder-Quiz** (Schalter „bilder_quiz“, `components/bloecke/BilderQuiz.tsx`): Fragen mit Bildern als Antworten
+  („Welche Zelle ist pflanzlich?“, Antwort-Text erst nach dem Prüfen) oder einem Bild zur Frage mit Text-Antworten; eine
+  Frage nach der anderen mit Prüfen, Erklärung und Ergebnis. Bilder aus dem Material oder der Bildsuche, Lizenzzeile je Bild,
+  Alt-Text Pflicht im Baukasten. Beide Bausteine ohne KI, auch unter 14; nicht im Fehlerheft. KI-Seitenbau: nur mit
+  Schalter `freie_bilder` – die KI setzt Bild-Wünsche (suche), der Server löst sie vor `kiBloeckeUebernehmen` auf
+  (höchstens 6 zusätzlich zu den 3 Bildern); Antippstellen kommen von der KI immer ohne Koordinaten (sie sieht das Bild
+  nicht) – bis die Lehrkraft die Punkte setzt, gibt es „Erkunden“ mit Liste. Ohne gefundenes Bild wird aus dem
+  Antipp-Bild eine Merke-Liste, im Quiz fällt eine Frage ohne Antwort-Bild weg. Schalter aus: Bild mit nummerierter
+  Liste bzw. Fragen mit Bildern und Lösung als Text.
 - **Avatar und Mini-Profil** (Schalter „avatar“ und „mini_profil“): Statt eines Fotos ein Sticker aus Bausteinen;
   `/profil/<benutzername>` zeigt nur Leuten aus einer gemeinsamen Gruppe oder Klasse Avatar, Namen, Klasse, Schule
   und Lerntage (keine Noten, keine Ergebnisse).

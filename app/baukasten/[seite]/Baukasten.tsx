@@ -14,6 +14,7 @@ import { baukastenConfig } from "@/lib/baukasten/puck-config";
 import { MatheInteraktiv } from "@/components/bloecke/mathe-kontext";
 import { FaecherBausteineAn } from "@/components/bloecke/faecher-kontext";
 import { SimulationenAn } from "@/components/bloecke/simulation-kontext";
+import { BilderBausteineAn } from "@/components/bloecke/bilder-kontext";
 import { ausPuck, LAYOUT_KOMPONENTEN, zuPuck, type PuckDaten } from "@/lib/baukasten/umwandler";
 import { VORLAGEN } from "@/lib/baukasten/vorlagen";
 import { BLOCK_TYPEN, bloeckeFlach, LAYOUT_TYPEN, neueId, type SeitenBlock } from "@/lib/bloecke";
@@ -52,6 +53,9 @@ type Props = {
   lernen?: boolean;
   /** Schalter simulationen: Baustein „Simulation“ in der Palette und interaktiv in der Vorschau */
   simulationen?: boolean;
+  /** Schalter bild_antippen / bilder_quiz: Gruppe „Bilder“ in der Palette und interaktiv in der Vorschau */
+  bildAntippen?: boolean;
+  bilderQuiz?: boolean;
   /** Schalter freie_bilder: „Bild aus dem Internet suchen“ im Bild-Baustein */
   freieBilder?: boolean;
   /** Etappe 15 (Schalter baukasten_modi): Einfach/Profi, KI-Zähler, Plus-Abzeichen; null/fehlt = wie bisher (Profi) */
@@ -143,12 +147,12 @@ const Kontext = createContext<{
 } | null>(null);
 const useBk = () => useContext(Kontext)!;
 
-export default function Baukasten({ seite, start, materialien: startMaterialien, eigenesMaterial, versionen: startVersionen, ki, gespeichertAm, mathe = false, faecher = false, lernen = false, simulationen = false, freieBilder = false, modi = null }: Props) {
+export default function Baukasten({ seite, start, materialien: startMaterialien, eigenesMaterial, versionen: startVersionen, ki, gespeichertAm, mathe = false, faecher = false, lernen = false, simulationen = false, bildAntippen = false, bilderQuiz = false, freieBilder = false, modi = null }: Props) {
   const t = TEXTE[useSprache()];
   // neue Bilder aus dem Internet kommen während des Bearbeitens dazu (BildSuche)
   const [materialien, setMaterialien] = useState(startMaterialien);
   const bildSuche = useMemo(() => (freieBilder ? { seiteId: seite.id, hinzu: (m: MaterialInfo) => setMaterialien((alt) => ({ ...alt, [m.id]: m })) } : undefined), [freieBilder, seite.id]);
-  const config = useMemo(() => baukastenConfig(materialien, { mathe, faecher, lernen, simulationen, bildSuche }), [materialien, mathe, faecher, lernen, simulationen, bildSuche]);
+  const config = useMemo(() => baukastenConfig(materialien, { mathe, faecher, lernen, simulationen, bildAntippen, bilderQuiz, bildSuche }), [materialien, mathe, faecher, lernen, simulationen, bildAntippen, bilderQuiz, bildSuche]);
   const [startDaten] = useState<PuckDaten>(() => zuPuck(start));
   const [status, setStatus] = useState<Status>({ art: "gespeichert", am: new Date(gespeichertAm).getTime() });
   const [versionen, setVersionen] = useState(startVersionen);
@@ -214,6 +218,7 @@ export default function Baukasten({ seite, start, materialien: startMaterialien,
     <MatheInteraktiv an={mathe}>
     <FaecherBausteineAn an={faecher}>
     <SimulationenAn an={simulationen}>
+    <BilderBausteineAn antippen={bildAntippen} quiz={bilderQuiz}>
     <Puck config={config} data={startDaten} onChange={geaendert} iframe={{ enabled: false }} dictionary={t.woerter} overrides={{ drawerItem: PalettenEintrag }}>
       <Oberflaeche
         seite={seite}
@@ -227,6 +232,7 @@ export default function Baukasten({ seite, start, materialien: startMaterialien,
         modi={modi}
       />
     </Puck>
+    </BilderBausteineAn>
     </SimulationenAn>
     </FaecherBausteineAn>
     </MatheInteraktiv>

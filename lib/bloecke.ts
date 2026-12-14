@@ -106,6 +106,26 @@ const geoRechter = z.object({ scheitel: zName, a: zName, b: zName, schritt: zSch
 const geoWinkel = z.object({ scheitel: zName, a: zName, b: zName, label: zLabel, schritt: zSchritt });
 const geoKreis = z.object({ mitte: zName, radius: z.number().finite().min(0).max(10_000), label: zLabel, schritt: zSchritt });
 
+/*
+ * Bilder-Bausteine (Schalter bild_antippen, bilder_quiz): echte Bilder aus dem Material (Upload oder freies Bild,
+ * lib/freie-bilder.ts). materialId 0 = noch kein Bild gewählt (halb fertig speichern geht immer).
+ */
+/** Antippstelle: Position in Prozent der Bildbreite/-höhe (null = noch nicht auf dem Bild gesetzt, nur in der Liste),
+ * r = Trefferbereich als Radius in Prozent der Bildbreite (klein = Punkt, groß = Bereich) */
+const antippStelle = z.object({
+  titel: z.string().max(200),
+  text: z.string().max(2000),
+  x: z.number().finite().min(0).max(100).nullable(),
+  y: z.number().finite().min(0).max(100).nullable(),
+  r: z.number().finite().min(1).max(50),
+});
+export const ANTIPP_MODI = ["beides", "erkunden", "ueben"] as const;
+export const ANTIPP_UEBUNGEN = ["antippen", "zuordnen"] as const;
+/** Bild (Material) mit Alt-Text – bei Bilder-Quiz-Fragen und -Antworten */
+const quizBild = { materialId: z.number().int().min(0), alt: z.string().max(300) };
+const bilderAntwort = z.object({ text: z.string().max(300), ...quizBild });
+const bilderFrage = z.object({ frage: z.string().max(2000), ...quizBild, antworten: z.array(bilderAntwort).max(6), richtig: z.number().int().min(0).max(5), erklaerung: md });
+
 /** Beurteilungskriterien für Schreibaufgaben (angelehnt an die Matura-Raster) */
 export const KRITERIEN_STANDARD = ["Aufgabenerfüllung", "Aufbau und Textstruktur", "Wortschatz", "Grammatik und Rechtschreibung"];
 
@@ -241,6 +261,28 @@ export const blockSchema = z.discriminatedUnion("typ", [
     start: z.record(z.string().max(30), z.number().finite()).optional(),
     frage: z.object({ frage: z.string().max(2000), antwort: z.number().finite(), toleranz: z.number().finite().min(0).max(1e9), einheit: z.string().max(20) }).optional(),
   }),
+  /**
+   * Bild mit Antippstellen (Schalter bild_antippen): „Erkunden“ (Stelle antippen → Erklärung) und „Üben“ (Aufgabe
+   * „Tipp auf …“ mit Treffer im Bereich, oder Begriffe den Punkten zuordnen). Ohne Schalter: Bild + nummerierte Liste.
+   */
+  z.object({
+    id,
+    typ: z.literal("bild_antippen"),
+    titel: kurz,
+    materialId: z.number().int().min(0),
+    /** Alt-Text des Bildes (Pflicht im Baukasten) */
+    alt: kurz,
+    /** Arbeitsauftrag über dem Bild */
+    text: md,
+    stellen: z.array(antippStelle).max(20),
+    modus: z.enum(ANTIPP_MODI),
+    uebung: z.enum(ANTIPP_UEBUNGEN),
+  }),
+  /**
+   * Bilder-Quiz (Schalter bilder_quiz): Antworten sind Bilder („Welche Zelle ist pflanzlich?“) oder die Frage hat ein
+   * Bild (Text-Antworten). Ohne Schalter: Fragen mit Bildern und Lösung als Text.
+   */
+  z.object({ id, typ: z.literal("bilder_quiz"), titel: kurz, fragen: z.array(bilderFrage).max(30) }),
 ]);
 
 export type Block = z.infer<typeof blockSchema>;
@@ -410,6 +452,9 @@ export const BLOCK_TYPEN: { typ: BlockTyp; name: string; hilfe: string }[] = [
   { typ: "diagramm", name: "Diagramm", hilfe: "Balken, Kreis, Zeitstrahl, Ablauf, Zahlenstrahl – mit Ablese-Frage" },
   // Schalter simulationen
   { typ: "simulation", name: "Simulation zum Ausprobieren", hilfe: "Wurf, Pendel, Feder, Zinseszins … mit Reglern – der Graph ändert sich sofort" },
+  // Schalter bild_antippen, bilder_quiz
+  { typ: "bild_antippen", name: "Bild mit Antippstellen", hilfe: "Punkte auf einem Bild: erkunden (Erklärung je Stelle) und üben („Tipp auf den Zellkern“)" },
+  { typ: "bilder_quiz", name: "Bilder-Quiz", hilfe: "Quiz mit Bildern als Antworten oder einem Bild zur Frage" },
 ];
 
 /** Etappe 12: die Mathe-Bausteine (Schalter mathe_interaktiv) */
@@ -418,6 +463,8 @@ export const MATHE_TYPEN: BlockTyp[] = ["rechenweg", "variante", "graph", "waage
 export const FAECHER_TYPEN: BlockTyp[] = ["kette", "person", "vergleich", "zeitquiz", "memo", "quelle", "beschriftung", "kreislauf", "diagramm"];
 /** Schalter simulationen: nur dann steht der Baustein in der Palette (vorhandene bleiben bearbeitbar) */
 export const SIMULATION_TYPEN: BlockTyp[] = ["simulation"];
+/** Schalter bild_antippen bzw. bilder_quiz: nur dann stehen die Bausteine in der Palette (vorhandene bleiben bearbeitbar) */
+export const BILDER_TYPEN: BlockTyp[] = ["bild_antippen", "bilder_quiz"];
 export function istFaecherTyp(typ: string): boolean {
   return (FAECHER_TYPEN as string[]).includes(typ);
 }
@@ -588,13 +635,38 @@ export function leererBlock(typ: BlockTyp, materialId?: number): Block {
         start: {},
         frage: { frage: "", antwort: 0, toleranz: 0, einheit: "" },
       };
+    case "bild_antippen":
+      return { ...b, typ, titel: "", materialId: materialId ?? 0, alt: "", text: "", stellen: [], modus: "beides", uebung: "antippen" };
+    case "bilder_quiz":
+      return {
+        ...b,
+        typ,
+        titel: "",
+        fragen: [
+          {
+            frage: "",
+            materialId: 0,
+            alt: "",
+            antworten: [
+              { text: "", materialId: 0, alt: "" },
+              { text: "", materialId: 0, alt: "" },
+            ],
+            richtig: 0,
+            erklaerung: "",
+          },
+        ],
+      };
   }
 }
 
 /** Alle Material-ids, die eine Seite verwendet */
 export function verwendeteMaterialien(bloecke: Block[]): number[] {
   const ids = new Set<number>();
-  for (const b of bloecke) if ((b.typ === "bild" || b.typ === "video" || b.typ === "video-stelle" || b.typ === "datei") && b.materialId) ids.add(b.materialId);
+  for (const b of bloecke) {
+    if ((b.typ === "bild" || b.typ === "video" || b.typ === "video-stelle" || b.typ === "datei" || b.typ === "bild_antippen") && b.materialId) ids.add(b.materialId);
+    // Bilder-Quiz: Bild zur Frage und Bild-Antworten
+    if (b.typ === "bilder_quiz") for (const f of b.fragen) for (const x of [f, ...f.antworten]) if (x.materialId) ids.add(x.materialId);
+  }
   return [...ids];
 }
 
@@ -664,6 +736,12 @@ export function bloeckeZuText(bloecke: Block[]): string {
         break;
       case "simulation":
         teile.push(simulationText(b));
+        break;
+      case "bild_antippen":
+        teile.push(bildAntippenText(b));
+        break;
+      case "bilder_quiz":
+        teile.push(bilderQuizText(b));
         break;
       case "vokabeln":
         teile.push(`Vokabeln${b.titel ? `: ${b.titel}` : ""} (${b.links} – ${b.rechts})\n` + b.paare.map((x) => `- ${x.wort} = ${x.bedeutung}`).join("\n"));
@@ -981,6 +1059,24 @@ export const kiBlockSchema = z.discriminatedUnion("typ", [
     start: z.array(z.object({ name: z.string(), wert: z.number() })),
     frage: z.object({ frage: z.string(), antwort: z.number(), toleranz: z.number(), einheit: z.string() }),
   }),
+  // Schalter bild_antippen (+ freie_bilder, lib/ki-bau.ts BILDER_BAUSTEINE_TEXT): Bild-Wunsch + Stellen OHNE Koordinaten
+  // (die KI sieht das Bild nicht – die Lehrkraft setzt die Punkte; bis dahin „Erkunden“ mit Liste)
+  z.object({ typ: z.literal("bild_antippen"), titel: z.string(), suche: z.string(), alt: z.string(), text: z.string(), stellen: z.array(z.object({ titel: z.string(), text: z.string() })), uebung: z.enum(ANTIPP_UEBUNGEN) }),
+  // Schalter bilder_quiz (+ freie_bilder): Bild-Wünsche je Frage/Antwort (suche leer = kein Bild)
+  z.object({
+    typ: z.literal("bilder_quiz"),
+    titel: z.string(),
+    fragen: z.array(
+      z.object({
+        frage: z.string(),
+        suche: z.string(),
+        alt: z.string(),
+        antworten: z.array(z.object({ text: z.string(), suche: z.string(), alt: z.string() })),
+        richtig: z.number().int(),
+        erklaerung: z.string(),
+      }),
+    ),
+  }),
 ]);
 
 export const kiSeiteSchema = z.object({
@@ -1076,6 +1172,17 @@ export function kiBloeckeUebernehmen(ki: KiSeite["bloecke"], alt: Block[], video
       const bis = videos.get(k.materialId);
       if (bis === undefined || sek === null || (bis !== null && sek > bis)) continue;
       aus.push({ id: neueId(), typ: "video-stelle", materialId: k.materialId, start: sek, titel: k.titel.trim().slice(0, 200) });
+      continue;
+    }
+    // Bilder-Bausteine: die Bild-Wünsche hat der Server vorher aufgelöst (materialId), sonst Text-Ersatz bzw. weg
+    if (k.typ === "bild_antippen") {
+      const b = bildAntippenAusKi(k);
+      if (b) aus.push(b);
+      continue;
+    }
+    if (k.typ === "bilder_quiz") {
+      const b = bilderQuizAusKi(k);
+      if (b) aus.push(b);
       continue;
     }
     // Simulation: Startwerte kommen als Liste, gespeichert wird { name: wert }
@@ -1218,6 +1325,10 @@ export function kiBlockSaeubern(b: Block): Block | null {
       return diagrammSaeubern(b);
     case "simulation":
       return simulationSaeubern(b);
+    case "bild_antippen":
+      return bildAntippenSaeubern(b);
+    case "bilder_quiz":
+      return bilderQuizSaeubern(b);
     default:
       return b;
   }
@@ -1538,3 +1649,171 @@ export function simulationText(b: SimulationBlock): string {
 
 /** Alle Modell-Namen (für die KI-Beschreibung) */
 export const SIMULATION_MODELLE = SIM_MODELL_IDS;
+
+/* ------------------------------------------------------------------ */
+/* Bilder-Bausteine (Schalter bild_antippen, bilder_quiz)              */
+/* ------------------------------------------------------------------ */
+
+export type BildAntippenBlock = Extract<Block, { typ: "bild_antippen" }>;
+export type BilderQuizBlock = Extract<Block, { typ: "bilder_quiz" }>;
+export type AntippStelle = BildAntippenBlock["stellen"][number];
+export type BilderFrage = BilderQuizBlock["fragen"][number];
+
+/** Vorgabe für den Trefferbereich (Radius in % der Bildbreite) */
+export const ANTIPP_RADIUS = 6;
+
+/** Stellen mit Titel (leere zählen nicht) */
+export function antippStellen(b: BildAntippenBlock): AntippStelle[] {
+  return b.stellen.filter((s) => s.titel.trim());
+}
+
+/** Ist die Stelle schon auf dem Bild gesetzt? */
+export function hatPosition(s: AntippStelle): s is AntippStelle & { x: number; y: number } {
+  return typeof s.x === "number" && typeof s.y === "number";
+}
+
+/** Üben geht erst ab zwei Stellen auf dem Bild (sonst gibt es nichts zu suchen oder zuzuordnen) */
+export function antippenUebbar(b: BildAntippenBlock): boolean {
+  return b.modus !== "erkunden" && b.materialId > 0 && antippStellen(b).filter(hatPosition).length >= 2;
+}
+
+/**
+ * Treffer-Prüfung in echten Pixeln: (px, py) in Prozent der Bildbreite/-höhe, breite/hoehe = angezeigte Größe in px.
+ * Liefert die getroffene Stelle (die nächste, deren Bereich den Punkt enthält) oder -1. `mindestPx` = kleinster
+ * Trefferradius in Pixeln (damit ein Finger auch kleine Punkte trifft).
+ */
+export function antippTreffer(stellen: AntippStelle[], px: number, py: number, breite: number, hoehe: number, mindestPx = 22): number {
+  let beste = -1;
+  let besteAbstand = Infinity;
+  stellen.forEach((s, i) => {
+    if (!hatPosition(s)) return;
+    const dx = ((px - s.x) * breite) / 100;
+    const dy = ((py - s.y) * hoehe) / 100;
+    const abstand = Math.hypot(dx, dy);
+    const radius = Math.max(mindestPx, (s.r * breite) / 100);
+    if (abstand <= radius && abstand < besteAbstand) {
+      beste = i;
+      besteAbstand = abstand;
+    }
+  });
+  return beste;
+}
+
+const prozent = (n: number | null) => (n === null || !Number.isFinite(n) ? null : Math.round(Math.min(100, Math.max(0, n)) * 10) / 10);
+
+/** Stellen ohne Titel weg, Koordinaten in 0–100, Radius 1–50 */
+export function bildAntippenSaeubern(b: BildAntippenBlock): BildAntippenBlock | null {
+  const stellen = b.stellen
+    .filter((s) => s.titel.trim())
+    .slice(0, 20)
+    .map((s) => {
+      const x = prozent(s.x);
+      const y = prozent(s.y);
+      return { titel: s.titel.trim().slice(0, 200), text: s.text.trim().slice(0, 2000), x: x === null || y === null ? null : x, y: x === null || y === null ? null : y, r: Math.min(50, Math.max(1, Number.isFinite(s.r) ? s.r : ANTIPP_RADIUS)) };
+    });
+  if (stellen.length < 2) return null;
+  return { ...b, titel: b.titel.trim().slice(0, 300), alt: b.alt.trim().slice(0, 300), stellen };
+}
+
+/** Fragen mit mindestens zwei Antworten (Text oder Bild); richtig innerhalb */
+export function bilderQuizSaeubern(b: BilderQuizBlock): BilderQuizBlock | null {
+  const fragen = bilderQuizFragen(b).slice(0, 30);
+  return fragen.length ? { ...b, titel: b.titel.trim().slice(0, 300), fragen } : null;
+}
+
+/** Brauchbare Fragen: Frage-Text oder -Bild, mindestens zwei Antworten mit Text oder Bild, `richtig` zeigt auf eine davon */
+export function bilderQuizFragen(b: BilderQuizBlock): BilderFrage[] {
+  return b.fragen
+    .map((f) => {
+      const antworten = f.antworten.filter((a) => a.text.trim() || a.materialId > 0);
+      // `richtig` zählt in der ursprünglichen Liste – nach dem Filtern neu bestimmen
+      const richtigAlt = f.antworten[f.richtig];
+      const richtig = richtigAlt ? antworten.indexOf(richtigAlt) : -1;
+      return { ...f, antworten, richtig };
+    })
+    .filter((f) => (f.frage.trim() || f.materialId > 0) && f.antworten.length >= 2 && f.richtig >= 0 && f.richtig < f.antworten.length);
+}
+
+/** Hat die Frage Bild-Antworten? (dann steht der Antwort-Text erst nach dem Prüfen da) */
+export function bildAntworten(f: BilderFrage): boolean {
+  return f.antworten.some((a) => a.materialId > 0);
+}
+
+const einzeilig = (s: string) => s.replace(/\s+/g, " ").trim();
+
+/** Bild mit Antippstellen als Text (Tutor, Suche, Ersatz ohne Schalter): Bild-Alt-Text, Auftrag, nummerierte Liste */
+export function bildAntippenText(b: BildAntippenBlock): string {
+  const stellen = antippStellen(b);
+  return [
+    `**${b.titel.trim() || "Bild mit Antippstellen"}**`,
+    b.alt.trim() ? `[Bild: ${einzeilig(b.alt)}]` : "",
+    b.text.trim(),
+    stellen.map((s, i) => `${i + 1}. ${einzeilig(s.titel)}${s.text.trim() ? ` – ${einzeilig(s.text)}` : ""}`).join("\n"),
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+/** Bilder-Quiz als Text (Tutor, Suche): Fragen, Antworten (Bilder über den Alt-Text), Lösung und Erklärung */
+export function bilderQuizText(b: BilderQuizBlock): string {
+  const antwortText = (a: BilderFrage["antworten"][number]) => [a.text.trim(), a.materialId > 0 ? `[Bild: ${einzeilig(a.alt || a.text)}]` : ""].filter(Boolean).join(" ");
+  const fragen = bilderQuizFragen(b).map((f, i) =>
+    [
+      `${i + 1}. ${einzeilig(f.frage)}${f.materialId > 0 ? ` [Bild: ${einzeilig(f.alt)}]` : ""}`,
+      ...f.antworten.map((a, j) => `   ${String.fromCharCode(65 + j)}) ${antwortText(a)}${j === f.richtig ? " (richtig)" : ""}`),
+      f.erklaerung.trim() ? `   Erklärung: ${einzeilig(f.erklaerung)}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  );
+  return [`**Bilder-Quiz${b.titel.trim() ? `: ${b.titel.trim()}` : ""}**`, ...fragen].join("\n\n");
+}
+
+type KiBildWunsch = { materialId?: number };
+
+/** KI → Bild mit Antippstellen (ohne Koordinaten); ohne aufgelöstes Bild bleibt der Inhalt als Merke-Liste */
+function bildAntippenAusKi(k: Extract<KiSeite["bloecke"][number], { typ: "bild_antippen" }>): Block | null {
+  const materialId = (k as KiBildWunsch).materialId;
+  const stellen = k.stellen.filter((s) => s.titel.trim()).map((s) => ({ titel: s.titel, text: s.text, x: null, y: null, r: ANTIPP_RADIUS }));
+  if (typeof materialId !== "number" || materialId <= 0) {
+    if (stellen.length < 2) return null;
+    const liste = stellen.map((s, i) => `${i + 1}. **${einzeilig(s.titel)}**${s.text.trim() ? ` – ${einzeilig(s.text)}` : ""}`).join("\n");
+    const g = blockSchema.safeParse({ id: neueId(), typ: "kasten", art: "merke", titel: k.titel.trim().slice(0, 300), md: [k.text.trim(), liste].filter(Boolean).join("\n\n") });
+    return g.success ? g.data : null;
+  }
+  const roh: BildAntippenBlock = { id: neueId(), typ: "bild_antippen", titel: k.titel, materialId, alt: k.alt.trim() || k.titel || k.suche, text: k.text, stellen, modus: "beides", uebung: k.uebung };
+  const sauber = bildAntippenSaeubern(roh);
+  if (!sauber) return null;
+  const g = blockSchema.safeParse(sauber);
+  return g.success ? g.data : null;
+}
+
+/** KI → Bilder-Quiz: Antworten mit nicht gefundenem Bild bleiben als Text (sonst fällt die Frage weg), Frage-Bild optional */
+function bilderQuizAusKi(k: Extract<KiSeite["bloecke"][number], { typ: "bilder_quiz" }>): Block | null {
+  const id = (x: object) => {
+    const m = (x as KiBildWunsch).materialId;
+    return typeof m === "number" && m > 0 ? m : 0;
+  };
+  const fragen = k.fragen.map((f) => {
+    const antworten = f.antworten.map((a) => {
+      const materialId = id(a);
+      // Bild gewünscht, aber nicht gefunden und kein Text: die Antwort taugt nicht (die Frage fällt dann weg)
+      if (a.suche.trim() && !materialId && !a.text.trim()) return { text: "", materialId: 0, alt: "" };
+      return { text: a.text.trim().slice(0, 300), materialId, alt: (a.alt.trim() || a.text.trim() || a.suche.trim()).slice(0, 300) };
+    });
+    const fehlt = f.antworten.some((a, j) => a.suche.trim() && !antworten[j].materialId && !antworten[j].text);
+    const materialId = id(f);
+    return {
+      frage: f.frage.trim().slice(0, 2000),
+      materialId,
+      alt: materialId ? (f.alt.trim() || f.suche.trim()).slice(0, 300) : "",
+      antworten: fehlt ? [] : antworten.slice(0, 6),
+      richtig: Math.max(0, Math.min(5, f.richtig)),
+      erklaerung: f.erklaerung.trim(),
+    };
+  });
+  const sauber = bilderQuizSaeubern({ id: neueId(), typ: "bilder_quiz", titel: k.titel, fragen });
+  if (!sauber) return null;
+  const g = blockSchema.safeParse(sauber);
+  return g.success ? g.data : null;
+}

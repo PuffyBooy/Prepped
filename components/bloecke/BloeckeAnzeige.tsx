@@ -12,6 +12,8 @@ import { useBeiAbgabe, useEntwurf, useUebung } from "./uebung-kontext";
 import FaecherBaustein from "./FaecherBausteine";
 import { DiagrammBaustein, GeometrieBaustein } from "./Anschaulich";
 import { SimulationBaustein } from "./Simulation";
+import { BildAntippenBaustein } from "./BildAntippen";
+import { BilderQuizBaustein } from "./BilderQuiz";
 import { umfrageAnfragen } from "@/components/umfrage/umfrage-client";
 import { funktionGenutzt, nutzungEreignis } from "@/lib/browser/nutzung";
 import { useSprache } from "@/components/SprachKontext";
@@ -154,6 +156,11 @@ export function BlockAnzeige({ b, materialien }: { b: Block; materialien: Record
     // Schalter simulationen (sonst als Text)
     case "simulation":
       return <SimulationBaustein b={b} />;
+    // Schalter bild_antippen / bilder_quiz (sonst Bild + Liste bzw. Fragen mit Lösung)
+    case "bild_antippen":
+      return <BildAntippenBaustein b={b} materialien={materialien} />;
+    case "bilder_quiz":
+      return <BilderQuizBaustein b={b} materialien={materialien} />;
     case "bild": {
       const m = materialien[b.materialId];
       if (!m) return null;
