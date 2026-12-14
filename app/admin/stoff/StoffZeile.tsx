@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { useSprache } from "@/components/SprachKontext";
 import { stoffBesitzerSetzen, stoffFuerAlleSetzen } from "../aktionen";
+import { useGrosseAktion } from "@/components/GrosseAktion";
 import { TEXTE } from "./texte";
 
 type Lk = { id: string; name: string };
@@ -43,6 +44,8 @@ export function FuerAlle({ themaId, wert }: { themaId: string; wert: boolean }) 
   const t = TEXTE[useSprache()];
   const router = useRouter();
   const [laeuft, starten] = useTransition();
+  // für alle freigeben (oder zurücknehmen) = große Aktion: Pflicht-2FA (lib/grosse-aktion.ts)
+  const bestaetigt = useGrosseAktion();
   return (
     <label className="haken klein">
       <input
@@ -52,7 +55,7 @@ export function FuerAlle({ themaId, wert }: { themaId: string; wert: boolean }) 
         onChange={(e) => {
           const v = e.target.checked;
           starten(async () => {
-            await stoffFuerAlleSetzen(themaId, v);
+            if (!(await bestaetigt(() => stoffFuerAlleSetzen(themaId, v)))) return; // abgebrochen – bleibt wie es war
             router.refresh();
           });
         }}

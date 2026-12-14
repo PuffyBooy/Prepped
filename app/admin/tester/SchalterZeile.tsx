@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import Auswahl from "@/components/Auswahl";
 import SchulWahl, { type SchulVorschlag } from "@/components/SchulWahl";
 import { schalterSetzen, type Ergebnis } from "./aktionen";
+import { useGrosseAktion } from "@/components/GrosseAktion";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
 
@@ -13,6 +14,8 @@ type Stufe = "aus" | "tester" | "schule" | "alle";
 export default function SchalterZeile({ schluessel, name, stufe, schuleId, schulName }: { schluessel: string; name: string; stufe: Stufe; schuleId: number | null; schulName: string | null }) {
   const router = useRouter();
   const [laeuft, starten] = useTransition();
+  // Schalter umstellen = große Aktion: Pflicht-2FA (lib/grosse-aktion.ts)
+  const bestaetigt = useGrosseAktion();
   const [wahl, setWahl] = useState<Stufe>(stufe);
   const [schule, setSchule] = useState<SchulVorschlag | null>(null);
   const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null);
@@ -21,7 +24,8 @@ export default function SchalterZeile({ schluessel, name, stufe, schuleId, schul
 
   function speichern(neu: Stufe, schulId: number | null) {
     starten(async () => {
-      const e = await schalterSetzen({ schluessel, stufe: neu, schuleId: schulId });
+      const e = await bestaetigt(() => schalterSetzen({ schluessel, stufe: neu, schuleId: schulId }));
+      if (!e) return setWahl(stufe); // abgebrochen – wieder die gespeicherte Stufe zeigen
       setErgebnis(e);
       if (e.ok) router.refresh();
     });

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import AlterFenster from "@/components/AlterFenster";
 import SchalterBeta from "@/components/SchalterBeta";
 import StoffBauKarten from "@/components/StoffBauKarten";
 import { HochladenFormular } from "@/components/StoffHochladen";
 import { schuelerKiEinwilligungGrund } from "@/lib/einwilligung";
-import { kiSperrGrund } from "@/lib/eltern";
+import { elternAnzeige, kiSperreStreng } from "@/lib/eltern";
 import { uploadSperre } from "@/lib/kostenbremse";
 import { MATERIAL_TYPEN, maxDateiMb } from "@/lib/material";
 import { schalterAn } from "@/lib/schalter";
@@ -43,14 +44,17 @@ export default async function SelbstHochladenSeite({ searchParams }: { searchPar
     stoffBauListe(ich.id, { selbst: true }),
     stapelAnzeige(ich),
     maxDateiMb(ich.rolle),
-    kiSperrGrund(ich),
+    kiSperreStreng(ich),
     schuelerKiEinwilligungGrund(ich),
     uploadSperre(ich),
     schalterAn("mitschriften", ich),
   ]);
   // Eltern-Zustimmung, KI-Einwilligung oder Kostenbremse: gar nicht erst hochladen lassen, den Grund zeigen (die
   // Upload-Adressen und Server-Funktionen prüfen dasselbe). Stapel pro Monat voll: das Formular zeigt es selbst.
-  const gesperrt = ansichtSperre(ich.ansichtVon) ?? eltern ?? einwilligung ?? sperre;
+  // Alter/Eltern (streng: ohne „mindestens 14“ wie unter 14, lib/eltern.ts kiSperreStreng): statt einer roten Meldung
+  // gleich zu Beginn das Fenster mit der Frage bzw. dem Eltern-Schritt (components/AlterFenster.tsx). „Als Nutzer ansehen“: nur die Meldung.
+  const alterStart = eltern && !ich.ansichtVon ? await elternAnzeige(ich.id) : null;
+  const gesperrt = ansichtSperre(ich.ansichtVon) ?? (alterStart ? null : (eltern?.text ?? null)) ?? einwilligung ?? sperre;
   const sprache = await spracheAktuell();
   const t = TEXTE[sprache];
 
@@ -75,38 +79,41 @@ export default async function SelbstHochladenSeite({ searchParams }: { searchPar
         </p>
       </header>
 
-      <section className="panel stapel klein" id="hinweis-upload" style={{ gap: 6 }}>
-        <b>{t.bevor}</b>
-        <ul className="einfach-liste">
-          {t.regeln.map((regel) => (
-            <li key={regel}>{regel}</li>
-          ))}
-        </ul>
-      </section>
+      {/* „Bist du mindestens 14?“ bzw. Eltern-Zustimmung vor allem anderen – erst danach Hinweise und Formular */}
+      <AlterFenster start={alterStart}>
+        <section className="panel stapel klein" id="hinweis-upload" style={{ gap: 6 }}>
+          <b>{t.bevor}</b>
+          <ul className="einfach-liste">
+            {t.regeln.map((regel) => (
+              <li key={regel}>{regel}</li>
+            ))}
+          </ul>
+        </section>
 
-      {gesperrt && (
-        <p className="meldung fehler" data-test="upload-gesperrt">
-          {meldung(gesperrt, sprache)}
-          {!eltern && einwilligung && (
-            <>
-              {" "}
-              <Link href="/tutor">{t.zumTutor}</Link>
-            </>
-          )}
-        </p>
-      )}
+        {gesperrt && (
+          <p className="meldung fehler" data-test="upload-gesperrt">
+            {meldung(gesperrt, sprache)}
+            {gesperrt === einwilligung && (
+              <>
+                {" "}
+                <Link href="/tutor">{t.zumTutor}</Link>
+              </>
+            )}
+          </p>
+        )}
 
-      <HochladenFormular
-        faecher={ziele.faecher}
-        pruefungen={[]}
-        accept={ACCEPT}
-        maxMb={maxMb}
-        aus={Boolean(gesperrt)}
-        startFach={startFach}
-        starten={selbstStartenAktion}
-        grenzen={grenzen}
-        selbst={{ gruppen: ziele.gruppen, arten: PRUEFUNG_ARTEN }}
-      />
+        <HochladenFormular
+          faecher={ziele.faecher}
+          pruefungen={[]}
+          accept={ACCEPT}
+          maxMb={maxMb}
+          aus={Boolean(gesperrt)}
+          startFach={startFach}
+          starten={selbstStartenAktion}
+          grenzen={grenzen}
+          selbst={{ gruppen: ziele.gruppen, arten: PRUEFUNG_ARTEN }}
+        />
+      </AlterFenster>
       <StoffBauKarten
         selbst
         seitenLink="/hochladen/vorschau/"

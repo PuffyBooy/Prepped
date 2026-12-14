@@ -95,13 +95,14 @@ export async function elternAnzeige(userId: string): Promise<ElternAnzeige> {
 }
 
 /**
- * Gilt die Eltern-Zustimmung überhaupt für diese Person? Schüler:in und Schalter an – oder „unter 14“ angegeben
- * (dann immer, damit die Person die Mail an die Eltern schicken kann; die KI ist für sie ohnehin gesperrt).
+ * Gilt die Eltern-Zustimmung überhaupt für diese Person? Schüler:in und Schalter an – oder kein ausdrückliches
+ * „mindestens 14“ (noch nicht beantwortet oder „unter 14“): dann immer, weil die strengen KI-Funktionen (kiSperreStreng,
+ * z. B. Hochladen) sie wie unter 14 behandeln – sie muss die Frage beantworten bzw. die Mail an die Eltern schicken können.
  */
 export async function elternPflichtAn(ich: Pick<AktuellerNutzer, "id" | "rolle">): Promise<boolean> {
   if (ich.rolle !== "mitglied") return false;
   if (await schalterAn("eltern_zustimmung", ich)) return true;
-  return (await elternStand(ich.id)).mind14 === false;
+  return (await elternStand(ich.id)).mind14 !== true;
 }
 
 /**
@@ -131,7 +132,8 @@ export async function kiSperre(ich: Pick<AktuellerNutzer, "id" | "rolle">): Prom
 }
 
 /**
- * Strenger Kinderschutz für neue KI-Funktionen (Lernen tiefer, 12/2026): Schüler:innen ohne ausdrückliches
+ * Strenger Kinderschutz für neue KI-Funktionen (Lernen tiefer, 12/2026; auch Hochladen/Selbst bauen und Gruppen-Upload,
+ * lib/selbst-bauen.ts, lib/schueler-upload.ts – dort fragt components/AlterFenster.tsx gleich zu Beginn): Schüler:innen ohne ausdrückliches
  * „mindestens 14“ (mind14 false ODER noch nicht beantwortet) zählen wie unter 14 – KI erst mit Zustimmung der Eltern,
  * unabhängig vom Schalter „eltern_zustimmung“. Lehrkräfte und Admin: immer null.
  */

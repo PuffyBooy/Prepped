@@ -20,7 +20,7 @@ export default async function DatenSeite() {
   const nutzer = await kontoNutzer();
   const t = TEXTE[await spracheAktuell()].daten;
   const [ki, elternAn] = await Promise.all([kiEinwilligungLesen(nutzer.id), elternPflichtAn(nutzer)]);
-  // Etappe 4: Alter und Eltern (nur Schüler:innen, wenn der Schalter „eltern_zustimmung“ für sie an ist)
+  // Etappe 4: Alter und Eltern (nur Schüler:innen: Schalter „eltern_zustimmung“ an oder noch kein „mindestens 14“, lib/eltern.ts elternPflichtAn)
   const eltern = elternAn ? await elternAnzeige(nutzer.id) : null;
   // Etappe 5: „In meinen Gruppen zeigen, was ich lerne“ (Schalter „wer_lernt_was“)
   const lernenZeigen = (await schalterAn("wer_lernt_was", nutzer)) ? await lernenZeigenLesen(nutzer.id) : null;

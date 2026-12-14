@@ -8,13 +8,14 @@ import { revalidatePath } from "next/cache";
 import { pruefeText, pruefeWahr } from "@/lib/eingaben";
 import { mind14AdminSetzen } from "@/lib/eltern";
 import { fehlerText } from "@/lib/fehler";
-import { adminPflicht } from "@/lib/session";
+import { grosseAktionPflicht } from "@/lib/grosse-aktion";
 
 export async function alterSetzenAktion(userId: string, mind14: boolean): Promise<{ ok: boolean; text: string }> {
   userId = pruefeText(userId, "userId");
   mind14 = pruefeWahr(mind14, "mind14");
   try {
-    const ich = await adminPflicht();
+    // große Aktion: Pflicht-2FA (lib/grosse-aktion.ts)
+    const ich = await grosseAktionPflicht();
     if (!(await mind14AdminSetzen(ich, userId, mind14))) return { ok: false, text: "Das geht nur bei Schüler:innen." };
     revalidatePath("/admin/nutzer");
     return { ok: true, text: mind14 ? "Auf „mindestens 14“ gesetzt." : "Auf „unter 14“ gesetzt." };

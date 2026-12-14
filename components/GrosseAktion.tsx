@@ -190,3 +190,26 @@ export function GrosseAktionRahmen({ children }: { children: React.ReactNode }) 
     </Kontext.Provider>
   );
 }
+
+/**
+ * Download-Link für große Exporte (Protokoll als CSV, Datenbank-Sicherung): fragt vorher über useGrosseAktion() nach
+ * dem Zwei-Faktor-Code und startet den Download erst danach. Die Route prüft am Server noch einmal (grosseAktionErlaubt).
+ */
+export function GrosserDownload({ href, className, children }: { href: string; className?: string; children: React.ReactNode }) {
+  const bestaetigt = useGrosseAktion();
+  return (
+    <a
+      href={href}
+      className={className}
+      download
+      data-grosser-download
+      onClick={async (e) => {
+        e.preventDefault();
+        const ok = await bestaetigt(async () => true);
+        if (ok) window.location.assign(href);
+      }}
+    >
+      {children}
+    </a>
+  );
+}

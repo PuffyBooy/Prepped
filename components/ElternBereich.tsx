@@ -13,9 +13,20 @@ export const elternFrei = (s: ElternAnzeige) => s.mind14 === true || Boolean(s.o
 /**
  * Etappe 4: „Bist du mindestens 14?“ und die Zustimmung der Eltern (lib/eltern.ts).
  * Im Konto (Bereich „Alter und Eltern“) und im Tutor, solange die KI gesperrt ist (`imTutor`: kürzer, ohne Ändern;
- * `frei` meldet, wenn die KI ab jetzt geht).
+ * `frei` meldet, wenn die KI ab jetzt geht). Auch beim Hochladen (components/AlterFenster.tsx, ebenfalls `imTutor`;
+ * `geaendert` meldet jeden neuen Stand, z. B. nach „Nein“, damit das Fenster seinen Text anpassen kann).
  */
-export default function ElternBereich({ start, imTutor = false, frei }: { start: ElternAnzeige; imTutor?: boolean; frei?: () => void }) {
+export default function ElternBereich({
+  start,
+  imTutor = false,
+  frei,
+  geaendert,
+}: {
+  start: ElternAnzeige;
+  imTutor?: boolean;
+  frei?: () => void;
+  geaendert?: (s: ElternAnzeige) => void;
+}) {
   const sprache = useSprache();
   const t = TEXTE[sprache].eltern;
   const m = useMeldung();
@@ -34,6 +45,7 @@ export default function ElternBereich({ start, imTutor = false, frei }: { start:
       if (r.stand) {
         setStand(r.stand);
         setAendern(false);
+        geaendert?.(r.stand);
         if (elternFrei(r.stand)) frei?.();
       }
     });

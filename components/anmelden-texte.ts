@@ -51,6 +51,12 @@ const de = {
     emailLabel: "E-Mail deiner Eltern",
     erneut: "Erneut senden",
     mail: "Mail an meine Eltern",
+    // components/AlterFenster.tsx: Fenster beim Hochladen, bevor die KI etwas baut
+    fensterFrageTitel: "Kurz vorher: eine Frage zu deinem Alter",
+    fensterFrageText: "Bevor die KI aus deinen Unterlagen Lernseiten baut, müssen wir wissen, ob du schon 14 bist. Danach geht es gleich weiter.",
+    fensterElternTitel: "Deine Eltern müssen noch zustimmen",
+    fensterElternText:
+      "Bis deine Eltern zugestimmt haben, kann die KI für dich keine Lernseiten bauen. Lernseiten lesen, Lernkarten und Gruppen kannst du trotzdem schon jetzt nutzen.",
   },
   abgeschaltet: { titel: "Gerade abgeschaltet", startseite: "Zur Startseite" },
   abmelden: { vergessen: "Auf diesem Gerät vergessen", abmelden: "Abmelden" },
@@ -105,6 +111,11 @@ export const TEXTE: Sprachdatei<typeof de> = {
       emailLabel: "Your parents' email",
       erneut: "Send again",
       mail: "Email my parents",
+      fensterFrageTitel: "Quick question about your age first",
+      fensterFrageText: "Before the AI turns your materials into study pages, we need to know whether you're 14 yet. Then you can carry on straight away.",
+      fensterElternTitel: "Your parents still need to give consent",
+      fensterElternText:
+        "Until your parents have given consent, the AI can't build study pages for you. You can still read study pages and use flashcards and groups right now.",
     },
     abgeschaltet: { titel: "Switched off right now", startseite: "To the home page" },
     abmelden: { vergessen: "Forget me on this device", abmelden: "Sign out" },

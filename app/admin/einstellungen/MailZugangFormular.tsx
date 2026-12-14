@@ -2,6 +2,7 @@
 import Auswahl from "@/components/Auswahl";
 import { useState, useTransition } from "react";
 import { mailZugangSpeichern, type Ergebnis } from "../aktionen";
+import { useGrosseAktion } from "@/components/GrosseAktion";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
 
@@ -22,6 +23,8 @@ export type ZugangWerte = {
 export default function MailZugangFormular({ werte }: { werte: ZugangWerte }) {
   const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null);
   const [laeuft, starten] = useTransition();
+  // Pflicht-2FA (lib/grosse-aktion.ts): erst bestätigen, dann speichern
+  const bestaetigt = useGrosseAktion();
   const [verschl, setVerschl] = useState(werte.verschluesselung);
   const t = TEXTE[useSprache()];
   const m = useMeldung();
@@ -31,7 +34,10 @@ export default function MailZugangFormular({ werte }: { werte: ZugangWerte }) {
       onSubmit={(e) => {
         e.preventDefault();
         const daten = new FormData(e.currentTarget);
-        starten(async () => setErgebnis(await mailZugangSpeichern(null, daten)));
+        starten(async () => {
+          const r = await bestaetigt(() => mailZugangSpeichern(null, daten));
+          if (r) setErgebnis(r);
+        });
       }}
     >
       <h3>{t.zugangTitel}</h3>

@@ -6,6 +6,7 @@ import { base64 } from "@better-auth/utils/base64";
 import { auth, basisUrl } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { passkey, session as sitzungTabelle, twoFactor, user } from "@/lib/db/schema";
+import { NutzerFehler } from "@/lib/fehler";
 import { protokollieren } from "@/lib/protokoll";
 import { adminPflicht, type AktuellerNutzer } from "@/lib/session";
 
@@ -48,7 +49,8 @@ export function pflichtAus() {
   return pflichtModus() !== "an";
 }
 
-export class BestaetigungFehlt extends Error {
+/** Ein NutzerFehler: fehlerText() (lib/fehler.ts) zeigt den Text an, statt „Das hat nicht geklappt (Fehler-Nr. …)“ */
+export class BestaetigungFehlt extends NutzerFehler {
   constructor() {
     super("Bitte bestätige diese Aktion zuerst mit deinem Zwei-Faktor-Code oder Passkey.");
     this.name = "BestaetigungFehlt";
@@ -122,6 +124,16 @@ export async function grosseAktionPflicht(): Promise<AktuellerNutzer> {
   if (!pflichtFuer(eingerichtet)) return ich;
   if (!eingerichtet || !(await frischBestaetigt())) throw new BestaetigungFehlt();
   return ich;
+}
+
+/**
+ * Für Downloads (GET-Routen, z. B. Protokoll-Export, Datenbank-Sicherung): darf dieser Admin gerade? Kein Weiterleiten,
+ * kein Fehler – die Route antwortet bei false mit 403. Der Link im Browser fragt vorher über useGrosseAktion().
+ */
+export async function grosseAktionErlaubt(ich: Pick<AktuellerNutzer, "id">): Promise<boolean> {
+  const { eingerichtet } = await faktorenVon(ich.id);
+  if (!pflichtFuer(eingerichtet)) return true;
+  return eingerichtet && (await frischBestaetigt());
 }
 
 /** Wie grosseAktionPflicht, aber als Text statt Fehler (für Aktionen, die { ok, text } zurückgeben). null = darf. */

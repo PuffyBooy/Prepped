@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { alterSetzenAktion } from "./alter-aktionen";
+import { useGrosseAktion } from "@/components/GrosseAktion";
 import { TEXTE } from "./texte";
 
 /**
@@ -14,6 +15,8 @@ export default function AlterFreigeben({ userId }: { userId: string }) {
   const m = useMeldung();
   const router = useRouter();
   const [laeuft, starten] = useTransition();
+  // große Aktion (Pflicht-2FA, lib/grosse-aktion.ts)
+  const bestaetigt = useGrosseAktion();
   const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
   return (
     <>
@@ -26,7 +29,9 @@ export default function AlterFreigeben({ userId }: { userId: string }) {
         onClick={() => {
           if (!confirm(t.alterFrage)) return;
           starten(async () => {
-            setMeldung(await alterSetzenAktion(userId, true));
+            const r = await bestaetigt(() => alterSetzenAktion(userId, true));
+            if (!r) return;
+            setMeldung(r);
             router.refresh();
           });
         }}

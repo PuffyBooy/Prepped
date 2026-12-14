@@ -108,6 +108,10 @@ export const EN: Record<string, string> = {
   "Du hast angegeben, dass du unter 14 bist. Das kannst du nicht selbst ändern, solange deine Eltern nicht zugestimmt haben. Bist du inzwischen 14? Dann bitte deine Eltern, über den Link in ihrer Mail zuzustimmen, oder sag deiner Lehrkraft Bescheid – sie kann uns bitten, die Angabe zu ändern.":
     "You said you are under 14. You can't change this yourself as long as your parents haven't given consent. Are you 14 now? Then ask your parents to give consent via the link in their email, or tell your teacher – they can ask us to change it.",
 
+  // lib/eltern.ts kiSperreStreng (Hochladen, Gruppen-Upload, Lernen tiefer …)
+  "Diese KI-Funktion ist erst ab 14 oder mit Zustimmung deiner Eltern da. Gib unter Mein Konto → Alter und Eltern an, ob du mindestens 14 bist – sonst können deine Eltern dort zustimmen.":
+    "This AI feature is only available from age 14 or with your parents' consent. Say under My account → Age and parents whether you're at least 14 – otherwise your parents can give consent there.",
+
   // lib/funktion-pflicht.ts (components/Abgeschaltet.tsx)
   "Diese Funktion ist gerade abgeschaltet. Bitte versuch es später nochmal.": "This feature is switched off right now. Please try again later.",
 };

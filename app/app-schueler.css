@@ -375,3 +375,10 @@ span.haken-box.leer { background: var(--card); }
 .leer-zustand.tutor-leer { padding: 16px; gap: 8px; }
 .leer-zustand.tutor-leer p { font-size: 14px; }
 .tutor-leer-chips { display: grid; gap: 6px; justify-items: start; }
+
+/* ---------- Hochladen: „Bist du mindestens 14?“ vor dem KI-Bau (components/AlterFenster.tsx) ---------- */
+.alter-fenster { gap: 10px; border: 2px solid var(--rand); background: var(--accent-soft); box-shadow: var(--schatten-sticker); }
+.alter-fenster h2 { margin: 0; font-size: 20px; }
+.alter-fenster > p { margin: 0; max-width: 62ch; }
+.alter-fenster .eltern-bereich .reihe { flex-wrap: wrap; }
+.alter-fenster .eltern-bereich .eingabe { flex: 1 1 220px; min-width: 0; }
