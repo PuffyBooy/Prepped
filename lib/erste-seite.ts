@@ -2,7 +2,7 @@ import "server-only";
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/schema";
-import { kiSperrGrund } from "@/lib/eltern";
+import { kiSperreStreng } from "@/lib/eltern";
 import { schalterAn } from "@/lib/schalter";
 import { selbstBauenAn } from "@/lib/selbst-bauen";
 import type { AktuellerNutzer } from "@/lib/session";
@@ -45,8 +45,8 @@ export async function ersteSeiteMoeglich(ich: AktuellerNutzer): Promise<boolean>
   if (!(await schalterAn("erste_seite", ich))) return false;
   if (ich.rolle === "lehrkraft") return schalterAn("stoff", ich);
   if (!(await selbstBauenAn(ich))) return false;
-  // unter 14 ohne Eltern-OK (bzw. Alter unbekannt mit Eltern-Schalter): kein Tutorial, die Tour wie bisher
-  return !(await kiSperrGrund(ich));
+  // unter 14 ohne Eltern-OK oder Alter noch nicht angegeben (streng, wie die neuen KI-Funktionen): die Tour wie bisher
+  return !(await kiSperreStreng(ich));
 }
 
 export function standAus(hinweise: string[]): Omit<ErsteSeiteStand, "an"> {

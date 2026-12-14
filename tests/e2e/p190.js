@@ -39,8 +39,9 @@ async function login(b, n, pw, opt) {
   const p = await neu(b, opt);
   await p.goto(B + '/login');
   await p.fill('#benutzername', n);
-  const knopf = p.locator('#mit-passwort');
-  if ((await knopf.count()) && (await knopf.isVisible())) await knopf.click();
+  // Passwort-Feld schon da (neuer Login, PR #155): ausfüllen und absenden; sonst erst „Mit Passwort“ wählen
+  const feld = p.locator('#passwort');
+  if (!((await feld.count()) && (await feld.isVisible()))) await p.click('#mit-passwort');
   await p.fill('#passwort', pw);
   await p.click('button[type=submit]');
   await p.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 15000 });
