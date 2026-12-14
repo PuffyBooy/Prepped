@@ -18,6 +18,7 @@ import SeitenHinweis from "@/components/SeitenHinweis";
 import TutorSeitenchat, { seitenchatKontext } from "@/components/TutorSeitenchat";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { datumMitZeitIn, TEXTE } from "./texte";
+import { TEXTE as KARTE_TEXTE } from "@/app/wissenslandkarte/texte";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: TEXTE[await spracheAktuell()].uebersicht.titel };
@@ -42,6 +43,7 @@ export default async function UebungenSeite() {
   // Etappe 14: Probeschularbeit, Notenrechner, Dranbleiben – nur mit Schalter (lib/schalter.ts)
   const [probeAn, rechnerAn, zielAn] = await Promise.all([funktionAn("probeschularbeit"), funktionAn("notenrechner"), funktionAn("tagesziel")]);
   const stand = zielAn ? await dranbleibenStand(ich.id) : null;
+  const karteAn = await funktionAn("wissenslandkarte");
 
   return (
     <main className="seite">
@@ -108,6 +110,17 @@ export default async function UebungenSeite() {
               {t.dranTitel} <BetaAbzeichen />
             </b>
             <span>{t.dranText(stand.prozent, stand.serie)}</span>
+          </Link>
+        )}
+        {karteAn && (
+          <Link href="/wissenslandkarte" className="uebung-kachel" data-test="einstieg-wissenslandkarte">
+            <span className="uebung-kachel-symbol" aria-hidden>
+              <Ikon name="uebersicht" />
+            </span>
+            <b>
+              {KARTE_TEXTE[sprache].titel} <BetaAbzeichen />
+            </b>
+            <span>{KARTE_TEXTE[sprache].kachelText}</span>
           </Link>
         )}
       </div>

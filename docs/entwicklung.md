@@ -82,6 +82,7 @@ Prepped/
 | `ki_auftrag`, `ki_nutzung` | KI-Seitenbau: Aufträge (30 Tage) und Kosten pro Anfrage (für das Monatsbudget, 13 Monate) |
 | `uebungsset`, `uebungs_versuch` | Eigene Übungssets der Schüler:innen (Themen, Übungsarten, Aufgaben als Bausteine) und Ergebnisse im Prüfungsmodus. Nur die Person selbst (Row Level Security). |
 | `fehlerheft` | Falsch beantwortete Aufgaben (aus Sets und Lernseiten) mit der eigenen Antwort, zum gezielten Wiederholen. Nur die Person selbst. |
+| `thema_voraussetzung` | Wissenslandkarte: welches Thema welches andere vorher braucht (`thema_id`, `braucht_id`, Herkunft „hand“/„ki“, wer, wann) |
 | `podcast` | Ein Podcast pro Thema: Skript mit Zeitmarken, MP3 unter `uploads/podcasts`, Status, wer ihn erstellt hat |
 
 ---

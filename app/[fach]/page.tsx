@@ -14,6 +14,8 @@ import { fachStil } from "@/lib/stile/faecher";
 import TutorSeitenchat, { seitenchatKontext } from "@/components/TutorSeitenchat";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { datumIn, TEXTE } from "./texte";
+import { schalterAn } from "@/lib/schalter";
+import { TEXTE as KARTE_TEXTE } from "@/app/wissenslandkarte/texte";
 
 type Props = { params: Promise<{ fach: string }> };
 
@@ -49,6 +51,8 @@ export default async function FachSeite({ params }: Props) {
   const { kommend } = aufteilen(pruefungen.filter((p) => p.fach === fach.slug));
   const offeneBlaetter = kurs ? blaetter.filter((b) => b.blatt.kursId === kurs.id && !b.stand.erfuellt && abhakenErlaubt(b.blatt)) : [];
   const mitteilung = kurs ? (await mitteilungenLesen([kurs.id], 14))[0] : undefined;
+  // Wissenslandkarte (Schalter „wissenslandkarte“): kleiner Link neben dem Tutor
+  const karteAn = await schalterAn("wissenslandkarte", nutzer);
 
   // Nachschlage-Seiten (Formelsammlung …) oben als Knöpfe, der Rest nach Datum
   const nachschlagen = alle.filter((t) => t.nachschlagen);
@@ -107,11 +111,19 @@ export default async function FachSeite({ params }: Props) {
               </p>
             )}
           </div>
-          {/* Große Tutor-Seite für längere Gespräche; schnelle Fragen gehen im Seitenchat unten rechts */}
-          <Link href={`/tutor?neu=1&fach=${fach.slug}`} className="knopf hell klein">
-            <Ikon name="tutor" />
-            {t.tutorFuer(fach.name)}
-          </Link>
+          <div className="reihe" style={{ gap: 8 }}>
+            {karteAn && (
+              <Link href={`/wissenslandkarte/${fach.slug}`} className="knopf geist klein" data-test="einstieg-wissenslandkarte">
+                <Ikon name="uebersicht" />
+                {KARTE_TEXTE[sprache].einstiegFach}
+              </Link>
+            )}
+            {/* Große Tutor-Seite für längere Gespräche; schnelle Fragen gehen im Seitenchat unten rechts */}
+            <Link href={`/tutor?neu=1&fach=${fach.slug}`} className="knopf hell klein">
+              <Ikon name="tutor" />
+              {t.tutorFuer(fach.name)}
+            </Link>
+          </div>
         </div>
         {nachschlagen.length > 0 && (
           <div className="reihe" style={{ gap: 8 }}>

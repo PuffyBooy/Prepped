@@ -49,6 +49,8 @@ export const RESERVIERT = new Set([
   "sprachen",
   // Selbst bauen: „+ Hochladen“ → Lernseiten bauen (/hochladen, /hochladen/meins)
   "hochladen",
+  // Wissenslandkarte (Schalter „wissenslandkarte“, /wissenslandkarte/<fach>)
+  "wissenslandkarte",
 ]);
 
 const fachSchema = z.object({
