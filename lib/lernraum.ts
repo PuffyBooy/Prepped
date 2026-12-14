@@ -78,7 +78,7 @@ function neuerCode(): string {
 
 /** Raum zum Code – als System (wer anklopft, ist noch nicht im Raum und sähe ihn über RLS nicht) */
 export async function raumNachCode(code: string): Promise<RaumZeile | null> {
-  const [r] = await alsSystem(() => db.select().from(lernraum).where(eq(lernraum.code, code)));
+  const [r] = await alsSystem(async () => await db.select().from(lernraum).where(eq(lernraum.code, code)));
   return r ?? null;
 }
 
@@ -202,14 +202,14 @@ export const metaVon = (r: RaumZeile): RaumMeta => ((r.zustand as { meta?: RaumM
 /* ------------------------------ Mitglieder ------------------------------ */
 
 export async function mitgliederLesen(raumId: number): Promise<MitgliedZeile[]> {
-  return alsSystem(() => db.select().from(lernraumMitglied).where(eq(lernraumMitglied.raumId, raumId)).orderBy(asc(lernraumMitglied.id)));
+  return alsSystem(async () => await db.select().from(lernraumMitglied).where(eq(lernraumMitglied.raumId, raumId)).orderBy(asc(lernraumMitglied.id)));
 }
 
 export const drinnen = (m: MitgliedZeile[]) => m.filter((x) => x.status === "drin");
 
 /** Sind beide in einem (noch nicht gelöschten) Raum? Für „Person melden“ (lib/meldungen.ts) */
 export async function gemeinsamImRaum(a: string, b: string): Promise<boolean> {
-  const [z] = await alsSystem(() =>
+  const [z] = await alsSystem(async () => await
     db.execute<{ n: number }>(sql`select count(*)::int as n from lernraum_mitglied x join lernraum_mitglied y on x.raum_id = y.raum_id where x.user_id = ${a} and y.user_id = ${b} and x.status in ('drin', 'klopft', 'entfernt') and y.status in ('drin', 'klopft', 'entfernt', 'abgelehnt')`).then((r) => r.rows),
   );
   return Number(z?.n ?? 0) > 0;
@@ -275,7 +275,7 @@ export async function anklopfen(ich: AktuellerNutzer, code: string): Promise<Ank
 }
 
 export async function versionHoch(raumId: number) {
-  await alsSystem(() => db.update(lernraum).set({ version: sql`${lernraum.version} + 1` }).where(eq(lernraum.id, raumId)));
+  await alsSystem(async () => await db.update(lernraum).set({ version: sql`${lernraum.version} + 1` }).where(eq(lernraum.id, raumId)));
 }
 
 /** Raum für eine Person, die drin ist (sonst NutzerFehler) */
@@ -358,7 +358,7 @@ export async function zustandAendern<T>(raumId: number, fn: (z: Record<string, u
 
 /** Antworten im Raum (alle Personen) – nur nach der Rechteprüfung, für die gemeinsame Auswertung */
 export async function antwortenLesen(raumId: number, praefix: string) {
-  return alsSystem(() =>
+  return alsSystem(async () => await
     db
       .select()
       .from(lernraumAntwort)

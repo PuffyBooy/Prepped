@@ -38,14 +38,15 @@ export default function Probetest() {
   const s = sicht.spiel as Sicht;
   const [texte, setTexte] = useState<Record<string, string>>({});
   const [punkte, setPunkte] = useState<Record<string, number[]>>({});
-  const [jetzt, setJetzt] = useState(() => Date.now());
+  // erst im Browser zählen (Server und Browser rendern sonst verschiedene Zeiten)
+  const [jetzt, setJetzt] = useState(0);
 
   useEffect(() => {
-    const u = setInterval(() => setJetzt(Date.now()), 1000);
+    const u = setInterval(() => setJetzt(Date.now()), 500);
     return () => clearInterval(u);
   }, []);
   if (s.phase === "bereit") return null;
-  const rest = s.ende ? new Date(s.ende).getTime() - jetzt : 0;
+  const rest = !s.ende ? 0 : jetzt ? new Date(s.ende).getTime() - jetzt : (s.minuten ?? 0) * 60_000;
 
   const kopf = (
     <div className="reihe gl-leiste" style={{ justifyContent: "space-between" }}>

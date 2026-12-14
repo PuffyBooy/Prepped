@@ -97,7 +97,7 @@ export default function Raum({ start, link, qr, melden }: { start: RaumSicht; li
   const drin = ich?.status === "drin";
   const ersteller = sicht.mitglieder.find((x) => x.ersteller)?.vorname ?? "";
   const modusName = t.modi[sicht.modus].name;
-  const uhr = new Date(sicht.gueltigBis).toLocaleTimeString(useSprache() === "en" ? "en-GB" : "de-AT", { hour: "2-digit", minute: "2-digit" });
+  const uhr = new Date(sicht.gueltigBis).toLocaleTimeString(useSprache() === "en" ? "en-GB" : "de-AT", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Vienna" });
 
   const kopf = (
     <header className="stapel" style={{ gap: 8 }}>

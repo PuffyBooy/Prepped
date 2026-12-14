@@ -173,7 +173,7 @@ export async function kopfVielleichtAbschliessen(raumId: number, erzwingen: bool
   await zustandAendern(raumId, async (z, r) => {
     const k = z.kopf as KopfZustand | undefined;
     if (!k || k.abgeschlossen) return { wert: null };
-    const m = drinnen(await alsSystem(() => db.select().from(lernraumMitglied).where(eq(lernraumMitglied.raumId, raumId))));
+    const m = drinnen(await alsSystem(async () => await db.select().from(lernraumMitglied).where(eq(lernraumMitglied.raumId, raumId))));
     const antworten = await antwortenLesen(raumId, `kopf:${k.runde}:`);
     const jeNr = new Map(m.map((x) => [x.id, antworten.filter((a) => a.userId === x.userId)]));
     const fertig = m.every((x) => (jeNr.get(x.id)?.length ?? 0) >= k.slots.length);
@@ -336,7 +336,7 @@ export async function fehlerAbgeben(ich: AktuellerNutzer, code: string, textId: 
 async function fehlerBonus(raumId: number) {
   await zustandAendern(raumId, async (z, r) => {
     const fz = (z.fehler as FehlerZustand | undefined) ?? { texte: [], bonus: [] };
-    const m = drinnen(await alsSystem(() => db.select().from(lernraumMitglied).where(eq(lernraumMitglied.raumId, raumId))));
+    const m = drinnen(await alsSystem(async () => await db.select().from(lernraumMitglied).where(eq(lernraumMitglied.raumId, raumId))));
     const antworten = await antwortenLesen(raumId, "fehler:");
     let geaendert = false;
     for (const t of fz.texte) {
@@ -348,7 +348,7 @@ async function fehlerBonus(raumId: number) {
       if (!loeser.every((x) => a.some((y) => y.userId === x.userId))) continue;
       const entdeckt = new Set(a.flatMap((y) => ((y.antwort as { markiert?: Markiert }).markiert ?? []).map((q) => q.satz)));
       const unentdeckt = t.saetze.filter((s, i) => s.fehler && !entdeckt.has(i)).length;
-      if (unentdeckt) await alsSystem(() => db.update(lernraumMitglied).set({ punkte: sql`${lernraumMitglied.punkte} + ${unentdeckt * WERTUNG.unentdeckt}` }).where(eq(lernraumMitglied.id, autor.id)));
+      if (unentdeckt) await alsSystem(async () => await db.update(lernraumMitglied).set({ punkte: sql`${lernraumMitglied.punkte} + ${unentdeckt * WERTUNG.unentdeckt}` }).where(eq(lernraumMitglied.id, autor.id)));
       fz.bonus.push(t.id);
       geaendert = true;
     }
@@ -629,7 +629,7 @@ export async function probeWeiter(raumId: number) {
   await zustandAendern(raumId, async (z) => {
     const p = z.probe as ProbeZustand | undefined;
     if (!p) return { wert: null };
-    const m = await alsSystem(() => db.select().from(lernraumMitglied).where(eq(lernraumMitglied.raumId, raumId)));
+    const m = await alsSystem(async () => await db.select().from(lernraumMitglied).where(eq(lernraumMitglied.raumId, raumId)));
     const { teil } = partner(p, m);
     const antworten = await antwortenLesen(raumId, "probe:");
     const hat = (nr: number, schritt: string) => antworten.some((a) => a.schritt === schritt && a.userId === m.find((x) => x.id === nr)?.userId);
