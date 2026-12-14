@@ -280,6 +280,7 @@ eingespielt (steht im Protokoll). „Jetzt aktualisieren“ und „Zurück“ wa
 | Einstellungen ändern (KI, E-Mail, Impressum …) | im Browser: Admin → Einstellungen |
 | Server-Updates | `sudo apt update && sudo apt upgrade -y`, ab und zu `sudo reboot` |
 | Mitschriften-Upload scheitert bei größeren Dateien („413“) | einmalig `sudo bash scripts/nginx-upload-groesse.sh` (nur bei nginx, das vor diesem Update eingerichtet wurde) |
+| Inaktive Konten (24 Monate ohne Anmeldung → Vorwarn-Mail → frühestens 30 Tage nach dem Versand gelöscht) | Admin → Tester & Schalter → „Inaktive Konten löschen“ (zum Start z. B. „Nur Tester“); Notbremse in der `.env`: `INAKTIV_LOESCHEN=warnen` (nur Mails) bzw. `=aus`, dann `docker compose up -d app`. Protokoll: Bereich „konten“ |
 | Hochgeladene Mitschriften | Admin-Bereich → Mitschriften (herunterladen, „verarbeitet“ abhaken). Am Server liegen sie im Docker-Volume `mitschriften` |
 
 Die Container starten nach einem Neustart des Servers automatisch wieder.

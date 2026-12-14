@@ -110,9 +110,18 @@ export async function fehlendeAngaben(): Promise<string[]> {
   return fehlt;
 }
 
-/** Wohin die Tutor-Fragen gehen. Läuft die KI über einen Anbieter in der EU (z. B. AWS Bedrock), „eu“ einstellen. */
-export async function kiAnbieterLesen() {
-  const eu = (await feld("kiRegion"))?.toLowerCase() === "eu";
+/**
+ * Gibt es im Code einen Weg, die KI über einen Anbieter mit Verarbeitung in der EU aufzurufen (z. B. AWS Bedrock
+ * eu-central-1, Google Vertex europe-west)? Heute nicht: alle KI-Funktionen rufen die Anthropic-API direkt auf
+ * (new Anthropic({ apiKey: await kiApiKey() }) in lib/ki-bau.ts, lib/uebungen.ts …). Darum darf die Einstellung „KI-Region“ (ki_region,
+ * Admin → Impressum & Datenschutz) nicht „EU“ behaupten – sie ist im Formular gesperrt und wird hier ignoriert.
+ * Erst auf true stellen, wenn ein echter EU-Weg eingebaut ist (dann kiRegion „eu“ wieder auswerten).
+ */
+export const KI_EU_WEG = false;
+
+/** Wohin die Tutor-Fragen gehen. Solange es keinen EU-Weg gibt (KI_EU_WEG), immer Anthropic direkt (USA). */
+export async function kiAnbieterLesen(): Promise<{ name: string; usa: boolean }> {
+  const eu = KI_EU_WEG && (await feld("kiRegion"))?.toLowerCase() === "eu";
   return eu
     ? { name: "Anthropic (Claude) über einen Cloud-Anbieter mit Verarbeitung in der EU", usa: false }
     : { name: "Anthropic PBC, San Francisco, USA (KI-Modell „Claude“)", usa: true };

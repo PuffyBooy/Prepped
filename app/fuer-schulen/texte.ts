@@ -189,7 +189,7 @@ const de = {
     datenEu:
       "Server und Datenbank liegen in der EU (Oracle, Frankfurt), KI-Anfragen gehen ohne Namen an Anthropic mit Verarbeitung in der EU. Im Unterricht ist die Schule Verantwortliche, Prepped verarbeitet in ihrem Auftrag; den Auftragsverarbeitungsvertrag gibt es auf Anfrage. ",
     datenRest:
-      "Keine Werbung, kein Verkauf von Daten. Fehlerberichte gehen an Sentry (Speicherort EU); Nutzungsanalyse mit PostHog (EU) nur mit Einwilligung, nie unter 14 und nie in Konten, die eine Lehrkraft angelegt hat. Der KI-Tutor nur mit Einwilligung, unter 14 mit Zustimmung der Eltern. Alle können ihre Daten herunterladen und das Konto löschen. Details in der",
+      "Keine Werbung, kein Verkauf von Daten. Fehlerberichte gehen an Sentry (Speicherort EU); Nutzungsanalyse mit PostHog (EU) nur mit Einwilligung, nie unter 14 und nie in Schulkonten (Lehrkräfte, Schul-Admins, Schüler:innen in Klassen und Kursen). Der KI-Tutor nur mit Einwilligung, unter 14 mit Zustimmung der Eltern. Alle können ihre Daten herunterladen und das Konto löschen. Details in der",
     datenLink: "Datenschutzerklärung",
     ersetztFrage: "Ersetzt Prepped den Unterricht?",
     ersetztAntwort: "Nein. Prepped ist zum Üben und Wiederholen. Noten gibt weiterhin die Lehrkraft.",
@@ -434,7 +434,7 @@ export const TEXTE: Sprachdatei<FuerSchulenTexte> = {
       datenEu:
         "Server and database are in the EU (Oracle, Frankfurt), AI requests go without names to Anthropic with processing in the EU. In lessons, the school is the controller and Prepped processes on its behalf; the data processing agreement is available on request. ",
       datenRest:
-        "No ads, no selling of data. Error reports go to Sentry (storage in the EU); usage analytics with PostHog (EU) only with consent, never under 14 and never in accounts created by a teacher. The AI tutor only with consent, under 14 with parental consent. Everyone can download their data and delete their account. Details in the",
+        "No ads, no selling of data. Error reports go to Sentry (storage in the EU); usage analytics with PostHog (EU) only with consent, never under 14 and never in school accounts (teachers, school admins, students in classes and courses). The AI tutor only with consent, under 14 with parental consent. Everyone can download their data and delete their account. Details in the",
       datenLink: "privacy policy",
       ersetztFrage: "Does Prepped replace teaching?",
       ersetztAntwort: "No. Prepped is for practice and revision. Grades are still given by the teacher.",

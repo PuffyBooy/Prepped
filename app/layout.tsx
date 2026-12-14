@@ -1,7 +1,7 @@
 import { demoWeltLesen, restMinuten } from "@/lib/demo";
 import CookieBanner from "@/components/CookieBanner";
 import NutzungMessen from "@/components/NutzungMessen";
-import { nutzungErlaubt, nutzungKonfig } from "@/lib/nutzung";
+import { hatSchulbezug, nutzungErlaubt, nutzungKonfig } from "@/lib/nutzung";
 import { COOKIE_WAHL } from "@/lib/cookie-wahl";
 import type { Metadata, Viewport } from "next";
 import { Caveat, Inter, Inter_Tight, JetBrains_Mono } from "next/font/google";
@@ -133,6 +133,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     nutzer && !nutzer.demo && !nutzer.ansichtVon ? Promise.all([istTester(nutzer.id), schalterAn("feedback_knopf", nutzer)]) : Promise.resolve([false, false] as const),
   ]);
   const [fehlerKonfig, replayErlaubt] = fehlerSammlerRoh;
+  // Konten mit Schulbezug: PostHog misst dort nie (lib/nutzung.ts) – das Cookie-Banner sagt das bei „Statistik“ dazu
+  const schulkonto = Boolean(nutzer && !nutzer.demo && !nutzer.ansichtVon && (await hatSchulbezug(nutzer.id, nutzer.rolle).catch(() => false)));
   // Feedback mit Bild: nicht für Schüler:innen ohne ausdrückliches „mindestens 14“ (wie app/api/feedback/route.ts)
   const feedbackBild = feedbackKnopf && nutzer ? nutzer.rolle !== "mitglied" || (await istMind14(nutzer.id)) : false;
   // Land für die Messung (lib/herkunft.ts): nur das Land geht an den Browser, nie die IP
@@ -251,7 +253,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {feedbackKnopf && <FeedbackKnopf bild={feedbackBild} />}
         {umfragenAn && <UmfrageHost />}
         <Fusszeile feedback={Boolean(feedbackKnopf)} sprache={sprache} />
-        <CookieBanner start={cookieWahl} app={appOffline} sprache={sprache} />
+        <CookieBanner start={cookieWahl} app={appOffline} sprache={sprache} schulkonto={schulkonto} />
         {nutzung && <NutzungMessen konfig={nutzung} />}
         </SprachRahmen>
       </body>

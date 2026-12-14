@@ -16,7 +16,7 @@ export { serverEreignisNutzlast } from "@/lib/nutzung-ereignis";
  *  - nur mit Einwilligung „Statistik“ (Cookie COOKIE_WAHL dieser Anfrage) – darum NUR im Rahmen einer Anfrage
  *    (Seite, Server-Funktion, Route, after()). Hintergrund-Jobs (Worker, lib/job-arbeit.ts) haben keine Einwilligung
  *    vor sich und schicken nichts.
- *  - nur wenn nutzungErlaubt (nicht unter 14, keine Demo, kein „Als Nutzer ansehen“), nie auf Test-Servern
+ *  - nur wenn nutzungErlaubt (nicht unter 14, kein Schulkonto, keine Demo, kein „Als Nutzer ansehen“), nie auf Test-Servern
  *    (nutzungSchluessel)
  *  - keine IP, keine Kopfzeilen des Browsers, keine Namen/E-Mails/Eingaben (lib/nutzung-ereignis.ts säubert die Merkmale)
  * Geschickt wird nebenbei (after(), kurzes Zeitlimit): wirft nie und hält die Antwort nie auf.

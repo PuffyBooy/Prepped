@@ -11,6 +11,7 @@ import {
   mailEinladung,
   mailEmailBestaetigen,
   mailEmailGeaendert,
+  mailKontoInaktiv,
   mailElternZustimmung,
   mailElternPlusAnfrage,
   mailPlusBestaetigung,
@@ -42,6 +43,7 @@ export function mailBeispiele(seite: string): { schluessel: string; name: string
     ["passwort", "Passwort vergessen", mailPasswortVergessen("lena.huber", `${s}/passwort-neu?token=beispiel`)],
     ["passwort-geaendert", "Passwort geändert", mailPasswortGeaendert("lena.huber", `${s}/passwort-vergessen`)],
     ["email-geaendert", "E-Mail-Adresse geändert", mailEmailGeaendert("lena.huber", "lena.alt@example.at", "lena@example.at")],
+    ["konto-inaktiv", "Inaktives Konto: Vorwarnung vor dem Löschen", mailKontoInaktiv({ name: "Lena", benutzername: "lena.huber", tage: 30, datumText: "13.1.2027", datumTextEn: "13 Jan 2027", url: `${s}/login` })],
     ["zugang", "Zugang angelegt", mailZugangAngelegt("ben.gruber", "m.berger", "6B", `${s}/passwort-neu?token=beispiel&neu=1`, "mitglied")],
     [
       "eltern",

@@ -30,6 +30,7 @@ import {
   meldungAntwortEn,
   passwortGeaendertEn,
   passwortVergessenEn,
+  kontoInaktivEn,
   pruefungBaldEn,
   startphaseEndetEn,
   willkommenEn,
@@ -588,6 +589,30 @@ export function mailPasswortGeaendert(name: string, url: string): MailInhalt {
       linkZeigen: false,
     }),
     passwortGeaendertEn(name, url),
+  );
+}
+
+/**
+ * Vorwarnung vor dem Löschen eines inaktiven Kontos (lib/inaktive-konten.ts): seit 24 Monaten nicht angemeldet,
+ * in `tage` Tagen wird gelöscht – außer die Person meldet sich vorher an.
+ */
+export function mailKontoInaktiv(d: { name: string; benutzername: string; tage: number; datumText: string; datumTextEn: string; url: string }): MailInhalt {
+  return mitEn(
+    mailBauen({
+      betreff: `Dein Prepped-Konto wird in ${d.tage} Tagen gelöscht`,
+      vorschau: "Melde dich einfach an, dann bleibt es.",
+      ueberzeile: "Dein Konto",
+      titel: `In ${d.tage} Tagen löschen wir dein Konto.`,
+      unterzeile: `Frühestens am ${d.datumText}`,
+      absaetze: [
+        `Hallo ${d.name}, du hast dich seit über zwei Jahren nicht mehr bei Prepped angemeldet. Damit wir keine Daten aufheben, die niemand mehr braucht, löschen wir dein Konto (Benutzername: ${d.benutzername}) samt allen Daten in ${d.tage} Tagen.`,
+        "Willst du es behalten? Dann melde dich einfach einmal an – mehr musst du nicht tun.",
+      ],
+      knopf: ["Anmelden und Konto behalten", d.url],
+      linkZeigen: false,
+      grund: "Du bekommst diese Mail einmal, weil dein Konto seit 24 Monaten nicht benutzt wurde.",
+    }),
+    kontoInaktivEn(d),
   );
 }
 
