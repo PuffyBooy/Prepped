@@ -275,7 +275,7 @@ pruefe("stripeKonfig: STRIPE_API_BASIS nur mit Testschlüssel", () => {
 
 /* ------------------------------ Löschfristen ------------------------------ */
 
-pruefe("Fristen wie in docs/bezahlen.md", () => assert.deepEqual({ ...ZAHLUNG_FRISTEN }, { kasseTage: 2, elternAnfrageTage: 30, ereignisTage: 90, aboJahre: 3 }));
+pruefe("Fristen wie in docs/bezahlen.md", () => assert.deepEqual({ ...ZAHLUNG_FRISTEN }, { kasseTage: 2, kasseZahlungLaeuftTage: 30, elternAnfrageTage: 30, ereignisTage: 90, aboJahre: 3 }));
 
 if (fehler) {
   console.error(`\n${fehler} von ${anzahl} Prüfung(en) fehlgeschlagen.`);

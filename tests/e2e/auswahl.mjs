@@ -115,6 +115,7 @@ const FESTE_TESTS = [
   [/^(lib\/passkeys\.ts|app\/konto\/Passkeys\.tsx)$/, [88], "Passkeys (Konto, Anmelden, Admin entfernt)"],
   [/^(app\/konto\/|lib\/konto-bereiche\.ts|lib\/geraete\.ts)/, [92], "Konto neu (Übersicht, Bereiche, Code, Geräte)"],
   [/^(lib\/meldungen\.ts|app\/admin\/meldungen\/|components\/(FehlerMelden\.tsx|fehler-melden\.css)|app\/\[fach\]\/\[thema\]\/\[bereich\]\/melden-aktion\.ts)/, [90], "Fehler melden (Lernseite, Admin → Meldungen, Postfach)"],
+  [/^(lib\/zahlung[^/]*\.ts|lib\/meine-daten\.ts|app\/konto\/(plan\/|bezahlen-aktionen\.ts)|app\/eltern\/plus\/|app\/api\/zahlung\/|app\/admin\/plaene\/BezahlenBereich\.tsx)/, [150, 168], "Bezahlen für Plus (Stripe-Attrappe in mock.js: Minderjährige, Doppel-Abos, Export, Löschfristen)"],
   [/^tests\/e2e\/bilder\/p114\//, [114], "Referenzbilder der Layout-Prüfung"],
   [/\.css$/, [114], "Aussehen (Layout-Regeln und Bildvergleich)"],
 ];

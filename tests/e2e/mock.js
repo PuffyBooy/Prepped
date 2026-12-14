@@ -509,6 +509,75 @@ function bildPruefungAntwort(texte) {
   if (/Pflanzenzelle/i.test(suche) && !/zelle/i.test(titel)) return { ok: false, probleme: ['passt_nicht'], grund: 'P151 Passt nicht zum Suchbegriff.' };
   return { ok: true, probleme: [], grund: '' };
 }
+/**
+ * P168: Stripe-Attrappe (STRIPE_API_BASIS=http://127.0.0.1:4010/stripe/v1, nur mit Testschlüssel, lib/zahlung-stripe.ts).
+ * Jede Anfrage wird an mock-stripe.json angehängt ({ alle: [{ methode, pfad, daten, idem }] }, daten = Formular bzw.
+ * Abfrage als flache Schlüssel wie „metadata[userId]“). Kassen (cs_test_…) und beendete Abos merkt sie sich im Speicher.
+ *   GET  prices/{id}                    6,99 € pro Monat
+ *   POST checkout/sessions              Kasse mit url http://127.0.0.1:4010/stripe/kasse/<id> (gleicher Idempotency-Key → gleiche Kasse)
+ *   POST checkout/sessions/{id}/expire  open → expired (unbekannt: 404, schon zu: 400)
+ *   GET  checkout/sessions/{id}         Stand der Kasse
+ *   GET/DELETE subscriptions/{id}       Abo (active, nach DELETE canceled), latest_invoice in_<abo>
+ *   GET  invoice_payments?invoice=…     eine bezahlte Zahlung (payment_intent pi_<rechnung>)
+ *   POST refunds, POST billing_portal/sessions
+ *   GET  /stripe/kasse/<id>, /stripe/portal/<id>   kleine HTML-Seite („P168 Mock-Kasse“)
+ */
+const STRIPE_HOST = 'http://127.0.0.1:4010';
+const stripeKassen = new Map(); // id → { status, idem }
+const stripeBeendet = new Set(); // Abo-Nummern nach DELETE
+let stripeNr = 0;
+function stripeRoute(req, res, body) {
+  const u = new URL(req.url, STRIPE_HOST);
+  if (!u.pathname.startsWith('/stripe/')) return false;
+  const json = (x, status = 200) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(x)); };
+  const fehler = (status, text) => json({ error: { type: 'invalid_request_error', message: text } }, status);
+  const seite = /^\/stripe\/(kasse|portal)\/([\w-]+)$/.exec(u.pathname);
+  if (seite) { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(`<!doctype html><title>P168 Mock-${seite[1]}</title><h1 data-mock-stripe="${seite[1]}">P168 Mock-${seite[1] === 'kasse' ? 'Kasse' : 'Portal'} ${seite[2]}</h1>`); return true; }
+  const m = /^\/stripe\/v1\/(.+)$/.exec(u.pathname);
+  if (!m) { fehler(404, 'unbekannt'); return true; }
+  const pfad = m[1];
+  const daten = Object.fromEntries(new URLSearchParams(req.method === 'GET' ? u.search : body));
+  const idem = req.headers['idempotency-key'] || null;
+  const datei = __dirname + '/mock-stripe.json';
+  let alle = [];
+  try { alle = JSON.parse(fs.readFileSync(datei, 'utf8')).alle || []; } catch { alle = []; }
+  alle.push({ methode: req.method, pfad, daten, idem, schluessel: String(req.headers.authorization || '').slice(0, 15) });
+  fs.writeFileSync(datei, JSON.stringify({ alle }));
+  const jetzt = Math.floor(Date.now() / 1000);
+  const neueId = (vor) => `${vor}${Date.now().toString(36)}${(++stripeNr).toString(36)}`;
+  let t;
+  if (req.method === 'GET' && (t = /^prices\/([^/]+)$/.exec(pfad))) return json({ id: decodeURIComponent(t[1]), object: 'price', active: true, type: 'recurring', unit_amount: 699, currency: 'eur', recurring: { interval: 'month', interval_count: 1 } }), true;
+  if (req.method === 'POST' && pfad === 'checkout/sessions') {
+    const schon = idem && [...stripeKassen.entries()].find(([, k]) => k.idem === idem);
+    const id = schon ? schon[0] : neueId('cs_test_p168_');
+    if (!schon) stripeKassen.set(id, { status: 'open', idem });
+    return json({ id, object: 'checkout.session', mode: daten.mode, status: stripeKassen.get(id).status, url: `${STRIPE_HOST}/stripe/kasse/${id}`, client_reference_id: daten.client_reference_id || null }), true;
+  }
+  if ((t = /^checkout\/sessions\/([^/]+)(\/expire)?$/.exec(pfad))) {
+    const id = decodeURIComponent(t[1]);
+    const k = stripeKassen.get(id);
+    if (!k) return fehler(404, `No such checkout.session: '${id}'`), true;
+    if (t[2] && req.method === 'POST') {
+      if (k.status !== 'open') return fehler(400, `Only Checkout Sessions with a status in [\"open\"] can be expired.`), true;
+      k.status = 'expired';
+    }
+    return json({ id, object: 'checkout.session', status: k.status }), true;
+  }
+  if ((t = /^subscriptions\/([^/]+)$/.exec(pfad)) && (req.method === 'GET' || req.method === 'DELETE')) {
+    const id = decodeURIComponent(t[1]);
+    if (req.method === 'DELETE') stripeBeendet.add(id);
+    const ende = jetzt + 30 * 86400;
+    return json({ id, object: 'subscription', status: stripeBeendet.has(id) ? 'canceled' : 'active', customer: 'cus_test_p168', latest_invoice: `in_${id}`, cancel_at_period_end: false, cancel_at: null, items: { object: 'list', data: [{ id: `si_${id}`, current_period_start: jetzt, current_period_end: ende }] }, metadata: { plan: 'plus' } }), true;
+  }
+  if (req.method === 'GET' && pfad === 'invoice_payments') {
+    const rechnung = daten.invoice || '';
+    return json({ object: 'list', has_more: false, data: rechnung ? [{ id: `inpay_${rechnung}`, object: 'invoice_payment', invoice: rechnung, status: 'paid', is_default: true, payment: { type: 'payment_intent', payment_intent: `pi_${rechnung}` } }] : [] }), true;
+  }
+  if (req.method === 'POST' && pfad === 'refunds') return json({ id: neueId('re_test_p168_'), object: 'refund', status: 'succeeded', amount: 699, currency: 'eur', payment_intent: daten.payment_intent || null, charge: daten.charge || null, reason: daten.reason || null }), true;
+  if (req.method === 'POST' && pfad === 'billing_portal/sessions') { const id = neueId('bps_test_p168_'); return json({ id, object: 'billing_portal.session', customer: daten.customer, url: `${STRIPE_HOST}/stripe/portal/${id}` }), true; }
+  fehler(404, `Unrecognized request URL (${req.method}: /v1/${pfad})`);
+  return true;
+}
 http.createServer((req, res) => {
   // Etappe 2: mit der Datei mock-langsam brauchen Übungssets 8 Sekunden (für Bilder „wird gebaut“)
   // p131: steht P131LANGSAM in der Anfrage, antwortet die KI erst nach 6 Sekunden (Warten-Anzeige im Tutor sichtbar)
@@ -516,6 +585,7 @@ http.createServer((req, res) => {
   const los = () => {
     n++;
     if (bilderRoute(req, res)) return;
+    if (stripeRoute(req, res, body)) return;
     // Fehler-Sammler (lib/fehler-sammler.ts, Sentry-Envelope): nur mitschreiben
     if (/^\/api\/\d+\/envelope\/?$/.test(req.url)) { fs.appendFileSync(__dirname + '/mock-sentry.log', body + '\n'); res.writeHead(200, { 'content-type': 'application/json' }); res.end('{}'); return; }
     const j = JSON.parse(body || '{}');

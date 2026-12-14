@@ -23,6 +23,7 @@ export const PREIS_ERSATZ = { betrag: "6,99 €", intervall: "pro Monat" };
 /** Auf diese Meldungen hört der Webhook (Liste auch in docs/bezahlen.md) */
 export const STRIPE_EREIGNISSE = [
   "checkout.session.completed",
+  "checkout.session.async_payment_succeeded",
   "customer.subscription.created",
   "customer.subscription.updated",
   "customer.subscription.deleted",
@@ -369,6 +370,8 @@ export function erstattungsZiele(liste: unknown): { paymentIntent?: string; char
 export const ZAHLUNG_FRISTEN = {
   /** Kasse geöffnet, nie bezahlt (Stripe-Kassen laufen nach 24 h ab) */
   kasseTage: 2,
+  /** Kasse fertig, aber Zahlung (z. B. Lastschrift) noch unterwegs – so lange auf die Bestätigung warten */
+  kasseZahlungLaeuftTage: 30,
   /** Bitte an die Eltern (mit deren Mail-Adresse): so viele Tage nach Ablauf des Links bzw. nach der Zahlung */
   elternAnfrageTage: 30,
   /** Webhook-Meldungen (nur Art, Zeitpunkt, Ergebnis – ohne Personendaten) */
