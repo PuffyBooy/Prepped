@@ -397,6 +397,27 @@ einen Link zum Passwort-Festlegen.
     (`uebungsset.fokus = "fehlertraining"` bzw. `"fehlertraining:<id>"`), gebaut und geprüft wie jedes Set (Budget, Plus
     „eigene Übungen“). Kinderschutz streng (`kiSperreStreng`): ohne „mindestens 14“ bzw. Eltern-OK zeigt der Knopf einen
     Hinweis, das Wiederholen geht weiter. Schalter aus = Fehlerheft wie vorher.
+- **„Heute“ arbeitet mit dir** (nur Schüler:innen, nicht beim „Als Nutzer ansehen“; `app/heute-interaktiv-laden.tsx`,
+  `app/HeuteInteraktiv.tsx`, Texte `app/heute-interaktiv-texte.ts`, Test p185 und `tests/einheit/heute-interaktiv.ts`).
+  Höchstens EIN ungefragter Hinweis zusätzlich zur Begrüßung: zuerst „Lernplan angepasst“, sonst die Kurz-Revanche;
+  während der Einführungs-Tour keiner.
+  - **Heute weiß, was gestern war** (Schalter `heute_gestern`; `lib/heute-gestern.ts` Regeln, `lib/heute-gestern-daten.ts`):
+    statt der festen Zeile unter dem Gruß eine Zeile zum letzten Lernen der letzten 30 Tage (Prüfungsmodus-Ergebnis mit
+    offenen Fehlern, offene Fehler einer Übung, zuletzt gelesene Seite, Lernplan von heute) mit Knopf genau dorthin.
+    Ohne KI, mehrere Satz-Varianten (je Person und Tag fest). Ergebnis-Zahlen erst ab 50 %, nie „x Tage nicht gelernt“;
+    nach 3+ Tagen „Schön, dass du wieder da bist – zuletzt am Montag …“. Nichts da: alte Zeile.
+  - **Kurz-Revanche** (Schalter `fehler_revanche`; `revancheLesen` in `lib/fehler-training.ts`): ein fälliger Fehler (nur
+    Übungsarten, die sich selbst auswerten) zum direkt Lösen auf „Heute“ – frühestens am Tag nach dem Eintragen,
+    höchstens eine pro Tag, „Später“ blendet sie für heute aus (Cookie `revanche_weg`). Gleiche Leitner-Stufen und
+    Spalten wie das Fehler-Training, auch wenn dessen Schalter aus ist; gelernt = Abhak-Moment. Ersetzt dort die Zeile
+    „Heute dran: n Fehler“ (Link „Alle n im Training“).
+  - **Lernplan passt sich an** (Schalter `plan_anpassen`, braucht `tagesziel`; `verpassteVerteilen` in
+    `lib/dranbleiben-rechnen.ts`, `planAnpassen` in `lib/dranbleiben.ts`): Ausgelassene Lerntage (vor heute, nicht
+    abgehakt) geben ihre Themen an die nächsten Tage ab heute ab (zuerst die leersten; der Wiederholungstag nur, wenn
+    nichts anderes bleibt). Läuft am Server beim Anzeigen von Heute und Dranbleiben, idempotent (der ausgelassene Tag ist
+    danach leer, „verschoben auf Mi“). Hinweis „Kein Stress, ich hab's auf Mi und Do verteilt“ (knapp: ehrlicher Satz
+    mit Vorschlag) mit kurzer Animation (nicht bei reduzierter Bewegung), „Rückgängig“ (Tage wie vorher, werden nicht
+    wieder verteilt) und „Passt“. Gespeichert in `dranbleiben.lernplaene` (`anpassung`, `behalten`), keine neue Tabelle.
 - **Budget:** *Admin → KI → Monatsbudget pro Schüler:in* (Standard 1 $, 0 = aus) gilt für Übungssets und Podcasts.
 - **Podcasts:** Auf jeder Themenseite „🎧 Podcast erstellen“: Die KI schreibt ein Gespräch (Lehrerin und Schüler) aus dem
   Stoff, ElevenLabs spricht es. Einmal pro Thema, dann für alle mit Zugang. Player mit Tempo, Kapiteln, ±15 s, Mitlesen und
