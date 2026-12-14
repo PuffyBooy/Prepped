@@ -131,6 +131,22 @@ export async function kiSperre(ich: Pick<AktuellerNutzer, "id" | "rolle">): Prom
 }
 
 /**
+ * Strenger Kinderschutz für neue KI-Funktionen (Lernen tiefer, 12/2026): Schüler:innen ohne ausdrückliches
+ * „mindestens 14“ (mind14 false ODER noch nicht beantwortet) zählen wie unter 14 – KI erst mit Zustimmung der Eltern,
+ * unabhängig vom Schalter „eltern_zustimmung“. Lehrkräfte und Admin: immer null.
+ */
+export async function kiSperreStreng(ich: Pick<AktuellerNutzer, "id" | "rolle">): Promise<KiSperre | null> {
+  const normal = await kiSperre(ich);
+  if (normal || ich.rolle !== "mitglied") return normal;
+  const s = await elternStand(ich.id);
+  if (s.mind14 === true || s.okAm) return null;
+  return {
+    art: "frage",
+    text: `Diese KI-Funktion ist erst ab 14 oder mit Zustimmung deiner Eltern da. Gib unter ${KONTO_WEG} an, ob du mindestens 14 bist – sonst können deine Eltern dort zustimmen.`,
+  };
+}
+
+/**
  * null = die Person darf KI-Funktionen (Tutor, Upload …) nutzen, sonst ein freundlicher Text.
  * (Wird auch beim Gruppen-Upload aufgerufen – Signatur nicht ändern.)
  */

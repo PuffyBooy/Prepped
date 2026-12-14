@@ -1542,6 +1542,13 @@ export const fehlerheft = pgTable(
     /** wie viele Tipps beim letzten Versuch nötig waren */
     tipps: integer("tipps").notNull().default(0),
     wieOft: integer("wie_oft").notNull().default(1),
+    /** Fehler-Training (Schalter „fehler_training“): Wiederholungs-Stufe 0–4 (Leitner-Kästen: 1, 3, 7, 14 Tage) */
+    stufe: integer("stufe").notNull().default(0),
+    /** wann der Eintrag wieder zum Üben dran ist (null = sofort) */
+    faelligAm: zeit("faellig_am"),
+    /** wie oft hintereinander richtig geübt */
+    richtigSerie: integer("richtig_serie").notNull().default(0),
+    geuebtAm: zeit("geuebt_am"),
     erledigt: boolean("erledigt").notNull().default(false),
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
     aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
@@ -2091,6 +2098,10 @@ export const probeschularbeit = pgTable(
     minuten: integer("minuten").notNull(),
     /** Prüfung aus dem Kalender („12“ oder „d-chemie-0“, wie lib/pruefungen.ts), sonst null */
     pruefungRef: text("pruefung_ref"),
+    /** „schularbeit“ oder „matura“ (Probe-Matura, Schalter „probe_matura“, lib/probe-matura.ts) */
+    art: text("art").notNull().default("schularbeit"),
+    /** Probe-Matura: Matura-Fach aus lib/matura.ts (z. B. „mathe-ahs“) */
+    maturaFach: text("matura_fach"),
     /** ab wie viel Prozent Note 1, 2, 3, 4 */
     schluessel: jsonb("schluessel").$type<number[]>().notNull(),
     aufgaben: jsonb("aufgaben").notNull().default([]),
@@ -2328,4 +2339,46 @@ export const webbild = pgTable(
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
   },
   (t) => [uniqueIndex("webbild_material_idx").on(t.materialId), index("webbild_schluessel_idx").on(t.schluessel)],
+);
+
+/**
+ * „Erklär's mir zurück“ (Schalter „erklaer_zurueck“, lib/erklaer-zurueck.ts): Schüler:innen erklären ein Thema in eigenen
+ * Worten, die KI vergleicht mit dem Lernstoff und zeigt, was sitzt und wo Lücken sind. Nur die Person selbst (RLS).
+ * Der eigene Text wird nach 6 Monaten gelöscht (lib/aufraeumen.ts), die Abdeckung bleibt für die Wissenslandkarte.
+ */
+export const erklaerVersuch = pgTable(
+  "erklaer_versuch",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** "fach/thema" */
+    themaId: text("thema_id").notNull(),
+    fach: text("fach").notNull(),
+    text: text("text").notNull().default(""),
+    /** 0–100: wie viel vom Wichtigen die Erklärung abdeckt */
+    abdeckung: integer("abdeckung").notNull().default(0),
+    /** { sitzt: string[], luecken: {punkt, tipp}[], fehler: {aussage, richtig}[], frage: string } */
+    ergebnis: jsonb("ergebnis").notNull().default({}),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [index("erklaer_versuch_user_idx").on(t.userId, t.themaId, t.erstelltAm)],
+);
+
+/**
+ * Wissenslandkarte (Schalter „wissenslandkarte“, lib/wissenslandkarte.ts): welches Thema vorher sitzen muss.
+ * thema_id braucht braucht_id (beide "fach/thema"). Setzen dürfen Admin und Lehrkräfte, die das Thema bearbeiten dürfen.
+ */
+export const themaVoraussetzung = pgTable(
+  "thema_voraussetzung",
+  {
+    themaId: text("thema_id").notNull(),
+    brauchtId: text("braucht_id").notNull(),
+    /** „hand“ (von einer Person) oder „ki“ (KI-Vorschlag, von einer Person übernommen) */
+    herkunft: text("herkunft").notNull().default("hand"),
+    erstelltVon: text("erstellt_von").references(() => user.id, { onDelete: "set null" }),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.themaId, t.brauchtId] }), index("thema_voraussetzung_braucht_idx").on(t.brauchtId)],
 );
