@@ -6,7 +6,7 @@
 // 3 Falscher Code → Fehlermeldung im Dialog, nichts geändert
 // 4 Richtiger Code → Rolle geändert, Bestätigung im Protokoll und an der Sitzung (session.bestaetigt_am)
 // 5 Zweite große Aktion innerhalb von 10 Minuten → kein Dialog; Protokoll-Export geht (200)
-// 6 Better Auth /api/auth/admin/* direkt aus dem Browser → 403 (set-role, impersonate-user, remove-user)
+// 6 Better Auth /api/auth/admin/* direkt aus dem Browser → 403/404 (set-role, impersonate-user, remove-user)
 // 7 Bestätigung abgelaufen (11 Minuten) → Dialog wieder da; Export ohne Bestätigung → 403
 // 8 Neue Sitzung (Handy 390 px, dunkel): Anmelden mit Code, Bestätigung gilt nur pro Sitzung → Dialog wieder da
 // Screenshots nach tests/e2e/shots/p166-*.png (deviceScaleFactor 2). Am Ende: Rollen, Zwei-Faktor, Sitzungen und
@@ -160,14 +160,15 @@ const dialogDa = (p, ms = 8000) => warte(async () => (await dialog(p).count()) =
     const exp = await a.request.get(B + '/admin/protokoll/export');
     pruef(exp.status() === 200 && (exp.headers()['content-type'] || '').includes('text/csv'), `Protokoll-Export geht (${exp.status()})`);
 
-    console.log('6 Better Auth /api/auth/admin/* direkt aus dem Browser → 403');
+    // app/api/auth/[...all]/route.ts lässt die Wege gar nicht durch (404), sonst sperrt der Haken in lib/auth.ts (403)
+    console.log('6 Better Auth /api/auth/admin/* direkt aus dem Browser → 403/404');
     for (const [weg, daten] of [
       ['set-role', { userId: C, role: 'admin' }],
       ['impersonate-user', { userId: C }],
       ['remove-user', { userId: C }],
     ]) {
       const r = await a.request.post(B + '/api/auth/admin/' + weg, { headers: { origin: B }, data: daten });
-      pruef(r.status() === 403, `/api/auth/admin/${weg}: ${r.status()}`);
+      pruef(r.status() === 403 || r.status() === 404, `/api/auth/admin/${weg} gesperrt: ${r.status()}`);
     }
     pruef(rolleC() === ROLLE_C && sql(`select count(*) from "user" where id = '${C}'`) === '1', 'schueler.c unverändert');
 
