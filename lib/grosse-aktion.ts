@@ -17,6 +17,8 @@ import { adminPflicht, type AktuellerNutzer } from "@/lib/session";
  * - Die Bestätigung gilt BESTAETIGT_MINUTEN lang für diese Sitzung (session.bestaetigt_am), danach wird neu gefragt.
  * - Ansehen geht immer – gesperrt sind nur die großen Aktionen. So kann sich niemand aus dem Admin aussperren.
  * - Notfall-Aus (z. B. Handy und Passkey verloren): Umgebungsvariable ADMIN_2FA_PFLICHT=aus am Server.
+ *   Nur für die Browser-Tests (tests/e2e/lauf.sh): ADMIN_2FA_PFLICHT=nur-mit-faktor – dann gilt die Pflicht nur für
+ *   Admins, die schon Zwei-Faktor haben (die Test-Admins der Grunddaten haben keinen, p166 richtet einen ein).
  * - App-Code: 5 falsche Codes → 15 Minuten Pause (dieselben Felder wie beim Login, two_factor.locked_until).
  *
  * Server: jede große Aktion ruft grosseAktionPflicht() statt adminPflicht() auf.
@@ -27,9 +29,23 @@ export const BESTAETIGT_MINUTEN = 10;
 const FEHLER_MAX = 5;
 const PAUSE_MINUTEN = 15;
 
-/** Notfall-Aus über die Umgebung (nur am Server setzbar) */
+type Modus = "an" | "aus" | "nur-mit-faktor";
+
+/** an (Vorgabe) · aus (Notfall) · nur-mit-faktor (Tests) – nur über die Umgebung am Server setzbar */
+export function pflichtModus(): Modus {
+  const v = (process.env.ADMIN_2FA_PFLICHT ?? "").trim().toLowerCase();
+  return v === "aus" ? "aus" : v === "nur-mit-faktor" ? "nur-mit-faktor" : "an";
+}
+
+/** Gilt die Pflicht für diese Person überhaupt? */
+function pflichtFuer(eingerichtet: boolean) {
+  const m = pflichtModus();
+  return m === "an" || (m === "nur-mit-faktor" && eingerichtet);
+}
+
+/** Notfall-Aus (oder Testmodus): kein Hinweis „Zwei-Faktor fehlt“ im Admin */
 export function pflichtAus() {
-  return (process.env.ADMIN_2FA_PFLICHT ?? "").trim().toLowerCase() === "aus";
+  return pflichtModus() !== "an";
 }
 
 export class BestaetigungFehlt extends Error {
@@ -81,7 +97,7 @@ export async function bestaetigungStand(ich: Pick<AktuellerNutzer, "id">): Promi
     if (z?.am) bis = new Date(z.am.getTime() + BESTAETIGT_MINUTEN * 60_000);
   }
   const frisch = Boolean(bis && bis.getTime() > Date.now() && f.eingerichtet);
-  return { pflicht: !pflichtAus(), frisch, totp: f.totp, passkeys: f.passkeys, bis: frisch && bis ? bis.toISOString() : null };
+  return { pflicht: pflichtFuer(f.eingerichtet), frisch, totp: f.totp, passkeys: f.passkeys, bis: frisch && bis ? bis.toISOString() : null };
 }
 
 /** Ist diese Sitzung gerade frisch bestätigt? */
@@ -102,8 +118,9 @@ export async function frischBestaetigt(): Promise<boolean> {
  */
 export async function grosseAktionPflicht(): Promise<AktuellerNutzer> {
   const ich = await adminPflicht();
-  if (pflichtAus()) return ich;
-  if (!(await faktorenVon(ich.id)).eingerichtet || !(await frischBestaetigt())) throw new BestaetigungFehlt();
+  const { eingerichtet } = await faktorenVon(ich.id);
+  if (!pflichtFuer(eingerichtet)) return ich;
+  if (!eingerichtet || !(await frischBestaetigt())) throw new BestaetigungFehlt();
   return ich;
 }
 

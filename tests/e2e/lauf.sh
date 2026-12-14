@@ -62,6 +62,9 @@ export UPLOAD_ORDNER=$REPO/uploads
 # eigene kleine Test-Inhalte statt des Ordners inhalte/ (tests/e2e/basis/inhalte/README.md)
 export INHALTE_ORDNER=$HIER/basis/inhalte
 export NEXT_TELEMETRY_DISABLED=1
+# Pflicht-2FA für große Admin-Aktionen (lib/grosse-aktion.ts): im Test nur für Admins, die schon Zwei-Faktor haben –
+# die Test-Admins der Grunddaten haben keinen, p166 richtet einen ein und prüft die Bestätigung
+export ADMIN_2FA_PFLICHT=nur-mit-faktor
 # KI-Stapel (Batch) im Test nach 3 Sekunden statt 2 Minuten nachsehen
 export KI_STAPEL_PAUSE_MS=3000
 
