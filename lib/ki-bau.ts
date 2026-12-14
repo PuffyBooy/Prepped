@@ -18,6 +18,7 @@ import type { AktuellerNutzer } from "@/lib/session";
 import { ansichtenPruefen, ansichtVorschlagen } from "@/lib/ansichten";
 import { fachTypLesen } from "@/lib/fach-typ-speicher";
 import { schalterAn } from "@/lib/schalter";
+import { SIM_FACH_NAME, SIM_MODELLE } from "@/lib/simulationen";
 import { freierSlug, seiteAnlegen, seiteLesen, seitenDesThemas, slugAus } from "@/lib/stoff";
 import { kiApiKey, tutorEinstellungenLesen, type Effort } from "@/lib/tutor";
 import { DATEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
@@ -352,6 +353,21 @@ Grafiken (diagramm, geometrie): höchstens 1–2 große Grafiken pro Seite, nur 
 /** Hinweis an die KI, wenn der Schalter faecher_bausteine für die Lehrkraft aus ist */
 export const FAECHER_AUS = "Verwende die Fach-Bausteine kette, person, vergleich, zeitquiz, memo, quelle, beschriftung, kreislauf und diagramm NICHT (noch nicht freigeschaltet) – nimm stattdessen text, kasten, zuordnen, reihenfolge oder aufgaben.";
 
+/**
+ * Schalter simulationen: Baustein „simulation“ mit einem der festen Modelle aus lib/simulationen.ts (keine eigenen
+ * Formeln). Kommt beim Seitenbau nur dazu, wenn der Schalter für die Person an ist; sonst sagt SIMULATION_AUS, dass sie
+ * ihn nicht verwenden soll (kiBloeckeUebernehmen lässt unbekannte Modelle ohnehin weg).
+ */
+export const SIMULATION_TEXT = `Zusatz-Baustein Simulation (simulation) – Regler, Graph und Kennwerte, die der Browser selbst rechnet; SPARSAM: höchstens 1 pro Seite, nur wo Ausprobieren beim Verstehen hilft (Physik, Mathematik, Wirtschaft/Rechnungswesen). Es gibt NUR diese festen Modelle (modell = id, Parameter-Namen in Klammern mit Einheit und Bereich):
+${SIM_MODELLE.map((m) => `- ${m.id}: ${m.name} (${SIM_FACH_NAME[m.fach]}) – ${m.parameter.map((q) => `${q.name} = ${q.label}${q.einheit ? ` in ${q.einheit}` : ""}, ${q.min}…${q.max}`).join("; ")}`).join("\n")}
+Format: {"typ":"simulation","titel":"…","modell":"wurf","text":"…","start":[{"name":"alpha","wert":30}],"frage":{"frage":"…","antwort":45,"toleranz":1,"einheit":"°"}}
+- text: Arbeitsauftrag in 1–2 Sätzen (Markdown/LaTeX): was soll man verändern und beobachten? (z. B. „Verändere α und finde den Winkel mit der größten Wurfweite.“)
+- start: nur Parameter, die vom Standard abweichen sollen (sonst []).
+- frage: eine Ablese-Frage, deren Antwort man mit den Reglern selbst herausfindet; antwort = Zahl (Punkt als Dezimalzeichen), toleranz passend zur Genauigkeit beim Ablesen, einheit kurz. Keine Frage: frage = "" (antwort 0, toleranz 0, einheit "").`;
+
+/** Hinweis an die KI, wenn der Schalter simulationen aus ist */
+export const SIMULATION_AUS = "Verwende den Baustein simulation NICHT (noch nicht freigeschaltet).";
+
 /** Beschreibung der Bausteine für die KI – gemeinsam für Seitenbau (hier) und Übungssets (lib/uebungen.ts) */
 
 export const BAUSTEINE_TEXT = `- ueberschrift: gliedert die Seite in Abschnitte (kurz, ohne Nummer).
@@ -665,6 +681,8 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: Jo
     if (vorhersageAn) inhalt.push({ type: "text", text: VORHERSAGE_TEXT });
     // Etappe 13: Fach-Bausteine nur mit Schalter faecher_bausteine
     if (!(await schalterAn("faecher_bausteine", ich))) inhalt.push({ type: "text", text: FAECHER_AUS });
+    // Schalter simulationen: feste Modelle mit Reglern (sonst nicht verwenden)
+    inhalt.push({ type: "text", text: (await schalterAn("simulationen", ich)) ? SIMULATION_TEXT : SIMULATION_AUS });
     // Schalter freie_bilder: Bild-Wünsche erlaubt (der Server löst sie nach dem Bau auf)
     const freieBilder = await schalterAn("freie_bilder", ich);
     inhalt.push({ type: "text", text: freieBilder ? BILD_REGEL : BILD_AUS });

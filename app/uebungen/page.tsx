@@ -41,6 +41,8 @@ export default async function UebungenSeite() {
   const zuletzt = await zuletztGelernt(ich.id, await faecherLesen(await inhaltOptionen(ich)), 6);
   // Etappe 14: Probeschularbeit, Notenrechner, Dranbleiben – nur mit Schalter (lib/schalter.ts)
   const [probeAn, rechnerAn, zielAn] = await Promise.all([funktionAn("probeschularbeit"), funktionAn("notenrechner"), funktionAn("tagesziel")]);
+  // Schalter simulationen: Galerie „Simulationen zum Ausprobieren“
+  const simAn = await funktionAn("simulationen");
   const stand = zielAn ? await dranbleibenStand(ich.id) : null;
 
   return (
@@ -97,6 +99,17 @@ export default async function UebungenSeite() {
               {t.rechnerTitel} <BetaAbzeichen />
             </b>
             <span>{t.rechnerText}</span>
+          </Link>
+        )}
+        {simAn && (
+          <Link href="/uebungen/simulationen" className="uebung-kachel" data-test="einstieg-simulationen">
+            <span className="uebung-kachel-symbol" aria-hidden>
+              <Ikon name="play" />
+            </span>
+            <b>
+              {t.simTitel} <BetaAbzeichen />
+            </b>
+            <span>{t.simText}</span>
           </Link>
         )}
         {stand && (

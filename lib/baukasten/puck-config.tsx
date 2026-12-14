@@ -6,9 +6,10 @@ import TextEditor from "@/components/baukasten/TextEditor";
 import BildSuche from "@/components/baukasten/BildSuche";
 import { BlockAnzeige, type MaterialInfo } from "@/components/bloecke/BloeckeAnzeige";
 import { LayoutAbschnitt, LayoutAufklappen, LayoutRaster, LayoutSpalten, LayoutTabs } from "@/components/bloecke/Layouts";
-import { BLOCK_TYPEN, FAECHER_TYPEN, KASTEN_ARTEN, KASTEN_NAME, KETTEN_ARTEN, KETTEN_NAME, LAYOUT_TYPEN, leererBlock, MATHE_TYPEN, SCHEMA_FORMEN, SCHEMA_NAME, type Block, type BlockTyp } from "@/lib/bloecke";
+import { BLOCK_TYPEN, FAECHER_TYPEN, SIMULATION_TYPEN, KASTEN_ARTEN, KASTEN_NAME, KETTEN_ARTEN, KETTEN_NAME, LAYOUT_TYPEN, leererBlock, MATHE_TYPEN, SCHEMA_FORMEN, SCHEMA_NAME, type Block, type BlockTyp } from "@/lib/bloecke";
 import { LAYOUT_KOMPONENTEN } from "./umwandler";
 import { Vorhersage } from "@/components/bloecke/LernenInteraktiv";
+import { SIM_FACH_NAME, SIM_MODELLE, simModell, simStartwerte, type SimModell } from "@/lib/simulationen";
 
 /**
  * Puck-Konfiguration des Baukastens: alle Inhalts-Blöcke (lib/bloecke.ts) und die Layout-Blöcke.
@@ -365,12 +366,108 @@ const FELDER: Record<BlockTyp, Fields> = {
     quelle: text("Quelle der Zahlen (z. B. Statistik Austria, 2024)"),
     frage: frageFeld,
   },
+  // Schalter simulationen: Startwerte und Frage hängen vom Modell ab (simulationFelder)
+  simulation: {
+    modell: { type: "select", label: "Modell", options: SIM_MODELLE.map((m) => ({ label: `${SIM_FACH_NAME[m.fach]}: ${m.name}`, value: m.id })) },
+    titel: text("Titel (leer = Name des Modells)"),
+    text: lang("Arbeitsauftrag (Markdown): Was sollen die Schüler:innen ausprobieren und beobachten?"),
+    start: startFeld(SIM_MODELLE[0]),
+    frage: simFrageFeld(SIM_MODELLE[0]),
+  },
   kreislauf: {
     titel: text("Titel"),
     kreis: janein("Kreislauf (nach dem letzten Schritt geht es von vorne los)?"),
     schritte: liste("Schritte", { titel: text("Schritt"), text: lang("Erklärung") }, { titel: "", text: "" }, (x) => x.titel),
   },
 };
+
+/* ------------------------------ Simulation ------------------------------ */
+
+type SimFrage = { frage: string; antwort: number; toleranz: number; einheit: string };
+
+/** Startwerte der Regler: je Parameter des Modells ein Zahlenfeld (leer = Vorgabe des Modells) */
+function startFeld(m: SimModell): CustomField<Record<string, number> | undefined> {
+  return {
+    type: "custom",
+    label: "Startwerte der Regler",
+    render: ({ value, onChange, readOnly, name }): ReactElement => {
+      const werte = value ?? {};
+      const vorgabe = simStartwerte(m);
+      return (
+        <div className="bk-feld-liste" data-feld="sim-start">
+          <span className="bk-feld-titel">Startwerte der Regler (leer = Vorgabe)</span>
+          {m.parameter.map((q) => (
+            <label key={q.name} className="bk-feld-liste">
+              <span className="klein">
+                {q.label}
+                {q.einheit ? ` in ${q.einheit}` : ""} ({q.min} bis {q.max})
+              </span>
+              <input
+                type="number"
+                className="eingabe"
+                name={`${name}.${q.name}`}
+                min={q.min}
+                max={q.max}
+                step="any"
+                placeholder={String(vorgabe[q.name])}
+                readOnly={readOnly}
+                value={werte[q.name] ?? ""}
+                onChange={(e) => {
+                  const rest = Object.fromEntries(Object.entries(werte).filter(([k]) => k !== q.name && m.parameter.some((x) => x.name === k)));
+                  const n = e.target.value === "" ? NaN : Number(e.target.value);
+                  onChange(Number.isFinite(n) ? { ...rest, [q.name]: n } : rest);
+                }}
+              />
+            </label>
+          ))}
+        </div>
+      );
+    },
+  };
+}
+
+/** Ablese-Frage: Frage, richtige Zahl, Toleranz, Einheit – mit Knopf „Beispiel-Frage einsetzen“ */
+function simFrageFeld(m: SimModell): CustomField<SimFrage | undefined> {
+  return {
+    type: "custom",
+    label: "Frage zur Simulation (optional)",
+    render: ({ value, onChange, readOnly, name }): ReactElement => {
+      const f: SimFrage = { frage: "", antwort: 0, toleranz: 0, einheit: "", ...(value ?? {}) };
+      const setze = (neu: Partial<SimFrage>) => onChange({ ...f, ...neu });
+      const zahlFeld = (feld: "antwort" | "toleranz", label: string) => (
+        <label className="bk-feld-liste">
+          <span className="klein">{label}</span>
+          <input type="number" step="any" className="eingabe" name={`${name}.${feld}`} readOnly={readOnly} value={Number.isFinite(f[feld]) ? f[feld] : 0} onChange={(e) => setze({ [feld]: Number(e.target.value) || 0 })} />
+        </label>
+      );
+      return (
+        <div className="bk-feld-liste" data-feld="sim-frage">
+          <span className="bk-feld-titel">Frage zur Simulation (leer = keine)</span>
+          <label className="bk-feld-liste">
+            <span className="klein">Frage (z. B. Bei welchem Winkel fliegt der Ball am weitesten?)</span>
+            <textarea name={`${name}.frage`} rows={2} readOnly={readOnly} value={f.frage} onChange={(e) => setze({ frage: e.target.value })} />
+          </label>
+          {zahlFeld("antwort", "Richtige Zahl")}
+          {zahlFeld("toleranz", "Erlaubte Abweichung (z. B. 1)")}
+          <label className="bk-feld-liste">
+            <span className="klein">Einheit (z. B. °, m, €)</span>
+            <input className="eingabe" name={`${name}.einheit`} readOnly={readOnly} value={f.einheit} onChange={(e) => setze({ einheit: e.target.value })} />
+          </label>
+          {!readOnly && (
+            <button type="button" className="knopf geist klein" onClick={() => onChange({ ...m.beispiel })}>
+              Beispiel-Frage einsetzen
+            </button>
+          )}
+        </div>
+      );
+    },
+  };
+}
+
+function simulationFelder(fields: Fields, modell: string): Fields {
+  const m = simModell(modell) ?? SIM_MODELLE[0];
+  return { ...fields, start: startFeld(m) as Field, frage: simFrageFeld(m) as Field };
+}
 
 /* ------------------------------ Komponenten ------------------------------ */
 
@@ -434,6 +531,8 @@ function inhaltsKomponente(typ: BlockTyp, materialien: Record<number, MaterialIn
     defaultProps,
     // Diagramm: nur die Felder, die zur gewählten Art gehören (sonst wird es unübersichtlich)
     ...(typ === "diagramm" ? { resolveFields: (data: { props: Props }) => diagrammFelder(fields, String(data.props.art)) } : {}),
+    // Simulation: Startwerte und Beispiel-Frage passend zum gewählten Modell
+    ...(typ === "simulation" ? { resolveFields: (data: { props: Props }) => simulationFelder(fields, String(data.props.modell)) } : {}),
     render: (props) => <BlockAnzeige b={alsBlock(typ, props)} materialien={materialien} />,
   };
 }
@@ -542,7 +641,13 @@ const MEDIEN: BlockTyp[] = ["bild", "video", "video-stelle", "datei", "link"];
  */
 export function baukastenConfig(
   materialien: Record<number, MaterialInfo> = {},
-  { mathe = false, faecher = false, lernen = false, bildSuche }: { mathe?: boolean; faecher?: boolean; /** Schalter lernen_interaktiv: „Erst raten“ in der Palette */ lernen?: boolean; bildSuche?: BildSucheOption } = {},
+  {
+    mathe = false,
+    faecher = false,
+    lernen = false,
+    simulationen = false,
+    bildSuche,
+  }: { mathe?: boolean; faecher?: boolean; /** Schalter lernen_interaktiv: „Erst raten“ in der Palette */ lernen?: boolean; /** Schalter simulationen: Gruppe „Simulation“ */ simulationen?: boolean; bildSuche?: BildSucheOption } = {},
 ): Config {
   const components = {} as Record<PuckTyp, ComponentConfig>;
   for (const { typ } of BLOCK_TYPEN) components[typ] = inhaltsKomponente(typ, materialien, bildSuche);
@@ -556,6 +661,7 @@ export function baukastenConfig(
       medien: { title: "Medien", components: MEDIEN },
       ...(mathe ? { mathe: { title: "Mathe", components: MATHE_TYPEN } } : {}),
       faecher: { title: "Fächer", components: FAECHER_TYPEN, visible: faecher },
+      simulation: { title: "Simulation", components: SIMULATION_TYPEN, visible: simulationen },
       // ohne Schalter: die Mathe-Bausteine in keiner Gruppe – Puck sammelt sie unter „Weitere“, die bleibt verborgen
       other: { visible: false },
     },

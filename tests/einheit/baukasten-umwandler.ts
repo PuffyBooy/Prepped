@@ -238,6 +238,8 @@ const beispiele: Record<Block["typ"], Block> = {
   // Anschaulich (Paket A1)
   geometrie: { ...(leererBlock("geometrie") as Extract<Block, { typ: "geometrie" }>), id: "ge" },
   diagramm: { ...(leererBlock("diagramm") as Extract<Block, { typ: "diagramm" }>), id: "di", art: "zeitstrahl", ereignisse: [{ zeit: "1914", text: "Krieg" }, { zeit: "1918", text: "Ende" }] },
+  // Schalter simulationen
+  simulation: { id: "si", typ: "simulation", titel: "Wurf", modell: "wurf", text: "", start: { alpha: 30 }, frage: { frage: "Weite?", antwort: 19.86, toleranz: 0.1, einheit: "m" } },
 };
 
 for (const { typ } of BLOCK_TYPEN) {

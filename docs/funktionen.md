@@ -495,6 +495,16 @@ jeder Tutor-Antwort; einmal nach 14 Tagen „Würdest du Prepped weiterempfehlen
   (oder einer Prüfung) eine Schularbeit mit Uhr zusammen; Punkte und Note nach dem Notenschlüssel, Falsches kommt ins Fehlerheft.
 - **Notenrechner** (Schalter „notenrechner“, `/uebungen/notenrechner`): Noten pro Fach eintragen, Ziel wählen, Prepped
   rechnet mit. Gespeichert wird nur für die Person selbst.
+- **Simulationen zum Ausprobieren** (Schalter „simulationen“, `lib/simulationen.ts`, `components/bloecke/Simulation.tsx`):
+  Baustein „Simulation“ für Lernseiten und die Galerie `/uebungen/simulationen` (nach Fach filterbar, ohne KI – auch
+  unter 14). Feste Modelle im Code, keine freien Formeln: schiefer Wurf, Fadenpendel, Federpendel mit Dämpfung, freier
+  Fall mit Luftwiderstand, schiefe Ebene mit Reibung, Ohmsches Gesetz (Reihe/parallel), exponentielles Wachstum/Zerfall,
+  Zinseszins mit Sparrate, Kredit mit Annuität. Regler und Zahlenfeld je Parameter, der Graph und die Kennwerte
+  (Wurfweite, Periode, Endkapital …) ändern sich sofort; „Kurve merken“ lässt die vorige Kurve blass stehen; kleine
+  Animation mit Start/Stopp (startet von selbst nur ohne „Bewegung reduzieren“); optional eine Ablese-Frage mit „Prüfen“
+  (nicht im Fehlerheft). Im Baukasten: Modell, Startwerte, Arbeitsauftrag und Frage (mit Beispiel-Frage je Modell).
+  Beim KI-Seitenbau darf die KI höchstens eine Simulation mit einem der Modelle einsetzen. Schalter aus: der Baustein
+  steht als kurzer Text da (Werte, Ergebnis, Frage mit Lösung), die Galerie ist weg.
 - **Avatar und Mini-Profil** (Schalter „avatar“ und „mini_profil“): Statt eines Fotos ein Sticker aus Bausteinen;
   `/profil/<benutzername>` zeigt nur Leuten aus einer gemeinsamen Gruppe oder Klasse Avatar, Namen, Klasse, Schule
   und Lerntage (keine Noten, keine Ergebnisse).

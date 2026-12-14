@@ -11,6 +11,7 @@ import MatheBaustein from "./Mathe";
 import { useBeiAbgabe, useUebung } from "./uebung-kontext";
 import FaecherBaustein from "./FaecherBausteine";
 import { DiagrammBaustein, GeometrieBaustein } from "./Anschaulich";
+import { SimulationBaustein } from "./Simulation";
 import { umfrageAnfragen } from "@/components/umfrage/umfrage-client";
 import { funktionGenutzt, nutzungEreignis } from "@/lib/browser/nutzung";
 import { useSprache } from "@/components/SprachKontext";
@@ -150,6 +151,9 @@ export function BlockAnzeige({ b, materialien }: { b: Block; materialien: Record
       return <GeometrieBaustein b={b} />;
     case "diagramm":
       return <DiagrammBaustein b={b} />;
+    // Schalter simulationen (sonst als Text)
+    case "simulation":
+      return <SimulationBaustein b={b} />;
     case "bild": {
       const m = materialien[b.materialId];
       if (!m) return null;

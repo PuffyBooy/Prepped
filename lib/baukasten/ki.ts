@@ -6,7 +6,7 @@ import { bloeckeFlach, bloeckeZuText, kiBlockSchema, kiBloeckeUebernehmen, MATHE
 import { db } from "@/lib/db";
 import { kiNutzung } from "@/lib/db/schema";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
-import { BAUSTEINE_TEXT, kostenMikro, MATHE_BAUSTEINE_TEXT, materialTeile, URHEBER_REGEL } from "@/lib/ki-bau";
+import { BAUSTEINE_TEXT, kostenMikro, MATHE_BAUSTEINE_TEXT, materialTeile, SIMULATION_TEXT, URHEBER_REGEL } from "@/lib/ki-bau";
 import { DATEN_REGEL, datenText } from "@/lib/ki-sicher";
 import { protokollieren } from "@/lib/protokoll";
 import type { AktuellerNutzer } from "@/lib/session";
@@ -123,6 +123,8 @@ export async function kiBaustein(
     { type: "text", text: `Gewählter Block:\n<auftrag>\n${datenText(JSON.stringify(ohneIds(d.auswahl)).slice(0, 20_000))}\n</auftrag>` },
     // Etappe 12: Beschreibung der Mathe-Bausteine nur, wenn einer davon bearbeitet wird
     ...(typen.some((t) => (MATHE_TYPEN as string[]).includes(t)) ? [{ type: "text" as const, text: MATHE_BAUSTEINE_TEXT }] : []),
+    // Schalter simulationen: nur, wenn eine Simulation bearbeitet wird (ohne Schalter gibt es sie nicht in der Palette)
+    ...(typen.includes("simulation") ? [{ type: "text" as const, text: SIMULATION_TEXT }] : []),
     { type: "text", text: `Aufgabe: ${KI_AKTIONEN[d.aktion].auftrag}` },
     ...(d.aktion === "wunsch"
       ? [

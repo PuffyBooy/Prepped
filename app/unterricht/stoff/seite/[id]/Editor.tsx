@@ -262,8 +262,8 @@ function Einfuegen({ onWahl }: { onWahl: (t: BlockTyp) => void }) {
         }}
       >
         <option value="">{tx.editor.einfuegenWahl}</option>
-        {/* Etappe 12: die Mathe-Bausteine gibt es nur im neuen Baukasten; Etappe 13: Fach-Bausteine nur mit Schalter */}
-        {BLOCK_TYPEN.filter((t) => !MATHE_TYPEN.includes(t.typ) && (faecher || !istFaecherTyp(t.typ))).map((t) => (
+        {/* Etappe 12: die Mathe-Bausteine (und die Simulation) gibt es nur im neuen Baukasten; Etappe 13: Fach-Bausteine nur mit Schalter */}
+        {BLOCK_TYPEN.filter((t) => !MATHE_TYPEN.includes(t.typ) && t.typ !== "simulation" && (faecher || !istFaecherTyp(t.typ))).map((t) => (
           <option key={t.typ} value={t.typ}>
             {tx.bloecke[t.typ]?.name ?? t.name} – {tx.bloecke[t.typ]?.hilfe ?? t.hilfe}
           </option>

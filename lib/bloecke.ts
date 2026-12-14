@@ -3,6 +3,7 @@ import { z } from "zod";
 import { eindeutigLoesbar, gleichungLesen } from "./mathe";
 import { eingabeLesen, funktionPruefen, rechenaufgabePruefen, zahlText } from "./rechnen";
 import { DIAGRAMM_ARTEN, diagrammZeichnung, geometrieZeichnung, MAX_SCHRITT } from "./zeichnung-schema";
+import { kennwertText, parameterText, simLoesungText, simModell, simStartwerte, SIM_MODELL_IDS } from "./simulationen";
 
 /**
  * Bausteine einer Lernseite (Baukasten). Eine Seite ist eine Liste von Blöcken.
@@ -226,6 +227,20 @@ export const blockSchema = z.discriminatedUnion("typ", [
     quelle: kurz,
     frage: bildFrage,
   }),
+  /**
+   * Simulation (Schalter simulationen): ein festes Modell aus lib/simulationen.ts mit Reglern, Graph, Kennwerten und
+   * Animation. `start` = Startwerte der Regler (fehlende = Vorgabe des Modells), `frage` = Ablese-Frage (leer = keine).
+   * Ohne Schalter steht sie als kurzer Text da (simulationText).
+   */
+  z.object({
+    id,
+    typ: z.literal("simulation"),
+    titel: kurz,
+    modell: z.string().max(40),
+    text: md,
+    start: z.record(z.string().max(30), z.number().finite()).optional(),
+    frage: z.object({ frage: z.string().max(2000), antwort: z.number().finite(), toleranz: z.number().finite().min(0).max(1e9), einheit: z.string().max(20) }).optional(),
+  }),
 ]);
 
 export type Block = z.infer<typeof blockSchema>;
@@ -393,12 +408,16 @@ export const BLOCK_TYPEN: { typ: BlockTyp; name: string; hilfe: string }[] = [
   // Anschaulich (Paket A1)
   { typ: "geometrie", name: "Geometrie-Skizze", hilfe: "Dreieck, Winkel, Kreis … gezeichnet – auch Schritt für Schritt, mit Frage" },
   { typ: "diagramm", name: "Diagramm", hilfe: "Balken, Kreis, Zeitstrahl, Ablauf, Zahlenstrahl – mit Ablese-Frage" },
+  // Schalter simulationen
+  { typ: "simulation", name: "Simulation zum Ausprobieren", hilfe: "Wurf, Pendel, Feder, Zinseszins … mit Reglern – der Graph ändert sich sofort" },
 ];
 
 /** Etappe 12: die Mathe-Bausteine (Schalter mathe_interaktiv) */
 export const MATHE_TYPEN: BlockTyp[] = ["rechenweg", "variante", "graph", "waage", "geometrie"];
 /** Etappe 13: die Fach-Bausteine (Schalter faecher_bausteine) */
 export const FAECHER_TYPEN: BlockTyp[] = ["kette", "person", "vergleich", "zeitquiz", "memo", "quelle", "beschriftung", "kreislauf", "diagramm"];
+/** Schalter simulationen: nur dann steht der Baustein in der Palette (vorhandene bleiben bearbeitbar) */
+export const SIMULATION_TYPEN: BlockTyp[] = ["simulation"];
 export function istFaecherTyp(typ: string): boolean {
   return (FAECHER_TYPEN as string[]).includes(typ);
 }
@@ -559,6 +578,16 @@ export function leererBlock(typ: BlockTyp, materialId?: number): Block {
         quelle: "",
         frage: { text: "Wie viele Einwohner:innen waren es 2020?", antwort: "8,9", toleranz: 0.1, einheit: "Mio.", auswahl: [], richtig: 0, erklaerung: "" },
       };
+    case "simulation":
+      return {
+        ...b,
+        typ,
+        titel: "Schiefer Wurf",
+        modell: "wurf",
+        text: "Verändere den Winkel und beobachte die Wurfweite. Mit „Kurve merken“ kannst du zwei Würfe vergleichen.",
+        start: {},
+        frage: { frage: "", antwort: 0, toleranz: 0, einheit: "" },
+      };
   }
 }
 
@@ -632,6 +661,9 @@ export function bloeckeZuText(bloecke: Block[]): string {
         break;
       case "geometrie":
         teile.push(geometrieText(b));
+        break;
+      case "simulation":
+        teile.push(simulationText(b));
         break;
       case "vokabeln":
         teile.push(`Vokabeln${b.titel ? `: ${b.titel}` : ""} (${b.links} – ${b.rechts})\n` + b.paare.map((x) => `- ${x.wort} = ${x.bedeutung}`).join("\n"));
@@ -940,6 +972,15 @@ export const kiBlockSchema = z.discriminatedUnion("typ", [
     quelle: z.string(),
     frage: kiBildFrage,
   }),
+  // Schalter simulationen (lib/ki-bau.ts SIMULATION_TEXT): festes Modell, Startwerte als Liste, Frage optional (frage leer = keine)
+  z.object({
+    typ: z.literal("simulation"),
+    titel: z.string(),
+    modell: z.string(),
+    text: z.string(),
+    start: z.array(z.object({ name: z.string(), wert: z.number() })),
+    frage: z.object({ frage: z.string(), antwort: z.number(), toleranz: z.number(), einheit: z.string() }),
+  }),
 ]);
 
 export const kiSeiteSchema = z.object({
@@ -1035,6 +1076,12 @@ export function kiBloeckeUebernehmen(ki: KiSeite["bloecke"], alt: Block[], video
       const bis = videos.get(k.materialId);
       if (bis === undefined || sek === null || (bis !== null && sek > bis)) continue;
       aus.push({ id: neueId(), typ: "video-stelle", materialId: k.materialId, start: sek, titel: k.titel.trim().slice(0, 200) });
+      continue;
+    }
+    // Simulation: Startwerte kommen als Liste, gespeichert wird { name: wert }
+    if (k.typ === "simulation") {
+      const sim = simulationAusKi(k);
+      if (sim) aus.push(sim);
       continue;
     }
     const kandidat = { ...k, id: neueId() } as Block;
@@ -1169,6 +1216,8 @@ export function kiBlockSaeubern(b: Block): Block | null {
       return geometrieSaeubern(b);
     case "diagramm":
       return diagrammSaeubern(b);
+    case "simulation":
+      return simulationSaeubern(b);
     default:
       return b;
   }
@@ -1434,3 +1483,58 @@ function diagrammSaeubern(b: DiagrammBlock): DiagrammBlock | null {
     frage: bildFrageSaeubern(b.frage),
   };
 }
+
+/* ------------------------------------------------------------------ */
+/* Simulationen (Schalter simulationen, lib/simulationen.ts)            */
+/* ------------------------------------------------------------------ */
+
+export type SimulationBlock = Extract<Block, { typ: "simulation" }>;
+
+/** Hat die Simulation eine Ablese-Frage? */
+export function simulationFrage(b: SimulationBlock) {
+  return b.frage && b.frage.frage.trim() ? b.frage : null;
+}
+
+/** Nur bekannte Modelle; Startwerte auf die Regler gebracht (unbekannte Namen fallen weg), leere Frage weg */
+export function simulationSaeubern(b: SimulationBlock): SimulationBlock | null {
+  const m = simModell(b.modell.trim());
+  if (!m) return null;
+  const f = b.frage;
+  const frage = f && f.frage.trim() && Number.isFinite(f.antwort) ? { frage: f.frage.trim(), antwort: f.antwort, toleranz: Math.max(0, Number.isFinite(f.toleranz) ? f.toleranz : 0), einheit: f.einheit.trim().slice(0, 20) } : undefined;
+  const start = Object.fromEntries(Object.entries(simStartwerte(m, b.start ?? {})).filter(([k]) => b.start && k in b.start));
+  return { ...b, modell: m.id, titel: b.titel.trim().slice(0, 300), start, ...(frage ? { frage } : { frage: undefined }) };
+}
+
+/** KI-Baustein → gespeicherter Baustein (Startwerte als Objekt); null bei unbekanntem Modell */
+function simulationAusKi(k: Extract<KiSeite["bloecke"][number], { typ: "simulation" }>): SimulationBlock | null {
+  const start: Record<string, number> = {};
+  for (const s of k.start ?? []) if (typeof s?.name === "string" && Number.isFinite(s.wert)) start[s.name.trim()] = s.wert;
+  const roh: SimulationBlock = { id: neueId(), typ: "simulation", titel: k.titel, modell: k.modell, text: k.text, start, frage: k.frage };
+  const sauber = simulationSaeubern(roh);
+  if (!sauber) return null;
+  const g = blockSchema.safeParse(JSON.parse(JSON.stringify(sauber)));
+  return g.success ? (g.data as SimulationBlock) : null;
+}
+
+/** Simulation als lesbarer Text (für Tutor, Suche und als Ersatz ohne Schalter): Modell, Startwerte, Kennwerte, Frage */
+export function simulationText(b: SimulationBlock): string {
+  const m = simModell(b.modell);
+  if (!m) return b.titel ? `**${b.titel}**` : "";
+  const w = simStartwerte(m, b.start);
+  const e = m.rechnen(w);
+  const mitEinheit = (wert: string, einheit: string) => (einheit ? (einheit === "°" ? `${wert}°` : `${wert} ${einheit}`) : wert);
+  const f = simulationFrage(b);
+  const zeilen = [
+    `**Simulation: ${b.titel.trim() || m.name}**${b.titel.trim() && b.titel.trim() !== m.name ? ` (${m.name})` : ""}`,
+    "",
+    b.text.trim() || m.kurz,
+    "",
+    `- Werte: ${m.parameter.map((q) => `${q.zeichen} = ${mitEinheit(parameterText(q, w[q.name]), q.einheit)}`).join(", ")}`,
+    `- Ergebnis: ${e.kennwerte.map((k) => `${k.name} = ${kennwertText(k)}`).join(", ")}`,
+    ...(f ? ["", `Frage: ${f.frage.replace(/\s+/g, " ")}`, `Lösung: ${simLoesungText(f)}`] : []),
+  ];
+  return zeilen.join("\n").trim();
+}
+
+/** Alle Modell-Namen (für die KI-Beschreibung) */
+export const SIMULATION_MODELLE = SIM_MODELL_IDS;
