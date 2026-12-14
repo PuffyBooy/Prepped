@@ -10,6 +10,8 @@ import { faecherLesen } from "@/lib/inhalte";
 import { lehrkraefteLesen } from "@/lib/kurse";
 import { offeneVorschlaege } from "@/lib/vorschlaege";
 import { adminPflicht } from "@/lib/session";
+import { GrosseAktionRahmen } from "@/components/GrosseAktion";
+import { bestaetigungStand, pflichtAus } from "@/lib/grosse-aktion";
 import { workerZustand } from "@/lib/job-einstellungen";
 import { feedbackNeuAnzahl } from "@/lib/feedback";
 import { meldungenOffenAnzahl } from "@/lib/meldungen";
@@ -31,7 +33,9 @@ const anzahl = async (q: Promise<{ n: number }[]>) => (await q)[0]?.n ?? 0;
  * oben Brotkrume, Überschrift, „+ Neu“ und die Tabs des Bereichs. Nur der Admin kommt hier rein.
  */
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  await adminPflicht();
+  const ich = await adminPflicht();
+  // Pflicht-2FA (lib/grosse-aktion.ts): ohne Zwei-Faktor oben ein Hinweis – große Aktionen sind dann gesperrt
+  const zweiFaktorStand = bestaetigungStand(ich).catch(() => null);
   const sprache = await spracheAktuell();
   const t = TEXTE[sprache];
   // Etappe 3c: neues Feedback (läuft neben den anderen Abfragen)
@@ -59,7 +63,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     // Seite mit eigenem Worker: meldet er sich nicht, deutlich oben auf jeder Admin-Seite
     workerZustand().catch(() => null),
   ]);
-  const [feedback, meldungen, schuelerStoff, [kiAn, mailAn]] = await Promise.all([feedbackZahl, meldungenZahl, schuelerStoffZahl, statusZahl]);
+  const [feedback, meldungen, schuelerStoff, [kiAn, mailAn], zfStand] = await Promise.all([feedbackZahl, meldungenZahl, schuelerStoffZahl, statusZahl, zweiFaktorStand]);
+  const zweiFaktorFehlt = Boolean(zfStand && !zfStand.totp && zfStand.passkeys === 0 && !pflichtAus());
   const zaehler = { anfragen, mitschriften, wuensche, vorschlaege, feedback, meldungen, schuelerStoff, postfach: anfragen + mitschriften + wuensche + vorschlaege + feedback + meldungen };
   const neu = (
     <Suspense>
@@ -73,6 +78,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     </Suspense>
   );
   return (
+    <GrosseAktionRahmen pflicht={zfStand?.pflicht ?? true} bis={zfStand?.bis ?? null}>
     <main className="seite admin-rahmen">
       <AdminNavigation zaehler={zaehler} anzahl={{ Inhalte: faecher.length, Personen: personen, Klassen: klassen.filter((k) => k.art === "klasse").length }} />
       <div className="admin-inhalt stapel">
@@ -84,8 +90,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <Link href="/admin/jobs">{t.zumHintergrund}</Link>
           </p>
         )}
+        {zweiFaktorFehlt && (
+          <p className="meldung fehler" role="status" id="zwei-faktor-fehlt">
+            🔐 {t.zweiFaktorFehlt} <Link href="/konto/sicherheit">{t.zweiFaktorEinrichten}</Link>
+          </p>
+        )}
         {children}
       </div>
     </main>
+    </GrosseAktionRahmen>
   );
 }

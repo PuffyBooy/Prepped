@@ -1,14 +1,14 @@
 "use server";
 /**
  * Server-Funktionen für Admin → Inhalte → Von Schüler:innen (Selbst bauen, lib/schueler-stoff-admin.ts). Jede prüft
- * zuerst adminPflicht() und schreibt ins Protokoll (Bereich „Stoff“, mit der Schüler:in als ziel_id).
+ * zuerst grosseAktionPflicht() (Admin + Pflicht-2FA, lib/grosse-aktion.ts – freigeben und löschen sind große Aktionen) und schreibt ins Protokoll (Bereich „Stoff“, mit der Schüler:in als ziel_id).
  */
 import { revalidatePath } from "next/cache";
 import { pruefeTexte, pruefeZahl, pruefeZahlOderNull } from "@/lib/eingaben";
 import { fehlerText } from "@/lib/fehler";
 import { klassenBezug, protokollieren } from "@/lib/protokoll";
 import { besitzerDerThemen, schuelerStoffFuerAlle, schuelerStoffFuerKlasse, schuelerStoffLoeschen } from "@/lib/schueler-stoff-admin";
-import { adminPflicht } from "@/lib/session";
+import { grosseAktionPflicht } from "@/lib/grosse-aktion";
 
 export type Ergebnis = { ok: boolean; text: string };
 
@@ -26,7 +26,7 @@ export async function fuerAlleAktion(themaIdsRoh: string[], stufeRoh: number | n
   const themaIds = pruefeTexte(themaIdsRoh, "themaIds");
   const stufe = pruefeZahlOderNull(stufeRoh, "stufe");
   try {
-    const ich = await adminPflicht();
+    const ich = await grosseAktionPflicht();
     const person = await besitzerDerThemen(themaIds);
     const n = await schuelerStoffFuerAlle(themaIds, stufe && stufe > 0 && stufe < 14 ? stufe : null);
     if (!n) return { ok: false, text: "Diese Lernseiten sind schon freigegeben oder gelöscht." };
@@ -43,7 +43,7 @@ export async function fuerKlasseAktion(themaIdsRoh: string[], klasseIdRoh: numbe
   const themaIds = pruefeTexte(themaIdsRoh, "themaIds");
   const klasseId = pruefeZahl(klasseIdRoh, "klasseId");
   try {
-    const ich = await adminPflicht();
+    const ich = await grosseAktionPflicht();
     const person = await besitzerDerThemen(themaIds);
     const r = await schuelerStoffFuerKlasse(themaIds, klasseId);
     if (!r) return { ok: false, text: "Die Person ist nicht (mehr) in dieser Klasse." };
@@ -66,7 +66,7 @@ export async function fuerKlasseAktion(themaIdsRoh: string[], klasseIdRoh: numbe
 export async function loeschenAktion(themaIdsRoh: string[]): Promise<Ergebnis> {
   const themaIds = pruefeTexte(themaIdsRoh, "themaIds");
   try {
-    const ich = await adminPflicht();
+    const ich = await grosseAktionPflicht();
     const person = await besitzerDerThemen(themaIds);
     const n = await schuelerStoffLoeschen(themaIds);
     if (!n) return { ok: false, text: "Diese Lernseiten gibt es nicht mehr." };

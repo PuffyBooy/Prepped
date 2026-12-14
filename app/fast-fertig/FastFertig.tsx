@@ -12,7 +12,18 @@ import { TEXTE } from "./texte";
  * Zeigt app/layout.tsx statt der Seite, solange das Konto keinen Benutzernamen hat. Name kommt von Google, der Rest
  * von dir: Benutzername (live geprüft wie beim Registrieren), Alter, Hinweis zur Statistik.
  */
-export default function FastFertig({ vorname, nachname, email }: { vorname: string; nachname: string; email: string | null }) {
+export default function FastFertig({
+  vorname,
+  nachname,
+  email,
+  schueler = true,
+}: {
+  vorname: string;
+  nachname: string;
+  email: string | null;
+  /** Schüler:in (Rolle „mitglied“): „Bist du mindestens 14?“ ist Pflicht (fast alles ist KI); sonst ohne die Frage */
+  schueler?: boolean;
+}) {
   const router = useRouter();
   const t = TEXTE[useSprache()];
   const m = useMeldung();
@@ -89,21 +100,21 @@ export default function FastFertig({ vorname, nachname, email }: { vorname: stri
         )}
         <span className="hilfe">{t.nameHilfe}</span>
       </div>
-      <fieldset className="feld" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
-        <legend style={{ padding: 0, fontWeight: 700, marginBottom: 6 }}>
-          {t.alterFrage} <span className="leise klein">{t.fuerSchueler}</span>
-        </legend>
-        <div className="reihe" style={{ gap: 16, justifyContent: "flex-start" }}>
-          <label className="reihe" style={{ gap: 6, fontWeight: 500 }}>
-            <input type="radio" name="mind14" value="ja" checked={mind14 === "ja"} onChange={() => setMind14("ja")} /> {t.ja}
-          </label>
-          <label className="reihe" style={{ gap: 6, fontWeight: 500 }}>
-            <input type="radio" name="mind14" value="nein" checked={mind14 === "nein"} onChange={() => setMind14("nein")} /> {t.nein}
-          </label>
-        </div>
-        <span className="hilfe">{t.alterHilfe}</span>
-      </fieldset>
-      {mind14 === "nein" && (
+      {schueler && (
+        <fieldset className="feld" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+          <legend style={{ padding: 0, fontWeight: 700, marginBottom: 6 }}>{t.alterFrage}</legend>
+          <div className="reihe" style={{ gap: 16, justifyContent: "flex-start" }}>
+            <label className="reihe" style={{ gap: 6, fontWeight: 500 }}>
+              <input type="radio" name="mind14" value="ja" required checked={mind14 === "ja"} onChange={() => setMind14("ja")} /> {t.ja}
+            </label>
+            <label className="reihe" style={{ gap: 6, fontWeight: 500 }}>
+              <input type="radio" name="mind14" value="nein" required checked={mind14 === "nein"} onChange={() => setMind14("nein")} /> {t.nein}
+            </label>
+          </div>
+          <span className="hilfe">{t.alterHilfe}</span>
+        </fieldset>
+      )}
+      {schueler && mind14 === "nein" && (
         <div className="feld">
           <label htmlFor="ff-eltern">
             {t.elternEmail} <span className="leise klein">{t.optional}</span>

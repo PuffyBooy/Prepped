@@ -519,6 +519,13 @@
       "when": 1797240461796,
       "tag": "0073_lernen_tiefer",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1797248950236,
+      "tag": "0074_zwei_faktor_pflicht",
+      "breakpoints": true
     }
   ]
 }

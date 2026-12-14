@@ -16,6 +16,7 @@ import { SCHALTER, SCHALTER_LISTE, schalterSpeichern, schalterStand, STUFE_TEXT,
 import { NOTFALL_TEXT } from "./verlauf";
 import { schuleZuId } from "@/lib/schulen";
 import { adminPflicht } from "@/lib/session";
+import { grosseAktionPflicht } from "@/lib/grosse-aktion";
 
 export type Ergebnis = { ok: boolean; text: string };
 
@@ -38,7 +39,8 @@ function schalterAenderung(vorher: SchalterStufe | undefined, neu: SchalterStufe
 /** Stufe eines Feature-Schalters speichern (bei „Eine Schule“ mit Schule) */
 export async function schalterSetzen(daten: unknown): Promise<Ergebnis> {
   try {
-    const ich = await adminPflicht();
+    // große Aktion: Pflicht-2FA (lib/grosse-aktion.ts)
+    const ich = await grosseAktionPflicht();
     const d = schalterSchema.parse(daten);
     const schluessel = d.schluessel as keyof typeof SCHALTER;
     let schulName = "";
@@ -70,7 +72,8 @@ export async function testerSchalten(userId: string, tester: boolean): Promise<E
   userId = pruefeText(userId, "userId", 100);
   tester = pruefeWahr(tester, "tester");
   try {
-    const ich = await adminPflicht();
+    // große Aktion: Pflicht-2FA (lib/grosse-aktion.ts)
+    const ich = await grosseAktionPflicht();
     const [u] = await db.select({ username: user.username, demo: user.demoWelt }).from(user).where(eq(user.id, userId));
     if (!u) return { ok: false, text: "Diese Person gibt es nicht." };
     if (u.demo) return { ok: false, text: "Demo-Accounts können keine Tester sein." };

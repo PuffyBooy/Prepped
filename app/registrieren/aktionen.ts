@@ -28,8 +28,7 @@ import { willkommensMail } from "@/lib/konto-mails";
 import { botPruefenFormular } from "@/lib/botschutz";
 import { pruefeFormular } from "@/lib/eingaben";
 import { alsNutzer } from "@/lib/db/rls";
-import { elternEmailMerken, elternEmailPruefen, elternMailAnfordern } from "@/lib/eltern";
-import { schalterAn } from "@/lib/schalter";
+import { ALTER_FEHLT, elternEmailMerken, elternEmailPruefen, elternMailAnfordern } from "@/lib/eltern";
 import { einladungZuordnen } from "@/lib/einladungslinks";
 import { hauptSchuleSetzen, installationsSchule, schuleBeitreten, type SchulRolle } from "@/lib/schulen";
 import { istSchulInstallation } from "@/lib/schul-installation";
@@ -164,7 +163,8 @@ export async function registrieren(
     vorname: d.vorname,
     nachname: d.nachname,
   };
-  // Etappe 4: „Bist du mindestens 14?“ (freiwillig, ohne Antwort = später fragen) und die Adresse der Eltern (optional)
+  // Etappe 4: „Bist du mindestens 14?“ (Pflicht für Schüler:innen – geprüft unten, sobald die Rolle feststeht: eine
+  // Einladung bzw. ein Zugangscode kann eine Lehrkraft machen) und die Adresse der Eltern (optional)
   const mind14Roh = formular.get("mind14");
   const mind14 = mind14Roh === "ja" ? true : mind14Roh === "nein" ? false : null;
   const elternRoh = mind14 === false ? String(formular.get("elternEmail") ?? "").trim() : "";
@@ -242,6 +242,13 @@ export async function registrieren(
         return { fehler: "Der Code stimmt nicht.", schritt: 2, ...zurueck };
       }
     }
+  }
+
+  // Fast alles in Prepped ist KI: Schüler:innen müssen „Bist du mindestens 14?“ beantworten (unter 14 ist erlaubt –
+  // dann braucht die KI das OK der Eltern, lib/eltern.ts). Lehrkräfte (Einladung/Zugangscode als Lehrkraft) nicht.
+  if (mind14 === null && einl?.rolle !== "lehrkraft") {
+    if (einl) await nutzungZurueckgeben(einl.id);
+    return { fehler: ALTER_FEHLT, schritt: 2, ...zurueck };
   }
 
   try {
@@ -343,17 +350,15 @@ export async function registrieren(
     console.error("[registrieren] Schule:", e);
   }
 
-  // Etappe 4: Alter und Eltern (nur Schüler:innen). Die Mail an die Eltern geht nur, wenn der Schalter
-  // „eltern_zustimmung“ für die Person an ist – sonst wird die Adresse nur gemerkt (Konto → Alter und Eltern).
+  // Etappe 4: Alter und Eltern (nur Schüler:innen). Unter 14 mit Adresse der Eltern: die Mail mit dem Zustimmungs-Link
+  // geht gleich – unabhängig vom Schalter „eltern_zustimmung“ (Kinderschutz streng, fast alles ist KI). Klappt das
+  // Verschicken nicht (Mail-Versand nicht eingerichtet …), wird die Adresse wenigstens gemerkt (Konto → Alter und Eltern).
   if (mind14 !== null && (einl?.rolle ?? "mitglied") === "mitglied") {
     try {
       await db.update(user).set({ mind14 }).where(eq(user.id, neueId));
       if (eltern && "email" in eltern) {
-        if (await schalterAn("eltern_zustimmung", { id: neueId, rolle: "mitglied" })) {
-          await elternMailAnfordern({ id: neueId, benutzername: d.benutzername, vorname: d.vorname, email: d.email }, eltern.email);
-        } else {
-          await elternEmailMerken(neueId, eltern.email);
-        }
+        const r = await elternMailAnfordern({ id: neueId, benutzername: d.benutzername, vorname: d.vorname, email: d.email }, eltern.email);
+        if (!r.ok) await elternEmailMerken(neueId, eltern.email);
       }
     } catch (e) {
       console.error("[registrieren] Alter/Eltern:", e);

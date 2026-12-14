@@ -215,7 +215,8 @@ async function hochladen(p, datei, hinweis) {
     fail++;
   } finally {
     aufraeumen();
-    sql(`update "user" set tester = false, mind14 = null where username in ('schueler.a', 'schueler.c')`);
+    // mind14 = true wie in den Grunddaten (ohne Antwort käme nach dem Anmelden das Fenster „Bist du mindestens 14?“)
+    sql(`update "user" set tester = false, mind14 = true where username in ('schueler.a', 'schueler.c')`);
     sql(`insert into funktion_schalter (schluessel, stufe) values ('schueler_upload', 'tester') on conflict (schluessel) do update set stufe = 'tester', schule_id = null`);
     weg(VORPRUEFUNG);
     fs.rmSync(ORDNER, { recursive: true, force: true });

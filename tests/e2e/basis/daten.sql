@@ -2588,6 +2588,11 @@ INSERT INTO public.funktion_schalter (schluessel, stufe) VALUES
   ('umfragen', 'tester')
 ON CONFLICT (schluessel) DO NOTHING;
 
+-- Test-Schüler:innen haben „Bist du mindestens 14?“ schon beantwortet (seit 12/2026 Pflicht beim Registrieren; ohne
+-- Antwort käme nach dem Anmelden das Fenster components/AlterFrageFenster.tsx). Tests, die „ohne Antwort“ brauchen,
+-- setzen mind14 selbst auf null und danach zurück.
+UPDATE public."user" SET mind14 = true WHERE role = 'mitglied' AND demo_welt IS NULL AND username IN ('schueler.a', 'schueler.c') AND mind14 IS NULL;
+
 --
 -- PostgreSQL database dump complete
 --

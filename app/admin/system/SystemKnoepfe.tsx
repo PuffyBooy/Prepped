@@ -2,6 +2,7 @@
 import Auswahl from "@/components/Auswahl";
 import { useActionState, useState, useTransition } from "react";
 import KopierKnopf from "../einladungen/KopierKnopf";
+import { GrosserDownload, useGrosseAktion } from "@/components/GrosseAktion";
 import {
   backupAnfordernAktion,
   backupAufhebenAktion,
@@ -112,21 +113,26 @@ export function BackupKnopf({ angefordert }: { angefordert: boolean }) {
 export function BackupDownload({ angefordert, datei }: { angefordert: boolean; datei: { name: string; groesse: string; zeit: string } | null }) {
   const [e, setE] = useState<Ergebnis | null>(null);
   const [laeuft, starten] = useTransition();
+  // die ganze Datenbank = große Aktion: Pflicht-2FA (lib/grosse-aktion.ts) – fürs Vorbereiten und fürs Herunterladen
+  const bestaetigt = useGrosseAktion();
   const t = TEXTE[useSprache()];
   const m = useMeldung();
   return (
     <div className="stapel" style={{ gap: 8 }}>
       {datei && (
         <p className="reihe klein" style={{ gap: 10 }}>
-          <a className="knopf klein" href={`/api/admin/backup?name=${encodeURIComponent(datei.name)}`} download>
+          <GrosserDownload className="knopf klein" href={`/api/admin/backup?name=${encodeURIComponent(datei.name)}`}>
             {t.dbHerunterladen}
-          </a>
+          </GrosserDownload>
           <span className="leise">
             {t.bereitSeit(datei.name, datei.groesse, datei.zeit)}
           </span>
         </p>
       )}
-      <button type="button" className="knopf geist" style={{ justifySelf: "start" }} disabled={laeuft || angefordert} onClick={() => starten(async () => setE(await backupDownloadAktion()))}>
+      <button type="button" className="knopf geist" style={{ justifySelf: "start" }} disabled={laeuft || angefordert} onClick={() => starten(async () => {
+            const r = await bestaetigt(() => backupDownloadAktion());
+            if (r) setE(r);
+          })}>
         {angefordert ? t.wirdVorbereitet : datei ? t.neueSicherung : t.sicherungVorbereiten}
       </button>
       {e && <p className={`meldung ${e.ok ? "ok" : "fehler"} klein`}>{m(e.text)}</p>}
@@ -143,6 +149,8 @@ export function BackupZielFormular({ werte, schluessel, testLaeuft }: { werte: Z
   const [laeuft, speichern] = useTransition();
   const [t, setT] = useState<Ergebnis | null>(null);
   const [testet, starten] = useTransition();
+  // Ziel speichern und neuen Server kennenlernen = große Aktionen: Pflicht-2FA (lib/grosse-aktion.ts)
+  const bestaetigt = useGrosseAktion();
   const tx = TEXTE[useSprache()];
   const m = useMeldung();
   const befehl = schluessel
@@ -171,7 +179,10 @@ export function BackupZielFormular({ werte, schluessel, testLaeuft }: { werte: Z
         onSubmit={(ev) => {
           ev.preventDefault();
           const daten = new FormData(ev.currentTarget);
-          speichern(async () => setE(await backupZielSpeichernAktion(null, daten)));
+          speichern(async () => {
+            const r = await bestaetigt(() => backupZielSpeichernAktion(null, daten));
+            if (r) setE(r);
+          });
         }}
       >
         <b className="klein">{tx.schritt2}</b>
@@ -226,7 +237,10 @@ export function BackupZielFormular({ werte, schluessel, testLaeuft }: { werte: Z
             disabled={testet || testLaeuft}
             title={tx.neuKennenlernenTitel}
             onClick={() => {
-              if (confirm(tx.neuKennenlernenFrage)) starten(async () => setT(await backupZielTestAktion(true)));
+              if (confirm(tx.neuKennenlernenFrage)) starten(async () => {
+                  const r = await bestaetigt(() => backupZielTestAktion(true));
+                  if (r) setT(r);
+                });
             }}
           >
             {tx.neuKennenlernen}
@@ -240,7 +254,9 @@ export function BackupZielFormular({ werte, schluessel, testLaeuft }: { werte: Z
 
 /** Wie lange / wie oft die Backups hier am Server bleiben (scripts/backup.sh) */
 export function BackupAufhebenFormular({ werte, zweiterServer }: { werte: { dbTage: number; dateien: string }; zweiterServer: boolean }) {
-  const [e, aktion, laeuft] = useActionState<Ergebnis | null, FormData>(backupAufhebenAktion, null);
+  // weniger aufheben löscht alte Backups = große Aktion: Pflicht-2FA (lib/grosse-aktion.ts)
+  const bestaetigt = useGrosseAktion();
+  const [e, aktion, laeuft] = useActionState<Ergebnis | null, FormData>(async (v, f) => (await bestaetigt(() => backupAufhebenAktion(v, f))) ?? v, null);
   const [dateien, setDateien] = useState(werte.dateien);
   const t = TEXTE[useSprache()];
   const m = useMeldung();

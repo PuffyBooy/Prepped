@@ -1,6 +1,7 @@
 "use client";
 import { useActionState, useState, useTransition } from "react";
 import { abfragenZuruecksetzenAktion, alarmeJetztAktion, alarmeSpeichernAktion, herzschlagSpeichernAktion, sammlerRatenAktion, sammlerSpeichernAktion } from "./aktionen";
+import { useGrosseAktion } from "@/components/GrosseAktion";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
 
@@ -105,7 +106,12 @@ export function HerzschlagFormular({ url }: { url: string }) {
 }
 
 export function SammlerFormular({ dsn }: { dsn: string }) {
-  const [e, aktion, laeuft] = useActionState(sammlerSpeichernAktion, null);
+  // Pflicht-2FA (lib/grosse-aktion.ts): erst bestätigen, dann speichern
+  const bestaetigt = useGrosseAktion();
+  const [e, aktion, laeuft] = useActionState<Awaited<ReturnType<typeof sammlerSpeichernAktion>> | null, FormData>(
+    async (v, f) => (await bestaetigt(() => sammlerSpeichernAktion(v, f))) ?? v,
+    null,
+  );
   const t = TEXTE[useSprache()];
   const m = useMeldung();
   return (

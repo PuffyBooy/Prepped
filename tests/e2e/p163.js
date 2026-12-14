@@ -105,7 +105,6 @@ const rueck = (s) => s.locator('[data-test="ft-rueck"]');
   weg();
   try { fs.unlinkSync(MOCK); } catch {}
   anlegen();
-  sql(`update "user" set mind14 = null where id = '${A}'`);
   sql(`insert into ki_einwilligung (user_id, version) values ('${A}', '2026-12-03') on conflict (user_id) do update set version = excluded.version`);
   const b = await chromium.launch();
   const seiten = [];
@@ -199,12 +198,16 @@ const rueck = (s) => s.locator('[data-test="ft-rueck"]');
     pruef((await rueck(s).innerText()).includes('in 3 Tagen'), '„Kommt in 3 Tagen wieder.“');
 
     console.log('5 KI gesperrt (mind14 = null), Wiederholen geht');
+    // erst jetzt ohne Antwort: dann liegt das Fenster „Bist du mindestens 14?“ (components/AlterFrageFenster.tsx) über der
+    // Seite – die Knöpfe darunter per Ereignis auslösen (Klicks mit der Maus träfen das Fenster)
+    sql(`update "user" set mind14 = null where id = '${A}'`);
     await s.goto(B + '/uebungen/fehlerheft');
-    await s.locator('[data-test="ft-aehnlich"]').click();
+    await s.locator('[data-test="alter-frage"]').waitFor({ timeout: 10000 });
+    await s.locator('[data-test="ft-aehnlich"]').dispatchEvent('click');
     const hinweis = s.locator('[data-test="ft-ki-hinweis"]').first();
     await hinweis.waitFor({ timeout: 10000 });
     pruef((await hinweis.innerText()).includes('ab 14') && (await hinweis.innerText()).includes('Wiederholen'), `Hinweis: „${(await hinweis.innerText()).slice(0, 110)}“`);
-    await s.locator('li.fehler-eintrag', { hasText: 'Berechne' }).locator('[data-test="ft-aehnlich-eintrag"]').click();
+    await s.locator('li.fehler-eintrag', { hasText: 'Berechne' }).locator('[data-test="ft-aehnlich-eintrag"]').dispatchEvent('click');
     await s.locator('li.fehler-eintrag', { hasText: 'Berechne' }).locator('[data-test="ft-ki-hinweis"]').waitFor({ timeout: 10000 });
     pruef(true, 'auch je Eintrag: Hinweis statt Set');
     pruef(sql(`select count(*) from uebungsset where user_id = '${A}' and id > ${SET_VORHER}`) === '0', 'kein Set angelegt');

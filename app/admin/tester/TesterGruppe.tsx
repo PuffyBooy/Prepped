@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import NutzerSuche from "@/components/NutzerSuche";
 import { testerSchalten, testerSuchen, type Ergebnis } from "./aktionen";
+import { useGrosseAktion } from "@/components/GrosseAktion";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
 
@@ -12,13 +13,16 @@ type Tester = { id: string; name: string; benutzername: string; nummer: number; 
 export default function TesterGruppe({ tester }: { tester: Tester[] }) {
   const router = useRouter();
   const [laeuft, starten] = useTransition();
+  // Tester setzen = große Aktion: Pflicht-2FA (lib/grosse-aktion.ts)
+  const bestaetigt = useGrosseAktion();
   const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null);
   const tx = TEXTE[useSprache()];
   const m = useMeldung();
 
   function schalten(id: string, an: boolean) {
     starten(async () => {
-      const e = await testerSchalten(id, an);
+      const e = await bestaetigt(() => testerSchalten(id, an));
+      if (!e) return;
       setErgebnis(e);
       router.refresh();
     });

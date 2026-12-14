@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { pruefeAuswahl } from "@/lib/eingaben";
 import { protokollieren } from "@/lib/protokoll";
+import { grosseAktionFehlt } from "@/lib/grosse-aktion";
 import { adminPflicht } from "@/lib/session";
 import { serverStatusLesen } from "@/lib/system";
 import {
@@ -15,10 +16,14 @@ import {
 } from "@/lib/updates";
 
 type Ergebnis = { ok: boolean; text: string };
+
+// Alles hier ist eine große Aktion (Server-Version, Testsystem): Pflicht-2FA, lib/grosse-aktion.ts
 const wer = (ich: { id: string; benutzername: string }) => ({ id: ich.id, name: ich.benutzername });
 
 export async function updateModusAktion(modus: UpdateModus): Promise<Ergebnis> {
   modus = pruefeAuswahl(modus, ["auto", "knopf"] as const, "modus");
+  const fehlt = await grosseAktionFehlt();
+  if (fehlt) return { ok: false, text: fehlt };
   const ich = await adminPflicht();
   await updateModusSpeichern(modus);
   await protokollieren("info", "einstellungen", `Updates: ${modus === "auto" ? "automatisch" : "nur auf Knopfdruck"}`, wer(ich));
@@ -27,6 +32,8 @@ export async function updateModusAktion(modus: UpdateModus): Promise<Ergebnis> {
 }
 
 export async function updateJetztAktion(): Promise<Ergebnis> {
+  const fehlt = await grosseAktionFehlt();
+  if (fehlt) return { ok: false, text: fehlt };
   const ich = await adminPflicht();
   const s = await serverStatusLesen();
   if (!s?.updateNeu?.length) return { ok: false, text: "Es gibt gerade keine neue Version." };
@@ -37,6 +44,8 @@ export async function updateJetztAktion(): Promise<Ergebnis> {
 }
 
 export async function zurueckZurVorigenAktion(): Promise<Ergebnis> {
+  const fehlt = await grosseAktionFehlt();
+  if (fehlt) return { ok: false, text: fehlt };
   const ich = await adminPflicht();
   const s = await serverStatusLesen();
   if (!s?.vorherBild) return { ok: false, text: "Es gibt keine vorige Version (erst nach dem nächsten Update)." };
@@ -55,6 +64,8 @@ const TEST_WAS: Record<TestsystemAuftrag, string> = {
 
 export async function testsystemAktion(was: TestsystemAuftrag): Promise<Ergebnis> {
   was = pruefeAuswahl(was, ["start", "start-neu", "start-zweig", "stopp"] as const, "was");
+  const fehlt = await grosseAktionFehlt();
+  if (fehlt) return { ok: false, text: fehlt };
   const ich = await adminPflicht();
   await testsystemAnfordern(was);
   await protokollieren("info", "system", `Testsystem: ${TEST_WAS[was]}`, wer(ich));

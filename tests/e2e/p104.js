@@ -55,7 +55,7 @@ async function registrieren(p, name, email, vorname) {
   await p.fill('#passwort', 'p104passwort1');
   await p.click('#weiter');
   await p.locator('#schulSuche').waitFor({ state: 'visible', timeout: 8000 });
-  await p.locator('input[name=hinweisGelesen]').check();
+  await p.locator('input[name=mind14][value=ja]').check(); await p.locator('input[name=hinweisGelesen]').check();
   await p.getByRole('button', { name: /Account anlegen/ }).click();
   await p.waitForURL(/\/registrieren\/bestaetigen/, { timeout: 15000 });
 }

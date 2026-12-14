@@ -3,6 +3,7 @@ import Auswahl from "@/components/Auswahl";
 import { useActionState, useState } from "react";
 import { einladungErstellen, type EinladungErgebnis } from "../aktionen";
 import KopierKnopf from "./KopierKnopf";
+import { useGrosseAktion } from "@/components/GrosseAktion";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
 
@@ -17,7 +18,12 @@ type Props = {
 
 /** Neuen Einladungslink erstellen (und auf Wunsch gleich per Mail verschicken). */
 export default function EinladungFormular({ klassen, mailAn, aktion: eigeneAktion, nurSchueler = false }: Props) {
-  const [ergebnis, aktion, laeuft] = useActionState<EinladungErgebnis | null, FormData>(eigeneAktion ?? einladungErstellen, null);
+  // Admin lädt als Lehrkraft ein = große Aktion (Pflicht-2FA, lib/grosse-aktion.ts); Schüler-Einladungen nicht
+  const bestaetigt = useGrosseAktion();
+  const [ergebnis, aktion, laeuft] = useActionState<EinladungErgebnis | null, FormData>(
+    eigeneAktion ?? (async (v, f) => (f.get("rolle") === "lehrkraft" ? ((await bestaetigt(() => einladungErstellen(v, f))) ?? v) : einladungErstellen(v, f))),
+    null,
+  );
   const [rolle, setRolle] = useState(nurSchueler ? "mitglied" : "lehrkraft");
   const t = TEXTE[useSprache()];
   const m = useMeldung();

@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { schalterSetzen, type Ergebnis } from "./aktionen";
+import { useGrosseAktion } from "@/components/GrosseAktion";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
 
@@ -27,6 +28,8 @@ export default function FreigabeKnopf({
 }) {
   const router = useRouter();
   const [laeuft, starten] = useTransition();
+  // Schalter umstellen (auch Notfall-Aus) = große Aktion: Pflicht-2FA (lib/grosse-aktion.ts)
+  const bestaetigt = useGrosseAktion();
   const [fragen, setFragen] = useState(false);
   const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null);
   const t = TEXTE[useSprache()];
@@ -35,7 +38,8 @@ export default function FreigabeKnopf({
 
   function speichern() {
     starten(async () => {
-      const e = await schalterSetzen({ schluessel, stufe, schuleId: null });
+      const e = await bestaetigt(() => schalterSetzen({ schluessel, stufe, schuleId: null }));
+      if (!e) return; // abgebrochen – die Rückfrage bleibt offen
       setErgebnis(e);
       setFragen(false);
       if (e.ok) router.refresh();
