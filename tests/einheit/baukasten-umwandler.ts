@@ -244,6 +244,9 @@ const beispiele: Record<Block["typ"], Block> = {
   bewegung: { ...(leererBlock("bewegung") as Extract<Block, { typ: "bewegung" }>), id: "bw" },
   kraefte: { ...(leererBlock("kraefte") as Extract<Block, { typ: "kraefte" }>), id: "kr", vorlage: "ebene", masse: 2 },
   welle: { ...(leererBlock("welle") as Extract<Block, { typ: "welle" }>), id: "we", stehend: true },
+  // Schalter molekuel / reaktionsgleichung
+  molekuel: { ...(leererBlock("molekuel") as Extract<Block, { typ: "molekuel" }>), id: "mo", atome: [{ el: "O", x: 0, y: 0, z: 0 }, { el: "N", ladung: 1 }], finde: "hydroxy" },
+  reaktionsgleichung: { id: "rg", typ: "reaktionsgleichung", titel: "", text: "", links: ["H2", "O2"], rechts: ["H2O(l)"], zustaende: true },
 };
 
 for (const { typ } of BLOCK_TYPEN) {

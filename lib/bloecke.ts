@@ -28,6 +28,7 @@ import {
   welleWerteSauber,
   wertText,
 } from "./physik";
+import { leererMolekuel, leereReaktion, molekuelAusKi, molekuelBlockSchema, molekuelKiSchema, molekuelSaeubern, molekuelText, reaktionAusKi, reaktionBlockSchema, reaktionKiSchema, reaktionSaeubern, reaktionText } from "./chemie/bausteine";
 
 /**
  * Bausteine einer Lernseite (Baukasten). Eine Seite ist eine Liste von Blöcken.
@@ -322,6 +323,9 @@ export const blockSchema = z.discriminatedUnion("typ", [
     stehend: z.boolean(),
     frage: bildFrage,
   }),
+  /** Chemie (Schalter molekuel / reaktionsgleichung, lib/chemie/bausteine.ts): ohne Schalter als kurzer Text */
+  molekuelBlockSchema,
+  reaktionBlockSchema,
 ]);
 
 export type Block = z.infer<typeof blockSchema>;
@@ -495,6 +499,9 @@ export const BLOCK_TYPEN: { typ: BlockTyp; name: string; hilfe: string }[] = [
   { typ: "bewegung", name: "Bewegung: s-t- und v-t-Diagramm", hilfe: "Auto fährt Abschnitte nacheinander, die Diagramme wachsen mit – oder nur Diagramm deuten" },
   { typ: "kraefte", name: "Kräfte und Pfeile", hilfe: "Kraftpfeile ziehen, resultierende Kraft, Zerlegung – frei, schiefe Ebene, Seile, Tisch" },
   { typ: "welle", name: "Schwingung und Welle", hilfe: "Amplitude, Wellenlänge, Frequenz, Phase – zweite Welle überlagern" },
+  // Schalter molekuel / reaktionsgleichung
+  { typ: "molekuel", name: "Molekül (Struktur und 3D)", hilfe: "Strukturformel und drehbares 3D-Modell, funktionelle Gruppen zum Antippen – Vorlagen wie Wasser, Ethanol, Glucose" },
+  { typ: "reaktionsgleichung", name: "Reaktionsgleichung ausgleichen", hilfe: "Zahlen vor den Stoffen ändern, die Atome zählen sich mit – grün, wenn ausgeglichen" },
 ];
 
 /** Etappe 12: die Mathe-Bausteine (Schalter mathe_interaktiv) */
@@ -509,6 +516,9 @@ export type PhysikTyp = (typeof PHYSIK_TYPEN)[number];
 export function istPhysikTyp(typ: string): typ is PhysikTyp {
   return (PHYSIK_TYPEN as readonly string[]).includes(typ);
 }
+/** Schalter molekuel bzw. reaktionsgleichung: je ein Baustein in der Palette (vorhandene bleiben bearbeitbar) */
+export const MOLEKUEL_TYPEN: BlockTyp[] = ["molekuel"];
+export const REAKTION_TYPEN: BlockTyp[] = ["reaktionsgleichung"];
 export function istFaecherTyp(typ: string): boolean {
   return (FAECHER_TYPEN as string[]).includes(typ);
 }
@@ -733,6 +743,10 @@ export function leererBlock(typ: BlockTyp, materialId?: number): Block {
         stehend: false,
         frage: { text: "Bei welcher Phasenverschiebung (0° bis 180°) löschen sich die beiden Wellen ganz aus?", antwort: "180", toleranz: 5, einheit: "°", auswahl: [], richtig: 0, erklaerung: "Gegenphasig (180°): Berg trifft auf Tal." },
       };
+    case "molekuel":
+      return leererMolekuel(b.id);
+    case "reaktionsgleichung":
+      return leereReaktion(b.id);
   }
 }
 
@@ -814,6 +828,12 @@ export function bloeckeZuText(bloecke: Block[]): string {
       case "kraefte":
       case "welle":
         teile.push(physikText(b));
+        break;
+      case "molekuel":
+        teile.push(molekuelText(b));
+        break;
+      case "reaktionsgleichung":
+        teile.push(reaktionText(b));
         break;
       case "vokabeln":
         teile.push(`Vokabeln${b.titel ? `: ${b.titel}` : ""} (${b.links} – ${b.rechts})\n` + b.paare.map((x) => `- ${x.wort} = ${x.bedeutung}`).join("\n"));
@@ -1172,6 +1192,9 @@ export const kiBlockSchema = z.discriminatedUnion("typ", [
     stehend: z.boolean(),
     frage: kiBildFrage,
   }),
+  // Schalter molekuel / reaktionsgleichung (lib/ki-bau.ts CHEMIE_TEXT): Prepped prüft Summenformel bzw. Ausgleichbarkeit selbst
+  molekuelKiSchema,
+  reaktionKiSchema,
 ]);
 
 export const kiSeiteSchema = z.object({
@@ -1292,6 +1315,12 @@ export function kiBloeckeUebernehmen(ki: KiSeite["bloecke"], alt: Block[], video
     if (k.typ === "simulation") {
       const sim = simulationAusKi(k);
       if (sim) aus.push(sim);
+      continue;
+    }
+    // Chemie: Molekül nur, wenn Atome und Summenformel zusammenpassen; Gleichung nur, wenn eindeutig ausgleichbar
+    if (k.typ === "molekuel" || k.typ === "reaktionsgleichung") {
+      const c = k.typ === "molekuel" ? molekuelAusKi(k, neueId()) : reaktionAusKi(k, neueId());
+      if (c) aus.push(c);
       continue;
     }
     const kandidat = { ...k, id: neueId() } as Block;
@@ -1432,6 +1461,10 @@ export function kiBlockSaeubern(b: Block): Block | null {
     case "kraefte":
     case "welle":
       return physikSaeubern(b);
+    case "molekuel":
+      return molekuelSaeubern(b);
+    case "reaktionsgleichung":
+      return reaktionSaeubern(b);
     default:
       return b;
   }

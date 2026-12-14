@@ -15,6 +15,7 @@ import { MatheInteraktiv } from "@/components/bloecke/mathe-kontext";
 import { FaecherBausteineAn } from "@/components/bloecke/faecher-kontext";
 import { SimulationenAn } from "@/components/bloecke/simulation-kontext";
 import { PhysikAn, PHYSIK_AUS, type PhysikSchalter } from "@/components/bloecke/physik-kontext";
+import { ChemieAn } from "@/components/bloecke/chemie-kontext";
 import { ausPuck, LAYOUT_KOMPONENTEN, zuPuck, type PuckDaten } from "@/lib/baukasten/umwandler";
 import { VORLAGEN } from "@/lib/baukasten/vorlagen";
 import { BLOCK_TYPEN, bloeckeFlach, LAYOUT_TYPEN, neueId, type SeitenBlock } from "@/lib/bloecke";
@@ -55,6 +56,9 @@ type Props = {
   simulationen?: boolean;
   /** Paket C Physik: Schalter bewegung, kraefte, welle – Bausteine in der Palette und interaktiv in der Vorschau */
   physik?: PhysikSchalter;
+  /** Schalter molekuel / reaktionsgleichung: Chemie-Bausteine in der Palette und interaktiv in der Vorschau */
+  molekuel?: boolean;
+  reaktion?: boolean;
   /** Schalter freie_bilder: „Bild aus dem Internet suchen“ im Bild-Baustein */
   freieBilder?: boolean;
   /** Etappe 15 (Schalter baukasten_modi): Einfach/Profi, KI-Zähler, Plus-Abzeichen; null/fehlt = wie bisher (Profi) */
@@ -146,12 +150,12 @@ const Kontext = createContext<{
 } | null>(null);
 const useBk = () => useContext(Kontext)!;
 
-export default function Baukasten({ seite, start, materialien: startMaterialien, eigenesMaterial, versionen: startVersionen, ki, gespeichertAm, mathe = false, faecher = false, lernen = false, simulationen = false, physik = PHYSIK_AUS, freieBilder = false, modi = null }: Props) {
+export default function Baukasten({ seite, start, materialien: startMaterialien, eigenesMaterial, versionen: startVersionen, ki, gespeichertAm, mathe = false, faecher = false, lernen = false, simulationen = false, physik = PHYSIK_AUS, molekuel = false, reaktion = false, freieBilder = false, modi = null }: Props) {
   const t = TEXTE[useSprache()];
   // neue Bilder aus dem Internet kommen während des Bearbeitens dazu (BildSuche)
   const [materialien, setMaterialien] = useState(startMaterialien);
   const bildSuche = useMemo(() => (freieBilder ? { seiteId: seite.id, hinzu: (m: MaterialInfo) => setMaterialien((alt) => ({ ...alt, [m.id]: m })) } : undefined), [freieBilder, seite.id]);
-  const config = useMemo(() => baukastenConfig(materialien, { mathe, faecher, lernen, simulationen, physik, bildSuche }), [materialien, mathe, faecher, lernen, simulationen, physik, bildSuche]);
+  const config = useMemo(() => baukastenConfig(materialien, { mathe, faecher, lernen, simulationen, physik, molekuel, reaktion, bildSuche }), [materialien, mathe, faecher, lernen, simulationen, physik, molekuel, reaktion, bildSuche]);
   const [startDaten] = useState<PuckDaten>(() => zuPuck(start));
   const [status, setStatus] = useState<Status>({ art: "gespeichert", am: new Date(gespeichertAm).getTime() });
   const [versionen, setVersionen] = useState(startVersionen);
@@ -218,6 +222,7 @@ export default function Baukasten({ seite, start, materialien: startMaterialien,
     <FaecherBausteineAn an={faecher}>
     <SimulationenAn an={simulationen}>
     <PhysikAn an={physik}>
+    <ChemieAn molekuel={molekuel} reaktion={reaktion}>
     <Puck config={config} data={startDaten} onChange={geaendert} iframe={{ enabled: false }} dictionary={t.woerter} overrides={{ drawerItem: PalettenEintrag }}>
       <Oberflaeche
         seite={seite}
@@ -231,6 +236,7 @@ export default function Baukasten({ seite, start, materialien: startMaterialien,
         modi={modi}
       />
     </Puck>
+    </ChemieAn>
     </PhysikAn>
     </SimulationenAn>
     </FaecherBausteineAn>
