@@ -115,6 +115,7 @@ export const ANLEITUNGEN_EN: Record<string, Uebersetzung> = {
     schritte: [
       "Wrong answers from practice sets and study pages go into the mistake log automatically.",
       "Practise them again under “Practice” → “Mistake log”. Solved correctly = done.",
+      "With mistake training (beta), mistakes come back after 1, 3, 7 and 14 days until they stick. “Due today” shows what to practise.",
     ],
     linkText: "Go to the mistake log",
     stichworte: "mistakes revise wrong mistake log",

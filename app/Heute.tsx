@@ -33,6 +33,8 @@ import { SPRACHEN, type Sprache } from "@/lib/sprache";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { meldung } from "@/lib/texte/meldungen";
 import { heuteInWien } from "@/lib/zeit";
+import { faelligZahl } from "@/lib/fehler-training";
+import { TEXTE as TRAINING_TEXTE } from "./uebungen/fehlerheft/training/texte";
 import { datumKurzIn, HEUTE_TEXTE } from "./heute-texte";
 
 const TAG = (sprache: Sprache) => new Intl.DateTimeFormat(SPRACHEN[sprache].intl, { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Vienna" });
@@ -159,7 +161,7 @@ async function FuerSchueler({ ich, oben, app, sprache }: { ich: AktuellerNutzer;
   // alles gleichzeitig; was voneinander abhängt, hängt mit .then direkt dran
   const faecherUndPruefungen = inhaltOptionen(ich).then((optionen) => Promise.all([faecherLesen(optionen), pruefungenLesen(optionen)]));
   const kurseListe = kurseDesSchuelers(ich.id);
-  const [[, pruefungen], blaetter, kurse, fehler, sets, zuletzt, mitteilungen, ziel] = await Promise.all([
+  const [[, pruefungen], blaetter, kurse, fehler, sets, zuletzt, mitteilungen, ziel, fehlerDran] = await Promise.all([
     faecherUndPruefungen,
     meineBlaetter(ich.id),
     kurseListe,
@@ -169,6 +171,8 @@ async function FuerSchueler({ ich, oben, app, sprache }: { ich: AktuellerNutzer;
     kurseListe.then((k) => mitteilungenLesen(k.map((x) => x.id), 14)),
     // Etappe 14: Tagesziel (Schalter „tagesziel“) als Zeile in der Kachel „Üben“
     ich.ansichtVon ? null : schalterAn("tagesziel", ich).then((an) => (an ? dranbleibenStand(ich.id) : null)),
+    // Fehler-Training (Schalter „fehler_training“): wie viele Fehler heute wieder dran sind
+    ich.ansichtVon ? 0 : schalterAn("fehler_training", ich).then((an) => (an ? faelligZahl(ich.id) : 0)),
   ]);
   const jetzt = jetztMs();
   const kommend = aufteilen(pruefungen).kommend.slice(0, 4);
@@ -320,6 +324,15 @@ async function FuerSchueler({ ich, oben, app, sprache }: { ich: AktuellerNutzer;
               </span>
               <Ikon name="weiter" className="heute-pfeil" />
             </Link>
+            {fehlerDran > 0 && (
+              <Link href="/uebungen/fehlerheft/training" className="heute-zeile" data-test="heute-fehler-training">
+                <span className="heute-wann lime">{TRAINING_TEXTE[sprache].startKarteTitel}</span>
+                <span className="heute-was">
+                  <b>{TRAINING_TEXTE[sprache].startKarte(fehlerDran)}</b>
+                </span>
+                <Ikon name="weiter" className="heute-pfeil" />
+              </Link>
+            )}
           </div>
           {sets.length > 0 && (
             <div className="heute-liste">

@@ -382,6 +382,21 @@ einen Link zum Passwort-Festlegen.
   Bücher) und haben eigene Rechte.
 - **Probe-Schularbeit aus den eigenen Fehlern:** Im Fehlerheft das Fach wählen. Die KI baut aus den offenen Fehlern und
   dem Stoff neue, ähnliche Aufgaben (Spalte `uebungsset.fokus`), am besten im Prüfungsmodus.
+- **Fehler-Training** (Schalter `fehler_training`, Beta; `lib/fehler-training.ts`, `/uebungen/fehlerheft/training`):
+  Das Fehlerheft wiederholt nach Leitner – ohne KI, für alle (auch unter 14).
+  - Neue Einträge sind sofort fällig (Stufe 0). Richtig geübt: Stufe +1, wieder fällig nach 1, 3, 7 bzw. 14 Tagen
+    (ab Mitternacht in Wien). Richtig auf Stufe 4 = gelernt (erledigt). Falsch: Stufe 0, morgen wieder; der Eintrag
+    bekommt die neue Antwort und zählt mit (`wie_oft`), es entsteht kein zweiter. Spalten in `fehlerheft`: `stufe`,
+    `faellig_am`, `richtig_serie`, `geuebt_am`. Wird dieselbe Aufgabe in einem Set wieder falsch, fängt sie bei Stufe 0 an.
+  - Im Fehlerheft ersetzt die Karte „Heute dran: N Fehler“ (mit „Diese Woche gelernt“) das „Alle üben“; jeder Eintrag
+    zeigt seine Stufe (z. B. 2/4) und wann er wieder dran ist. „Training starten“ zeigt die fälligen Fehler nacheinander
+    („3 von 8“, Rechenaufgaben mit neuen Zahlen), am Ende eine Zusammenfassung (gelernt, eine Stufe weiter, morgen wieder).
+    Auf der Startseite der Schüler:innen steht in „Üben“ eine kleine Zeile, wenn heute etwas dran ist.
+  - Mit KI: „Ähnliche Aufgaben üben“ (offene/fällige Fehler eines Fachs, gruppiert nach Thema und Fehlerart) bzw.
+    „3 ähnliche Aufgaben“ je Eintrag. Die KI baut neue Aufgaben mit derselben Falle als Übungsset
+    (`uebungsset.fokus = "fehlertraining"` bzw. `"fehlertraining:<id>"`), gebaut und geprüft wie jedes Set (Budget, Plus
+    „eigene Übungen“). Kinderschutz streng (`kiSperreStreng`): ohne „mindestens 14“ bzw. Eltern-OK zeigt der Knopf einen
+    Hinweis, das Wiederholen geht weiter. Schalter aus = Fehlerheft wie vorher.
 - **Budget:** *Admin → KI → Monatsbudget pro Schüler:in* (Standard 1 $, 0 = aus) gilt für Übungssets und Podcasts.
 - **Podcasts:** Auf jeder Themenseite „🎧 Podcast erstellen“: Die KI schreibt ein Gespräch (Lehrerin und Schüler) aus dem
   Stoff, ElevenLabs spricht es. Einmal pro Thema, dann für alle mit Zugang. Player mit Tempo, Kapiteln, ±15 s, Mitlesen und

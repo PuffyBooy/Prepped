@@ -1,4 +1,5 @@
 import "../etappe14.css";
+import "./fehler-training.css";
 import SeitenTour from "@/components/SeitenTour";
 import { hinweisOffen } from "@/lib/start";
 import type { Metadata } from "next";
@@ -15,7 +16,13 @@ import { PlusHinweis } from "@/components/PlusSperre";
 import PlusSperre from "@/components/PlusSperre";
 import { plusAnzeige } from "@/lib/plaene";
 import { spracheAktuell } from "@/lib/sprache-server";
-import { datumMitZeitIn, fehlerart, TEXTE } from "../texte";
+import { datumKurzIn, datumMitZeitIn, fehlerart, TEXTE } from "../texte";
+import { schalterAn } from "@/lib/schalter";
+import { jetztMs } from "@/lib/start";
+import { MAX_STUFE, trainingStand } from "@/lib/fehler-training";
+import SchalterBeta from "@/components/SchalterBeta";
+import { AehnlicheKnopf, StufenPunkte } from "./training/TrainingTeile";
+import { TEXTE as TRAINING_TEXTE } from "./training/texte";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: TEXTE[await spracheAktuell()].fehlerheft.titel };
@@ -36,7 +43,12 @@ export default async function FehlerheftSeite({ searchParams }: Props) {
       </main>
     );
   }
-  const [alleOffen, erledigt, typisch, namen, plus] = await Promise.all([fehlerheftLesen(ich.id), fehlerheftLesen(ich.id, true), typischeFehler(ich.id), fachNamen(), plusAnzeige(ich)]);
+  const [alleOffen, erledigt, typisch, namen, plus, training] = await Promise.all([fehlerheftLesen(ich.id), fehlerheftLesen(ich.id, true), typischeFehler(ich.id), fachNamen(), plusAnzeige(ich), schalterAn("fehler_training", ich)]);
+  // Fehler-Training (Schalter „fehler_training“, lib/fehler-training.ts): Karte „Heute dran“ statt „Alle üben“, Stufe je Eintrag
+  const tt = TRAINING_TEXTE[sprache];
+  const stand = training ? await trainingStand(ich.id) : null;
+  const jetzt = jetztMs();
+  const istDran = (f: { faelligAm: Date | null }) => !f.faelligAm || f.faelligAm.getTime() <= jetzt;
   // Etappe 14: Fach je Eintrag (eigene Spalte, sonst aus dem Thema) – auch Matura und Probeschularbeit haben eins
   const fachVon = (f: { fach: string | null; themaId: string | null }) => f.fach || (f.themaId ?? "").split("/")[0] || "";
   const zaehler = new Map<string, number>();
@@ -52,6 +64,7 @@ export default async function FehlerheftSeite({ searchParams }: Props) {
   const gruppen = new Map<string, typeof offen>();
   for (const f of offen) gruppen.set(f.titel || t.sonstiges, [...(gruppen.get(f.titel || t.sonstiges) ?? []), f]);
   const ueben = offen.filter((f) => f.block).slice(0, 40);
+  const dran = training ? offen.filter((f) => f.block && istDran(f)).length : 0;
 
   return (
     <main className="seite" style={{ maxWidth: 820 }}>
@@ -62,7 +75,7 @@ export default async function FehlerheftSeite({ searchParams }: Props) {
         <h1>
           <span className="mark">{t.titel}</span>
         </h1>
-        <p className="lead">{t.lead}</p>
+        <p className="lead">{training ? tt.lead : t.lead}</p>
       </header>
 
       {offen.length === 0 ? (
@@ -83,7 +96,41 @@ export default async function FehlerheftSeite({ searchParams }: Props) {
                 ))}
             </nav>
           )}
-          <FehlerUeben eintraege={ueben.map((f) => ({ id: f.id, block: f.block!, titel: f.titel }))} fach={filter ? fachName(filter) : null} />
+          {training && stand ? (
+            <section className="panel ft-karte" id="training" data-test="ft-karte">
+              <div className="ft-karte-kopf">
+                <h2>
+                  {dran ? tt.heuteDran(dran) : tt.nichtsDran} <SchalterBeta schalter="fehler_training" />
+                </h2>
+                {dran > 0 && (
+                  <Link href={filter ? `/uebungen/fehlerheft/training?fach=${encodeURIComponent(filter)}` : "/uebungen/fehlerheft/training"} className="knopf" data-test="ft-starten">
+                    {tt.starten}
+                  </Link>
+                )}
+              </div>
+              <div className="ft-zahlen">
+                <span className={`ft-zahl${dran > 0 ? " dran" : ""}`}>
+                  <b data-test="ft-dran">{dran}</b>
+                  <small>{tt.startKarteTitel}</small>
+                </span>
+                <span className="ft-zahl">
+                  <b data-test="ft-woche">{stand.gelerntWoche}</b>
+                  <small>{tt.gelerntWoche}</small>
+                </span>
+              </div>
+              {dran === 0 && <p className="leise klein" style={{ margin: 0 }}>{stand.naechste ? tt.naechsterAm(datumKurzIn(stand.naechste, sprache)) : tt.allesGelernt}</p>}
+              <div className="ft-ki-box">
+                <span className="leise klein">{tt.aehnlichText}</span>
+                {plus.frei.ki_uebungen ? (
+                  <AehnlicheKnopf fach={filter || null} text={tt.aehnlich} plus={abzeichen("ki_uebungen")} geist={false} />
+                ) : (
+                  <PlusHinweis funktion="ki_uebungen" titel={plus.titel} text={tt.aehnlich} />
+                )}
+              </div>
+            </section>
+          ) : (
+            <FehlerUeben eintraege={ueben.map((f) => ({ id: f.id, block: f.block!, titel: f.titel }))} fach={filter ? fachName(filter) : null} />
+          )}
           {typisch.length > 0 && (
             <section className="panel fehler-typisch" id="typisch">
               <h2 style={{ fontSize: 20 }}>{t.typisch}</h2>
@@ -133,6 +180,12 @@ export default async function FehlerheftSeite({ searchParams }: Props) {
                       {f.wieOft > 1 && <span className="abzeichen warn">{t.malFalsch(f.wieOft)}</span>}
                       {f.fehlerart && istFehlerart(f.fehlerart) && <span className="abzeichen grau">{fa(f.fehlerart).name}</span>}
                       {f.tipps > 0 && <span className="abzeichen gold">{t.tipps(f.tipps)}</span>}
+                      {training && (
+                        <span className="abzeichen grau ft-stufe-abz" title={tt.stufeTitel} data-test="ft-stufe">
+                          <StufenPunkte stufe={f.stufe} max={MAX_STUFE} />
+                          {tt.stufe(f.stufe, MAX_STUFE)} · {istDran(f) ? tt.faelligHeute : tt.wiederAm(datumKurzIn(f.faelligAm, sprache))}
+                        </span>
+                      )}
                     </div>
                     <Md text={f.frage} />
                     <div className="fehler-vergleich klein">
@@ -144,7 +197,14 @@ export default async function FehlerheftSeite({ searchParams }: Props) {
                       </span>
                     </div>
                     {f.deine && f.loesung && !["aufgaben", "erklaeren"].includes(f.block?.typ ?? "") && <WarumFalsch frage={f.frage} deine={f.deine} richtig={f.loesung} />}
-                    <FehlerLoeschen id={f.id} />
+                    {training && plus.frei.ki_uebungen && f.block ? (
+                      <div className="reihe" style={{ gap: 8 }}>
+                        <AehnlicheKnopf id={f.id} text={tt.dreiAehnliche} plus={abzeichen("ki_uebungen")} />
+                        <FehlerLoeschen id={f.id} />
+                      </div>
+                    ) : (
+                      <FehlerLoeschen id={f.id} />
+                    )}
                   </li>
                 ))}
               </ul>

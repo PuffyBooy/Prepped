@@ -21,6 +21,7 @@ import { inhaltOptionen } from "@/lib/zugang";
 import { FEHLERARTEN, fehlerartErkennen, istFehlerart, type Fehlerart } from "@/lib/fehlerarten";
 import { maturaAusFokus, maturaFach, maturaFokus, maturaTitel, type MaturaWahl } from "@/lib/matura";
 import { kiKostenMelden } from "@/lib/nutzung-server";
+import { fehlerFuerTraining, istTrainingFokus, WIEDER_VON_VORNE } from "@/lib/fehler-training";
 
 /** Was man sich bauen lassen kann (Reihenfolge = Anzeige im Formular) */
 export const SET_ARTEN: { typ: BlockTyp; name: string }[] = [
@@ -137,6 +138,25 @@ ${DATEN_REGEL}
 
 ${KI_SEITE_JSON_REGEL}`;
 
+/** Fehler-Training (Schalter „fehler_training“, lib/fehler-training.ts): ähnliche Aufgaben genau zu den eigenen Fehlern */
+const TRAINING_SYSTEM = `Du baust ähnliche Aufgaben zu eigenen Fehlern für „Prepped“, eine Lernplattform für Schülerinnen und Schüler (Österreich, AHS/BHS). Jemand hat bei Übungen Fehler gemacht (in <meine_fehler>, gruppiert nach Thema und Fehlerart) und will genau diese Fehler gezielt trainieren.
+Gib das Set als JSON zurück (titel, beschreibung, bloecke, hinweis – Format unten).
+
+Bausteine (verwende nur die genannten Übungsarten, dazu Überschriften und kurze Achtung-Kästen):
+${BAUSTEINE_TEXT}
+
+Regeln:
+- Baue NEUE Aufgaben, die denselben Fehler provozieren (gleiche Falle), aber mit anderen Zahlen, anderen Wörtern, anderen Beispielen. Schreib die alten Aufgaben nicht ab.
+- Rechenaufgaben als Baustein rechnen mit Variablen, damit jeder Versuch neue Zahlen bekommt.
+- Fachlich korrekt: Prüfe jede Lösung, jede richtige Antwort und jede Rechnung, bevor du sie hinschreibst. Halte dich an das Lernmaterial, falls es mitkommt.
+- In Erklärungen und Lösungen kurz auf die Falle hinweisen (ohne Vorwurf, Du-Form).
+- Auf Deutsch (österreichische Schulbegriffe), klar und altersgerecht. Formeln in LaTeX ($…$).
+- „titel“: kurz; „beschreibung“: ein Satz; „hinweis“: leer, außer etwas war unklar.
+
+${DATEN_REGEL}
+
+${KI_SEITE_JSON_REGEL}`;
+
 /**
  * Matura-Set anlegen (wird wie ein Übungsset gebaut). Gibt die Set-id zurück.
  */
@@ -166,6 +186,8 @@ export async function setBauen(ich: AktuellerNutzer, id: number, mehr = false) {
       const fokus = zf ? null : set.fokus;
       // Matura-Training: kein Stoff aus Prepped nötig, Aufgaben nach Lehrplan und SRDP-Format
       const matura = maturaAusFokus(fokus);
+      // Fehler-Training: „Ähnliche Aufgaben“ zu offenen/fälligen Fehlern (oder einem einzelnen)
+      const training = istTrainingFokus(fokus);
       const mFach = matura ? maturaFach(matura.fach) : null;
       const mTeil = mFach?.teile.find((t) => t.id === matura?.teil) ?? null;
       const themen = (set.themen as string[]).length ? await themenPruefen(ich, set.fach, set.themen) : [];
@@ -183,6 +205,10 @@ export async function setBauen(ich: AktuellerNutzer, id: number, mehr = false) {
       }
       if (matura) {
         if (!mFach || !mTeil) throw new NutzerFehler("Diesen Matura-Teil gibt es nicht.");
+      } else if (training) {
+        const fehler = await fehlerFuerTraining(ich.id, set.fach, fokus!);
+        if (!fehler) throw new NutzerFehler("Im Fehlerheft ist dazu gerade nichts offen.");
+        meineFehler = `<meine_fehler>\n${fehler}\n</meine_fehler>\n`;
       } else if (fokus) {
         const fehler = await fehlerFuerSet(ich.id, set.fach, fokus);
         if (!fehler) throw new NutzerFehler("Im Fehlerheft ist dazu gerade nichts offen.");
@@ -205,6 +231,8 @@ export async function setBauen(ich: AktuellerNutzer, id: number, mehr = false) {
               .join("\n")
           : zf
           ? "Erstelle KEINE Übungen, sondern eine Zusammenfassung zum Wiederholen (etwa eine Seite) aus dem Lernmaterial. Beginne mit einem kasten (art „merke“, titel „Das Wichtigste“), darin 3 bis 5 kurze Stichpunkte als Markdown-Liste („- …“, je höchstens 12 Wörter). Danach kurze Abschnitte mit Überschriften, knappen Texten und Merke-/Beispiel-Kästen. Verwende nur die Bausteine ueberschrift, text und kasten."
+          : training
+          ? `Fehler-Training: Erstelle zu jeder <fehlergruppe> in <meine_fehler> ähnliche, NEUE Aufgaben mit genau dieser Falle. Pro Gruppe eine Überschrift (Thema oder Falle), bei einer bekannten Falle zuerst ein sehr kurzer kasten (art „achtung“). ${fokus === "fehlertraining" ? "Verteile die Aufgaben auf alle Gruppen, häufige Fehler zuerst." : "Es geht um genau einen Fehler: genau 3 Aufgaben dazu, von leicht nach schwerer."} Nimm dieselbe Übungsart wie beim Fehler, wenn sie in der Liste unten steht.`
           : fokus === "fehler"
           ? "Erstelle eine Probe-Schularbeit, die gezielt die Fehler in <meine_fehler> trainiert: ähnliche, aber NEUE Aufgaben (andere Zahlen, andere Wörter, andere Sätze) – nicht dieselben abschreiben. Niveau wie bei einer echten Schularbeit, von leicht nach schwer, mit Überschriften „Aufgabe 1“, „Aufgabe 2“ … Nimm Übungsarten, die sich selbst auswerten."
           : art && istFehlerart(art)
@@ -224,7 +252,7 @@ export async function setBauen(ich: AktuellerNutzer, id: number, mehr = false) {
         .stream({
           model: e.modellSeiten,
           max_tokens: 16_000,
-          system: matura ? MATURA_SYSTEM : SYSTEM,
+          system: matura ? MATURA_SYSTEM : training ? TRAINING_SYSTEM : SYSTEM,
           messages: [
             {
               role: "user",
@@ -333,7 +361,7 @@ export async function ergebnisseSpeichern(ich: AktuellerNutzer, quelle: string, 
       .values({ userId: ich.id, schluessel, quelle, themaId: q.themaId, fach: q.fach, titel: q.titel.slice(0, 200), frage: m.frage.slice(0, 2000), deine, loesung: m.loesung.slice(0, 2000), block: einzeln.block, fehlerart, tipps })
       .onConflictDoUpdate({
         target: [fehlerheft.userId, fehlerheft.schluessel],
-        set: { deine, frage: m.frage.slice(0, 2000), loesung: m.loesung.slice(0, 2000), block: einzeln.block, fehlerart, tipps, erledigt: false, wieOft: sql`${fehlerheft.wieOft} + 1`, aktualisiertAm: new Date() },
+        set: { deine, frage: m.frage.slice(0, 2000), loesung: m.loesung.slice(0, 2000), block: einzeln.block, fehlerart, tipps, erledigt: false, ...WIEDER_VON_VORNE, wieOft: sql`${fehlerheft.wieOft} + 1`, aktualisiertAm: new Date() },
       });
     neu++;
   }
@@ -353,7 +381,7 @@ export async function fehlerEintragen(
   await db
     .insert(fehlerheft)
     .values({ userId: ich.id, schluessel: e.schluessel.slice(0, 300), quelle: e.quelle, themaId: e.themaId, fach: e.fach ?? (e.themaId?.split("/")[0] || null), titel: e.titel.slice(0, 200), ...werte })
-    .onConflictDoUpdate({ target: [fehlerheft.userId, fehlerheft.schluessel], set: { ...werte, erledigt: false, wieOft: sql`${fehlerheft.wieOft} + 1`, aktualisiertAm: new Date() } });
+    .onConflictDoUpdate({ target: [fehlerheft.userId, fehlerheft.schluessel], set: { ...werte, erledigt: false, ...WIEDER_VON_VORNE, wieOft: sql`${fehlerheft.wieOft} + 1`, aktualisiertAm: new Date() } });
 }
 
 /** Offene Fehler (der letzten 90 Tage) als Material für ein Set „aus meinen Fehlern“ */

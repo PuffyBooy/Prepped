@@ -103,7 +103,7 @@ export const HILFE: HilfeArtikel[] = [
     gruppe: "schueler",
     titel: "Fehlerheft",
     kurz: "Was du in Übungen falsch hattest, sammelt sich hier zum Wiederholen.",
-    schritte: ["Falsche Antworten aus Übungssets und Lernseiten landen automatisch im Fehlerheft.", "Unter „Üben“ → „Fehlerheft“ nochmal üben. Richtig gelöst = erledigt."],
+    schritte: ["Falsche Antworten aus Übungssets und Lernseiten landen automatisch im Fehlerheft.", "Unter „Üben“ → „Fehlerheft“ nochmal üben. Richtig gelöst = erledigt.", "Mit dem Fehler-Training (Beta) kommen Fehler nach 1, 3, 7 und 14 Tagen wieder, bis sie sitzen. „Heute dran“ zeigt, was zu üben ist."],
     link: { href: "/uebungen/fehlerheft", text: "Zum Fehlerheft" },
     stichworte: "fehler wiederholen falsch",
   },
