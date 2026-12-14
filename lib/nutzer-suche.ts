@@ -1,6 +1,7 @@
 import "server-only";
-import { and, asc, inArray, isNull, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { alsSystem } from "@/lib/db/rls";
 import { benutzernameVerlauf, klasse, klassenMitglied, user } from "@/lib/db/schema";
 import { kurzIdLesen } from "@/lib/kurz-id";
 import { istPlatzhalterEmail } from "@/lib/passwort";
@@ -51,17 +52,27 @@ export function nutzerSuchBedingung(suche: string, mitEmail: boolean): SQL | nul
  * der Admin (mitEmail) findet Personen auch über frühere Benutzernamen (benutzername_verlauf).
  * art „schueler“ findet nur Schüler-Accounts, „lehrkraft“ nur Lehrkräfte und Admins, „alle“ alle (Admin-Suche).
  * ohne = schon dabei (ausblenden). grenze = höchstens so viele Treffer; auchGesperrte = gesperrte Accounts mit finden.
+ *
+ * Kinderschutz (Audit K3/SEC-02): fuerLehrkraft = id einer Lehrkraft. Dann findet die Suche Schüler:innen NUR im eigenen
+ * Umfeld dieser Lehrkraft (lehrkraftUmfeldSql) – keine plattformweite Suche nach Kindern. Die Klassenliste in den
+ * Treffern zeigt dann nur Klassen (keine selbst angelegten Gruppen der Schüler:innen).
  */
 export async function nutzerSuchen(
   suche: string,
   art: "schueler" | "lehrkraft" | "alle",
   ohne: string[] = [],
-  { mitEmail = false, grenze = 12, auchGesperrte = false }: { mitEmail?: boolean; grenze?: number; auchGesperrte?: boolean } = {},
+  {
+    mitEmail = false,
+    grenze = 12,
+    auchGesperrte = false,
+    fuerLehrkraft,
+  }: { mitEmail?: boolean; grenze?: number; auchGesperrte?: boolean; fuerLehrkraft?: string } = {},
 ): Promise<NutzerTreffer[]> {
   const bed = nutzerSuchBedingung(suche, mitEmail);
   if (!bed) return [];
   const rollen = art === "schueler" ? ["mitglied"] : art === "lehrkraft" ? ["lehrkraft", "admin"] : ["mitglied", "lehrkraft", "admin"];
-  const zeilen = await db
+  const umfeld = fuerLehrkraft && art !== "lehrkraft";
+  const abfrage = () => db
     .select({ id: user.id, name: anzeigeNameSql, benutzername: user.username, nummer: user.nummer, kurzId: user.kurzId, email: user.email, rolle: user.role, gesperrt: user.banned })
     .from(user)
     .where(
@@ -71,18 +82,27 @@ export async function nutzerSuchen(
         auchGesperrte ? undefined : sql`coalesce(${user.banned}, false) = false`,
         isNull(user.demoWelt), // Demo-Accounts nie anbieten
         ohne.length ? notInArray(user.id, ohne) : undefined,
+        // Lehrkräfte finden Schüler:innen nur in ihrem Umfeld (Lehrkräfte selbst weiter plattformweit)
+        umfeld ? lehrkraftUmfeldSql(fuerLehrkraft) : undefined,
       ),
     )
     .orderBy(asc(user.nachname), asc(user.vorname), asc(user.username))
     .limit(Math.max(1, Math.min(100, grenze)));
+  // Die Umfeld-Bedingung liest schul_mitglied-Zeilen ANDERER Personen (die gefundene Schülerin). Die RLS-Regel dort
+  // zeigt einer Lehrkraft nur die eigene Zeile – mit Rolle und Person liefe der Schul-Teil nie an. Darum als System:
+  // wer gefunden werden darf, entscheidet allein lehrkraftUmfeldSql (drizzle/0046_schulen.sql, lib/db/rls.ts).
+  const zeilen = umfeld ? await alsSystem(async () => abfrage()) : await abfrage();
   if (!zeilen.length) return [];
   const kl = await db
     .select({ userId: klassenMitglied.userId, name: klasse.name })
     .from(klassenMitglied)
     .innerJoin(klasse, sql`${klasse.id} = ${klassenMitglied.klasseId}`)
-    .where(inArray(
-      klassenMitglied.userId,
-      zeilen.map((z) => z.id),
+    .where(and(
+      inArray(
+        klassenMitglied.userId,
+        zeilen.map((z) => z.id),
+      ),
+      fuerLehrkraft ? eq(klasse.art, "klasse") : undefined,
     ));
   return zeilen.map((z) => ({
     ...z,
@@ -93,4 +113,34 @@ export async function nutzerSuchen(
     email: mitEmail && !istPlatzhalterEmail(z.email) ? z.email : "",
     klassen: kl.filter((k) => k.userId === z.id).map((k) => k.name).sort(),
   }));
+}
+
+/**
+ * Wen eine Lehrkraft beim Suchen finden darf (Kinderschutz, Audit K3/SEC-02), als SQL-Bedingung auf "user":
+ *   1. Personen, die schon in einer ihrer Klassen sind (eigene Klasse als Lehrkraft oder Klasse eines eigenen Kurses), oder
+ *   2. Personen an einer ihrer Schulen – aber nur, wenn die Lehrkraft dort als Lehrkraft/Schul-Admin BESTÄTIGT ist
+ *      (Mail-Domain, Schul-Code oder Admin). Eine bloß selbst angegebene Schule reicht nicht.
+ * Alles andere bleibt unsichtbar. Aufnehmen geht trotzdem nur mit Zustimmung der Person (lib/klassen.ts schuelerAnlegen).
+ * Liest schul_mitglied fremder Personen: nur in einer Abfrage mit alsSystem() verwenden (RLS, siehe nutzerSuchen).
+ */
+export function lehrkraftUmfeldSql(lehrkraftId: string): SQL {
+  return sql`(
+    exists (
+      select 1 from klassen_mitglied um
+      where um.user_id = ${user.id}
+        and um.klasse_id in (
+          select km.klasse_id from klassen_mitglied km where km.user_id = ${lehrkraftId} and km.rolle = 'lehrkraft'
+          union
+          select kk.klasse_id from kurs_klasse kk join kurs_lehrkraft kl on kl.kurs_id = kk.kurs_id where kl.user_id = ${lehrkraftId}
+        )
+    )
+    or exists (
+      select 1 from schul_mitglied us
+      join schul_mitglied ls on ls.schule_id = us.schule_id
+      where us.user_id = ${user.id}
+        and ls.user_id = ${lehrkraftId}
+        and ls.rolle in ('lehrkraft', 'schul_admin')
+        and ls.bestaetigt_am is not null
+    )
+  )`;
 }

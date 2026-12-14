@@ -5,6 +5,7 @@ import { alsSystem } from "@/lib/db/rls";
 import { klasse, klassenMitglied, schule, seitenaufruf, user, uebungsVersuch } from "@/lib/db/schema";
 import { personBild, type Avatar, type PersonBild } from "@/lib/avatar";
 import { personZuBenutzername } from "@/lib/benutzername";
+import { hatBlockiert } from "@/lib/blockieren";
 import type { AktuellerNutzer } from "@/lib/session";
 
 /**
@@ -83,6 +84,8 @@ export type MiniProfil = {
   lernen: { tage: number; serie: number } | null;
   gemeinsam: { id: number; name: string; art: string; kurzId: string }[];
   ichSelbst: boolean;
+  /** ich habe die Person blockiert (Knopf „Aufheben“ statt „Blockieren“) */
+  vonMirBlockiert: boolean;
 };
 
 /**
@@ -96,6 +99,9 @@ export async function miniProfil(ich: AktuellerNutzer, nameRoh: string, avatarAn
   const ichSelbst = t.id === ich.id;
   const gemeinsam = ichSelbst ? [] : await gemeinsameGruppen(ich.id, t.id);
   if (!ichSelbst && gemeinsam.length === 0) return null;
+  // Kinderschutz (lib/blockieren.ts): wer blockiert wurde, sieht das Profil nicht (wie „gibt es nicht“)
+  if (!ichSelbst && (await hatBlockiert(t.id, ich.id))) return null;
+  const vonMirBlockiert = !ichSelbst && (await hatBlockiert(ich.id, t.id));
   const [u] = await db
     .select({
       vorname: user.vorname,
@@ -128,6 +134,7 @@ export async function miniProfil(ich: AktuellerNutzer, nameRoh: string, avatarAn
     lernen: lernen && lernen.tage > 0 ? lernen : null,
     gemeinsam,
     ichSelbst,
+    vonMirBlockiert,
   };
 }
 

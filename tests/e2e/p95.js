@@ -75,10 +75,10 @@ async function bearbeiten(p, quiz, aufgabe) {
 
 (async () => {
   aufraeumen();
-  // Schalter auf „nur Tester“ (Vorgabe). Stand er anders (und war schon im Speicher), 30 s warten.
+  // Schalter auf „nur Tester“ (wie in den Grunddaten; ohne Zeile gilt die Vorgabe „fertig“). Stand er anders, 30 s warten.
   const vorher = sql(`select coalesce((select stufe from funktion_schalter where schluessel = 'challenges'), '')`);
   sql(`insert into funktion_schalter (schluessel, stufe) values ('challenges', 'tester') on conflict (schluessel) do update set stufe = 'tester', schule_id = null`);
-  if (vorher && vorher !== 'tester') await new Promise((r) => setTimeout(r, 31000));
+  if (vorher !== 'tester') await new Promise((r) => setTimeout(r, 31000));
   sql(`update "user" set tester = (username = 'schueler.a') where username in ('schueler.a', 'schueler.c')`);
   const G = Number(sql(`insert into klasse (name, schuljahr, code, art, besitzer_id) values ('p95-Lerngruppe', '2026/27', 'P95T-ESTG', 'gruppe', '${A}') returning id`).split('\n')[0]);
   const G2 = Number(sql(`insert into klasse (name, schuljahr, code, art, besitzer_id) values ('p95-Andere', '2026/27', 'P95T-ANDR', 'gruppe', '${A}') returning id`).split('\n')[0]);
@@ -204,7 +204,7 @@ async function bearbeiten(p, quiz, aufgabe) {
   } finally {
     aufraeumen();
     sql(`update "user" set tester = false where username in ('schueler.a', 'schueler.c')`);
-    sql(`delete from funktion_schalter where schluessel = 'challenges'`);
+    sql(`insert into funktion_schalter (schluessel, stufe) values ('challenges', 'tester') on conflict (schluessel) do update set stufe = 'tester', schule_id = null`);
     await b.close();
   }
   console.log(`${ok} ok, ${fail} fehlgeschlagen`);

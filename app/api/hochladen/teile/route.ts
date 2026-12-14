@@ -25,7 +25,7 @@ export async function POST(anfrage: Request) {
     if (p.get("zweck") === "mitschrift") {
       const sperre = await funktionApiSperre("mitschriften");
       if (sperre) return sperre;
-      const mitschrift = { fuer: p.get("fuer") ?? "", kurs: p.get("kurs") ?? "", notiz: p.get("notiz") ?? "", gruppe: p.get("gruppe") ?? "" };
+      const mitschrift = { fuer: p.get("fuer") ?? "", kurs: p.get("kurs") ?? "", notiz: p.get("notiz") ?? "", gruppe: p.get("gruppe") ?? "", eigen: p.get("eigen") ?? "" };
       await mitschriftAngabenPruefen(ich, name, mitschrift);
       return uploadAntwort(200, { ok: true, ...(await teilUploadAnlegen(ich, { ...basis, zweck: "mitschrift", mitschrift })) });
     }

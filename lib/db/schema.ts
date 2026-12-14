@@ -97,6 +97,13 @@ export const user = pgTable("user", {
   elternAngefragtAm: zeit("eltern_angefragt_am"),
   /** wann die Eltern zugestimmt haben (null = noch nicht) */
   elternOkAm: zeit("eltern_ok_am"),
+  /**
+   * Widerrufs-Link für die Eltern (lib/eltern.ts elternWiderrufLesen): Hash des Tokens (sha256, hex). Steht in jeder
+   * Mail an die Eltern, gilt ohne Ablauf, bis widerrufen oder eine neue Mail geschickt wurde.
+   */
+  elternWiderrufHash: text("eltern_widerruf_hash"),
+  /** wann die Eltern zuletzt über den Widerrufs-Link widerrufen haben (Nachweis, null = nie) */
+  elternWiderrufenAm: zeit("eltern_widerrufen_am"),
   /** Konto neu: Farbe des Profilbilds (Initialen, kein Foto) – Schlüssel aus lib/konto-bereiche.ts BILD_FARBEN, null = Standard */
   bildFarbe: text("bild_farbe"),
   /**
@@ -1741,9 +1748,11 @@ export const feedback = pgTable(
 /**
  * Etappe 4: „Fehler melden“ (lib/meldungen.ts) – Meldungen zu Stoff (meist von der KI erstellt) und automatische
  * Meldungen der Vorprüfung. Warteschlange im Admin (Postfach → Meldungen).
- *   grund:  falsch | unpassend | urheberrecht | anderes | vorpruefung
+ * Kinderschutz (DSA Art. 16/17, drizzle/0072_melden_blockieren.sql): auch Meldungen zu Personen, Gruppen und Gruppeninhalten.
+ *   art:    seite | person | gruppe | datei | frage | einladung
+ *   grund:  falsch | unpassend | urheberrecht | anderes | vorpruefung (Seiten) · belaestigung | unangemessen | spam | urheberrecht | anderes (sonst)
  *   quelle: person | vorpruefung
- *   status: neu | ausgeblendet | erledigt | abgelehnt
+ *   status: neu | ausgeblendet (bei Personen/Gruppen/Inhalten: „entfernt“) | erledigt | abgelehnt
  */
 export const meldung = pgTable(
   "meldung",
@@ -1755,6 +1764,8 @@ export const meldung = pgTable(
     /** Gruppe, wenn der Stoff einer Gruppe gehört */
     klasseId: integer("klasse_id").references((): AnyPgColumn => klasse.id, { onDelete: "set null" }),
     stoffBauId: integer("stoff_bau_id").references(() => stoffBau.id, { onDelete: "set null" }),
+    /** „Bild melden“ (Schalter freie_bilder): das gemeldete Webbild (Material mit Zeile in webbild) */
+    materialId: integer("material_id").references((): AnyPgColumn => material.id, { onDelete: "set null" }),
     grund: text("grund").notNull().default("falsch"),
     quelle: text("quelle").notNull().default("person"),
     text: text("text").notNull().default(""),
@@ -1765,9 +1776,41 @@ export const meldung = pgTable(
     bearbeitetAm: zeit("bearbeitet_am"),
     bearbeitetVon: text("bearbeitet_von").references(() => user.id, { onDelete: "set null" }),
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    /** Was gemeldet ist (seite = Lernseite wie bisher) */
+    art: text("art").notNull().default("seite"),
+    /** Betroffene Person (gemeldete Person, Urheber:in des Inhalts, Absender:in der Einladung) – bekommt bei Entfernung die Begründung */
+    zielUserId: text("ziel_user_id").references(() => user.id, { onDelete: "set null" }),
+    /** id des gemeldeten Inhalts (mitschrift.id, lehrer_frage.id, gruppen_anfrage.id) */
+    objektId: integer("objekt_id"),
+    /** Was zum Zeitpunkt der Meldung zu sehen war (Name, Dateiname, Text) – für die Prüfung, auch wenn es danach weg ist */
+    objektText: text("objekt_text").notNull().default(""),
   },
-  // user: Antworten auf eigene Meldungen (Postfach, bei jedem Seitenaufruf)
-  (t) => [index("meldung_status_idx").on(t.status, t.erstelltAm), index("meldung_thema_idx").on(t.themaId), index("meldung_user_idx").on(t.userId, t.bearbeitetAm)],
+  // user: Antworten auf eigene Meldungen (Postfach, bei jedem Seitenaufruf); ziel: Entscheidungen für Betroffene
+  (t) => [
+    index("meldung_status_idx").on(t.status, t.erstelltAm),
+    index("meldung_thema_idx").on(t.themaId),
+    index("meldung_user_idx").on(t.userId, t.bearbeitetAm),
+    index("meldung_ziel_idx").on(t.zielUserId, t.bearbeitetAm),
+  ],
+);
+
+/**
+ * Kinderschutz (lib/blockieren.ts): Person A (user_id) hat Person B (blockiert_id) blockiert. Dann gibt es zwischen
+ * beiden keine Einladungen per Name, B sieht das Mini-Profil von A nicht, offene Einladungen zwischen beiden fallen weg.
+ * Geht beim Löschen eines der beiden Konten mit (cascade).
+ */
+export const blockierung = pgTable(
+  "blockierung",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    blockiertId: text("blockiert_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.blockiertId] }), index("blockierung_blockiert_idx").on(t.blockiertId)],
 );
 
 /**
@@ -2167,4 +2210,122 @@ export const umfrageGezeigt = pgTable(
     beantwortetAm: zeit("beantwortet_am"),
   },
   (t) => [primaryKey({ columns: [t.userId, t.stelle] }), index("umfrage_gezeigt_zeit_idx").on(t.userId, t.zuletztAm)],
+);
+
+/* ------------------------------------------------------------------ */
+/* Bezahlen für Plus (Schalter bezahlen, lib/zahlung-dienst.ts, lib/zahlung-stripe.ts, docs/bezahlen.md) */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Bitte an die Eltern, Plus für ihr Kind zu bezahlen (Mail mit Link /eltern/plus?t=<token>). Gespeichert wird nur
+ * der sha256-Hash des Tokens (wie bei der Eltern-Zustimmung). stand: offen | bezahlt (abgelaufen = token_bis vorbei).
+ */
+export const zahlungElternAnfrage = pgTable(
+  "zahlung_eltern_anfrage",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    plan: text("plan").notNull().default("plus"),
+    tokenHash: text("token_hash").notNull().unique(),
+    tokenBis: zeit("token_bis").notNull(),
+    stand: text("stand").notNull().default("offen"),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    bezahltAm: zeit("bezahlt_am"),
+  },
+  (t) => [index("zahlung_eltern_anfrage_user_idx").on(t.userId, t.erstelltAm)],
+);
+
+/**
+ * Ein Abo bei Stripe (eine Zeile pro Kasse). status: kasse (Kasse begonnen, noch nicht bezahlt) | aktiv | gekuendigt
+ * (läuft zum Laufzeitende aus) | zahlung_offen | beendet. bis = Ende der bezahlten Laufzeit. Plus selbst steht in
+ * plan_zuweisung (grund „kauf“, extern_id = stripe_abo); zuweisung_id zeigt darauf.
+ * Zustimmungen vor der Kasse (FAGG § 18 Abs 1 Z 11): sofort_zustimmung_am, widerruf_verzicht_am.
+ * verwalten_token_hash: Hash des Links /eltern/plus/verwalten?t=… aus der Bestätigungsmail an die Eltern.
+ */
+export const zahlungAbo = pgTable(
+  "zahlung_abo",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    plan: text("plan").notNull().default("plus"),
+    status: text("status").notNull().default("kasse"),
+    stripeKunde: text("stripe_kunde"),
+    stripeAbo: text("stripe_abo").unique(),
+    stripeKasse: text("stripe_kasse").unique(),
+    bis: zeit("bis"),
+    endetAmLaufzeitende: boolean("endet_am_laufzeitende").notNull().default(false),
+    zahler: text("zahler").notNull().default("selbst"),
+    zahlerEmail: text("zahler_email"),
+    anfrageId: integer("anfrage_id").references(() => zahlungElternAnfrage.id, { onDelete: "set null" }),
+    verwaltenTokenHash: text("verwalten_token_hash").unique(),
+    zuweisungId: integer("zuweisung_id").references(() => planZuweisung.id, { onDelete: "set null" }),
+    testmodus: boolean("testmodus").notNull().default(true),
+    sofortZustimmungAm: zeit("sofort_zustimmung_am"),
+    widerrufVerzichtAm: zeit("widerruf_verzicht_am"),
+    bestaetigtAm: zeit("bestaetigt_am"),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    geaendertAm: zeit("geaendert_am").notNull().defaultNow(),
+  },
+  (t) => [index("zahlung_abo_user_idx").on(t.userId, t.erstelltAm)],
+);
+
+/** Meldungen von Stripe (Webhook), einmal je Ereignis-ID – gegen doppelte Verarbeitung; ok = fertig verarbeitet */
+export const zahlungEreignis = pgTable(
+  "zahlung_ereignis",
+  {
+    id: text("id").primaryKey(),
+    art: text("art").notNull(),
+    am: zeit("am").notNull().defaultNow(),
+    ok: boolean("ok").notNull().default(false),
+    text: text("text").notNull().default(""),
+  },
+  (t) => [index("zahlung_ereignis_am_idx").on(t.am)],
+);
+
+/**
+ * Freie Bilder aus dem Internet (Schalter freie_bilder, lib/freie-bilder.ts): Lizenz-Schnappschuss zu einem Material, das
+ * der Server aus einer freien Quelle (Wikimedia Commons, NASA, Openverse) auf den eigenen Server kopiert hat. Lizenz und
+ * Urheber stammen aus den Metadaten der Quelle (nie von der KI). gesperrt = vom Admin entfernt (wird nicht mehr gezeigt).
+ */
+export const webbild = pgTable(
+  "webbild",
+  {
+    id: serial("id").primaryKey(),
+    materialId: integer("material_id")
+      .notNull()
+      .references(() => material.id, { onDelete: "cascade" }),
+    /** commons | nasa | openverse */
+    quelle: text("quelle").notNull(),
+    /** Anzeigename der Quelle, z. B. „Wikimedia Commons“, „NASA“, „Smithsonian (über Openverse)“ */
+    quelleName: text("quelle_name").notNull().default(""),
+    /** Schlüssel bei der Quelle (z. B. „commons:File:Zelle.jpg“) – zum erneuten Nachsehen */
+    schluessel: text("schluessel").notNull(),
+    /** Seite der Datei bei der Quelle (Link in der Bildzeile) */
+    dateiSeite: text("datei_seite").notNull().default(""),
+    titel: text("titel").notNull().default(""),
+    urheber: text("urheber").notNull().default(""),
+    /** Kurzname der Lizenz, z. B. „CC BY-SA 4.0“, „Public Domain“ */
+    lizenz: text("lizenz").notNull(),
+    lizenzUrl: text("lizenz_url").notNull().default(""),
+    /** pd | cc0 | by | by-sa */
+    lizenzArt: text("lizenz_art").notNull(),
+    /** Adresse, von der die Datei geholt wurde */
+    originalUrl: text("original_url").notNull().default(""),
+    /** SHA-256 der geholten Datei (vor dem Verkleinern) */
+    sha256: text("sha256").notNull().default(""),
+    /** Suchbegriff, mit dem das Bild gefunden wurde (für „Anderes Bild suchen“) */
+    suche: text("suche").notNull().default(""),
+    /** Ergebnis der Bild-Prüfung durch die KI: { ok, grund, modell } */
+    pruefung: jsonb("pruefung"),
+    gesperrt: boolean("gesperrt").notNull().default(false),
+    gesperrtGrund: text("gesperrt_grund").notNull().default(""),
+    abgerufenAm: zeit("abgerufen_am").notNull().defaultNow(),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("webbild_material_idx").on(t.materialId), index("webbild_schluessel_idx").on(t.schluessel)],
 );

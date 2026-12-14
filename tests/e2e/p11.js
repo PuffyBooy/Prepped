@@ -23,28 +23,33 @@ const C = 'tznc4rBnB2lFDtDJ7BWzrkMVWIeK80oO';
   const b = await chromium.launch();
   const a = await login(b, 'admin', 'testtest1234');
 
-  console.log('1 Bestehende Schüler in eine Klasse aufnehmen');
+  console.log('1 Bestehende Schüler: Einladung statt direkt aufnehmen (Kinderschutz, Audit K3/SEC-02)');
+  sql(`delete from einladung where klasse_id=15 and notiz='Einladung an @schueler.c'`);
   await a.goto(B + '/unterricht/15');
   let vorher = mails().length;
   const such = a.locator('input[aria-label^="Schüler suchen"]');
   await such.fill('c@x.at');
   await a.waitForSelector('.nutzer-treffer li[role=option]', { timeout: 8000 });
   await such.press('Enter');
-  await a.waitForSelector('text=vorhandene Person', { timeout: 8000 }).catch(() => {});
+  // auf die Meldung der Aktion warten – „schon ein Konto“ steht auch im Hilfetext unter der Suche
+  await a.waitForSelector('.meldung:has-text("schon ein Konto")', { timeout: 8000 }).catch(() => {});
   let t = await text(a);
-  pruef(t.includes('aufgenommen') && t.includes('schueler.c'), 'schueler.c (Account aus 8c) per Suche aufgenommen');
-  pruef(sql(`select count(*) from klassen_mitglied where klasse_id=15 and user_id='${C}'`) === '1', 'ist jetzt Mitglied in 9a');
-  pruef(sql(`select count(*) from klassen_mitglied where klasse_id=16 and user_id='${C}'`) === '1', 'bleibt auch in 8c');
+  pruef(t.includes('Einladung') && t.includes('schueler.c'), 'schueler.c (Account aus 8c) per Suche eingeladen');
+  pruef(sql(`select count(*) from klassen_mitglied where klasse_id=15 and user_id='${C}'`) === '0', 'NICHT ohne Zustimmung in 9a');
+  pruef(sql(`select count(*) from klassen_mitglied where klasse_id=16 and user_id='${C}'`) === '1', 'bleibt in 8c');
+  pruef(sql(`select max_nutzungen||' '||rolle from einladung where klasse_id=15 and notiz='Einladung an @schueler.c'`) === '1 mitglied', 'Einladung für genau diese Klasse, 1 Nutzung');
   pruef(sql(`select count(*) from "user" where email='c@x.at'`) === '1', 'kein doppelter Account angelegt');
   await a.waitForTimeout(2500);
-  pruef(mails().slice(vorher).some(m => m.to.includes('c@x.at') && m.msg.includes('Klasse')), 'schueler.c bekommt eine Mail');
+  pruef(mails().slice(vorher).some(m => m.to.includes('c@x.at') && m.msg.includes('/einladung/')), 'schueler.c bekommt den Einladungslink per Mail');
+  sql(`insert into klassen_mitglied (klasse_id, user_id, rolle) values (15, '${C}', 'schueler')`); // wie nach dem Annehmen
+  await a.goto(B + '/unterricht/15');
   await such.fill('schueler.c');
   await a.waitForSelector('.nutzer-treffer >> text=Niemand gefunden', { timeout: 8000 }).catch(() => {});
   pruef((await text(a, '.nutzer-treffer')).includes('Niemand gefunden'), 'wer schon drin ist, wird nicht mehr angeboten');
   await such.fill('b@schule.at');
   await a.waitForSelector('.nutzer-treffer >> text=Niemand gefunden', { timeout: 8000 }).catch(() => {});
   pruef((await text(a, '.nutzer-treffer')).includes('Niemand gefunden'), 'Lehrkraft-Accounts werden nicht als Schüler angeboten');
-  sql(`delete from klassen_mitglied where klasse_id=15 and user_id='${C}'`);
+  sql(`delete from klassen_mitglied where klasse_id=15 and user_id='${C}'; delete from einladung where klasse_id=15 and notiz='Einladung an @schueler.c'`);
 
   console.log('2 E-Mail bestätigen (Admin)');
   sql(`update "user" set email_verified=false where id='${C}'`); // unabhängig davon, was frühere Tests mit schueler.c gemacht haben

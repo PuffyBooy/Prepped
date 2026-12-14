@@ -1,5 +1,5 @@
 // Etappe 17 · Prepped als App (PWA): app/manifest.ts, public/sw.js, public/offline.html, lib/app-dienst.ts,
-// components/AppHinweis.tsx, components/OfflineMerken.tsx, Schalter „app_installieren“ (Vorgabe tester):
+// components/AppHinweis.tsx, components/OfflineMerken.tsx, Schalter „app_installieren“ (in den Grunddaten auf „tester“):
 // 1 Manifest ohne Login: name, icons (192/512, abrufbar), start_url, display standalone; /offline.html ohne Login
 // 2 Tester (iPhone-Größe, ohne „Schneller laden“): Service Worker mit Offline-Teil registriert, „Du bist offline“ gespeichert
 // 3 Hinweis „Prepped als App“ auf der Startseite (iPhone-Anleitung), wegklicken → bleibt weg (auch nach dem Neuladen);
@@ -85,7 +85,7 @@ function aufraeumen() {
   sql(`insert into thema_info (thema_id, besitzer_id, klasse_id, ki) values ('${THEMA}', '${APP}', ${G}, false)`);
   sql(`insert into stoff_seite (thema_id, slug, titel, beschreibung, ordner, bloecke, sichtbar, reihenfolge, erstellt_von, aktualisiert_von)
     values ('${THEMA}', 'p111-stoff', 'P111 Stoff', '', '', '${JSON.stringify(START)}'::jsonb, true, 10, '${APP}', '${APP}')`);
-  const stufe = sql(`select coalesce((select stufe from funktion_schalter where schluessel = 'app_installieren'), 'tester')`);
+  const stufe = sql(`select coalesce((select stufe from funktion_schalter where schluessel = 'app_installieren'), 'fertig')`); // ohne Zeile: Vorgabe „fertig“
   if (stufe !== 'tester') console.log(`  (Schalter app_installieren steht auf „${stufe}“ – Prüfungen ohne Schalter unsicher)`);
 
   const b = await chromium.launch();

@@ -41,7 +41,7 @@ async function stufe(admin, wert) {
   await admin.goto(B + '/admin/tester');
   const sel = admin.locator('select[name="stufe-feedback_knopf"]');
   if ((await sel.inputValue()) === wert) {
-    await sel.selectOption(wert === 'alle' ? 'aus' : 'alle');
+    await sel.selectOption(wert === 'alle' ? 'tester' : 'alle');
     await admin.locator('tr[data-schalter="feedback_knopf"] .meldung.ok').waitFor({ timeout: 10000 });
     await admin.goto(B + '/admin/tester');
   }
@@ -56,7 +56,9 @@ function aufraeumen() {
   else sql(`delete from einstellung where schluessel = 'plaene_startphase'`);
   sql(`delete from plan_zuweisung where notiz = 'P101'`);
   sql(`delete from feedback where text like '%P101%'`);
-  sql(`delete from funktion_schalter where schluessel in ('feedback_knopf', 'podcast')`);
+  // feedback_knopf zurück auf „tester“ wie in den Grunddaten (Vorgabe „fertig“); podcast ohne Zeile = Vorgabe „fertig“
+  sql(`insert into funktion_schalter (schluessel, stufe) values ('feedback_knopf', 'tester') on conflict (schluessel) do update set stufe = 'tester', schule_id = null`);
+  sql(`delete from funktion_schalter where schluessel = 'podcast'`);
 }
 
 (async () => {

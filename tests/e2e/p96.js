@@ -58,10 +58,11 @@ function aufraeumen() {
   aufraeumen();
   offenVorher = sql(`select coalesce((select wert from einstellung where schluessel = 'registrierung_offen'), '')`);
   sql(`insert into einstellung (schluessel, wert) values ('registrierung_offen', 'ja') on conflict (schluessel) do update set wert = 'ja'`);
-  // Schalter auf der Vorgabe „nur Tester“. Stand er anders (und war schon im Speicher), 30 s warten.
+  // Schalter auf „nur Tester“ (wie in den Grunddaten; ohne Zeile gilt die Vorgabe „fertig“). Stand er anders
+  // (und war schon im Speicher), 30 s warten.
   const stufeVorher = sql(`select coalesce((select stufe from funktion_schalter where schluessel = 'einladungslinks'), '')`);
-  if (stufeVorher && stufeVorher !== 'tester') {
-    sql(`delete from funktion_schalter where schluessel = 'einladungslinks'`);
+  if (stufeVorher !== 'tester') {
+    sql(`insert into funktion_schalter (schluessel, stufe) values ('einladungslinks', 'tester') on conflict (schluessel) do update set stufe = 'tester', schule_id = null`);
     await warte(31000);
   }
   // Werber:in (Tester) mit dem Passwort von schueler.a, dazu zwei Mitglieder ohne Login (E-Mail bestätigt)
@@ -92,13 +93,13 @@ function aufraeumen() {
     console.log('2 /e/<code> → Registrieren, eingeladen_von gesetzt');
     const f = await neu(b);
     await f.goto(B + '/e/' + code);
-    // Etappe 9: mit dem Einladungs-Programm (Vorgabe „nur Tester“, Werber:in ist Tester) erst die Startseite „… lädt dich ein“
+    // Etappe 9: mit dem Einladungs-Programm (in den Grunddaten „nur Tester“, Werber:in ist Tester) erst die Startseite „… lädt dich ein“
     await f.waitForURL(/\/eingeladen$/, { timeout: 15000 });
     await f.click('#eingeladen-registrieren');
     await f.waitForURL(/\/registrieren$/, { timeout: 15000 });
     const keks = await einladerCookie(f);
     pruef(Boolean(keks) && keks.value === code && keks.httpOnly, `Cookie gemerkt (httpOnly: ${keks?.httpOnly})`);
-    pruef(keks && keks.expires > Date.now() / 1000 + 29 * 86400, 'Cookie gilt rund 30 Tage');
+    pruef(keks && keks.expires > Date.now() / 1000 + 23 * 3600 && keks.expires < Date.now() / 1000 + 25 * 3600, 'Cookie gilt nur 1 Tag (nur für die Registrierung)');
     await f.fill('#vorname', 'Fritz'); await f.fill('#nachname', 'Freund');
     await f.fill('#benutzername', F); await f.fill('#email', F_EMAIL);
     await f.fill('#passwort', 'p96passwort1');

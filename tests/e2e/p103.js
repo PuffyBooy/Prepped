@@ -1,7 +1,7 @@
 // Etappe 8 · Teil B: Benutzernamen, Avatar, Mini-Profil, Einladen per Benutzername, „Willkommen zurück“
 // (lib/benutzername.ts, lib/avatar.ts + components/Avatar.tsx, app/profil/[benutzername] + Rewrite /@name,
 //  lib/gruppen-anfrage.ts + app/gruppen/NameEinladen.tsx, lib/geraet-merken.ts). Schalter avatar, mini_profil,
-// gruppe_einladen_name (Vorgabe „tester“). Eigene Personen (Kopie von schueler.a), alle Tester:
+// gruppe_einladen_name (in den Grunddaten auf „tester“). Eigene Personen (Kopie von schueler.a), alle Tester:
 //   p103.lena (Gruppen-Admin, Lena Maier), p103.jonas (Mitglied), p103.fremd (in keiner Gruppe)
 // 1 Registrieren: „zu ähnlich“ (p103_jonas), gesperrte Wörter, Vorschläge nur freie; Registrieren setzt den Schlüssel
 // 2 Konto → Profil: Benutzernamen ändern (Verwechsler abgelehnt, Erfolg, alter Name 90 Tage reserviert, 1× in 30 Tagen)

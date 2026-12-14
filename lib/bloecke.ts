@@ -1,7 +1,8 @@
 import { zeitLesen, zeitText } from "@/lib/zeitmarken";
 import { z } from "zod";
 import { eindeutigLoesbar, gleichungLesen } from "./mathe";
-import { funktionPruefen, rechenaufgabePruefen } from "./rechnen";
+import { eingabeLesen, funktionPruefen, rechenaufgabePruefen, zahlText } from "./rechnen";
+import { DIAGRAMM_ARTEN, diagrammZeichnung, geometrieZeichnung, MAX_SCHRITT } from "./zeichnung-schema";
 
 /**
  * Bausteine einer Lernseite (Baukasten). Eine Seite ist eine Liste von Blöcken.
@@ -71,6 +72,38 @@ const memoPaar = z.object({ begriff: z.string().max(300), erklaerung: z.string()
 const quellenFrage = z.object({ frage: md, muster: md });
 const schemaTeil = z.object({ begriff: z.string().max(200), hinweis: z.string().max(500) });
 const ablaufSchritt = z.object({ titel: z.string().max(300), text: md });
+
+/*
+ * Anschaulich (Paket A1): Geometrie-Skizze und Diagramm als Bausteine – dieselbe Beschreibung wie die Zeichnungen des
+ * KI-Tutors (lib/zeichnung-schema.ts). Gespeichert wird hier bewusst nachsichtig (Namen dürfen beim Bearbeiten noch leer
+ * sein, Strecken auf noch fehlende Punkte zeigen), damit eine halb fertige Skizze das Speichern nie verhindert;
+ * gezeichnet wird nur, was geometrieAusBlock/diagrammAusBlock (strenges Schema des Tutors) daraus machen.
+ */
+const zName = z.string().max(8);
+const zZahl = z.number().finite().min(-10_000).max(10_000);
+const zSchritt = z.number().int().min(0).max(MAX_SCHRITT);
+const zLabel = z.string().max(80);
+/**
+ * Frage zur Grafik (optional): leer = keine Frage. Mit `auswahl` (mind. 2 Antworten, `richtig` = Index) → Auswahl;
+ * sonst mit `antwort` → Eingabe (Zahl mit `toleranz` und `einheit`, oder ein Wort); ohne beides eine offene Leitfrage
+ * (die `erklaerung` lässt sich aufdecken).
+ */
+const bildFrage = z.object({
+  text: z.string().max(2000),
+  antwort: z.string().max(200),
+  toleranz: z.number().finite().min(0).max(10_000),
+  einheit: z.string().max(20),
+  auswahl: z.array(z.string().max(300)).max(6),
+  richtig: z.number().int().min(0).max(5),
+  erklaerung: md,
+});
+export type BildFrage = z.infer<typeof bildFrage>;
+const geoPunkt = z.object({ name: zName, x: zZahl, y: zZahl, zeigen: z.boolean(), schritt: zSchritt });
+const geoStrecke = z.object({ von: zName, bis: zName, label: zLabel, gestrichelt: z.boolean(), schritt: zSchritt });
+const geoVieleck = z.object({ ecken: z.array(zName).max(8), gefuellt: z.boolean(), schritt: zSchritt });
+const geoRechter = z.object({ scheitel: zName, a: zName, b: zName, schritt: zSchritt });
+const geoWinkel = z.object({ scheitel: zName, a: zName, b: zName, label: zLabel, schritt: zSchritt });
+const geoKreis = z.object({ mitte: zName, radius: z.number().finite().min(0).max(10_000), label: zLabel, schritt: zSchritt });
 
 /** Beurteilungskriterien für Schreibaufgaben (angelehnt an die Matura-Raster) */
 export const KRITERIEN_STANDARD = ["Aufgabenerfüllung", "Aufbau und Textstruktur", "Wortschatz", "Grammatik und Rechtschreibung"];
@@ -151,6 +184,48 @@ export const blockSchema = z.discriminatedUnion("typ", [
   z.object({ id, typ: z.literal("beschriftung"), titel: kurz, form: z.enum(SCHEMA_FORMEN), mitte: kurz, teile: z.array(schemaTeil).max(16) }),
   /** Ablauf oder Kreislauf: Schritte als Pfeilfolge bzw. im Kreis, einzeln aufdeckbar */
   z.object({ id, typ: z.literal("kreislauf"), titel: kurz, kreis: z.boolean(), schritte: z.array(ablaufSchritt).max(12) }),
+  /* Anschaulich (Paket A1) */
+  /** Geometrie-Skizze (Schalter mathe_interaktiv): Punkte mit Koordinaten, Strecken, Vielecke, Winkel, Kreise; optional
+   * Schritt für Schritt aufbauen (`schritt` je Teil, `schrittTexte` je Stufe) und eine Frage dazu */
+  z.object({
+    id,
+    typ: z.literal("geometrie"),
+    titel: kurz,
+    /** eine Zeile über der Skizze, z. B. die Angabe */
+    notiz: kurz,
+    punkte: z.array(geoPunkt).max(16),
+    strecken: z.array(geoStrecke).max(24),
+    polygone: z.array(geoVieleck).max(4),
+    rechte_winkel: z.array(geoRechter).max(6),
+    winkel: z.array(geoWinkel).max(6),
+    kreise: z.array(geoKreis).max(3),
+    massstabsgetreu: z.boolean(),
+    /** Text je Stufe des Aufbaus: [0] = am Anfang, [1] = nach dem ersten „Weiter“ … */
+    schrittTexte: z.array(z.string().max(500)).max(MAX_SCHRITT + 1),
+    frage: bildFrage,
+  }),
+  /** Diagramm (Schalter faecher_bausteine): Balken, Kreis, Zeitstrahl, Ablauf, Zahlenstrahl – mit Ablese-Frage */
+  z.object({
+    id,
+    typ: z.literal("diagramm"),
+    art: z.enum(DIAGRAMM_ARTEN),
+    titel: kurz,
+    /** Satz unter dem Titel (worum geht es, was soll man beachten?) */
+    text: md,
+    werte: z.array(z.object({ label: zLabel, wert: zZahl })).max(12),
+    einheit: z.string().max(30),
+    /** Balken: Zahlen an den Balken zeigen (false = Skala darunter, zum Ablesen) */
+    werteZeigen: z.boolean(),
+    ereignisse: z.array(z.object({ zeit: z.string().max(40), text: z.string().max(200) })).max(10),
+    schritte: z.array(z.string().max(200)).max(8),
+    min: zZahl,
+    max: zZahl,
+    markierungen: z.array(z.object({ wert: zZahl, label: zLabel })).max(8),
+    bereiche: z.array(z.object({ von: zZahl, bis: zZahl, von_offen: z.boolean(), bis_offen: z.boolean(), label: zLabel })).max(3),
+    /** woher die Zahlen kommen (z. B. „Statistik Austria, 2024“) */
+    quelle: kurz,
+    frage: bildFrage,
+  }),
 ]);
 
 export type Block = z.infer<typeof blockSchema>;
@@ -167,6 +242,7 @@ export type BlockTyp = Block["typ"];
  * - raster:     { karten: [{ titel, bloecke }, …] } – Karten-Raster
  * - tabs:       { tabs: [{ titel, bloecke }, …] }
  * - aufklappen: { titel, offen, bloecke }
+ * - vorhersage: { frage, antworten, richtig, erklaerung, bloecke } – „Erst raten, dann aufdecken“ (Schalter lernen_interaktiv)
  * Layout-Blöcke dürfen ineinander stecken. Wer sie (noch) nicht kennt, liest die Seite über `bloeckeSchema`
  * und bekommt mit `bloeckeFlach` nur die Inhalts-Blöcke der Reihe nach.
  */
@@ -175,7 +251,14 @@ export type LayoutBlock =
   | { id: string; typ: "spalten"; spalten: { bloecke: SeitenBlock[] }[] }
   | { id: string; typ: "raster"; karten: { titel: string; bloecke: SeitenBlock[] }[] }
   | { id: string; typ: "tabs"; tabs: { titel: string; bloecke: SeitenBlock[] }[] }
-  | { id: string; typ: "aufklappen"; titel: string; offen: boolean; bloecke: SeitenBlock[] };
+  | { id: string; typ: "aufklappen"; titel: string; offen: boolean; bloecke: SeitenBlock[] }
+  | VorhersageBlock;
+/**
+ * „Erst raten, dann aufdecken“ (Schalter lernen_interaktiv): erst die Vorhersage (Auswahl oder freie Eingabe, leere
+ * `antworten` = frei), dann gehen der Inhalt (`bloecke`) und die Erklärung („Warum?“) auf. `richtig`: Index der richtigen
+ * Antwort, -1 = keine (bzw. freie Eingabe). Ohne Schalter: ein normaler Abschnitt mit der Frage als Überschrift.
+ */
+export type VorhersageBlock = { id: string; typ: "vorhersage"; frage: string; antworten: string[]; richtig: number; erklaerung: string; bloecke: SeitenBlock[] };
 export type LayoutTyp = LayoutBlock["typ"];
 /** Ein Eintrag einer gespeicherten Seite: Inhalts-Block oder Layout-Block */
 export type SeitenBlock = Block | LayoutBlock;
@@ -186,10 +269,11 @@ export const LAYOUT_TYPEN: { typ: LayoutTyp; name: string; hilfe: string }[] = [
   { typ: "raster", name: "Karten-Raster", hilfe: "mehrere Karten im Raster" },
   { typ: "tabs", name: "Tabs", hilfe: "Reiter zum Umschalten" },
   { typ: "aufklappen", name: "Aufklappen", hilfe: "Inhalt erst nach einem Klick" },
+  { typ: "vorhersage", name: "Erst raten, dann aufdecken", hilfe: "Frage „Was passiert, wenn …?“ – der Inhalt geht erst nach dem Raten auf" },
 ];
 
 export function istLayout(b: SeitenBlock): b is LayoutBlock {
-  return b.typ === "abschnitt" || b.typ === "spalten" || b.typ === "raster" || b.typ === "tabs" || b.typ === "aufklappen";
+  return b.typ === "abschnitt" || b.typ === "spalten" || b.typ === "raster" || b.typ === "tabs" || b.typ === "aufklappen" || b.typ === "vorhersage";
 }
 
 /** Die Kinder-Listen eines Layout-Blocks in Anzeige-Reihenfolge */
@@ -197,6 +281,7 @@ export function layoutKinder(b: LayoutBlock): SeitenBlock[][] {
   switch (b.typ) {
     case "abschnitt":
     case "aufklappen":
+    case "vorhersage":
       return [b.bloecke];
     case "spalten":
       return b.spalten.map((s) => s.bloecke);
@@ -212,7 +297,12 @@ export function bloeckeFlach(bloecke: SeitenBlock[]): Block[] {
   const aus: Block[] = [];
   const gehe = (liste: SeitenBlock[]) => {
     for (const b of liste) {
-      if (istLayout(b)) layoutKinder(b).forEach(gehe);
+      // Vorhersage: Frage und Erklärung bleiben als Text erhalten (Tutor, Suche, alter Editor)
+      if (b.typ === "vorhersage") {
+        if (b.frage.trim()) aus.push({ id: `${b.id}~frage`, typ: "ueberschrift", text: b.frage.slice(0, 300) });
+        gehe(b.bloecke);
+        if (b.erklaerung.trim()) aus.push({ id: `${b.id}~warum`, typ: "kasten", art: "info", titel: "Warum?", md: b.erklaerung });
+      } else if (istLayout(b)) layoutKinder(b).forEach(gehe);
       else aus.push(b);
     }
   };
@@ -245,6 +335,7 @@ const layoutBlockSchema = z.discriminatedUnion("typ", [
   z.object({ id, typ: z.literal("raster"), karten: z.array(z.object({ titel: kurz, bloecke: kinder })).max(24) }),
   z.object({ id, typ: z.literal("tabs"), tabs: z.array(z.object({ titel: kurz, bloecke: kinder })).max(12) }),
   z.object({ id, typ: z.literal("aufklappen"), titel: kurz, offen: z.boolean(), bloecke: kinder }),
+  z.object({ id, typ: z.literal("vorhersage"), frage: z.string().max(1000), antworten: z.array(z.string().max(500)).max(6), richtig: z.number().int().min(-1).max(5), erklaerung: md, bloecke: kinder }),
 ]);
 export const seitenBlockSchema: z.ZodType<SeitenBlock> = z.union([blockSchema, layoutBlockSchema]);
 
@@ -299,12 +390,15 @@ export const BLOCK_TYPEN: { typ: BlockTyp; name: string; hilfe: string }[] = [
   { typ: "quelle", name: "Quellen-Arbeit", hilfe: "Quellentext mit Leitfragen und Musterantwort zum Aufdecken" },
   { typ: "beschriftung", name: "Beschriftung", hilfe: "Begriffe einem nummerierten Schema zuordnen (Bio, Chemie …)" },
   { typ: "kreislauf", name: "Ablauf / Kreislauf", hilfe: "Schritte als Pfeilfolge oder im Kreis, zum Aufdecken" },
+  // Anschaulich (Paket A1)
+  { typ: "geometrie", name: "Geometrie-Skizze", hilfe: "Dreieck, Winkel, Kreis … gezeichnet – auch Schritt für Schritt, mit Frage" },
+  { typ: "diagramm", name: "Diagramm", hilfe: "Balken, Kreis, Zeitstrahl, Ablauf, Zahlenstrahl – mit Ablese-Frage" },
 ];
 
 /** Etappe 12: die Mathe-Bausteine (Schalter mathe_interaktiv) */
-export const MATHE_TYPEN: BlockTyp[] = ["rechenweg", "variante", "graph", "waage"];
+export const MATHE_TYPEN: BlockTyp[] = ["rechenweg", "variante", "graph", "waage", "geometrie"];
 /** Etappe 13: die Fach-Bausteine (Schalter faecher_bausteine) */
-export const FAECHER_TYPEN: BlockTyp[] = ["kette", "person", "vergleich", "zeitquiz", "memo", "quelle", "beschriftung", "kreislauf"];
+export const FAECHER_TYPEN: BlockTyp[] = ["kette", "person", "vergleich", "zeitquiz", "memo", "quelle", "beschriftung", "kreislauf", "diagramm"];
 export function istFaecherTyp(typ: string): boolean {
   return (FAECHER_TYPEN as string[]).includes(typ);
 }
@@ -417,6 +511,54 @@ export function leererBlock(typ: BlockTyp, materialId?: number): Block {
       return { ...b, typ, titel: "", form: "schichten", mitte: "", teile: [{ begriff: "", hinweis: "" }, { begriff: "", hinweis: "" }, { begriff: "", hinweis: "" }] };
     case "kreislauf":
       return { ...b, typ, titel: "", kreis: true, schritte: [{ titel: "", text: "" }, { titel: "", text: "" }, { titel: "", text: "" }] };
+    // Beispiel-Inhalt, damit man gleich sieht, wie es geht (im Editor einfach überschreiben)
+    case "geometrie":
+      return {
+        ...b,
+        typ,
+        titel: "Rechtwinkeliges Dreieck",
+        notiz: "a = 4 cm, b = 3 cm",
+        punkte: [
+          { name: "A", x: 0, y: 0, zeigen: true, schritt: 0 },
+          { name: "B", x: 4, y: 0, zeigen: true, schritt: 0 },
+          { name: "C", x: 4, y: 3, zeigen: true, schritt: 0 },
+        ],
+        strecken: [
+          { von: "A", bis: "B", label: "a = 4 cm", gestrichelt: false, schritt: 0 },
+          { von: "B", bis: "C", label: "b = 3 cm", gestrichelt: false, schritt: 0 },
+          { von: "A", bis: "C", label: "c = ?", gestrichelt: false, schritt: 1 },
+        ],
+        polygone: [{ ecken: ["A", "B", "C"], gefuellt: true, schritt: 1 }],
+        rechte_winkel: [{ scheitel: "B", a: "A", b: "C", schritt: 0 }],
+        winkel: [],
+        kreise: [],
+        massstabsgetreu: false,
+        schrittTexte: ["Zwei Seiten stehen im rechten Winkel aufeinander.", "Die längste Seite c liegt gegenüber vom rechten Winkel."],
+        frage: { text: "Wie lang ist c?", antwort: "5", toleranz: 0, einheit: "cm", auswahl: [], richtig: 0, erklaerung: "$c^2 = 4^2 + 3^2 = 25$, also $c = 5$ cm." },
+      };
+    case "diagramm":
+      return {
+        ...b,
+        typ,
+        art: "balken",
+        titel: "Einwohner:innen (Beispiel)",
+        text: "",
+        werte: [
+          { label: "2000", wert: 8 },
+          { label: "2010", wert: 8.4 },
+          { label: "2020", wert: 8.9 },
+        ],
+        einheit: "Mio.",
+        werteZeigen: true,
+        ereignisse: [],
+        schritte: [],
+        min: 0,
+        max: 10,
+        markierungen: [],
+        bereiche: [],
+        quelle: "",
+        frage: { text: "Wie viele Einwohner:innen waren es 2020?", antwort: "8,9", toleranz: 0.1, einheit: "Mio.", auswahl: [], richtig: 0, erklaerung: "" },
+      };
   }
 }
 
@@ -488,6 +630,9 @@ export function bloeckeZuText(bloecke: Block[]): string {
       case "waage":
         teile.push(matheText(b));
         break;
+      case "geometrie":
+        teile.push(geometrieText(b));
+        break;
       case "vokabeln":
         teile.push(`Vokabeln${b.titel ? `: ${b.titel}` : ""} (${b.links} – ${b.rechts})\n` + b.paare.map((x) => `- ${x.wort} = ${x.bedeutung}`).join("\n"));
         break;
@@ -552,6 +697,8 @@ export function faecherBausteinText(b: Block): string {
       return zeilen([kopf("Beschriftung", b.titel), "", ...b.teile.map((t, i) => t.begriff && `${i + 1}. ${t.begriff}${t.hinweis ? ` – ${t.hinweis}` : ""}`)]);
     case "kreislauf":
       return zeilen([kopf(b.kreis ? "Kreislauf" : "Ablauf", b.titel), "", ...b.schritte.map((s, i) => s.titel && `${i + 1}. ${s.titel}${s.text.trim() ? ` – ${s.text.replace(/\s+/g, " ")}` : ""}`), b.kreis ? "(danach beginnt es wieder bei 1)" : ""]);
+    case "diagramm":
+      return diagrammText(b);
     default:
       return "";
   }
@@ -701,6 +848,8 @@ const kiFehler = z.object({ angabe: z.string(), schritte: z.array(z.string()), f
 const kiErklaeren = z.object({ frage: z.string(), muster: z.string() });
 const kiVokabel = z.object({ wort: z.string(), bedeutung: z.string() });
 const kiRechenSchritt = z.object({ rechnung: z.string(), warum: z.string(), ergebnis: z.string() });
+// Anschaulich (Paket A1): Frage zur Grafik, Teile der Geometrie-Skizze
+const kiBildFrage = z.object({ text: z.string(), antwort: z.string(), toleranz: z.number(), einheit: z.string(), auswahl: z.array(z.string()), richtig: z.number().int(), erklaerung: z.string() });
 
 export const kiBlockSchema = z.discriminatedUnion("typ", [
   z.object({ typ: z.literal("ueberschrift"), text: z.string() }),
@@ -748,6 +897,8 @@ export const kiBlockSchema = z.discriminatedUnion("typ", [
   z.object({ typ: z.literal("video-stelle"), materialId: z.number().int(), start: z.string(), titel: z.string() }),
   // einen vorhandenen Block unverändert lassen (Bilder, Videos, Dateien, Links, oder Text, der passt)
   z.object({ typ: z.literal("behalten"), id: z.string() }),
+  // Schalter freie_bilder: Bild-Wunsch (Suchbegriff); der Server sucht ein freies Bild und setzt materialId (lib/freie-bilder.ts)
+  z.object({ typ: z.literal("bild"), suche: z.string(), beschriftung: z.string() }),
   // Etappe 13: Fach-Bausteine (Geschichte und andere Merk-Fächer, Bio/Chemie)
   z.object({ typ: z.literal("kette"), titel: z.string(), glieder: z.array(z.object({ art: z.enum(KETTEN_ARTEN), titel: z.string(), erklaerung: z.string() })) }),
   z.object({ typ: z.literal("person"), name: z.string(), zeit: z.string(), rolle: z.string(), bekannt: z.string(), fakten: z.array(z.string()), zitat: z.string(), zitatQuelle: z.string(), achtung: z.string() }),
@@ -757,6 +908,38 @@ export const kiBlockSchema = z.discriminatedUnion("typ", [
   z.object({ typ: z.literal("quelle"), titel: z.string(), text: z.string(), herkunft: z.string(), fragen: z.array(z.object({ frage: z.string(), muster: z.string() })) }),
   z.object({ typ: z.literal("beschriftung"), titel: z.string(), form: z.enum(SCHEMA_FORMEN), mitte: z.string(), teile: z.array(z.object({ begriff: z.string(), hinweis: z.string() })) }),
   z.object({ typ: z.literal("kreislauf"), titel: z.string(), kreis: z.boolean(), schritte: z.array(z.object({ titel: z.string(), text: z.string() })) }),
+  // Anschaulich (Paket A1): Geometrie-Skizze (lib/ki-bau.ts MATHE_BAUSTEINE_TEXT) und Diagramm (FAECHER_BAUSTEINE_TEXT)
+  z.object({
+    typ: z.literal("geometrie"),
+    titel: z.string(),
+    notiz: z.string(),
+    punkte: z.array(z.object({ name: z.string(), x: z.number(), y: z.number(), zeigen: z.boolean(), schritt: z.number().int() })),
+    strecken: z.array(z.object({ von: z.string(), bis: z.string(), label: z.string(), gestrichelt: z.boolean(), schritt: z.number().int() })),
+    polygone: z.array(z.object({ ecken: z.array(z.string()), gefuellt: z.boolean(), schritt: z.number().int() })),
+    rechte_winkel: z.array(z.object({ scheitel: z.string(), a: z.string(), b: z.string(), schritt: z.number().int() })),
+    winkel: z.array(z.object({ scheitel: z.string(), a: z.string(), b: z.string(), label: z.string(), schritt: z.number().int() })),
+    kreise: z.array(z.object({ mitte: z.string(), radius: z.number(), label: z.string(), schritt: z.number().int() })),
+    massstabsgetreu: z.boolean(),
+    schrittTexte: z.array(z.string()),
+    frage: kiBildFrage,
+  }),
+  z.object({
+    typ: z.literal("diagramm"),
+    art: z.enum(DIAGRAMM_ARTEN),
+    titel: z.string(),
+    text: z.string(),
+    werte: z.array(z.object({ label: z.string(), wert: z.number() })),
+    einheit: z.string(),
+    werteZeigen: z.boolean(),
+    ereignisse: z.array(z.object({ zeit: z.string(), text: z.string() })),
+    schritte: z.array(z.string()),
+    min: z.number(),
+    max: z.number(),
+    markierungen: z.array(z.object({ wert: z.number(), label: z.string() })),
+    bereiche: z.array(z.object({ von: z.number(), bis: z.number(), von_offen: z.boolean(), bis_offen: z.boolean(), label: z.string() })),
+    quelle: z.string(),
+    frage: kiBildFrage,
+  }),
 ]);
 
 export const kiSeiteSchema = z.object({
@@ -781,8 +964,43 @@ export function kiSeiteLesen(roh: unknown) {
         for (const a of b.aufgaben as Record<string, unknown>[]) if (a && typeof a === "object" && !Array.isArray(a.tipps)) a.tipps = [];
       }
     }
+    // Anschaulich (Paket A1): Grafiken haben viele Felder – fehlende (meist leere Listen) ergänzen; eine Grafik, die
+    // trotzdem nicht passt, fällt allein weg, statt die ganze Seite zu verwerfen
+    const r = roh as { bloecke: Record<string, unknown>[] };
+    r.bloecke = r.bloecke.filter((b) => {
+      if (b?.typ !== "geometrie" && b?.typ !== "diagramm") return true;
+      grafikErgaenzen(b);
+      return kiBlockSchema.safeParse(b).success;
+    });
   }
   return kiSeiteSchema.safeParse(roh);
+}
+
+/** Fehlende Felder einer Grafik aus der KI mit leeren Werten füllen (auch in den Teilen und der Frage) */
+function grafikErgaenzen(b: Record<string, unknown>) {
+  const fuellen = (o: Record<string, unknown>, standard: Record<string, unknown>) => {
+    for (const [k, v] of Object.entries(standard)) if (o[k] === undefined || o[k] === null) o[k] = structuredClone(v);
+  };
+  const teile = (feld: string, standard: Record<string, unknown>) => {
+    if (Array.isArray(b[feld])) for (const t of b[feld] as unknown[]) if (t && typeof t === "object") fuellen(t as Record<string, unknown>, standard);
+  };
+  const leer = leererBlock(b.typ as "geometrie" | "diagramm") as Record<string, unknown>;
+  const listen = Object.fromEntries(Object.entries(leer).filter(([, v]) => Array.isArray(v)).map(([k]) => [k, []]));
+  fuellen(b, { titel: "", ...listen, frage: {} });
+  if (b.typ === "geometrie") {
+    fuellen(b, { notiz: "", massstabsgetreu: false });
+    teile("punkte", { zeigen: true, schritt: 0 });
+    teile("strecken", { label: "", gestrichelt: false, schritt: 0 });
+    teile("polygone", { gefuellt: true, schritt: 0 });
+    teile("rechte_winkel", { schritt: 0 });
+    teile("winkel", { label: "", schritt: 0 });
+    teile("kreise", { label: "", schritt: 0 });
+  } else {
+    fuellen(b, { text: "", einheit: "", werteZeigen: true, min: 0, max: 10, quelle: "" });
+    teile("markierungen", { label: "" });
+    teile("bereiche", { von_offen: false, bis_offen: false, label: "" });
+  }
+  if (b.frage && typeof b.frage === "object") fuellen(b.frage as Record<string, unknown>, { text: "", antwort: "", toleranz: 0, einheit: "", auswahl: [], richtig: 0, erklaerung: "" });
 }
 
 /** Videos, auf die die KI verweisen darf: Material-id → letzte gültige Sekunde (null = Länge unbekannt) */
@@ -797,6 +1015,13 @@ export function kiBloeckeUebernehmen(ki: KiSeite["bloecke"], alt: Block[], video
   const aus: Block[] = [];
   const schonDa = new Set<string>();
   for (const k of ki) {
+    // Bild-Wünsche (freie_bilder): der Server hat sie vorher aufgelöst (lib/ki-bau.ts bildWuenscheAufloesen) und
+    // materialId gesetzt – ohne materialId fallen sie still weg
+    if (k.typ === "bild") {
+      const materialId = (k as { materialId?: unknown }).materialId;
+      if (typeof materialId === "number" && materialId > 0) aus.push({ id: neueId(), typ: "bild", materialId, beschriftung: k.beschriftung.trim().slice(0, 200) });
+      continue;
+    }
     if (k.typ === "behalten") {
       const b = altNachId.get(k.id);
       if (b && !schonDa.has(b.id)) {
@@ -939,6 +1164,11 @@ export function kiBlockSaeubern(b: Block): Block | null {
       const schritte = b.schritte.filter((s) => s.titel.trim()).slice(0, 12);
       return schritte.length >= 2 ? { ...b, schritte } : null;
     }
+    // Anschaulich (Paket A1): nur, was der Browser auch zeichnen kann
+    case "geometrie":
+      return geometrieSaeubern(b);
+    case "diagramm":
+      return diagrammSaeubern(b);
     default:
       return b;
   }
@@ -978,6 +1208,12 @@ export function einzelBlock(b: Block, nr: number): { block: Block; ganz: boolean
       const p = b.paare.filter((x) => x.wort.trim() && x.bedeutung.trim())[nr];
       return p ? { block: { ...b, id, titel: "", paare: [p] }, ganz: false } : null;
     }
+    // Anschaulich (Paket A1): eine Frage pro Grafik – die Grafik kommt als Ganzes ins Fehlerheft
+    case "geometrie":
+    case "diagramm": {
+      const art = bildFrageArt(b.frage);
+      return art === "auswahl" || art === "eingabe" ? { block: b, ganz: true } : null;
+    }
     default:
       return null;
   }
@@ -1002,4 +1238,199 @@ export function matheText(b: MatheBlock): string {
     case "waage":
       return `${t("Gleichung umformen")}: ${b.links} = ${b.rechts}${b.text ? `\n${b.text}` : ""}`;
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Anschaulich (Paket A1): Geometrie-Skizze und Diagramm                */
+/* ------------------------------------------------------------------ */
+
+export type GeometrieBlock = Extract<Block, { typ: "geometrie" }>;
+export type DiagrammBlock = Extract<Block, { typ: "diagramm" }>;
+
+const stufeSauber = (n: number) => Math.min(MAX_SCHRITT, Math.max(0, Math.round(Number.isFinite(n) ? n : 0)));
+const nameSauber = (n: string) => n.trim();
+
+/**
+ * Baustein → Zeichnung nach dem strengen Schema des Tutors (lib/zeichnung-schema.ts). Unfertige Teile (leere Namen,
+ * Vielecke mit weniger als 3 Ecken, Kreise ohne Radius) fallen vorher weg; bleibt etwas Ungültiges übrig (z. B. eine
+ * Strecke zu einem Punkt, den es nicht gibt), steht der Grund im Fehler.
+ */
+export function geometrieAusBlock(b: GeometrieBlock) {
+  const ecken = (l: string[]) => l.map(nameSauber).filter(Boolean);
+  return geometrieZeichnung.safeParse({
+    typ: "geometrie",
+    titel: b.titel,
+    notiz: b.notiz,
+    punkte: b.punkte.filter((p) => nameSauber(p.name)).map((p) => ({ ...p, name: nameSauber(p.name), schritt: stufeSauber(p.schritt) })),
+    strecken: b.strecken.filter((x) => nameSauber(x.von) && nameSauber(x.bis)).map((x) => ({ ...x, von: nameSauber(x.von), bis: nameSauber(x.bis), schritt: stufeSauber(x.schritt) })),
+    polygone: b.polygone.filter((x) => ecken(x.ecken).length >= 3).map((x) => ({ ...x, ecken: ecken(x.ecken), schritt: stufeSauber(x.schritt) })),
+    rechte_winkel: b.rechte_winkel.filter((x) => nameSauber(x.scheitel) && nameSauber(x.a) && nameSauber(x.b)).map((x) => ({ scheitel: nameSauber(x.scheitel), a: nameSauber(x.a), b: nameSauber(x.b), schritt: stufeSauber(x.schritt) })),
+    winkel: b.winkel.filter((x) => nameSauber(x.scheitel) && nameSauber(x.a) && nameSauber(x.b)).map((x) => ({ ...x, scheitel: nameSauber(x.scheitel), a: nameSauber(x.a), b: nameSauber(x.b), schritt: stufeSauber(x.schritt) })),
+    kreise: b.kreise.filter((x) => nameSauber(x.mitte) && x.radius > 0).map((x) => ({ ...x, mitte: nameSauber(x.mitte), schritt: stufeSauber(x.schritt) })),
+    massstabsgetreu: b.massstabsgetreu,
+  });
+}
+
+/** Baustein → Diagramm nach dem strengen Schema des Tutors (leere Einträge fallen vorher weg) */
+export function diagrammAusBlock(b: DiagrammBlock) {
+  return diagrammZeichnung.safeParse({
+    typ: "diagramm",
+    art: b.art,
+    titel: b.titel,
+    werte: b.werte.filter((w) => w.label.trim()),
+    einheit: b.einheit,
+    ereignisse: b.ereignisse.filter((e) => e.text.trim()),
+    schritte: b.schritte.filter((x) => x.trim()),
+    min: b.min,
+    max: b.max,
+    markierungen: b.markierungen,
+    bereiche: b.bereiche,
+  });
+}
+
+/** Höchste Stufe des Schritt-für-Schritt-Aufbaus (0 = alles auf einmal) */
+export function geometrieStufen(b: GeometrieBlock): number {
+  return Math.max(0, ...[...b.punkte, ...b.strecken, ...b.polygone, ...b.rechte_winkel, ...b.winkel, ...b.kreise].map((x) => stufeSauber(x.schritt)));
+}
+
+/** Welche Art Frage: keine, Auswahl, Eingabe oder offene Leitfrage */
+export function bildFrageArt(f: BildFrage): "auswahl" | "eingabe" | "offen" | null {
+  if (!f.text.trim()) return null;
+  if (f.auswahl.filter((a) => a.trim()).length >= 2) return "auswahl";
+  if (f.antwort.trim()) return "eingabe";
+  return "offen";
+}
+
+/** Zahl aus einer Antwort: Einheit, „°“, „%“ und Leerzeichen dürfen dabei sein („35°“, „8,9 Mio.“, „1/4“) */
+function antwortZahl(text: string, einheit: string): number | null {
+  let t = text.trim();
+  const e = einheit.trim();
+  if (e && t.toLowerCase().endsWith(e.toLowerCase())) t = t.slice(0, -e.length);
+  t = t.replace(/[°%\s]/g, "").replace(/[−–]/g, "-");
+  return eingabeLesen(t);
+}
+
+/** Stimmt die Eingabe? Zahlen innerhalb der Toleranz (gerundet verglichen), sonst wie bei Lücken (Groß/klein egal) */
+export function bildAntwortStimmt(f: BildFrage, eingabe: string): boolean {
+  const richtig = antwortZahl(f.antwort, f.einheit);
+  if (richtig === null) return antwortStimmt(eingabe, f.antwort);
+  const e = antwortZahl(eingabe, f.einheit);
+  return e !== null && Math.abs(e - richtig) <= Math.max(f.toleranz, Math.abs(richtig) * 1e-9) + 1e-9;
+}
+
+/** Die richtige Antwort als Text („5 cm“, „B: 2020“) */
+export function bildLoesung(f: BildFrage): string {
+  if (bildFrageArt(f) === "auswahl") return f.auswahl[f.richtig] ?? "";
+  const zahl = antwortZahl(f.antwort, f.einheit);
+  const wert = zahl === null ? f.antwort.trim() : zahlText(zahl, 6);
+  return `${wert}${f.einheit.trim() && !f.antwort.trim().endsWith(f.einheit.trim()) ? ` ${f.einheit.trim()}` : ""}${f.toleranz > 0 && zahl !== null ? ` (± ${zahlText(f.toleranz, 6)})` : ""}`;
+}
+
+/** Frage aus der KI säubern: leere Antworten weg, Index in den Grenzen; keine Auswahl unter zwei Antworten */
+function bildFrageSaeubern(f: BildFrage): BildFrage {
+  const auswahl = f.auswahl.map((a) => a.trim()).filter(Boolean).slice(0, 6);
+  const mitAuswahl = auswahl.length >= 2;
+  return {
+    text: f.text.trim(),
+    antwort: f.antwort.trim().slice(0, 200),
+    toleranz: Math.min(10_000, Math.max(0, Number.isFinite(f.toleranz) ? f.toleranz : 0)),
+    einheit: f.einheit.trim().slice(0, 20),
+    auswahl: mitAuswahl ? auswahl : [],
+    richtig: mitAuswahl ? Math.min(auswahl.length - 1, Math.max(0, Math.round(f.richtig) || 0)) : 0,
+    erklaerung: f.erklaerung.trim(),
+  };
+}
+
+/** Frage als Text (für Tutor, Suche und den Text ohne Schalter) */
+function bildFrageText(f: BildFrage): string[] {
+  const art = bildFrageArt(f);
+  if (!art) return [];
+  const zeilen = [`Frage: ${f.text.replace(/\s+/g, " ")}`];
+  if (art === "auswahl") zeilen.push(...f.auswahl.filter((a) => a.trim()).map((a) => `- ${a}`));
+  if (art !== "offen") zeilen.push(`Lösung: ${bildLoesung(f)}`);
+  if (f.erklaerung.trim()) zeilen.push(f.erklaerung.replace(/\s+/g, " "));
+  return zeilen;
+}
+
+/** Geometrie-Skizze als lesbarer Text (für den Tutor, die Suche und als Ersatz ohne Schalter) */
+export function geometrieText(b: GeometrieBlock): string {
+  const n = (x: number) => zahlText(x, 3);
+  const zeilen = [
+    `**Geometrie-Skizze${b.titel ? `: ${b.titel}` : ""}**`,
+    b.notiz.trim(),
+    "",
+    b.punkte.filter((p) => p.name.trim() && p.zeigen).length ? `- Punkte: ${b.punkte.filter((p) => p.name.trim() && p.zeigen).map((p) => `${p.name}(${n(p.x)}|${n(p.y)})`).join(", ")}` : "",
+    ...b.polygone.filter((p) => p.ecken.filter(Boolean).length >= 3).map((p) => `- Vieleck ${p.ecken.filter(Boolean).join("")}`),
+    ...b.strecken.filter((x) => x.von.trim() && x.bis.trim()).map((x) => `- Strecke ${x.von}${x.bis}${x.label.trim() ? `: ${x.label}` : ""}`),
+    ...b.rechte_winkel.filter((x) => x.scheitel.trim()).map((x) => `- rechter Winkel bei ${x.scheitel}`),
+    ...b.winkel.filter((x) => x.scheitel.trim()).map((x) => `- Winkel bei ${x.scheitel}${x.label.trim() ? `: ${x.label}` : ""}`),
+    ...b.kreise.filter((x) => x.mitte.trim() && x.radius > 0).map((x) => `- Kreis um ${x.mitte} mit r = ${n(x.radius)}${x.label.trim() ? `: ${x.label}` : ""}`),
+    ...(b.schrittTexte.some((t) => t.trim()) ? ["", ...b.schrittTexte.filter((t) => t.trim()).map((t, i) => `${i + 1}. ${t.replace(/\s+/g, " ")}`)] : []),
+    ...(bildFrageArt(b.frage) ? ["", ...bildFrageText(b.frage)] : []),
+  ];
+  return zeilen.filter((z, i) => z.trim() || (i > 0 && zeilen[i - 1].trim())).join("\n").trim();
+}
+
+const DIAGRAMM_NAME: Record<(typeof DIAGRAMM_ARTEN)[number], string> = { balken: "Balkendiagramm", kreis: "Kreisdiagramm", zeitstrahl: "Zeitstrahl", ablauf: "Ablauf", zahlenstrahl: "Zahlenstrahl" };
+
+/** Diagramm als lesbarer Text (für den Tutor, die Suche und als Ersatz ohne Schalter) */
+export function diagrammText(b: DiagrammBlock): string {
+  const n = (x: number) => zahlText(x, 3);
+  const e = b.einheit.trim() ? ` ${b.einheit.trim()}` : "";
+  let inhalt: string[] = [];
+  if (b.art === "balken" || b.art === "kreis") {
+    const werte = b.werte.filter((w) => w.label.trim());
+    const summe = werte.reduce((s, w) => s + w.wert, 0);
+    inhalt = werte.map((w) => `- ${w.label}: ${n(w.wert)}${e}${b.art === "kreis" && summe > 0 ? ` (${zahlText((w.wert / summe) * 100, 1)} %)` : ""}`);
+  } else if (b.art === "zeitstrahl") inhalt = b.ereignisse.filter((x) => x.text.trim()).map((x) => `- ${x.zeit ? `${x.zeit}: ` : ""}${x.text}`);
+  else if (b.art === "ablauf") inhalt = b.schritte.filter((x) => x.trim()).map((x, i) => `${i + 1}. ${x}`);
+  else
+    inhalt = [
+      `- von ${n(b.min)} bis ${n(b.max)}`,
+      ...b.markierungen.map((m) => `- Punkt bei ${n(m.wert)}${m.label.trim() ? `: ${m.label}` : ""}`),
+      ...b.bereiche.map((x) => `- Bereich ${x.von_offen ? "(" : "["}${n(x.von)}; ${n(x.bis)}${x.bis_offen ? ")" : "]"}${x.label.trim() ? `: ${x.label}` : ""}`),
+    ];
+  const zeilen = [`**${DIAGRAMM_NAME[b.art]}${b.titel ? `: ${b.titel}` : ""}**`, b.text.trim(), "", ...inhalt, b.quelle.trim() ? `\nQuelle: ${b.quelle.trim()}` : "", ...(bildFrageArt(b.frage) ? ["", ...bildFrageText(b.frage)] : [])];
+  return zeilen.filter((z, i) => z.trim() || (i > 0 && zeilen[i - 1].trim())).join("\n").trim();
+}
+
+/** KI: Geometrie-Skizze säubern – nur, was das strenge Schema des Tutors besteht; Texte gekürzt wie dort */
+function geometrieSaeubern(b: GeometrieBlock): GeometrieBlock | null {
+  const g = geometrieAusBlock(b);
+  if (!g.success) return null;
+  const z = g.data;
+  return {
+    ...b,
+    titel: z.titel,
+    notiz: z.notiz,
+    punkte: z.punkte,
+    strecken: z.strecken,
+    polygone: z.polygone,
+    rechte_winkel: z.rechte_winkel,
+    winkel: z.winkel,
+    kreise: z.kreise,
+    schrittTexte: b.schrittTexte.map((t) => t.trim()).slice(0, MAX_SCHRITT + 1),
+    frage: bildFrageSaeubern(b.frage),
+  };
+}
+
+/** KI: Diagramm säubern – nur, was das strenge Schema des Tutors besteht */
+function diagrammSaeubern(b: DiagrammBlock): DiagrammBlock | null {
+  const g = diagrammAusBlock(b);
+  if (!g.success) return null;
+  const d = g.data;
+  return {
+    ...b,
+    titel: d.titel,
+    werte: d.werte,
+    einheit: d.einheit,
+    ereignisse: d.ereignisse,
+    schritte: d.schritte,
+    min: d.min ?? 0,
+    max: d.max ?? 10,
+    markierungen: d.markierungen,
+    bereiche: d.bereiche,
+    quelle: b.quelle.trim().slice(0, 300),
+    frage: bildFrageSaeubern(b.frage),
+  };
 }

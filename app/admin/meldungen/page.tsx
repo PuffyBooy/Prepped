@@ -5,6 +5,7 @@ import { adminPflicht } from "@/lib/session";
 import { datumMitZeit } from "@/lib/zeit";
 import { spracheAktuell } from "@/lib/sprache-server";
 import MeldungVerwalten from "./MeldungVerwalten";
+import WebbildVerwalten from "./WebbildVerwalten";
 import { TEXTE } from "./texte";
 import "@/components/fehler-melden.css";
 
@@ -20,6 +21,8 @@ const personPfad = (nummer: number) => `/admin/nutzer?q=${encodeURIComponent(`#$
  * Admin → Postfach → Meldungen (Etappe 4): was über „Fehler melden“ auf Lernseiten hereinkommt und was die Vorprüfung des
  * Schüler-Uploads meldet, neueste zuerst. Filter Status (Standard: neu), 50 pro Seite. Je Meldung: Grund, Text, Seite,
  * Gruppe, Person, Quelle – und „Ausblenden“ (ein Klick), „Erledigt“, „Ablehnen“, jeweils mit Begründung an die Person.
+ * Kinderschutz: auch Meldungen zu Personen, Gruppen, Dateien, Fragen und Einladungen (art) – mit betroffener Person,
+ * „unter 14“-Hinweis und „Entfernen“ (Begründung geht dann auch an die betroffene Person, DSA Art. 17).
  */
 export default async function MeldungenSeite({ searchParams }: { searchParams: Promise<Filter> }) {
   await adminPflicht();
@@ -62,6 +65,7 @@ export default async function MeldungenSeite({ searchParams }: { searchParams: P
           {eintraege.map((e) => {
             const fach = e.themaId.split("/")[0];
             const bearbeiten = e.seiteId ? `/baukasten/${e.seiteId}` : `/admin/faecher/${fach}`;
+            const kontakt = e.art !== "seite";
             return (
               <li key={e.id} className={`feedback-eintrag${e.status === "neu" ? " neu" : ""}`} data-meldung={e.id}>
                 <div className="feedback-meta">
@@ -80,26 +84,47 @@ export default async function MeldungenSeite({ searchParams }: { searchParams: P
                   )}
                   <span data-feld="zeit">{datumMitZeit(e.erstelltAm)}</span>
                 </div>
-                <div className="meldung-ort">
-                  {e.pfad ? (
-                    <Link href={e.pfad} data-feld="seite" target="_blank">
-                      {e.seiteTitel ?? e.pfad}
+                {kontakt ? (
+                  <div className="meldung-ort" data-feld="ziel">
+                    <span className="abzeichen" data-feld="art">
+                      {t.arten[e.art] ?? e.art}
+                    </span>
+                    <b>{e.objektText}</b>
+                    {e.zielUserId && e.zielNummer ? (
+                      <Link href={personPfad(e.zielNummer)} data-feld="betroffen">
+                        {t.betroffen(e.zielName ?? "", e.zielNummer)}
+                      </Link>
+                    ) : null}
+                    {e.zielUnter14 && <span className="abzeichen warn">{t.unter14}</span>}
+                    {e.klasseId && (
+                      <Link href={`/admin/klassen/${e.klasseId}`} data-feld="gruppe">
+                        {t.gruppe(e.gruppe ?? `#${e.klasseId}`)}
+                      </Link>
+                    )}
+                  </div>
+                ) : (
+                  <div className="meldung-ort">
+                    {e.pfad ? (
+                      <Link href={e.pfad} data-feld="seite" target="_blank">
+                        {e.seiteTitel ?? e.pfad}
+                      </Link>
+                    ) : (
+                      <span data-feld="seite">{e.seiteTitel ?? e.themaId}</span>
+                    )}
+                    <span className="mono leise">{e.themaId}</span>
+                    {e.seiteId && e.seiteSichtbar === false && <span className="abzeichen warn">{t.unsichtbar}</span>}
+                    {e.klasseId && (
+                      <Link href={`/admin/klassen/${e.klasseId}`} data-feld="gruppe">
+                        {t.gruppe(e.gruppe ?? `#${e.klasseId}`)}
+                      </Link>
+                    )}
+                    <Link href={bearbeiten} data-feld="bearbeiten">
+                      {e.seiteId ? t.imBaukasten : t.themaBearbeiten}
                     </Link>
-                  ) : (
-                    <span data-feld="seite">{e.seiteTitel ?? e.themaId}</span>
-                  )}
-                  <span className="mono leise">{e.themaId}</span>
-                  {e.seiteId && e.seiteSichtbar === false && <span className="abzeichen warn">{t.unsichtbar}</span>}
-                  {e.klasseId && (
-                    <Link href={`/admin/klassen/${e.klasseId}`} data-feld="gruppe">
-                      {t.gruppe(e.gruppe ?? `#${e.klasseId}`)}
-                    </Link>
-                  )}
-                  <Link href={bearbeiten} data-feld="bearbeiten">
-                    {e.seiteId ? t.imBaukasten : t.themaBearbeiten}
-                  </Link>
-                </div>
+                  </div>
+                )}
                 {e.text && <p className="feedback-text">{e.text}</p>}
+                {e.materialId && <WebbildVerwalten materialId={e.materialId} />}
                 {e.stoffBauId && (
                   <p className="meldung-stapel" data-feld="stapel">
                     <b>{t.stapel(e.stoffBauId)}</b>
@@ -117,7 +142,7 @@ export default async function MeldungenSeite({ searchParams }: { searchParams: P
                     <b>{t.deineBegruendung(e.bearbeitetAm ? datumMitZeit(e.bearbeitetAm) : null)}</b> {e.antwort}
                   </p>
                 )}
-                <MeldungVerwalten id={e.id} status={e.status} person={e.quelle === "person" && Boolean(e.userId)} hatEmail={Boolean(e.email)} ziel={e.seiteId ? "seite" : "thema"} />
+                <MeldungVerwalten id={e.id} status={e.status} person={e.quelle === "person" && (Boolean(e.userId) || (kontakt && Boolean(e.zielUserId)))} hatEmail={Boolean(e.email)} ziel={kontakt ? (e.art as "person" | "gruppe" | "datei" | "frage" | "einladung") : e.seiteId ? "seite" : "thema"} />
               </li>
             );
           })}

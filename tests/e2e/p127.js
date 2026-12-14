@@ -102,6 +102,9 @@ function aufraeumen() {
     }
 
     console.log('4 Kurs anlegen, Schülerin dazu');
+    // p127.l ist Klassenvorstand von „P127 8x“: beim Kurs-Anlegen bietet die App nur Klassen aus dem eigenen Umfeld an
+    // (lib/kurse.ts klassenDerLehrkraftSql) – erst jetzt, damit die Leerzustände oben leer bleiben
+    sql(`insert into klassen_mitglied (klasse_id, user_id, rolle) values (${KL}, '${L}', 'lehrkraft')`);
     await l.goto(B + '/unterricht/kurs-neu');
     await l.locator('#k-fach').selectOption('mathematik');
     await l.fill('#k-name', 'P127 Mathe');

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { KI_ATTR, kiMeta } from "@/lib/ki-kennzeichnung";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import BloeckeAnzeige from "@/components/bloecke/BloeckeAnzeige";
@@ -17,7 +18,7 @@ import { seiteInEigenemStapel } from "@/lib/stoff-bau";
 import { TEXTE } from "../../../../texte";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: TEXTE[await spracheAktuell()].hochladen.metaVorschau };
+  return { title: TEXTE[await spracheAktuell()].hochladen.metaVorschau, ...kiMeta(true) };
 }
 
 type Props = { params: Promise<{ id: string; seite: string }> };
@@ -40,7 +41,7 @@ export default async function GruppeVorschau({ params }: Props) {
   const materialien = await materialInfos(verwendeteMaterialien(bloeckeFlach(seite.bloecke)));
 
   return (
-    <main className="seite">
+    <main className="seite" {...KI_ATTR}>
       <header className="stapel" style={{ gap: 6 }}>
         <Link href={`${gruppenPfad(z.g)}/hochladen`} className="knopf geist klein" style={{ justifySelf: "start" }}>
           {t.zurueck}

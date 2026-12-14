@@ -44,10 +44,10 @@ async function cacheLeeren(admin) {
   await admin.goto(B + '/admin/tester');
   const sel = () => admin.locator('select[name="stufe-feedback_knopf"]');
   const gespeichert = () => admin.locator('tr[data-schalter="feedback_knopf"] .meldung.ok').waitFor({ timeout: 10000 });
-  await sel().selectOption(wert === 'alle' ? 'aus' : 'alle'); await gespeichert();
+  await sel().selectOption(wert === 'alle' ? 'tester' : 'alle'); await gespeichert();
   await admin.goto(B + '/admin/tester');
   await sel().selectOption(wert); await gespeichert();
-  if (!FB_VORHER) sql(`delete from funktion_schalter where schluessel = 'feedback_knopf'`);
+  if (!FB_VORHER) sql(`insert into funktion_schalter (schluessel, stufe) values ('feedback_knopf', 'tester') on conflict (schluessel) do update set stufe = 'tester', schule_id = null`);
   await admin.waitForTimeout(300);
 }
 const MD_VORHER = sql(`select coalesce((select stufe from funktion_schalter where schluessel = 'mitdenken'), '')`);
@@ -227,7 +227,7 @@ const zeileMit = (p, t) => p.locator('#befehle-liste li[role=option]', { hasText
   } finally {
     try {
       if (MD_VORHER) sql(`update funktion_schalter set stufe = '${MD_VORHER}' where schluessel = 'mitdenken'`);
-      else sql(`delete from funktion_schalter where schluessel = 'mitdenken'`);
+      else sql(`insert into funktion_schalter (schluessel, stufe) values ('mitdenken', 'tester') on conflict (schluessel) do update set stufe = 'tester', schule_id = null`);
       await cacheLeeren(admin);
     } catch (e) {
       console.log('  (Schalter nicht zurückgesetzt:', String(e).slice(0, 120), ')');

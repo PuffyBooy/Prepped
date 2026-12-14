@@ -15,7 +15,7 @@ import Kopfzeile from "@/components/Kopfzeile";
 import FeedbackKnopf from "@/components/FeedbackKnopf";
 import UmfrageHost from "@/components/umfrage/UmfrageHost";
 import Unterwegs from "@/components/nav/Unterwegs";
-import { aktiveFunktionen, istTester, schalterAn } from "@/lib/schalter";
+import { aktiveFunktionen, istMind14, istTester, schalterAn } from "@/lib/schalter";
 import { postfachNeu } from "@/lib/postfach";
 import { planVon, startphaseStand } from "@/lib/plaene";
 import { faecherLesen } from "@/lib/inhalte";
@@ -131,6 +131,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     nutzer && !nutzer.demo && !nutzer.ansichtVon ? Promise.all([istTester(nutzer.id), schalterAn("feedback_knopf", nutzer)]) : Promise.resolve([false, false] as const),
   ]);
   const [fehlerKonfig, replayErlaubt] = fehlerSammlerRoh;
+  // Feedback mit Bild: nicht für Schüler:innen ohne ausdrückliches „mindestens 14“ (wie app/api/feedback/route.ts)
+  const feedbackBild = feedbackKnopf && nutzer ? nutzer.rolle !== "mitglied" || (await istMind14(nutzer.id)) : false;
   // Land für die Messung (lib/herkunft.ts): nur das Land geht an den Browser, nie die IP
   const nutzung = nutzungKonfig(nutzer, replayErlaubt, ipAusHeadern(await headers()));
   // Sentry-Session-Replay nie für unter 14 (und „noch nicht beantwortet“), Demo und „Als Nutzer ansehen“
@@ -236,7 +238,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         ) : (
           children
         )}
-        {feedbackKnopf && <FeedbackKnopf />}
+        {feedbackKnopf && <FeedbackKnopf bild={feedbackBild} />}
         {umfragenAn && <UmfrageHost />}
         <Fusszeile feedback={Boolean(feedbackKnopf)} sprache={sprache} />
         <CookieBanner start={cookieWahl} app={appOffline} sprache={sprache} />

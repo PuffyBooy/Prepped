@@ -209,7 +209,7 @@ export const ANLEITUNGEN_EN: Record<string, Uebersetzung> = {
   },
   "gruppen-baukasten": {
     titel: "Improve your group's study material",
-    kurz: "Whoever uploaded the documents and the group admins can change the group's study pages in the page builder (beta).",
+    kurz: "Whoever uploaded the documents and the group admins can change the group's study pages in the page builder.",
     schritte: [
       "Open the group's study page → “✎ Edit”. The other members see “Report a mistake” instead.",
       "In the page builder you can change, move or add blocks, and everything saves by itself. Under “Versions” you can bring back earlier versions.",
@@ -230,7 +230,7 @@ export const ANLEITUNGEN_EN: Record<string, Uebersetzung> = {
   },
   "gruppen-kalender": {
     titel: "Exam calendar and study plan in your group",
-    kurz: "At the top of the group: how long until the next exam, a monthly calendar and your study plan (beta).",
+    kurz: "At the top of the group: how long until the next exam, a monthly calendar and your study plan.",
     schritte: [
       "Open the group → “Exam calendar”: countdown (“5 days left”), month view and all upcoming exams.",
       "When adding an exam (“+ Add an exam or date”), tick the topics under “What's coming up?”, including the group's study material.",
@@ -240,7 +240,7 @@ export const ANLEITUNGEN_EN: Record<string, Uebersetzung> = {
   },
   "gruppen-wer-lernt-was": {
     titel: "Who's studying what",
-    kurz: "In the group you can see who opened or practised which topic in the last 7 days, without points (beta).",
+    kurz: "In the group you can see who opened or practised which topic in the last 7 days, without points.",
     schritte: [
       "Open the group → “Who's studying what”: name, topic and when (e.g. “2 days ago”), at most 3 topics per person.",
       "Only topics everyone in the group is allowed to see are shown, nothing from other groups or courses.",
@@ -251,7 +251,7 @@ export const ANLEITUNGEN_EN: Record<string, Uebersetzung> = {
   },
   "gruppen-teilen": {
     titel: "Share and pass on study material",
-    kurz: "Group admins can share topics with parallel groups or pass the group on to next year's students (beta).",
+    kurz: "Group admins can share topics with parallel groups or pass the group on to next year's students.",
     schritte: [
       "Open the group → “Share” → for the topic, “Share with parallel groups”. Parallel groups are groups and classes at the same school and in the same year. They can only read the topic.",
       "Without a school or year there are no parallel groups. You set the year there under “Year of the group”.",

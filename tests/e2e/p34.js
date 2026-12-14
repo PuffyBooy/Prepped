@@ -73,8 +73,11 @@ const GEHEIM = 'P34GEHEIM password=hunter2';
     // b) Server-Funktion MIT Fehlerbehandlung (Kurs-Einstellungen) → Meldung mit Fehler-Nr., ohne Details
     const l = await login(b, 'lehrerin', 'lehrerin1234');
     await l.goto(B + '/unterricht/kurs/2');
-    const haken = l.locator('#einstellungen input[type=checkbox]').first();
-    if (await haken.count()) {
+    // Speichern schreibt die Klassen des Kurses neu (delete + insert in kurs_klasse) → der Trigger schlägt zu. Den Namen
+    // ändern statt einen Klassen-Haken: die Lehrerin sieht nur Klassen aus ihrem Umfeld (lib/kurse.ts alleKlassen) –
+    // beim einzigen Haken hieße das „mindestens eine Klasse“, ohne dass die Datenbank gefragt wird.
+    const name = l.locator('#einstellungen #ke-name');
+    if (await name.count()) {
       const texte = [];
       await l.route('**/unterricht/kurs/2*', async (route) => {
         if (route.request().method() !== 'POST') return route.continue();
@@ -82,7 +85,8 @@ const GEHEIM = 'P34GEHEIM password=hunter2';
         texte.push(await antwort.text());
         await route.fulfill({ response: antwort });
       });
-      await haken.click();
+      await name.fill('P34 Kurs');
+      await name.press('Tab'); // Auto-Speichern beim Verlassen des Felds (lib/browser/auto-speichern.ts)
       for (let i = 0; i < 30 && !texte.length; i++) await l.waitForTimeout(200);
       await l.waitForTimeout(500);
       const t = texte.join('\n');

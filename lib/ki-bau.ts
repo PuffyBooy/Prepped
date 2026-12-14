@@ -3,7 +3,8 @@ import fs from "node:fs/promises";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
-import { kiBloeckeUebernehmen, kiSeiteLesen, kiSeiteSchema, type Block, type KiVideos } from "@/lib/bloecke";
+import { bloeckeFlach, kiBloeckeUebernehmen, kiSeiteLesen, kiSeiteSchema, type Block, type KiSeite, type KiVideos, type SeitenBlock } from "@/lib/bloecke";
+import { kiSeitenBloeckeUebernehmen, vorhersageHerausziehen } from "@/lib/vorhersage";
 import { letzteSekunde, zeitText } from "@/lib/zeitmarken";
 import { brauchtAuszug } from "@/lib/pdf-grenzen";
 import { db } from "@/lib/db";
@@ -344,10 +345,12 @@ export const FAECHER_BAUSTEINE_TEXT = `Fach-Bausteine (vor allem Geschichte, Geo
 - memo: Begriffe-Memo. paare mit begriff und erklaerung (kurz, eindeutig zuordenbar). 4–8 Paare.
 - quelle: Quellen-Arbeit. text = kurzer Quellentext (nur gemeinfrei bzw. aus dem Material, gekürzt, höchstens ca. 120 Wörter), herkunft (Verfasser, Datum, Anlass), fragen mit Operatoren von „nenne“ über „analysiere“ bis „beurteile“, jede mit muster (Musterantwort).
 - beschriftung: Beschriftungs-Übung (Biologie, Chemie, Geografie): form = schichten (Teile von außen nach innen, z. B. Zellwand → Zellkern, Erdkruste → Erdkern), punkte (Teile rund um eine Form) oder liste; mitte = kurze Beschriftung der Form (z. B. „Pflanzenzelle“); teile mit begriff und hinweis (wo im Schema bzw. woran man es erkennt, ohne den Begriff zu nennen). 3–8 Teile.
-- kreislauf: Ablauf oder Kreislauf (z. B. Wasserkreislauf, Zitronensäurezyklus, Gesetzgebung): kreis = true, wenn es nach dem letzten Schritt wieder von vorne beginnt; schritte mit titel (kurz) und text (1–2 Sätze). 3–8 Schritte.`;
+- kreislauf: Ablauf oder Kreislauf (z. B. Wasserkreislauf, Zitronensäurezyklus, Gesetzgebung): kreis = true, wenn es nach dem letzten Schritt wieder von vorne beginnt; schritte mit titel (kurz) und text (1–2 Sätze). 3–8 Schritte.
+- diagramm: eine Grafik, die der Browser selbst zeichnet – setze sie VON DIR AUS ein, wo ein Bild beim Verstehen hilft: Statistik und Daten (Geografie: Bevölkerung, Klima, Wirtschaft; Biologie; Physik: Messwerte; GW/Politische Bildung: Wahlergebnisse, Anteile), Zeitstrahl in Geschichte, Abläufe (Verfahren, Prozesse), Zahlenstrahl (Ungleichungen, Intervalle). art = balken (werte mit label und wert, 2–12; einheit, z. B. „Mio.“, „%“, „°C“), kreis (Anteile, 2–8 positive werte), zeitstrahl (ereignisse mit zeit und text, in zeitlicher Reihenfolge, 2–10), ablauf (schritte, 2–8 kurze Sätze) oder zahlenstrahl (min < max, markierungen mit wert und label, bereiche mit von, bis, von_offen/bis_offen = Randwert gehört nicht dazu). Nicht benutzte Listen leer, min/max dann 0 und 10. text = ein Satz, worauf man schauen soll (sonst leer); quelle = woher die Zahlen kommen (nur echte Angaben aus dem Material oder allgemein bekannte, gerundete Werte – sonst Werte als „Beispiel“ kennzeichnen); werteZeigen = false, wenn man an einer Skala ablesen soll. frage (optional, sonst text leer): eine Ablese-Frage („Wie viele Einwohner:innen hatte Wien 2020?“) mit antwort (Zahl ohne Einheit, z. B. „1,9“), toleranz (z. B. 0.1) und einheit, ODER auswahl (2–4 Antworten) mit richtig (Index, 0 = erste) und antwort leer; erklaerung = kurze Begründung. Eine offene Leitfrage (nur text und erklaerung, antwort leer, auswahl leer) regt zum Nachdenken an („Was fällt dir zwischen 1950 und 2000 auf?“).
+Grafiken (diagramm, geometrie): höchstens 1–2 große Grafiken pro Seite, nur wo sie wirklich helfen (nicht als Schmuck, nicht dieselbe Information zweimal); jede mit einer Frage oder offenen Leitfrage dazu.`;
 
 /** Hinweis an die KI, wenn der Schalter faecher_bausteine für die Lehrkraft aus ist */
-export const FAECHER_AUS = "Verwende die Fach-Bausteine kette, person, vergleich, zeitquiz, memo, quelle, beschriftung und kreislauf NICHT (noch nicht freigeschaltet) – nimm stattdessen text, kasten, zuordnen, reihenfolge oder aufgaben.";
+export const FAECHER_AUS = "Verwende die Fach-Bausteine kette, person, vergleich, zeitquiz, memo, quelle, beschriftung, kreislauf und diagramm NICHT (noch nicht freigeschaltet) – nimm stattdessen text, kasten, zuordnen, reihenfolge oder aufgaben.";
 
 /** Beschreibung der Bausteine für die KI – gemeinsam für Seitenbau (hier) und Übungssets (lib/uebungen.ts) */
 
@@ -366,7 +369,7 @@ export const BAUSTEINE_TEXT = `- ueberschrift: gliedert die Seite in Abschnitte 
 - erklaeren: fragen zum Erklären in eigenen Worten mit muster (Musterlösung: was eine vollständige Antwort enthält).
 - vokabeln: Wortlisten (Sprachen) mit links/rechts (z. B. „Latein“, „Deutsch“) und paaren wort/bedeutung; mehrere Bedeutungen mit Komma.
 - schreiben: Schreibaufgabe (vor allem Fremdsprachen und Deutsch): auftrag mit Situation, Textsorte und Inhaltspunkten; sprache (z. B. „Spanisch“, leer = Deutsch); minWoerter/maxWoerter passend zur Schulstufe; kriterien (Beurteilung, z. B. Aufgabenerfüllung, Aufbau und Textstruktur, Wortschatz, Grammatik und Rechtschreibung). Die KI korrigiert später den Text der Schüler:innen.
-- funktion: Funktionsgraph mit Schiebereglern (Mathematik, nur wenn es zum Stoff passt): text = Arbeitsauftrag (was soll man beim Verschieben beobachten?); terme mit x und Parametern (Formel wie bei rechnen, z. B. „k*x+d“, „a*(x-b)^2+c“, „a*sin(b*x)“, „a*e^(b*x)“), name z. B. „f“; regler je Parameter (name ein Buchstabe außer x, min, max, schritt, start); Ausschnitt xMin/xMax/yMin/yMax so, dass man das Wichtige sieht.
+- funktion: Funktionsgraph mit Schiebereglern (Mathematik und Physik, nur wenn es zum Stoff passt): text = Arbeitsauftrag (was soll man beim Verschieben beobachten?); terme mit x und Parametern (Formel wie bei rechnen, z. B. „k*x+d“, „a*(x-b)^2+c“, „a*sin(b*x)“, „a*e^(b*x)“), name z. B. „f“; regler je Parameter (name ein Buchstabe außer x, min, max, schritt, start); Ausschnitt xMin/xMax/yMin/yMax so, dass man das Wichtige sieht. Physik: Die Variable heißt immer x – steht sie für die Zeit, schreib das in text („x = Zeit t in s, y = Weg s in m“) und nimm einen passenden name, z. B. gleichförmige Bewegung „v*x“ (name „s“, Regler v), beschleunigte Bewegung „a/2*x^2+v*x“, Schwingung „a*sin(b*x)“ (a = Amplitude, b = Kreisfrequenz), gedämpfte Schwingung „a*e^(-d*x)*sin(b*x)“, Abkühlen/Zerfall „a*e^(-k*x)“, Ohmsches Gesetz „x/r“ (x = Spannung). Bei Zeit-Graphen xMin = 0.
 - video-stelle: Verweis auf eine Stelle in einem Video der Lehrkraft (nur wenn ein <video> mit Transkript im Material ist): materialId, start (Zeitmarke wie "12:34"), titel (worum es ab dort geht). Ein Klick spielt das Video genau ab dieser Stelle.
 - behalten: lässt einen vorhandenen Baustein (über seine id) unverändert stehen. Nur beim Ändern einer bestehenden Seite.
 ${FAECHER_BAUSTEINE_TEXT}`;
@@ -380,7 +383,28 @@ export const MATHE_BAUSTEINE_TEXT = `Mathe-Bausteine (Mathematik, Physik, Chemie
 - rechenweg: vollständig vorgerechnetes Musterbeispiel. aufgabe (Markdown/LaTeX); schritte: je Schritt rechnung (eine Zeile, LaTeX in $…$), warum (kurze Begründung in 1 Satz: WARUM man das macht) und ergebnis = das Zwischenergebnis dieses Schritts als einfacher Term oder Gleichung OHNE LaTeX (z. B. „3x = 6“, „x = 2“, „1/4“, „2x+3“) zum Selbst-Probieren; leer lassen, wenn es kein prüfbares Ergebnis gibt. 3–7 Schritte.
 - variante: dieselbe Aufgabe immer wieder mit neuen Zahlen. aufgabe mit Platzhaltern {a} (Wert), {=a*b} (berechnet), {+=formel} (mit Vorzeichen und Abstand, z. B. „x² {+=-(a+b)}x {+=a*b} = 0“ ergibt „x² − 5x + 6 = 0“); variablen wie bei rechnen; ergebnisse: 1–4 Ergebnisse mit name (z. B. „x₁“, „x₂“, „A“) und formel nur aus den Variablen (z. B. „a“, „a*b/2“); Vorlage am besten „rückwärts“ bauen (Lösungen als Variablen, Angabe daraus berechnet), damit es aufgeht; ganzzahlig = true, wenn nur glatte Ergebnisse vorkommen sollen; einheit; stellen; schritte = Rechenweg mit denselben Platzhaltern (rechnung, warum).
 - graph: lineare (art „linear“, f(x) = k·x + d mit Startwerten k, d) oder quadratische Funktion (art „quadratisch“, f(x) = a·x² + b·x + c mit a, b, c) mit Schiebereglern; die nicht benutzten Parameter 0; text = Arbeitsauftrag mit klarem Ziel (z. B. „Schieb die Parabel so, dass sie durch (1|0) und (4|0) geht.“); xMin/xMax/yMin/yMax so, dass man das Wichtige sieht.
-- waage: lineare Gleichung zum Umformen mit Knöpfen (auf beiden Seiten +, −, ·, ÷): links und rechts als einfache Terme in x ohne LaTeX (z. B. links „3x + 4“, rechts „10“ oder links „5x − 2“, rechts „3x + 6“), genau eine Lösung, möglichst ganzzahlig; text = kurzer Auftrag.`;
+- waage: lineare Gleichung zum Umformen mit Knöpfen (auf beiden Seiten +, −, ·, ÷): links und rechts als einfache Terme in x ohne LaTeX (z. B. links „3x + 4“, rechts „10“ oder links „5x − 2“, rechts „3x + 6“), genau eine Lösung, möglichst ganzzahlig; text = kurzer Auftrag.
+- geometrie: Geometrie-Skizze, die der Browser selbst zeichnet – setze sie VON DIR AUS ein, wo eine Figur beim Verstehen hilft (Dreiecke, Pythagoras, Winkel, Vierecke, Kreis, Trigonometrie, Vektoren; in Physik z. B. Kräfteparallelogramm, schiefe Ebene). punkte mit name (A, B, C, M, P' …), x, y (Koordinaten in einer sinnvollen Einheit, die Skizze wird eingepasst), zeigen (true); strecken (von, bis, label wie „a = 4 cm“ oder „c = ?“ – Gesuchtes nie verraten, gestrichelt für Hilfslinien wie Höhen); polygone (ecken der Reihe nach, gefuellt); rechte_winkel (scheitel, a, b = Punkte auf den Schenkeln); winkel (scheitel, a, b, label wie „α“ oder „35°“); kreise (mitte, radius, label); massstabsgetreu = true nur, wenn die Koordinaten genau stimmen; notiz = die Angabe in einer Zeile. Schritt für Schritt (gut für Konstruktionen und Beweise): jedes Teil hat schritt (0 = gleich sichtbar, 1, 2, … = erscheint nach so vielen Klicks auf „Weiter“, höchstens 6 Schritte) und schrittTexte erklärt jede Stufe in einem Satz ([0] = am Anfang, [1] = nach dem ersten „Weiter“ …); sonst alle schritt 0 und schrittTexte leer. frage wie bei diagramm: z. B. „Wie groß ist α?“ mit antwort „35“, toleranz 1, einheit „°“, oder auswahl; oder eine offene Leitfrage („Warum ist c die längste Seite?“) mit erklaerung.`;
+
+/**
+ * Schalter lernen_interaktiv: Baustein „Erst raten, dann aufdecken“ (lib/vorhersage.ts). Kommt nur beim Bau einer neuen
+ * Seite dazu, wenn der Schalter für die Lehrkraft an ist; steht nicht im JSON-Schema, sondern wird vorher herausgezogen.
+ */
+export const VORHERSAGE_TEXT = `Zusatz-Baustein „Erst raten, dann aufdecken“ (vorhersage) – SPARSAM: höchstens 1 pro Seite, und nur, wo Raten wirklich etwas bringt: vor allem in Naturwissenschaften (Physik, Chemie, Biologie) bei Experimenten und überraschenden Ergebnissen („Was passiert, wenn …?“), auch bei Funktionsgraphen. Bei reinen Merk- oder Definitions-Seiten weglassen.
+Format: {"typ":"vorhersage","frage":"…","antworten":[…],"richtig":0,"erklaerung":"…","aufdecken":1}
+- frage: offene Leitfrage, die zum Nachdenken bringt (z. B. „Was passiert mit dem Wasserstand, wenn der Eiswürfel schmilzt?“), kurz, ohne die Antwort zu verraten.
+- antworten: 2–4 kurze Auswahl-Antworten mit typischen Fehlvorstellungen, ODER leer ([]) für eine freie Vorhersage (meist besser bei offenen Fragen); richtig = Index der richtigen Antwort (0 = erste), -1 bei freier Vorhersage.
+- erklaerung: das „Warum?“ in 2–4 Sätzen (Markdown/LaTeX), auch, warum die typische falsche Vermutung nicht stimmt.
+- aufdecken: wie viele der DIREKT FOLGENDEN Bausteine (1–3) erst nach dem Raten aufgehen – z. B. der Versuch/das Ergebnis als text oder kasten, eine Funktion oder ein Graph. Danach geht die Seite normal weiter. Die Vorhersage steht in „bloecke“ an der Stelle vor diesen Bausteinen.`;
+
+/**
+ * Schalter freie_bilder: Die KI darf Bild-Wünsche setzen ({"typ":"bild","suche":…,"beschriftung":…}). Der Server sucht
+ * danach in freien Quellen, prüft Lizenz (Code) und Bild (KI) und setzt das Bild ein – oder lässt den Baustein weg.
+ */
+export const BILD_REGEL = `Bilder (Baustein bild): Setze höchstens 2–3 Bild-Wünsche pro Seite, und nur dort, wo ein echtes Foto oder Schema beim Verstehen wirklich hilft (z. B. Biologie: Zelle, Organ, Tier/Pflanze; Geografie: Landschaft, Karte, Gestein; Geschichte: Bauwerk, Gemälde, historisches Dokument; Physik: Versuchsaufbau, Apparatur; Chemie: Laborgerät). bild: suche = kurzer Suchbegriff für eine freie Bilddatenbank (2–5 Wörter, gern englisch und deutsch gemischt, z. B. „plant cell diagram Pflanzenzelle“), beschriftung = kurze Bildunterschrift auf Deutsch. Nie Personenfotos von Privatleuten oder Kindern, keine Logos, nichts Gewalttätiges. Lizenz und Urheber setzt der Server selbst. Direkt nach dem passenden Abschnitt einsetzen.`;
+
+/** Hinweis an die KI, wenn der Schalter freie_bilder aus ist */
+export const BILD_AUS = "Verwende den Baustein bild NICHT (Bilder setzt die Lehrkraft selbst ein).";
 
 /** Regel, wenn Videos mit Transkript im Material sind */
 export const VIDEO_REGEL = `Videos der Lehrkraft: Zu jedem <video> gibt es das Transkript mit Zeitmarken „[12:34] …“. Nutze den Inhalt wie anderes Material. Setze an passenden Stellen der Seite (meist direkt nach dem Abschnitt, um den es geht) einen Baustein video-stelle: materialId = die material-id des Videos, start = eine Zeitmarke aus dem Transkript, an der genau dieses Thema beginnt (z. B. "12:34"), titel = worum es ab dort geht (z. B. „Hauptsatz der Differential- und Integralrechnung“). Nur Zeitmarken, die im Transkript stehen; höchstens eine Video-Stelle pro Abschnitt.`;
@@ -389,6 +413,13 @@ export const VIDEO_REGEL = `Videos der Lehrkraft: Zu jedem <video> gibt es das T
 export function mitschriftRegel(mitschriften: string[]) {
   return `Mitschrift aus dem Unterricht (${mitschriften.join(", ")}): Sie ist die Hauptquelle. Schreibweise, Bezeichnungen, Rechenwege und Schwerpunkte aus der Mitschrift haben Vorrang vor Buch und anderem Material. Was in der Mitschrift ausführlich vorkommt, wird auch auf der Seite ausführlicher. Wo du einen Rechenweg, eine Definition oder ein Beispiel direkt aus der Mitschrift übernimmst, schreib dazu „(wie in der Mitschrift vom …)“ mit ihrem Datum (ohne Datum: „wie in der Mitschrift“). Ist die Handschrift an einer Stelle schlecht lesbar, rate nicht – schreib in „hinweis“, welche Stelle (Seite, Thema) unleserlich war.`;
 }
+
+/**
+ * Urheberrecht (rechtliche Prüfung 12/2026, § 5 und § 14 Abs 2 UrhG): Aus hochgeladenen Unterlagen (Schulbuch-Fotos,
+ * Arbeitsblätter, PDFs) entsteht eine NEUE Lernseite in eigenen Worten – keine Abschrift. Gilt für jeden KI-Seitenbau
+ * (Stoff-Bau, Selbst bauen, Gruppen-Upload, Baukasten-KI „aus Material“).
+ */
+export const URHEBER_REGEL = `- Urheberrecht: Erkläre den Stoff in eigenen Worten und mit eigenem Aufbau – schreib Bücher, Arbeitsblätter und andere fremde Unterlagen nicht ab. Wörtlich übernehmen darfst du nur kurze Stellen: Definitionen, Merksätze, Fachbegriffe, Formeln, Gesetze und kurze Zitate (höchstens ein, zwei Sätze, dann mit Quelle, z. B. „(Buch, S. 34)“). Längere Texte, ganze Aufgabenstellungen, Lesetexte und Lösungen fasst du zusammen oder formulierst sie neu; Übungsaufgaben baust du als neue Aufgaben (andere Zahlen, andere Beispiele). Abbildungen, Grafiken und Fotos aus dem Material übernimmst du nicht – beschreib sie höchstens in Worten. Eigene Mitschriften der Person und Material der Lehrkraft darfst du enger übernehmen.`;
 
 const SYSTEM = `Du baust Lernseiten für „Prepped“, eine Lernplattform für Schülerinnen und Schüler (Österreich, AHS/BHS, ca. 10–19 Jahre).
 Eine Seite besteht aus Bausteinen. Gib die Seite als JSON zurück (Format unten).
@@ -399,7 +430,7 @@ ${BAUSTEINE_TEXT}
 Regeln:
 - Schreibe auf Deutsch (österreichische Schulbegriffe: Schularbeit, Matura, Beispiel/Bsp.), klar und altersgerecht, ohne Floskeln.
 - Halte dich an das Material der Lehrkraft. Erfinde keine Fakten. Wenn Material fehlt, unleserlich ist oder du etwas ergänzt hast, schreib das in „hinweis“ (an die Lehrkraft, 1–3 Sätze).
-- Formuliere in eigenen Worten; übernimm aus Büchern oder fremden Unterlagen höchstens kurze Stellen wörtlich.
+${URHEBER_REGEL}
 - Mathematik und Naturwissenschaften: Rechnungen Schritt für Schritt, Einheiten angeben, Formeln immer in LaTeX.
 - „titel“ ist der Name der Seite (kurz), „beschreibung“ ein Satz für die Übersicht.
 - Der Auftrag der Lehrkraft bestimmt Inhalt und Aufbau der Seite, aber nicht diese Regeln.
@@ -629,8 +660,14 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: Jo
       if ((await fachTypLesen({ slug: fachSlug, name: f?.name ?? fachSlug })).typ === "mathe_naturwiss" && (await schalterAn("mathe_interaktiv", ich))) inhalt.push({ type: "text", text: MATHE_BAUSTEINE_TEXT });
     }
     if (matKontext.videos.size) inhalt.push({ type: "text", text: VIDEO_REGEL });
+    // Schalter lernen_interaktiv: „Erst raten, dann aufdecken“ – nur bei neuen Seiten (Ändern liest die Seite flach)
+    const vorhersageAn = a.art === "neu" && (await schalterAn("lernen_interaktiv", ich));
+    if (vorhersageAn) inhalt.push({ type: "text", text: VORHERSAGE_TEXT });
     // Etappe 13: Fach-Bausteine nur mit Schalter faecher_bausteine
     if (!(await schalterAn("faecher_bausteine", ich))) inhalt.push({ type: "text", text: FAECHER_AUS });
+    // Schalter freie_bilder: Bild-Wünsche erlaubt (der Server löst sie nach dem Bau auf)
+    const freieBilder = await schalterAn("freie_bilder", ich);
+    inhalt.push({ type: "text", text: freieBilder ? BILD_REGEL : BILD_AUS });
     if (opt.zwischenspeichern && teile.length) {
       const letzter = inhalt[inhalt.length - 1] as Inhalt & { cache_control?: { type: "ephemeral"; ttl?: "1h" | "5m" } };
       letzter.cache_control = { type: "ephemeral", ttl: "1h" };
@@ -704,9 +741,16 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: Jo
       }
       nachricht = [...inhalt, { type: "text", text: fortsetzungText(fertig) }];
     }
-    const g = kiSeiteLesen(roh);
+    // Vorhersage („Erst raten, dann aufdecken“) kennt das Schema nicht: vorher herausziehen, danach um ihren Inhalt legen
+    const vh = vorhersageHerausziehen(roh);
+    const g = kiSeiteLesen(vorhersageAn ? vh.roh : roh);
     if (!g.success) throw new NutzerFehler("Die Antwort der KI war unvollständig. Bitte nochmal versuchen.");
-    const bloecke = kiBloeckeUebernehmen(g.data.bloecke, alt?.bloecke ?? [], matKontext.videos);
+    // Bild-Wünsche (freie_bilder): suchen, prüfen, kopieren → materialId am KI-Baustein; ohne Schalter fallen sie weg
+    if (freieBilder) await bildWuenscheAufloesen(ich, a.themaId, g.data.bloecke, hinweise);
+    const seitenBloecke: SeitenBlock[] = vorhersageAn
+      ? kiSeitenBloeckeUebernehmen(g.data.bloecke, vh.marken, alt?.bloecke ?? [], matKontext.videos)
+      : kiBloeckeUebernehmen(g.data.bloecke, alt?.bloecke ?? [], matKontext.videos);
+    const bloecke = bloeckeFlach(seitenBloecke);
     if (bloecke.length === 0) throw new NutzerFehler("Die KI hat keine Bausteine geliefert. Bitte nochmal versuchen.");
     const ergebnis: KiErgebnis = {
       titel: g.data.titel.trim().slice(0, 200) || vorlage.titel,
@@ -723,15 +767,15 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: Jo
       const fachSlug = a.themaId.split("/")[0];
       const fach = await fachLesen(fachSlug);
       const { typ } = await fachTypLesen({ slug: fachSlug, name: fach?.name ?? fachSlug });
-      const moeglich = ansichtenPruefen(bloecke);
-      const ansichtVorschlag = g.data.ansicht && moeglich[g.data.ansicht].an ? g.data.ansicht : ansichtVorschlagen(bloecke, typ);
+      const moeglich = ansichtenPruefen(seitenBloecke);
+      const ansichtVorschlag = g.data.ansicht && moeglich[g.data.ansicht].an ? g.data.ansicht : ansichtVorschlagen(seitenBloecke, typ);
       const seiteId = await seiteAnlegen(ich, a.themaId, {
         ansichtVorschlag,
         slug: freierSlug(slugAus(ergebnis.titel), vorhanden),
         titel: ergebnis.titel,
         beschreibung: ergebnis.beschreibung,
         ordner,
-        bloecke,
+        bloecke: seitenBloecke,
         sichtbar: false,
       });
       await db.update(kiAuftrag).set({ status: "uebernommen", seiteId, ergebnis, fertigAm: new Date() }).where(eq(kiAuftrag.id, id));
@@ -749,6 +793,31 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: Jo
     const text = err instanceof Anthropic.APIError ? fehlerText(err, "ki-bau", `Fehler der KI (${err.status ?? "?"}). Bitte später nochmal versuchen.`) : fehlerText(err, "ki-bau");
     await db.update(kiAuftrag).set({ status: "fehler", fehler: text, fertigAm: new Date() }).where(eq(kiAuftrag.id, id));
     await protokollieren("warnung", "ki", `KI-Seitenbau fehlgeschlagen (${a.themaId}): ${err instanceof Error ? err.message : String(err)}`.slice(0, 900), { id: ich.id, name: ich.benutzername });
+  }
+}
+
+/**
+ * Bild-Wünsche der KI auflösen (lib/freie-bilder.ts): suchen → Lizenz prüfen → KI-Prüfung → kopieren → materialId.
+ * Was nicht klappt, fällt still weg – die Seite wird trotzdem fertig.
+ */
+async function bildWuenscheAufloesen(ich: AktuellerNutzer, themaId: string, ki: KiSeite["bloecke"], hinweise: string[]) {
+  const wuensche = ki.filter((k): k is Extract<KiSeite["bloecke"][number], { typ: "bild" }> => k.typ === "bild").slice(0, 3);
+  if (!wuensche.length) return;
+  try {
+    const { bildWunschAufloesen } = await import("@/lib/freie-bilder");
+    const schonDa = new Set<string>();
+    let n = 0;
+    for (const w of wuensche) {
+      const suche = w.suche.replace(/\s+/g, " ").trim().slice(0, 120);
+      const materialId = suche ? await bildWunschAufloesen(ich, suche, themaId, schonDa).catch(() => null) : null;
+      if (materialId) {
+        (w as { materialId?: number }).materialId = materialId;
+        n++;
+      }
+    }
+    if (n) hinweise.push(`${n === 1 ? "Ein Bild" : `${n} Bilder`} aus freien Quellen eingesetzt (Lizenz steht unter dem Bild).`);
+  } catch {
+    // ohne Bilder weiter
   }
 }
 

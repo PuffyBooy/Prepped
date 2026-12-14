@@ -625,6 +625,8 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
   }
 
   const kannFragen = eingerichtet && uebrig > 0 && zugestimmt && !elternSperre;
+  // „Erklär's mir“: die KI spielt „Mia“ – im Kopf sichtbar als KI gekennzeichnet (AI Act Art. 50)
+  const alsMia = erklaerLaeuft(verlauf.filter((n) => n.rolle === "user").map((n) => n.text));
 
   /** Text ins Eingabefeld schreiben (nicht abschicken), Cursor ans Ende */
   function vorbefuellen(text: string) {
@@ -756,7 +758,12 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
   async function zustimmen() {
     setStimmeZu(true);
     try {
-      await kiEinwilligen();
+      const r = await kiEinwilligen();
+      // unter 14 ohne Eltern-OK (oder Altersfrage offen): das Häkchen hebt die Sperre nicht auf – Eltern-Bereich zeigen
+      if (!r.ok) {
+        setElternSperre(r.eltern);
+        return;
+      }
       zustandRef.current = { ...zustandRef.current, zugestimmt: true };
       setZugestimmt(true);
       const offen = ausstehendRef.current;
@@ -773,7 +780,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
     <section className={`tutor-fenster ${seite ? "seite" : seitenchat ? "normal seitenchat" : groesse}`} role={seite ? "region" : "dialog"} aria-label={t.kiTutor}>
       <div className="tutor-kopf">
         <div style={{ flex: 1, minWidth: 0, display: "grid" }}>
-          <b>{t.kiTutor}</b>
+          <b data-ki-tutor>{alsMia ? t.miaKi : t.kiTutor}</b>
           <span className="leise" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             {allgemein ? (titel.startsWith("deinem Stoff in ") ? titel.slice("deinem Stoff in ".length) : t.alleFaecher) : titel}
           </span>
@@ -901,7 +908,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
               ) : wow && n.rolle === "assistant" && !n.text && laeuft && i === verlauf.length - 1 ? (
                 <WartenShow key={i} titel={t.wartenTitel} schritte={wartenSchritte} kompakt />
               ) : (
-              <div key={i} className={`blase ${n.rolle}`}>
+              <div key={i} className={`blase ${n.rolle}`} data-ki-erstellt={n.rolle === "assistant" ? "true" : undefined}>
                 {n.vorschau && (
                   // eslint-disable-next-line @next/next/no-img-element -- lokale Vorschau (data:-URL), nichts zu optimieren
                   <img src={n.vorschau} alt={t.deinFoto} className="tutor-foto" />
@@ -978,7 +985,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
               </div>
             )}
             {/* „Erklär's mir“ läuft: jederzeit beenden und Rückmeldung holen */}
-            {!laeuft && kannFragen && verlauf.length > 2 && erklaerLaeuft(verlauf.filter((n) => n.rolle === "user").map((n) => n.text)) && (
+            {!laeuft && kannFragen && verlauf.length > 2 && alsMia && (
               <div className="tutor-erklaer-ende">
                 <span className="leise klein">{t.erklaerGerade}</span>
                 <button type="button" className="knopf klein" onClick={() => fragen(ERKLAER_ENDE)}>
@@ -1115,6 +1122,10 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
                 </button>
               </span>
             </div>
+            {/* AI Act Art. 50: immer sichtbar, dass hier eine KI antwortet (auch wenn der Hinweis oben weggescrollt ist) */}
+            <p className="leise klein" data-ki-hinweis style={{ margin: 0, fontSize: 12 }}>
+              {t.kiKurz}
+            </p>
           </>
         )}
       </form>

@@ -211,7 +211,7 @@ async function bauen(p, ziel, extra = async () => {}) {
   finally {
     aufraeumen();
     for (const z of vorher) { const [n, t, m] = z.split('|'); sql(`update "user" set tester = ${t === 't' || t === 'true'}, mind14 = ${m === '' ? 'null' : m === 'true' || m === 't'} where username = '${n}'`); }
-    sql(`delete from funktion_schalter where schluessel = 'selbst_bauen'`);
+    sql(`insert into funktion_schalter (schluessel, stufe) values ('selbst_bauen', 'tester') on conflict (schluessel) do update set stufe = 'tester', schule_id = null`);
     if (einwilligungVorher) sql(`update ki_einwilligung set version = '${einwilligungVorher}' where user_id='${A}'`);
     else sql(`delete from ki_einwilligung where user_id='${A}'`);
     await b.close();

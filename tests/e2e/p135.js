@@ -44,10 +44,10 @@ async function cacheLeeren(admin) {
   await admin.goto(B + '/admin/tester');
   const sel = () => admin.locator('select[name="stufe-feedback_knopf"]');
   const gespeichert = () => admin.locator('tr[data-schalter="feedback_knopf"] .meldung.ok').waitFor({ timeout: 10000 });
-  await sel().selectOption(wert === 'alle' ? 'aus' : 'alle'); await gespeichert();
+  await sel().selectOption(wert === 'alle' ? 'tester' : 'alle'); await gespeichert();
   await admin.goto(B + '/admin/tester');
   await sel().selectOption(wert); await gespeichert();
-  if (!FB_VORHER) sql(`delete from funktion_schalter where schluessel = 'feedback_knopf'`);
+  if (!FB_VORHER) sql(`insert into funktion_schalter (schluessel, stufe) values ('feedback_knopf', 'tester') on conflict (schluessel) do update set stufe = 'tester', schule_id = null`);
   await admin.waitForTimeout(300);
 }
 const mitdenkenSetzen = (stufe) => sql(`insert into funktion_schalter (schluessel, stufe) values ('mitdenken', '${stufe}') on conflict (schluessel) do update set stufe = '${stufe}', schule_id = null`);
@@ -173,9 +173,9 @@ const merkNotiz = (p) => p.evaluate(() => (JSON.parse(localStorage.getItem('ace-
       // Erinnerungen von schueler.a wie vorher
       sql(`delete from mail_abmeldung where user_id = '${SID}'`);
       for (const art of ABM_VORHER.split(',').filter(Boolean)) sql(`insert into mail_abmeldung (user_id, art) values ('${SID}', '${art}') on conflict do nothing`);
-      // Schalter wie vorher (ohne Zeile = Vorgabe „tester“)
+      // Schalter wie vorher (ohne Zeile: „tester“ wie in den Grunddaten – die Vorgabe ist „fertig“)
       if (MIT_VORHER) mitdenkenSetzen(MIT_VORHER);
-      else sql(`delete from funktion_schalter where schluessel = 'mitdenken'`);
+      else sql(`insert into funktion_schalter (schluessel, stufe) values ('mitdenken', 'tester') on conflict (schluessel) do update set stufe = 'tester', schule_id = null`);
       if (admin) await cacheLeeren(admin);
     } catch (e) { fail++; console.log('  ✗ Aufräumen:', e.message); }
     await b.close();

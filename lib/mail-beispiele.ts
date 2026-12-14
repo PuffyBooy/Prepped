@@ -7,10 +7,13 @@ import {
   mailFeedbackAntwort,
   mailKontaktAntwort,
   mailMeldungAntwort,
+  mailMeldungEntscheidung,
   mailEinladung,
   mailEmailBestaetigen,
   mailEmailGeaendert,
   mailElternZustimmung,
+  mailElternPlusAnfrage,
+  mailPlusBestaetigung,
   mailLehrkraftPruefung,
   mailPasswortGeaendert,
   mailPasswortVergessen,
@@ -43,7 +46,22 @@ export function mailBeispiele(seite: string): { schluessel: string; name: string
     [
       "eltern",
       "Eltern-Zustimmung (unter 14)",
-      mailElternZustimmung({ kind: "Lena", benutzername: "lena.huber", anbieter: "Anthropic PBC, San Francisco, USA (KI-Modell „Claude“)", url: `${s}/eltern/bestaetigen?token=beispiel`, tage: 14 }),
+      mailElternZustimmung({ kind: "Lena", benutzername: "lena.huber", anbieter: "Anthropic PBC, San Francisco, USA (KI-Modell „Claude“)", url: `${s}/eltern/bestaetigen?token=beispiel`, widerrufUrl: `${s}/eltern/widerrufen?token=beispiel`, tage: 14 }),
+    ],
+    [
+      "eltern-plus",
+      "Plus: Bitte an die Eltern",
+      mailElternPlusAnfrage({ kind: "Lena", preis: "6,99 €", intervall: "pro Monat", funktionen: ["Fotos im Tutor", "Eigene Übungen mit KI", "Probetests"], url: `${s}/eltern/plus?t=beispiel`, tage: 14, testmodus: true }),
+    ],
+    [
+      "plus-bestaetigung",
+      "Plus: Kaufbestätigung (selbst)",
+      mailPlusBestaetigung({ name: "Lena", eltern: false, preis: "6,99 €", intervall: "pro Monat", beginnText: "13.12.2026", bisText: "13.1.2027", zustimmungText: "13. Dez. 2026, 14:05", url: `${s}/konto/plan`, testmodus: true, managedPayments: false }),
+    ],
+    [
+      "plus-bestaetigung-eltern",
+      "Plus: Kaufbestätigung (Eltern)",
+      mailPlusBestaetigung({ name: "", eltern: true, kind: "Lena", preis: "6,99 €", intervall: "pro Monat", beginnText: "13.12.2026", bisText: "13.1.2027", zustimmungText: "13. Dez. 2026, 14:05", url: `${s}/eltern/plus/verwalten?t=beispiel`, testmodus: true, managedPayments: false }),
     ],
     ["klasse", "In Klasse aufgenommen", mailBauen({
       betreff: "Du bist jetzt in der 6B",
@@ -171,6 +189,7 @@ export function mailBeispiele(seite: string): { schluessel: string; name: string
     ["einreichung-nein", "Einreichung nicht übernommen", mailEinreichungEntschieden({ name: "Lena", dateiname: "Tafelbild.jpg", angenommen: false, antwort: "Leider zu unscharf. Magst du es nochmal fotografieren?", url: `${s}/mitschriften` })],
     ["feedback", "Antwort auf Feedback", mailFeedbackAntwort({ name: "Lena", text: "Bei den Lernkarten wäre ein Dunkelmodus cool.", antwort: "Gute Idee! Ist notiert und kommt mit dem nächsten großen Update.", url: `${s}/postfach` })],
     ["meldung", "Antwort auf Fehlermeldung", mailMeldungAntwort({ name: "Lena", text: "Bei Aufgabe 3 stimmt das Vorzeichen in der Lösung nicht.", status: "erledigt", antwort: "Stimmt, da war ein Minus zu viel. Die Lösung ist jetzt richtig.", url: `${s}/postfach` })],
+    ["meldung-entfernt", "Meldung: Inhalt entfernt (an Betroffene)", mailMeldungEntscheidung({ name: "Max", rolle: "betroffen", was: "die Datei „Spickzettel.pdf“ in der Gruppe 4B Lerngruppe", status: "ausgeblendet", antwort: "Die Datei enthielt ein Foto einer anderen Person ohne deren Zustimmung.", url: `${s}/postfach` })],
     ["kontakt", "Antwort auf Kontaktformular", mailKontaktAntwort({ name: "Anna", text: "Kann man Prepped auch ohne Schule nutzen?", antwort: "Ja, klar. Registrieren, Foto vom Stoff machen, los geht's. Eine Schule brauchst du dafür nicht." })],
     [
       "anfrage",

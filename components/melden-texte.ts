@@ -1,0 +1,62 @@
+/** Sprachdatei (lib/sprache.ts) für „Melden“ und „Blockieren“ (components/MeldenBlockieren.tsx, app/konto/Blockiert.tsx) */
+import type { Sprachdatei } from "@/lib/sprache";
+
+const de = {
+  melden: "Melden",
+  meldenTitel: (was: string) => `${was} melden`,
+  arten: { person: "Person", gruppe: "Gruppe", datei: "Datei", frage: "Frage", einladung: "Einladung" } as Record<string, string>,
+  gruende: {
+    belaestigung: "Belästigung oder Mobbing",
+    unangemessen: "Unangemessene Inhalte",
+    spam: "Spam",
+    urheberrecht: "Urheberrecht verletzt",
+    anderes: "Etwas anderes",
+  } as Record<string, string>,
+  warum: "Was ist los?",
+  wasGenau: "Was genau? (freiwillig)",
+  wasAufgefallen: "Was ist passiert?",
+  beispiel: "Schreib kurz, was passiert ist.",
+  hinweis: "Wir sehen uns das an. Die gemeldete Person erfährt nicht, wer gemeldet hat. Bist du in Gefahr? Sprich mit einer erwachsenen Person, die du kennst, oder ruf Rat auf Draht an: 147.",
+  senden: "Melden",
+  sendet: "Sendet …",
+  schliessen: "Schließen",
+  keineVerbindung: "Keine Verbindung. Bitte versuch es nochmal.",
+  blockieren: "Blockieren",
+  blockierenFrage: (name: string) => `${name} blockieren? Ihr könnt euch dann nicht mehr einladen, und ${name} sieht dein Profil nicht. Gemeinsame Gruppen bleiben – verlassen kannst du sie selbst.`,
+  aufheben: "Blockierung aufheben",
+  blockiert: "Blockiert",
+  // Konto → Profil → Blockiert
+  listeTitel: "Blockiert",
+  listeText: "Diese Personen können dich nicht einladen und sehen dein Profil nicht. Sie erfahren nicht, dass du sie blockiert hast.",
+  listeLeer: "Du hast niemanden blockiert. Blockieren geht im Profil einer Person und in der Mitgliederliste einer Gruppe.",
+  seit: (datum: string) => `seit ${datum}`,
+  aufhebenKurz: "Aufheben",
+};
+
+export const MELDEN_TEXTE: Sprachdatei<typeof de> = {
+  de,
+  en: {
+    melden: "Report",
+    meldenTitel: (was) => `Report ${was.toLowerCase()}`,
+    arten: { person: "Person", gruppe: "Group", datei: "File", frage: "Question", einladung: "Invitation" },
+    gruende: { belaestigung: "Harassment or bullying", unangemessen: "Inappropriate content", spam: "Spam", urheberrecht: "Copyright infringed", anderes: "Something else" },
+    warum: "What's wrong?",
+    wasGenau: "What exactly? (optional)",
+    wasAufgefallen: "What happened?",
+    beispiel: "Briefly describe what happened.",
+    hinweis: "We'll look into it. The reported person won't find out who reported them. Are you in danger? Talk to an adult you know, or call Rat auf Draht: 147.",
+    senden: "Report",
+    sendet: "Sending …",
+    schliessen: "Close",
+    keineVerbindung: "No connection. Please try again.",
+    blockieren: "Block",
+    blockierenFrage: (name) => `Block ${name}? You can no longer invite each other, and ${name} can't see your profile. Shared groups stay – you can leave them yourself.`,
+    aufheben: "Unblock",
+    blockiert: "Blocked",
+    listeTitel: "Blocked",
+    listeText: "These people can't invite you and can't see your profile. They won't find out that you blocked them.",
+    listeLeer: "You haven't blocked anyone. You can block someone on their profile or in a group's member list.",
+    seit: (datum) => `since ${datum}`,
+    aufhebenKurz: "Unblock",
+  },
+};

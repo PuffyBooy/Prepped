@@ -22,7 +22,9 @@ type SprachZiel = { sprache: Sprache; dePfad: string };
 /** gesetzt, solange der Admin die Seite als andere Person ansieht (app/admin/aktionen.ts) */
 const ANSICHT_COOKIE = "prepped_ansicht";
 
-const OEFFENTLICH = ["/", "/demo", "/eingeladen", "/demo/rundgang", "/api/besuch", "/api/botschutz", "/api/schulen/suche", "/login", "/registrieren", "/datenschutz", "/impressum", "/nutzungsbedingungen", "/hilfe", "/passwort-vergessen", "/passwort-neu", "/email-bestaetigen", "/eltern/bestaetigen",
+const OEFFENTLICH = ["/", "/demo", "/eingeladen", "/demo/rundgang", "/api/besuch", "/api/botschutz", "/api/schulen/suche", "/login", "/registrieren", "/datenschutz", "/impressum", "/nutzungsbedingungen", "/hilfe", "/passwort-vergessen", "/passwort-neu", "/email-bestaetigen", "/eltern/bestaetigen", "/eltern/widerrufen",
+  // Bezahlen für Plus (lib/zahlung-dienst.ts): Eltern ohne Login – Seite mit Link aus der Mail, Danke-Seite, Abo verwalten
+  "/eltern/plus", "/eltern/plus/danke", "/eltern/plus/verwalten",
   // Etappe 6: öffentliche Seiten (components/oeffentlich)
   "/preise", "/funktionen", "/so-funktionierts", "/fuer-schulen", "/anfrage", "/faq", "/kontakt", "/presse", "/schulen",
   // Ratgeber (lib/ratgeber): Übersicht; Artikel /ratgeber/<slug> unten über startsWith
@@ -226,6 +228,7 @@ export const config = {
   // Upload im Speicher puffern. Was er sonst für /api/ tut (Bremse pro IP, Login, „Als Nutzer ansehen“ = nur lesen),
   // machen diese Routen selbst über vorpruefen() in lib/hochladen.ts. /api/zeitplan ist der interne Takt (geheimer Schlüssel statt Login).
   // /api/intern/tls-erlaubt fragt der Eingang (Caddy) vor jedem neuen Zertifikat – ohne Login, antwortet nur dem Server selbst.
+  // /api/zahlung/stripe ist der Webhook von Stripe – ohne Login, mit Signatur (app/api/zahlung/stripe/route.ts).
   // /api/intern/konto-da fragt prepped.at eine Schul-Installation über das Docker-Netz – ohne Login, mit gemeinsamem Geheimnis, eigener Bremse.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|favicon-96.png|robots.txt|llms.txt|indexnow.txt|sitemap.xml|opengraph-image|twitter-image|manifest.webmanifest|icon-192.png|icon-512.png|icon-maskable-512.png|apple-touch-icon.png|sw.js|offline.html|mail/|bilder/|api/material/hochladen|api/material/teile|api/hochladen|api/zeitplan|api/gesund|api/fehler|api/nutzung|api/intern/tls-erlaubt|api/intern/konto-da).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|favicon-96.png|robots.txt|llms.txt|indexnow.txt|sitemap.xml|opengraph-image|twitter-image|manifest.webmanifest|icon-192.png|icon-512.png|icon-maskable-512.png|apple-touch-icon.png|sw.js|offline.html|mail/|bilder/|api/material/hochladen|api/material/teile|api/hochladen|api/zeitplan|api/gesund|api/fehler|api/nutzung|api/intern/tls-erlaubt|api/intern/konto-da|api/zahlung/stripe).*)"],
 };

@@ -2,6 +2,7 @@ import Ikon from "@/components/Ikon";
 import VorschlagKnopf from "./VorschlagKnopf";
 import { themaInfosLesen } from "@/lib/kurse";
 import type { Metadata } from "next";
+import { kiMeta } from "@/lib/ki-kennzeichnung";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import OfflineMerken from "@/components/OfflineMerken";
@@ -46,6 +47,9 @@ import { fachTypLesen } from "@/lib/fach-typ-speicher";
 import { fachTypStil } from "@/lib/fach-typ";
 import { MatheInteraktiv } from "@/components/bloecke/mathe-kontext";
 import { FaecherBausteineAn } from "@/components/bloecke/faecher-kontext";
+import { LernenInteraktiv } from "@/components/bloecke/LernenInteraktiv";
+import { kiSperre } from "@/lib/eltern";
+import { kiFuerSchuleErlaubt } from "@/lib/schul-verwaltung";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { reiterTitel, TEXTE as SEITE_TEXTE } from "@/components/seite/texte";
 import { TEXTE } from "../../texte";
@@ -58,7 +62,9 @@ type Props = {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { fach, thema, bereich } = await params;
   const [g, sprache] = await Promise.all([bereichLesen(fach, thema, bereich, { auchUnsichtbare: true }), spracheAktuell()]);
-  return { title: g ? `${g.bereich.titel} · ${g.thema.titel}` : TEXTE[sprache].bereich };
+  // AI Act Art. 50: KI-Stoff (thema_info.ki) auch maschinenlesbar kennzeichnen (lib/ki-kennzeichnung.ts)
+  const ki = g ? (await themaKiInfo(g.thema.id)).ki : false;
+  return { title: g ? `${g.bereich.titel} · ${g.thema.titel}` : TEXTE[sprache].bereich, ...kiMeta(ki) };
 }
 
 /**
@@ -105,6 +111,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
     sprachen,
     mathe,
     faecherAn,
+    lernen,
   ] = await Promise.all([
     suche,
     seiteP,
@@ -155,6 +162,14 @@ export default async function BereichSeite({ params, searchParams }: Props) {
     seiteP.then((seite) => (seite ? schalterAn("mathe_interaktiv", nutzer) : false)),
     // Etappe 13 (Schalter faecher_bausteine): Fach-Bausteine als Übung – ohne Schalter als Text
     seiteP.then((seite) => (seite ? schalterAn("faecher_bausteine", nutzer) : false)),
+    // Schalter lernen_interaktiv: „Erst raten, dann aufdecken“ interaktiv; „Erklär's mir anders“ nur, wenn die Person die KI
+    // jetzt nutzen darf (Tutor an, nicht „Ansehen als“/Demo/Challenge, Schule erlaubt KI, unter 14 mit Eltern-OK)
+    Promise.all([seiteP, challengeP]).then(async ([seite, challenge]) => {
+      if (!seite || !(await schalterAn("lernen_interaktiv", nutzer))) return { an: false, ki: false };
+      if (challenge || nutzer.ansichtVon || nutzer.demo || !(await schalterAn("ki_tutor", nutzer))) return { an: true, ki: false };
+      const [sperre, schule] = await Promise.all([kiSperre(nutzer), nutzer.rolle === "admin" ? true : kiFuerSchuleErlaubt(nutzer.id)]);
+      return { an: true, ki: !sperre && schule };
+    }),
     // Etappe 17: Abruf des Service Workers zum Offline-Speichern (public/sw.js) ist kein Besuch
     Promise.all([seiteP, headers()]).then(async ([seite, h]) => {
       if (seite && !nutzer.ansichtVon && h.get("x-prepped-offline") !== "1") await db.insert(seitenaufruf).values({ userId: nutzer.id, themaId: bereich.id });
@@ -176,6 +191,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
       style={ansichten ? fachTypStil(ansichten.typ) : fachStil(fach.slug)}
       data-art={info.bereich.art}
       data-fach-typ={ansichten?.typ}
+      data-ki-erstellt={kiInfo.ki ? "true" : undefined}
     >
       <FunktionGenutzt funktion="lernseite" />
       <SeitenLeiste info={info} unsichtbar={unsichtbar}>
@@ -203,6 +219,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
       {seite ? (
         <MatheInteraktiv an={mathe}>
         <FaecherBausteineAn an={faecherAn}>
+        <LernenInteraktiv an={lernen.an} tutor={lernen.ki ? { fach: fach.slug, thema: thema.titel } : null}>
         <div className="bk-scroll">
           <div className="lern-seite">
             <SeitenKopf
@@ -277,6 +294,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
             </div>
           </div>
         </div>
+        </LernenInteraktiv>
         </FaecherBausteineAn>
         </MatheInteraktiv>
       ) : (

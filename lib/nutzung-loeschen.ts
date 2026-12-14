@@ -1,9 +1,10 @@
 import "server-only";
-import { nutzungKennung } from "@/lib/nutzung";
+import { nutzungAktiv, nutzungKennung } from "@/lib/nutzung";
 
 /**
  * Nutzungsanalyse (PostHog) beim Löschen eines Kontos mitlöschen: die Person samt Ereignissen und Sitzungsaufzeichnungen.
  * Nur wenn POSTHOG_PERSONAL_KEY (Persönlicher API-Schlüssel mit Recht „person:write“) und POSTHOG_PROJEKT (Projekt-ID) gesetzt sind.
+ * Fehlen die beiden, aber die Messung läuft (POSTHOG_KEY), steht eine Warnung mit der Kennung im Server-Log.
  * Best effort: wirft nie, damit das Löschen des Kontos selbst nie daran scheitert.
  *
  * API (Stand 12/2026, posthog.com/docs/api/persons): POST /api/projects/:projekt/persons/bulk_delete/ mit
@@ -14,7 +15,15 @@ export async function nutzungDatenLoeschen(userId: string): Promise<void> {
   try {
     const key = process.env.POSTHOG_PERSONAL_KEY;
     const projekt = process.env.POSTHOG_PROJEKT;
-    if (!key || !projekt) return;
+    if (!key || !projekt) {
+      // Messung läuft, aber Löschen ist nicht eingerichtet: laut lauter Hinweis (docs/posthog.md), damit es auffällt –
+      // die Daten der Person bleiben sonst bis zum Ablauf der Aufbewahrung (12 Monate) bei PostHog
+      if (nutzungAktiv())
+        console.warn(
+          `PostHog: Konto gelöscht, aber POSTHOG_PERSONAL_KEY/POSTHOG_PROJEKT fehlen – Daten der Person (Kennung ${nutzungKennung(userId)}) bitte in PostHog von Hand löschen (docs/posthog.md)`,
+        );
+      return;
+    }
     const host = (process.env.POSTHOG_APP_HOST || "https://eu.posthog.com").replace(/\/+$/, "");
     const r = await fetch(`${host}/api/projects/${encodeURIComponent(projekt)}/persons/bulk_delete/`, {
       method: "POST",

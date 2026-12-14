@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: TEXTE[await spracheAktuell()].meta };
 }
 
-/** Lehrkräfte laden Schüler in ihre Klassen und andere Lehrkräfte ein. */
+/** Lehrkräfte laden Schüler in ihre Klassen ein (Lehrkräfte einladen nur der Admin, app/unterricht/kurs-aktionen.ts). */
 export default async function LehrkraftEinladungen() {
   const ich = await lehrkraftPflicht();
   const sprache = await spracheAktuell();
@@ -56,7 +56,7 @@ export default async function LehrkraftEinladungen() {
         </p>
       </header>
       <div id="einladen">
-        <EinladungFormular klassen={[...auswahl.entries()].map(([id, name]) => ({ id, name }))} mailAn={mailAn} aktion={einladungLehrkraft} />
+        <EinladungFormular klassen={[...auswahl.entries()].map(([id, name]) => ({ id, name }))} mailAn={mailAn} aktion={einladungLehrkraft} nurSchueler={ich.rolle !== "admin"} />
       </div>
       <section className="panel">
         <h2>{t.deine(meine.length)}</h2>

@@ -6,9 +6,10 @@
 import { revalidatePath } from "next/cache";
 import { pruefeAuswahl, pruefeText, pruefeZahl } from "@/lib/eingaben";
 import { fehlerText } from "@/lib/fehler";
-import { ANTWORT_MAX, meldungEntscheiden, meldungInhaltAusblenden, meldungWiederOeffnen, meldungZuId } from "@/lib/meldungen";
+import { ANTWORT_MAX, meldungEntscheiden, meldungInhaltAusblenden, meldungInhaltEntfernen, meldungWiederOeffnen, meldungZuId } from "@/lib/meldungen";
 import { klassenBezug, protokollieren } from "@/lib/protokoll";
 import { adminPflicht } from "@/lib/session";
+import { webbildErsetzen, webbildSperren } from "@/lib/freie-bilder";
 
 export type Ergebnis = { ok: boolean; text: string };
 
@@ -39,7 +40,11 @@ export async function meldungEntscheidenAktion(id: number, entscheidung: string,
     const m = await meldungZuId(id);
     if (!m) return { ok: false, text: "Diese Meldung gibt es nicht mehr." };
     let was = "";
-    if (st === "ausgeblendet") {
+    const kontakt = m.art !== "seite";
+    if (st === "ausgeblendet" && kontakt) {
+      // Kinderschutz: Gruppeninhalt entfernen (Personen und Gruppen: der Admin handelt auf deren Seite)
+      was = (await meldungInhaltEntfernen(m)) || `${m.art} als entfernt vermerkt`;
+    } else if (st === "ausgeblendet") {
       const art = await meldungInhaltAusblenden(m);
       was = art === "seite" ? `Seite #${m.seiteId} (${m.themaId}) ausgeblendet` : `Thema ${m.themaId} ausgeblendet`;
     }
@@ -49,14 +54,16 @@ export async function meldungEntscheidenAktion(id: number, entscheidung: string,
     await protokollieren(
       st === "ausgeblendet" ? "warnung" : "info",
       "meldungen",
-      `Meldung #${id}: ${st}${begruendung}${was ? ` – ${was}` : ""}${r.mail ? " (Mail verschickt)" : ""}`,
+      `Meldung #${id}: ${st}${begruendung}${was ? ` – ${was}` : ""}${r.mail ? " (Mail verschickt)" : ""}${r.mailBetroffen ? " (Mail an die betroffene Person)" : ""}`,
       wer(ich),
       await klassenBezug(r.klasseId, r.userId),
     );
     neuLaden(st === "ausgeblendet");
     const an = r.userId ? (r.mail ? " Die Person bekommt Bescheid (Postfach und Mail)." : " Die Person sieht es in ihrem Postfach.") : "";
-    const text = st === "ausgeblendet" ? `${was.startsWith("Seite") ? "Seite" : "Thema"} ausgeblendet.` : st === "erledigt" ? "Erledigt." : "Abgelehnt.";
-    return { ok: true, text: text + an };
+    const betroffen = kontakt && st === "ausgeblendet" && m.zielUserId ? " Die betroffene Person bekommt die Begründung." : "";
+    const text =
+      st === "ausgeblendet" ? (kontakt ? "Entfernt." : `${was.startsWith("Seite") ? "Seite" : "Thema"} ausgeblendet.`) : st === "erledigt" ? "Erledigt." : "Abgelehnt.";
+    return { ok: true, text: text + an + betroffen };
   } catch (e) {
     return { ok: false, text: fehlerText(e, "admin") };
   }
@@ -73,6 +80,36 @@ export async function meldungWiederOeffnenAktion(id: number): Promise<Ergebnis> 
     await protokollieren("info", "meldungen", `Meldung #${id} wieder geöffnet`, wer(ich), await klassenBezug(m.klasseId, m.userId));
     neuLaden();
     return { ok: true, text: "Wieder offen." };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e, "admin") };
+  }
+}
+
+/** Schalter freie_bilder: gemeldetes Bild aus dem Internet entfernen (überall weg, Datei gelöscht) */
+export async function webbildEntfernenAktion(materialId: number): Promise<Ergebnis> {
+  materialId = pruefeZahl(materialId, "materialId");
+  try {
+    const ich = await adminPflicht();
+    if (!(await webbildSperren(materialId, "vom Admin entfernt"))) return { ok: false, text: "Das ist kein Bild aus dem Internet." };
+    await protokollieren("warnung", "meldungen", `Webbild #${materialId} entfernt`, wer(ich));
+    neuLaden(true);
+    return { ok: true, text: "Bild entfernt." };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e, "admin") };
+  }
+}
+
+/** Schalter freie_bilder: anderes freies Bild zum selben Suchbegriff suchen und an Ort und Stelle tauschen */
+export async function webbildErsetzenAktion(materialId: number): Promise<Ergebnis> {
+  materialId = pruefeZahl(materialId, "materialId");
+  try {
+    const ich = await adminPflicht();
+    const r = await webbildErsetzen(ich, materialId);
+    if (r.ok) {
+      await protokollieren("info", "meldungen", `Webbild #${materialId} ersetzt: ${r.text}`.slice(0, 900), wer(ich));
+      neuLaden(true);
+    }
+    return r;
   } catch (e) {
     return { ok: false, text: fehlerText(e, "admin") };
   }

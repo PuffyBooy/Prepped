@@ -11,12 +11,14 @@ type Props = {
   mailAn: boolean;
   /** andere Server-Funktion (z. B. für Lehrkräfte); Standard: Admin */
   aktion?: (v: EinladungErgebnis | null, f: FormData) => Promise<EinladungErgebnis>;
+  /** nur Schüler-Einladungen (Lehrkräfte): die Rolle Lehrkraft vergibt nur der Admin (Audit K3/SEC-02) */
+  nurSchueler?: boolean;
 };
 
 /** Neuen Einladungslink erstellen (und auf Wunsch gleich per Mail verschicken). */
-export default function EinladungFormular({ klassen, mailAn, aktion: eigeneAktion }: Props) {
+export default function EinladungFormular({ klassen, mailAn, aktion: eigeneAktion, nurSchueler = false }: Props) {
   const [ergebnis, aktion, laeuft] = useActionState<EinladungErgebnis | null, FormData>(eigeneAktion ?? einladungErstellen, null);
-  const [rolle, setRolle] = useState("lehrkraft");
+  const [rolle, setRolle] = useState(nurSchueler ? "mitglied" : "lehrkraft");
   const t = TEXTE[useSprache()];
   const m = useMeldung();
   return (
@@ -26,7 +28,7 @@ export default function EinladungFormular({ klassen, mailAn, aktion: eigeneAktio
         <div className="feld">
           <label htmlFor="rolle">{t.einladenAls}</label>
           <Auswahl className="eingabe" id="rolle" name="rolle" value={rolle} onChange={(e) => setRolle(e.target.value)}>
-            <option value="lehrkraft">{t.rolle.lehrkraft}</option>
+            {!nurSchueler && <option value="lehrkraft">{t.rolle.lehrkraft}</option>}
             <option value="mitglied">{t.rolle.mitglied}</option>
           </Auswahl>
         </div>

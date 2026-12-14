@@ -57,7 +57,7 @@ async function stufe(admin, wert) {
   await admin.goto(B + '/admin/tester');
   const sel = admin.locator(`select[name="stufe-${K}"]`);
   if ((await sel.inputValue()) === wert) {
-    await sel.selectOption(wert === 'alle' ? 'aus' : 'alle');
+    await sel.selectOption(wert === 'alle' ? 'tester' : 'alle');
     await admin.locator(`tr[data-schalter="${K}"] .meldung.ok`).waitFor({ timeout: 10000 });
     await admin.goto(B + '/admin/tester');
   }
@@ -259,7 +259,7 @@ async function warum(el) {
     fehlerheftWeg();
     try { fs.unlinkSync(MOCK_WARUM); } catch {}
     if (STUFE_VORHER) sql(`update funktion_schalter set stufe = '${STUFE_VORHER}' where schluessel = '${K}'`);
-    else sql(`delete from funktion_schalter where schluessel = '${K}'`);
+    else sql(`insert into funktion_schalter (schluessel, stufe) values ('${K}', 'tester') on conflict (schluessel) do update set stufe = 'tester', schule_id = null`);
     sql(`delete from rate_limit`);
     await b.close();
   }

@@ -10,7 +10,9 @@ import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/schema";
 import { umbenennenAb } from "@/lib/benutzername";
-import { istBeta } from "@/lib/schalter";
+import { istBeta, schalterAn } from "@/lib/schalter";
+import { meineBlockierten } from "@/lib/blockieren";
+import Blockiert from "../Blockiert";
 import { SPRACHEN } from "@/lib/sprache";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { TEXTE } from "../texte";
@@ -37,6 +39,9 @@ export default async function ProfilSeite() {
     kurzIdVon(nutzer.id),
     db.select({ geaendert: user.benutzernameGeaendertAm }).from(user).where(eq(user.id, nutzer.id)),
   ]);
+  // Kinderschutz: Liste „Blockiert“ (Schalter „melden“; wer schon jemanden blockiert hat, sieht die Liste immer)
+  const blockiert = await meineBlockierten(nutzer.id);
+  const blockiertZeigen = blockiert.length > 0 || (await schalterAn("melden", nutzer));
   // Etappe 8: Umbenennen höchstens einmal in 30 Tagen (lib/benutzername.ts)
   const ab = umbenennenAb(namensStand?.geaendert);
   const haupt = schulen.find((s) => s.haupt) ?? schulen[0];
@@ -118,6 +123,9 @@ export default async function ProfilSeite() {
           </tbody>
         </table>
       </section>
+      {blockiertZeigen && (
+        <Blockiert liste={blockiert.map((b) => ({ ...b, seit: b.seit.toISOString() }))} nurAnsehen={Boolean(nutzer.ansichtVon || nutzer.demo)} />
+      )}
     </div>
   );
 }

@@ -186,11 +186,31 @@ export default async function ImpressumSeite() {
                 . Den Schulen zugeordnet und für die Suche aufbereitet.
               </li>
               <li>
-                <b>Formelsammlung:</b> Formelsammlung Mathematik (SRDP), herausgegeben vom Bundesministerium für Bildung, Wissenschaft und Forschung –{" "}
+                <b>Formelsammlung:</b> Formelsammlung Mathematik (SRDP). Quelle: Bundesministerium für Bildung,{" "}
                 <a href="https://www.matura.gv.at/" target="_blank" rel="noopener noreferrer">
                   matura.gv.at
                 </a>
-                .
+                , Lizenz{" "}
+                <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener noreferrer">
+                  CC BY 4.0
+                </a>
+                ; Darstellung angepasst (Kapitel-Sprünge). Keine offizielle Fassung.
+              </li>
+              <li>
+                <b>Bilder aus freien Quellen:</b> Manche Lernseiten zeigen gemeinfreie oder frei lizenzierte Bilder (CC0, CC BY, CC BY-SA) aus{" "}
+                <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener noreferrer nofollow">
+                  Wikimedia Commons
+                </a>
+                , der{" "}
+                <a href="https://images.nasa.gov/" target="_blank" rel="noopener noreferrer nofollow">
+                  NASA Image and Video Library
+                </a>{" "}
+                und weiteren Sammlungen. Titel, Urheber, Quelle und Lizenz stehen jeweils direkt unter dem Bild; die Bilder liegen auf unserem
+                Server und werden nur verkleinert, nicht verändert. Suche mit{" "}
+                <a href="https://openverse.org/" target="_blank" rel="noopener noreferrer nofollow">
+                  Openverse
+                </a>
+                , nicht von Openverse empfohlen. Ein Bild verletzt Rechte? „Bild melden“ unter dem Bild.
               </li>
               <li>
                 <b>Schriften:</b> Inter, Inter Tight, JetBrains Mono und Literata unter der SIL Open Font License 1.1 (Lizenztexte unter{" "}

@@ -5,6 +5,7 @@ import { fachLesen, themaLesen } from "@/lib/inhalte";
 import { baukastenKiGrund, baukastenZugang } from "@/lib/baukasten-schueler";
 import { themaInfosLesen } from "@/lib/kurse";
 import { materialInfos, meinMaterial } from "@/lib/material";
+import { webbildInfos } from "@/lib/freie-bilder";
 import { gruppenPfadVon } from "@/lib/gruppen-link";
 import { istBeta, schalterAn } from "@/lib/schalter";
 import { kiZaehler, modusBeimOeffnen, plusPhase } from "@/lib/baukasten-modus";
@@ -57,16 +58,25 @@ export default async function BaukastenSeite({ params }: Props) {
   const mathe = await schalterAn("mathe_interaktiv", ich);
   // Etappe 13: Fach-Bausteine nur mit Schalter in der Auswahl
   const faecher = await schalterAn("faecher_bausteine", ich);
+  // Schalter lernen_interaktiv: „Erst raten, dann aufdecken“ in der Palette
+  const lernen = await schalterAn("lernen_interaktiv", ich);
   const beta = zugang.art === "gruppe" ? await istBeta("baukasten_schueler") : false;
   const gruppenLink = zugang.art === "gruppe" && zugang.klasseId ? await gruppenPfadVon(zugang.klasseId) : null;
   // Etappe 15 (Schalter baukasten_modi): Einfach/Profi, KI-Zähler (zählt nur auf dem Gruppen-Weg), Plus-Abzeichen
   const modi = (await schalterAn("baukasten_modi", ich))
     ? { modus: await modusBeimOeffnen(ich, s.id), zaehler: zugang.art === "gruppe" ? await kiZaehler(ich.id) : null, phase: await plusPhase() }
     : null;
+  // Schalter freie_bilder: Lizenzzeile zu Bildern aus dem Internet (vom Admin entfernte fehlen)
+  const web = await webbildInfos(material.map((m) => m.id));
+  // Schüler-Weg: eigene Dateien nicht als Baustein anbieten (Originale bleiben privat, lib/baukasten-schueler.ts
+  // originaleGrund) – nur für „KI aus Material“ (eigenesMaterial)
   const materialien = Object.fromEntries([
-    ...material.map((m) => [m.id, { id: m.id, titel: m.titel, dateiname: m.dateiname, typ: m.typ, art: m.art, groesse: m.groesse, url: m.url ?? undefined }] as const),
+    ...(zugang.art === "gruppe" ? [] : material)
+      .filter((m) => !web.gesperrt.has(m.id))
+      .map((m) => [m.id, { id: m.id, titel: m.titel, dateiname: m.dateiname, typ: m.typ, art: m.art, groesse: m.groesse, url: m.url ?? undefined, webbild: web.infos[m.id] }] as const),
     ...Object.values(extra).map((m) => [m.id, m] as const),
   ]);
+  const freieBilder = await schalterAn("freie_bilder", ich);
 
   // Mini-Tour beim ersten Öffnen (neue Lehrkräfte) – erst nach der Einführung auf der Startseite, nie gleichzeitig
   const tour = zugang.art !== "gruppe" && (await hinweisOffen(ich, "baukasten")) && !(await startStand(ich.id)).tourOffen;
@@ -83,6 +93,8 @@ export default async function BaukastenSeite({ params }: Props) {
       gespeichertAm={s.aktualisiertAm.toISOString()}
       mathe={mathe}
       faecher={faecher}
+      lernen={lernen}
+      freieBilder={freieBilder}
       modi={modi}
     />
     {tour && <SeitenTour id="baukasten" />}

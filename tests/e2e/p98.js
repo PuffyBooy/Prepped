@@ -10,7 +10,7 @@
 // - „Zurück in den Test“ → wieder unter „Im Test“, Stufe tester, schueler.c sieht nichts mehr
 // - nochmal freigeben, dann „Notfall: abschalten“ → bleibt rot als „Abgeschaltet“ bei den fertigen, Stufe aus,
 //   Protokoll als Warnung; „Wieder einschalten“ → wieder fertig
-// Am Ende: Stufe zurück auf „Nur Tester“ (leert den Zwischenspeicher am Server), funktion_schalter-Zeile gelöscht.
+// Am Ende: Stufe zurück auf „Nur Tester“ (leert den Zwischenspeicher am Server), wie in den Grunddaten (Vorgabe ist „fertig“).
 const DB = process.env.TEST_DATABASE_URL || 'postgres://sl:sl@localhost:5432/sl';
 const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
@@ -39,7 +39,7 @@ const protokoll = (muster, start, extra = '') => Number(sql(`select count(*) fro
 
 function aufraeumen() {
   sql(`update "user" set tester = false where username = 'schueler.c'`);
-  sql(`delete from funktion_schalter where schluessel = '${K}'`);
+  sql(`insert into funktion_schalter (schluessel, stufe) values ('${K}', 'tester') on conflict (schluessel) do update set stufe = 'tester', schule_id = null`);
 }
 
 /** Stufe über das Auswahlfeld (nur im Bereich „Im Test“) */
@@ -47,7 +47,7 @@ async function stufe(admin, wert) {
   await admin.goto(B + '/admin/tester');
   const sel = admin.locator(`select[name="stufe-${K}"]`);
   if ((await sel.inputValue()) === wert) {
-    await sel.selectOption(wert === 'alle' ? 'aus' : 'alle');
+    await sel.selectOption(wert === 'alle' ? 'tester' : 'alle');
     await admin.locator(`tr[data-schalter="${K}"] .meldung.ok`).waitFor({ timeout: 10000 });
     await admin.goto(B + '/admin/tester');
   }
@@ -148,7 +148,7 @@ async function lernenBeiC(c) {
     pruef(sieht && !sieht.beta, 'schueler.c sieht es wieder, ohne Beta');
     pruef(Number(sql(`select count(*) from protokoll where bereich = 'schalter' and ziel_id = '${K}' and zeit >= '${start}'`)) >= 6, 'Protokoll: alle Schritte mit ziel_id');
 
-    console.log('6 Zurück auf die Vorgabe');
+    console.log('6 Zurück auf „Nur Tester“ (Stand der Grunddaten)');
     await bestaetigen(admin, FERTIG, 'test');
     await admin.locator(TEST).waitFor({ timeout: 10000 });
     pruef(stufeDb() === 'tester', 'Stufe wieder „Nur Tester“');
@@ -161,7 +161,7 @@ async function lernenBeiC(c) {
   }
   await b.close();
   aufraeumen();
-  pruef(sql(`select count(*) from funktion_schalter where schluessel = '${K}'`) === '0' && sql(`select count(*) from "user" where tester and username = 'schueler.c'`) === '0', 'aufgeräumt');
+  pruef(stufeDb() === 'tester' && sql(`select count(*) from "user" where tester and username = 'schueler.c'`) === '0', 'aufgeräumt');
   console.log(`${ok} ok, ${fail} fehlgeschlagen`);
   process.exit(fail ? 1 : 0);
 })();

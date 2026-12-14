@@ -62,7 +62,7 @@ async function login(b, n, pw) { const p = await neu(b); await p.goto(B + '/logi
     pruef(true, 'Startnachricht im Tutor abgeschickt');
     await s.locator('.tutor-verlauf .blase.assistant').getByText(/Antwort Nr\./).first().waitFor({ timeout: 15000 });
     const sys = JSON.parse(fs.readFileSync(MOCK, 'utf8')).systemText;
-    pruef(sys.includes('Du bist dann Mia') && sys.includes('Das hat noch gefehlt'), 'Rolle „Mia“ und Rückmeldung im Systemprompt');
+    pruef(sys.includes('Du spielst dann Mia') && sys.includes('Das hat noch gefehlt'), 'Rolle „Mia“ und Rückmeldung im Systemprompt');
     pruef((await s.locator('.tutor-erklaer-ende').count()) === 0, 'noch kein „Fertig“ vor der ersten Erklärung');
     await s.fill('.tutor-eingabe textarea', 'Integrieren ist das Gegenteil von Ableiten, man sucht eine Stammfunktion.');
     await s.locator('.tutor-eingabe').getByRole('button', { name: 'Senden' }).click();
@@ -128,9 +128,9 @@ async function login(b, n, pw) { const p = await neu(b); await p.goto(B + '/logi
     const d = await neu(b);
     await d.goto(B + '/datenschutz');
     const ids = await d.locator('nav.o-toc ol li:not(.o-kurz) a').evaluateAll((as) => as.map((x) => x.getAttribute('href').slice(1)));
-    pruef(ids.length === 14, `Inhaltsverzeichnis mit ${ids.length} Punkten`);
+    pruef(ids.length === 15, `Inhaltsverzeichnis mit ${ids.length} Punkten`);
     const nummern = await d.locator('main h2 .o-n').evaluateAll((ns) => ns.map((n) => parseInt(n.textContent, 10)));
-    pruef(JSON.stringify(nummern) === JSON.stringify([...Array(14)].map((_, i) => i + 1)), 'Überschriften 1–14 passen zum Inhaltsverzeichnis');
+    pruef(JSON.stringify(nummern) === JSON.stringify([...Array(15)].map((_, i) => i + 1)), 'Überschriften 1–15 passen zum Inhaltsverzeichnis');
     let alle = true;
     for (const id of ids) if (!(await d.locator(`#${id}`).count())) alle = false;
     pruef(alle, 'jeder Punkt hat sein Ziel');
@@ -139,7 +139,7 @@ async function login(b, n, pw) { const p = await neu(b); await p.goto(B + '/logi
     pruef(ds.includes('lit. e DSGVO i. V. m. dem Schulrecht'), 'Schule: Rechtsgrundlage öffentliches Interesse');
     pruef(ds.includes('Teams-Aufgabe') && ds.includes("Erklär's mir"), 'Teams und „Erklär\'s mir“ beschrieben');
     pruef(ds.includes('Art. 22') && ds.includes('Art. 15') && ds.includes('Barichgasse 40–42'), 'Rechte, keine automatisierten Entscheidungen, Datenschutzbehörde');
-    pruef(/Stand: 12\. Dezember 2026/.test(ds), 'neuer Stand');
+    pruef(/Stand: 14\. Dezember 2026/.test(ds), 'neuer Stand');
     pruef(ds.includes('über „+ Hochladen“ nur für dich') && ds.includes('von niemandem vorher geprüft'), 'Selbst bauen (+ Hochladen) beschrieben');
     pruef(ds.includes('Mit Google weiter') && ds.includes('Data Privacy Framework'), 'Anmelden mit Google/Apple beschrieben');
     pruef(ds.includes('Eltern') && ds.includes('prepped_geraet') && ds.includes('Vorprüfung') && ds.includes('Notenrechner'), 'neue Funktionen beschrieben (Eltern, Gerät merken, Vorprüfung, Notenrechner)');

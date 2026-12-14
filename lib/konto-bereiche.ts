@@ -37,6 +37,7 @@ export const KONTO_ANKER: Record<string, string> = {
   passwort: "/konto/sicherheit#passwort",
   passkeys: "/konto/sicherheit#passkeys",
   "zwei-faktor": "/konto/sicherheit#zwei-faktor",
+  blockiert: "/konto/profil#blockiert",
   geraete: "/konto/sicherheit#geraete",
   erinnerungen: "/konto/benachrichtigungen#erinnerungen",
   kalender: "/konto/benachrichtigungen#kalender",

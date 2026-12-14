@@ -1062,6 +1062,44 @@ tbody tr:hover { background: color-mix(in srgb, var(--accent-soft) 35%, transpar
 .bk-aufklappen > summary::before { content: "▸"; color: var(--muted); }
 .bk-aufklappen[open] > summary::before { content: "▾"; }
 .bk-aufklappen-inhalt { display: grid; gap: 18px; padding-bottom: 16px; }
+/* Schalter lernen_interaktiv: „Erst raten, dann aufdecken“ und „Erklär's mir anders“ (components/bloecke/LernenInteraktiv.tsx) */
+.bk-vorhersage { background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--accent); border-radius: 14px; padding: 14px 16px 16px; display: grid; gap: 12px; min-width: 0; }
+.bk-vorhersage-marke { display: inline-flex; align-items: center; gap: 6px; justify-self: start; font-size: 12.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent); }
+.bk-seite .bk-vorhersage-frage { font-size: 19px; line-height: 1.3; overflow-wrap: anywhere; }
+.bk-vorhersage-raten { display: grid; gap: 12px; }
+.bk-vorhersage-raten .bk-antworten { margin-top: 0; }
+.bk-vorhersage-eingabe { display: grid; gap: 6px; font-size: 15px; }
+.bk-vorhersage-eingabe textarea { width: 100%; box-sizing: border-box; min-height: 64px; resize: vertical; font: inherit; }
+.bk-vorhersage-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bk-vorhersage-knoepfe .knopf { min-height: 40px; }
+.bk-vorhersage-vermutung { display: grid; gap: 4px; padding: 10px 12px; border-radius: 10px; background: var(--paper); border: 1px solid var(--line); }
+.bk-vorhersage-vermutung p { margin: 0; overflow-wrap: anywhere; }
+.bk-vorhersage-vermutung.richtig { border-color: var(--good); background: var(--good-soft); }
+.bk-vorhersage-vermutung.falsch { border-color: var(--warn); background: var(--warn-soft); }
+.bk-vorhersage-vermutung:focus { outline: none; }
+.bk-vorhersage-vermutung:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bk-vorhersage-inhalt { display: grid; gap: 18px; min-width: 0; }
+.bk-vorhersage[data-offen="ja"] .bk-vorhersage-inhalt, .bk-vorhersage[data-offen="ja"] .bk-vorhersage-warum { animation: bk-aufgehen 0.35s ease-out; }
+@keyframes bk-aufgehen { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .bk-vorhersage[data-offen="ja"] .bk-vorhersage-inhalt, .bk-vorhersage[data-offen="ja"] .bk-vorhersage-warum { animation: none; } }
+.bk-vorhersage-warum { display: grid; gap: 4px; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); }
+.bk-vorhersage-selbst { display: grid; gap: 8px; border-top: 1px dashed var(--line); padding-top: 12px; }
+.bk-vorhersage-selbst p { margin: 0; }
+.bk-vorhersage-liste { margin: 0; padding-left: 20px; }
+.bk-anders { display: grid; gap: 2px; min-width: 0; }
+.bk-anders-rahmen { position: relative; justify-self: end; }
+.bk-anders-knopf { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 4px 10px; border-radius: 999px; font-size: 13px; color: var(--muted); }
+.bk-anders-knopf:hover, .bk-anders-knopf:focus-visible, .bk-anders-knopf[aria-expanded="true"] { color: var(--ink); background: rgb(127 127 127 / 0.14); }
+.bk-anders-knopf:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (hover: hover) and (pointer: fine) {
+  .bk-anders-knopf { opacity: 0.55; }
+  .bk-anders:hover .bk-anders-knopf, .bk-anders-knopf:focus-visible, .bk-anders-knopf[aria-expanded="true"] { opacity: 1; }
+}
+.bk-anders-menue { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; width: max-content; max-width: min(260px, 86vw); display: grid; padding: 6px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 8px 24px rgb(0 0 0 / 0.16); }
+.bk-anders-menue-titel { font-size: 12px; color: var(--muted); padding: 4px 10px 6px; }
+.bk-anders-menue button { all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; display: flex; align-items: center; padding: 8px 12px; border-radius: 8px; font-size: 15px; color: var(--ink); }
+.bk-anders-menue button:hover, .bk-anders-menue button:focus-visible { background: var(--paper); }
+.bk-anders-menue button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 @container bk-seite (max-width: 640px) {
   .bk-spalten-2, .bk-spalten-3 { grid-template-columns: minmax(0, 1fr); }
 }
@@ -1141,6 +1179,13 @@ tbody tr:hover { background: color-mix(in srgb, var(--accent-soft) 35%, transpar
 .bk-bild, .bk-video { margin: 0; display: grid; gap: 6px; }
 .bk-bild img { max-width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); background: var(--card); justify-self: center; }
 .bk-bild figcaption, .bk-video figcaption { font-size: 14px; color: var(--muted); text-align: center; }
+/* Bilder aus freien Quellen (Schalter freie_bilder): Bildnachweis + „Bild melden“ */
+.bk-bild-lizenz { display: grid; gap: 6px; text-align: center; }
+.bk-bild-lizenz p { margin: 0; overflow-wrap: anywhere; font-size: 12px; }
+.bk-bild-lizenz a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.bk-bild-lizenz .link-knopf { text-decoration: underline; text-underline-offset: 2px; font-size: 12px; }
+.bk-bild-lizenz .link-knopf:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 2px; border-radius: 4px; }
+.bk-bild-melden { text-align: left; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
 .bk-video video, .bk-video iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 12px; background: #000; }
 .bk-video-start { all: unset; box-sizing: border-box; cursor: pointer; aspect-ratio: 16 / 9; width: 100%; display: grid; place-content: center; justify-items: center; gap: 8px; padding: 16px; text-align: center; border-radius: 12px; background: #111; color: #f2f2ec; }
 .bk-video-start small { max-width: 420px; opacity: 0.75; }
@@ -2206,6 +2251,16 @@ button.heute-gross { font: inherit; text-align: left; background: transparent; c
 .tz-ablauf li { position: relative; display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); font-size: 14px; overflow-wrap: anywhere; }
 .tz-ablauf li:not(:last-child)::after { content: "↓"; position: absolute; left: 50%; bottom: -21px; transform: translateX(-50%); color: var(--muted); font-weight: 700; }
 .tz-ablauf em { font-style: normal; flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--lime); color: #111; font-weight: 800; font-size: 12px; }
+/* Anschaulich (Paket A1): Balken mit Skala statt Zahlen (zum Ablesen) und sanftes Einblenden beim Schritt-für-Schritt-Aufbau */
+.tz-skala i { position: relative; height: 18px; background: none; overflow: visible; border-top: 1px solid var(--line); border-radius: 0; }
+.tz-skala em { position: absolute; top: 2px; transform: translateX(-50%); font: 400 11.5px/1 var(--f-mono); font-style: normal; color: var(--muted); white-space: nowrap; }
+.tz-skala em::before { content: ""; position: absolute; left: 50%; top: -7px; height: 5px; border-left: 1px solid var(--muted); }
+.tz-skala > span { font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+.tz-balken-skala li { grid-template-columns: minmax(70px, 38%) 1fr 14px; }
+@media (prefers-reduced-motion: no-preference) {
+  .tz-neu { animation: tz-einblenden 0.5s ease-out both; }
+}
+@keyframes tz-einblenden { from { opacity: 0; } to { opacity: 1; } }
 
 /* Funktionsgraph im Tutor: Graph nie höher als ein Teil des Fensters, damit Regler sichtbar bleiben; breit daneben */
 .tk-zeichnung .bk-graph { max-width: min(100%, 440px, 60dvh); margin-inline: auto; }

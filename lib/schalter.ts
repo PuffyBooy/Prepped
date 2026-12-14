@@ -58,91 +58,97 @@ export const SCHALTER = {
   feedback_knopf: {
     name: "Feedback-Knopf",
     beschreibung: "Knopf „Feedback“ unten rechts: Text, Seite und Gerät gehen ins Feedback-Postfach im Admin.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   schueler_upload: {
     name: "Schüler-Upload in Gruppen",
     beschreibung: "In einer Gruppe Unterlagen hochladen (Fotos, PDF, Word, GoodNotes): Vorprüfung, dann baut die KI Lernseite, Lernkarten, Übungen und Probetest für die Gruppe.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   selbst_bauen: {
     name: "Selbst bauen (+ Hochladen)",
     beschreibung: "Der Knopf „+ Hochladen“ führt Schüler:innen zu „Lernseiten bauen“: Fach oder eigene Lerngruppe wählen, die KI baut gleich Lernseiten – ohne Freigabe (nur für die Person, ihre Lehrkräfte im Fach und den Admin bzw. für die Gruppe). Optional mit eigener Prüfung.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   fehler_melden: {
     name: "Fehler melden",
     beschreibung: "Knopf „Fehler melden“ und Hinweis „Von KI erstellt“ auf Lernseiten; Meldungen landen im Admin unter Postfach → Meldungen.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
+    gruppe: "neu",
+  },
+  melden: {
+    name: "Melden und Blockieren",
+    beschreibung: "Personen, Gruppen, Dateien, Fragen und Einladungen melden (landet unter Postfach → Meldungen) und Personen blockieren (keine Einladungen, kein Profil). Für alle, auch unter 14 – nur im Notfall abschalten.",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   eltern_zustimmung: {
     name: "Eltern-Zustimmung unter 14",
     beschreibung: "Frage „Bist du mindestens 14?“; unter 14 gehen KI-Funktionen (Tutor, Upload) erst nach der Zustimmung der Eltern per Mail-Link.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   teilen: {
     name: "Teilen mit Parallelgruppen und nächstem Jahrgang",
     beschreibung: "Gruppen-Admins geben Themen ihrer Gruppe für die Parallelgruppen derselben Schule und Stufe frei (nur lesen) und geben die Gruppe per Link an den nächsten Jahrgang weiter (Kopie der Themen).",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   pruefungskalender: {
     name: "Prüfungskalender in Gruppen",
     beschreibung: "Kalender mit Countdown in jeder Gruppe und ein Lernplan pro Person für die Prüfungen der Gruppe.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   wer_lernt_was: {
     name: "Wer lernt was",
     beschreibung: "In der Gruppe sieht man, wer in den letzten 7 Tagen welches Thema geübt hat (nur Thema, keine Punkte; nur wer es im Konto einschaltet – Vorgabe aus).",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   challenges: {
     name: "Challenges",
     beschreibung: "Ein Probetest, den die Gruppe bis zu einem Datum gemeinsam macht, mit Rangliste (nur wer mitmacht, keine Preise).",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   einladungslinks: {
     name: "Einladungslinks und Gruppen-Pass",
     beschreibung: "Persönlicher Einladungslink für jede Person (Zahlen im Admin), Botschafter-Liste pro Schule und Gruppen-Pass (Plus für alle) ab einer Mindestzahl Mitglieder.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   baukasten_schueler: {
     name: "Baukasten für Schüler",
     beschreibung: "Wer in einer Gruppe hochgeladen hat und die Gruppen-Admins können die Lernseiten der Gruppe im Baukasten nachbessern.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   avatar: {
     name: "Avatar-Baukasten",
     beschreibung: "Profilbild aus Bausteinen (Form, Farbe, Figur, Extra, Muster) statt Initialen – im Konto unter Profil, angezeigt in Kopfzeile, Gruppen und Ranglisten.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   mini_profil: {
     name: "Mini-Profil",
     beschreibung: "Kleines Profil unter /@benutzername (Avatar, Klasse, Schule, Lerntage, gemeinsame Gruppen) – nur für Leute aus gemeinsamen Gruppen; Namen in Mitgliederlisten verlinken darauf.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   gruppe_einladen_name: {
     name: "In Gruppe einladen per Benutzername",
     beschreibung: "Wer in einer Gruppe einladen darf, tippt den genauen Benutzernamen ein und schickt eine Anfrage; die Person nimmt im Postfach oder unter Gruppen an oder lehnt ab.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   lernseiten_ansichten: {
     name: "Lernseiten-Ansichten",
     beschreibung: "Umschalter auf Lernseiten: Spickzettel, Kapitel (mit Inhaltsverzeichnis) oder Zeitstrahl; die Wahl wird pro Seite gemerkt. Dazu die ruhige Farbregel (eine Akzentfarbe je Fach-Typ) und der Fach-Typ im Admin bzw. beim Thema.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   google_login: {
@@ -160,55 +166,67 @@ export const SCHALTER = {
   einladen_programm: {
     name: "Freunde einladen (Programm)",
     beschreibung: "Seite „Freunde einladen“ mit Wunsch-Link /e/<benutzername>, Startseite „… lädt dich ein“, Stufen 1/3/5/10 (Sticker, Rahmen, Farben, Abzeichen) und Plus-Guthaben ab dem Ende der Startphase. Zählt erst, wenn die eingeladene Person echt dabei ist.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   sprachen_trainer: {
     name: "Sprachen: Vokabeln & Verben",
     beschreibung: "Bei Sprach-Fächern (Fach-Typ „Sprache“) pro Thema ein Vokabeltrainer zum Tippen (beide Richtungen, tolerante Prüfung, Leitner-Wiederholung mit 5 Fächern, Vorlesen mit der Stimme des Geräts) und Konjugationstabellen zum Ausfüllen; Listen und Verben tippt man ein, fügt sie ein oder lässt sie von der KI erzeugen.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   mathe_interaktiv: {
     name: "Mathe interaktiv",
-    beschreibung: "Neue Lernseiten-Bausteine für Mathe und Naturwissenschaften: Rechenweg Schritt für Schritt (auch selbst probieren), Varianten mit neuen Zahlen, Funktionsgraph mit Reglern, Gleichungs-Waage. Ohne Schalter stehen sie als Text (Aufgabe + Lösung) da und fehlen in der Baukasten-Palette.",
+    beschreibung: "Neue Lernseiten-Bausteine für Mathe und Naturwissenschaften: Rechenweg Schritt für Schritt (auch selbst probieren), Varianten mit neuen Zahlen, Funktionsgraph mit Reglern, Gleichungs-Waage, Geometrie-Skizze (auch Schritt für Schritt, mit Frage). Ohne Schalter stehen sie als Text (Aufgabe + Lösung) da und fehlen in der Baukasten-Palette.",
+    vorgabe: "fertig",
+    gruppe: "neu",
+  },
+  freie_bilder: {
+    name: "Freie Bilder aus dem Internet",
+    beschreibung: "Baukasten und KI-Seitenbau holen passende Bilder aus freien Quellen (Wikimedia Commons, NASA, Openverse): nur PD/CC0/CC BY/CC BY-SA, Lizenz aus den Metadaten, Prüfung durch die KI, Kopie auf dem eigenen Server. Unter dem Bild steht die Lizenzzeile, dazu „Bild melden“.",
     vorgabe: "tester",
     gruppe: "neu",
   },
   faecher_bausteine: {
     name: "Fach-Bausteine (Geschichte, Bio …)",
-    beschreibung: "Neue Lernseiten-Bausteine: Ursache → Folge, Personen-Karte, Pro/Contra, Zeitstrahl-Quiz, Begriffe-Memo, Quellen-Arbeit, Beschriftung und Ablauf/Kreislauf. Ohne Schalter erscheinen sie als einfacher Text.",
+    beschreibung: "Neue Lernseiten-Bausteine: Ursache → Folge, Personen-Karte, Pro/Contra, Zeitstrahl-Quiz, Begriffe-Memo, Quellen-Arbeit, Beschriftung, Ablauf/Kreislauf und Diagramm (Balken, Kreis, Zeitstrahl, Zahlenstrahl, mit Ablese-Frage). Ohne Schalter erscheinen sie als einfacher Text.",
+    vorgabe: "fertig",
+    gruppe: "neu",
+  },
+  lernen_interaktiv: {
+    name: "Interaktiver lernen: Erst raten, „Erklär's mir anders“",
+    beschreibung: "Neuer Lernseiten-Baustein „Erst raten, dann aufdecken“: Schüler:innen tippen erst ihre Vermutung („Was passiert, wenn …?“), dann gehen Versuch, Grafik oder Video und die Erklärung auf – mit kurzer „Warum?“-Frage. Die KI setzt ihn sparsam ein (v. a. Naturwissenschaften). Dazu ein kleiner Knopf „Erklär's mir anders“ an Texten, Kästen, Funktionen, Rechenwegen und Übungen: Vergleich, Alltagsbeispiel, einfacher oder als Zeichnung – öffnet den Tutor (nur für Personen, die die KI nutzen dürfen). Aus = der Baustein steht offen als normaler Abschnitt da, kein Knopf.",
     vorgabe: "tester",
     gruppe: "neu",
   },
   baukasten_modi: {
     name: "Baukasten Einfach/Profi und Plus-Abzeichen",
     beschreibung: "Umschalter im Baukasten: Einfach (wenige Bausteine, große Knöpfe, KI-Knopf „Mach daraus eine Lernseite“) oder Profi (alles); Schüler:innen starten in Einfach, Lehrkräfte in Profi, die Wahl wird gemerkt. Dazu Abzeichen „Plus · gerade gratis“ an späteren Plus-Funktionen und der KI-Zähler „heute noch X von Y“.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   app_installieren: {
     name: "Prepped als App",
     beschreibung: "Hinweis „Zum Startbildschirm hinzufügen“ auf der Startseite (Android: Knopf, iPhone: kurze Anleitung) und Abschnitt „Prepped als App“ im Konto; dazu der Offline-Speicher: Seite „Du bist offline“ und die zuletzt geöffneten Lernseiten zum Lesen ohne Netz (wird beim Abmelden gelöscht).",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   probeschularbeit: {
     name: "Probeschularbeit",
     beschreibung: "Fach und Themen (oder eine Prüfung aus dem Kalender) und Dauer wählen, die KI stellt eine Schularbeit mit Punkten zusammen: Uhr, Abgabe, Punkte je Aufgabe, Note nach Notenschlüssel (änderbar, auch von der Lehrkraft bei der Prüfung), offene Antworten bewertet die KI; Falsches ins Fehlerheft.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   notenrechner: {
     name: "Notenrechner „Was brauche ich für den Zweier?“",
     beschreibung: "Pro Fach bisherige Noten eintragen (Schularbeiten, Tests, Mitarbeit mit Gewichtung): zeigt den Schnitt und welche Note bei der nächsten Schularbeit für die Zielnote nötig ist – als Satz, mit LBVO-Hinweis.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   tagesziel: {
     name: "Dranbleiben: Tagesziel, Serie, Lernplan",
     beschreibung: "Tagesziel (Minuten oder Aufgaben pro Tag) mit Fortschrittsring, Serie mit einem Joker-Tag pro Woche und Lernplan rückwärts ab einem Prüfungstermin (Lerntage mit Themen, abhakbar).",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   wow_momente: {
@@ -220,13 +238,19 @@ export const SCHALTER = {
   mitdenken: {
     name: "Prepped denkt mit: Tipps, „Warum falsch?“, Formel-Vorschau, Gespeichert, Sofort-Suche",
     beschreibung: "Die App reagiert sofort: Wer bei einer Übung festhängt, bekommt einen Tipp angeboten; neben falschen Antworten erklärt „Warum falsch?“ typische Fehler; Formeln werden beim Tippen schön angezeigt; Speichern bestätigt sich mit „Gespeichert ✓“; die Suche zeigt Treffer schon beim Tippen. Aus = wie vorher.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   umfragen: {
     name: "Aktives Feedback (kurze Fragen)",
     beschreibung: "Kleine Karte „Wie war das?“ nach Übung, Abgabe, Lernkarten, Probeschularbeit, KI-Freigabe und Tour, 👍/👎 unter Tutor-Antworten, einmal die Frage nach dem Weiterempfehlen. Höchstens 1 Frage am Tag, 3 in der Woche. Auswertung: Admin → Postfach → Umfragen (dort jede Stelle einzeln an/aus).",
-    vorgabe: "tester",
+    vorgabe: "fertig",
+    gruppe: "neu",
+  },
+  bezahlen: {
+    name: "Bezahlen für Plus (Stripe)",
+    beschreibung: "Plus kaufen statt nur mit Code: Monatsabo über die Stripe-Kasse (Lehrkräfte und volljährige Schüler:innen selbst, sonst zahlen die Eltern über einen Mail-Link), Kündigen und Karte ändern im Stripe-Kundenportal. Braucht STRIPE_SECRET_KEY und STRIPE_PREIS_PLUS in der .env (docs/bezahlen.md); echte Schlüssel nur mit BEZAHLEN_LIVE=ja.",
+    vorgabe: "aus",
     gruppe: "neu",
   },
   // ---- Ältere, fertige Funktionen (Vorgabe „fertig“): stehen hier, damit man sie im Notfall abschalten kann. ----
@@ -431,8 +455,28 @@ const schulenVon = cache(async (userId: string): Promise<Set<number>> => {
   return new Set([...(u?.h ? [u.h] : []), ...mitglied.map((m) => m.s)]);
 });
 
+/**
+ * Kinderschutz (13.12.2026): Diese Funktionen bleiben für Schüler:innen aus, solange sie nicht ausdrücklich
+ * „mindestens 14“ angegeben haben („noch nicht beantwortet“ zählt wie unter 14) – egal, wie der Schalter steht.
+ * einladen_programm: kein Werben um Freunde gegen Belohnung durch Kinder (und kein Wunsch-Link /e/<benutzername>).
+ */
+const UNTER14_AUS: ReadonlySet<SchalterSchluessel> = new Set<SchalterSchluessel>(["einladen_programm"]);
+
+/** Hat die Person ausdrücklich „mindestens 14“ angegeben? (pro Anfrage einmal nachschauen) */
+export const istMind14 = cache(async (userId: string): Promise<boolean> => {
+  const [z] = await db.select({ m: user.mind14 }).from(user).where(eq(user.id, userId));
+  return z?.m === true;
+});
+
 /** Darf diese Person die Funktion sehen? (ohne Person: nur bei „alle“) */
 export async function schalterAn(schluessel: SchalterSchluessel, ich: { id: string; rolle: string } | null): Promise<boolean> {
+  if (!(await schalterStufeAn(schluessel, ich))) return false;
+  if (ich && ich.rolle === "mitglied" && UNTER14_AUS.has(schluessel)) return istMind14(ich.id);
+  return true;
+}
+
+/** Wie schalterAn, aber ohne die Kinderschutz-Regel (UNTER14_AUS) – nur zum Anzeigen fremder Dinge, z. B. Sticker im Mini-Profil */
+export async function schalterStufeAn(schluessel: SchalterSchluessel, ich: { id: string; rolle: string } | null): Promise<boolean> {
   const w = (await alleZeilen()).get(schluessel);
   const stufe = w?.stufe ?? SCHALTER[schluessel].vorgabe;
   if (stufe === "alle" || stufe === "fertig") return true;

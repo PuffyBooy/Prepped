@@ -477,6 +477,41 @@
       "when": 1797090785572,
       "tag": "0067_selbst_bauen",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1797090786572,
+      "tag": "0068_schalter_fertig",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1797196037225,
+      "tag": "0069_bezahlen",
+      "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1797197409588,
+      "tag": "0070_freie_bilder",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1797197410588,
+      "tag": "0071_eltern_widerruf",
+      "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1797201532551,
+      "tag": "0072_melden_blockieren",
+      "breakpoints": true
     }
   ]
 }

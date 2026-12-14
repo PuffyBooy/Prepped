@@ -5,7 +5,7 @@
  */
 import { BILD_MAX_MB, feedbackAnlegen, feedbackMitArt, feedbackBildSpeichern, funktionName, geraetAus, TEXT_MAX } from "@/lib/feedback";
 import { protokollieren } from "@/lib/protokoll";
-import { schalterAn } from "@/lib/schalter";
+import { istMind14, schalterAn } from "@/lib/schalter";
 import { demoSperre, nutzerLesen } from "@/lib/session";
 import { bremse, zuVieleAnfragen } from "@/lib/versuchsbremse";
 
@@ -29,7 +29,9 @@ export async function POST(anfrage: Request) {
 
   let bild = "";
   const datei = f.get("bild");
-  if (datei instanceof File && datei.size > 0) {
+  // Kinderschutz: Schüler:innen ohne „mindestens 14“ schicken kein Bild mit (Bildschirmfotos können Persönliches zeigen)
+  const bildErlaubt = ich.rolle !== "mitglied" || (await istMind14(ich.id));
+  if (bildErlaubt && datei instanceof File && datei.size > 0) {
     const r = await feedbackBildSpeichern(datei);
     if (!r.ok) return antwort(400, { ok: false, text: r.fehler });
     bild = r.name;

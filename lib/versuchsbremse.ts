@@ -57,6 +57,9 @@ export const GRENZEN = {
   tutor: { max: 10, minuten: 1 },
   tutorSprache: { max: 12, minuten: 1 },
   kiSeiten: { max: 20, minuten: 60 },
+  // Schalter freie_bilder: Bildsuche im Baukasten (fremde APIs) und Übernehmen (KI-Prüfung kostet), pro Person
+  bildSuche: { max: 30, minuten: 10 },
+  bildUebernehmen: { max: 15, minuten: 10 },
   termineAuslesen: { max: 10, minuten: 60 },
   stoffBau: { max: 20, minuten: 60 },
   // Gespräch vor dem Bauen: höchstens 12 Antworten je Stapel, also großzügiger
@@ -120,8 +123,13 @@ export function zuVieleAnfragen(sekunden: number, json = true) {
 }
 
 /**
- * IP-Adresse der Anfrage. Caddy bzw. nginx (scripts/nginx-einrichten.sh) überschreiben X-Forwarded-For/X-Real-IP mit
- * der echten Adresse – ein mitgeschickter Header aus dem Browser kommt nicht durch. Die App lauscht nur auf 127.0.0.1.
+ * IP-Adresse der Anfrage (Audit K4/SEC-03). Vertraut wird nur, was der eigene Proxy setzt UND dabei überschreibt:
+ *   - X-Real-IP: die Weiche (weiche/ziel-vorlage, {client_ip}) setzt ihn bei jeder Anfrage neu; davor setzen der
+ *     Erst-Hop-Caddy (Caddyfile, eingang/Caddyfile: header_up … {remote_host}) bzw. nginx (scripts/nginx-einrichten.sh)
+ *     die Adresse des Besuchers. Was der Browser selbst als X-Real-IP mitschickt, kommt so nicht bis hierher.
+ *   - Ersatz X-Forwarded-For: nur der LETZTE Eintrag – den hat der Proxy direkt vor der App angehängt; alles links
+ *     davon kann der Browser erfunden haben.
+ * Die App lauscht nur auf 127.0.0.1 bzw. im Docker-Netz hinter der Weiche (docker-compose.yml).
  */
 export function ipAusHeadern(h: Headers): string {
   return h.get("x-real-ip")?.trim() || h.get("x-forwarded-for")?.split(",").pop()?.trim() || "unbekannt";

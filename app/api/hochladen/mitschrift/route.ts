@@ -17,7 +17,7 @@ export async function PUT(anfrage: Request) {
   const name = p.get("name") ?? "";
   if (!anfrage.body) return uploadAntwort(400, { ok: false, text: "Bitte eine Datei auswählen." });
   try {
-    const angaben = await mitschriftAngabenPruefen(ich, name, { fuer: p.get("fuer") ?? "", kurs: p.get("kurs") ?? "", notiz: p.get("notiz") ?? "", gruppe: p.get("gruppe") ?? "" });
+    const angaben = await mitschriftAngabenPruefen(ich, name, { fuer: p.get("fuer") ?? "", kurs: p.get("kurs") ?? "", notiz: p.get("notiz") ?? "", gruppe: p.get("gruppe") ?? "", eigen: p.get("eigen") ?? "" });
     await mitschriftAusStrom(ich, name, angaben, anfrage.body, Number(anfrage.headers.get("content-length") ?? 0) || undefined);
     return uploadAntwort(200, { ok: true, text: mitschriftNachher(ich, name, angaben) });
   } catch (e) {

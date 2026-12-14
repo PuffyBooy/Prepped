@@ -93,6 +93,22 @@ export async function baukastenKiGrund(
   return budget.aktiv ? null : budget.grund;
 }
 
+/** Meldung, wenn auf dem Schüler-Weg eine Originaldatei auf die Seite soll (siehe originaleGrund) */
+export const ORIGINALE_NICHT_TEILEN =
+  "Originaldateien (Fotos, PDFs, z. B. aus Schulbüchern) kommen nicht auf geteilte Lernseiten – dort steht nur, was die KI daraus gemacht hat. Nimm deine Datei stattdessen für „KI aus Material“.";
+
+/**
+ * Urheberrecht (§ 42 Abs 5, § 18a UrhG): Auf dem Schüler-Weg (Gruppen-Stoff, Selbst bauen – kann später für alle
+ * freigegeben werden) darf keine NEUE Datei als Baustein (Datei, Bild, Video …) auf die Seite. So bleiben hochgeladene
+ * Originale privat; geteilt wird nur die Lernseite. Lehrkräfte (eigene Klasse, § 42g UrhG) und der Admin dürfen weiter.
+ * null = ok, sonst ORIGINALE_NICHT_TEILEN.
+ */
+export function originaleGrund(zugang: BaukastenZugang, vorher: number[], nachher: number[]): string | null {
+  if (zugang.art !== "gruppe") return null;
+  const alt = new Set(vorher);
+  return nachher.some((id) => !alt.has(id)) ? ORIGINALE_NICHT_TEILEN : null;
+}
+
 /** Darf diese Person das Material im Baukasten verwenden (KI „aus Material“)? Gruppen-Weg: nur eigene Dateien */
 export function darfMaterialImBaukasten(
   ich: AktuellerNutzer,

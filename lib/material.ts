@@ -561,7 +561,10 @@ export async function materialInfos(ids: number[]) {
     .select({ id: material.id, titel: material.titel, dateiname: material.dateiname, typ: material.typ, art: material.art, groesse: material.groesse, url: material.url })
     .from(material)
     .where(inArray(material.id, ids));
-  return Object.fromEntries(z.map((m) => [m.id, m]));
+  // Bilder aus dem Internet (Schalter freie_bilder): Lizenzzeile dazu, vom Admin entfernte gar nicht zeigen
+  const { webbildInfos } = await import("@/lib/freie-bilder");
+  const { infos, gesperrt } = await webbildInfos(z.map((m) => m.id));
+  return Object.fromEntries(z.filter((m) => !gesperrt.has(m.id)).map((m) => [m.id, infos[m.id] ? { ...m, webbild: infos[m.id] } : m]));
 }
 
 export async function materialAendern(id: number, d: { titel?: string; themaId?: string | null; mitschrift?: boolean; mitschriftDatum?: string | null }) {

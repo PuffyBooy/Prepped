@@ -11,6 +11,8 @@ type Fenster = Window & {
 
 /** Seiten, deren Adresse Geheimnisse tragen kann (Links aus Mails) – dort nur der Pfad, nie der Rest */
 const NUR_PFAD = /^\/(eingeladen|einladung|eltern|passwort-neu|email-bestaetigen|e|g)(\/|$)/;
+/** Profil /@benutzername: Benutzernamen (oft von Kindern) nie mitschicken */
+const PROFIL = /^\/@[^/]*/;
 
 function statistikErlaubt(): boolean {
   const roh = document.cookie.split("; ").find((c) => c.startsWith(COOKIE_WAHL + "="));
@@ -31,6 +33,7 @@ function adresseSaeubern(roh: unknown): unknown {
   try {
     const u = new URL(roh, location.origin);
     if (u.origin !== location.origin) return u.origin;
+    if (PROFIL.test(u.pathname)) return u.origin + u.pathname.replace(PROFIL, "/@");
     const utm = NUR_PFAD.test(u.pathname) ? [] : [...u.searchParams].filter(([k]) => k.startsWith("utm_"));
     const q = new URLSearchParams(utm).toString();
     return u.origin + u.pathname + (q ? "?" + q : "");
@@ -50,9 +53,10 @@ function personMerkmale(konfig: Pick<NutzungKonfig, "rolle" | "herkunft">): Reco
 
 /**
  * Nutzungsmessung mit PostHog (lib/nutzung.ts): lädt das SDK NUR, wenn im Cookie-Banner „Statistik“ erlaubt ist und
- * die Person gemessen werden darf (nicht unter 14, keine Demo, kein „Als Nutzer ansehen“). Alles geht über
+ * die Person gemessen werden darf (nicht unter 14, kein von einer Lehrkraft angelegtes Konto, keine Demo, kein „Als Nutzer ansehen“). Alles geht über
  * /api/nutzung (eigener Server, ohne IP und Cookies weiter). Keine PostHog-Cookies: Kennung im localStorage („ph_…“),
- * beim Widerruf gelöscht. Sitzungsaufzeichnung mit allen Texten und Eingaben maskiert, Bilder/Videos ausgeblendet.
+ * beim Widerruf gelöscht. Klicks ohne Text der Elemente, Sitzungsaufzeichnung mit allen Texten und Eingaben maskiert,
+ * Bilder/Videos ausgeblendet.
  */
 export default function NutzungMessen({ konfig }: { konfig: NutzungKonfig }) {
   const ph = useRef<PostHog | null>(null);
@@ -103,9 +107,10 @@ export default function NutzungMessen({ konfig }: { konfig: NutzungKonfig }) {
         person_profiles: "identified_only",
         capture_pageview: "history_change",
         capture_pageleave: true,
+        // Klicks ja, aber ohne sichtbaren Text der Elemente (könnte Namen, Gruppennamen, Lerninhalte enthalten);
+        // Eingaben nie, Attribute (z. B. value, href mit Tokens) nie
         autocapture: true,
-        // Texte in Feldern nie, Attribute (z. B. value, href mit Tokens) nie
-        mask_all_text: false,
+        mask_all_text: true,
         mask_all_element_attributes: true,
         mask_personal_data_properties: true,
         disable_external_dependency_loading: true,
@@ -130,6 +135,21 @@ export default function NutzungMessen({ konfig }: { konfig: NutzungKonfig }) {
             if (k in p) p[k] = adresseSaeubern(p[k]);
           }
           if (typeof p.$pathname === "string" && NUR_PFAD.test(p.$pathname)) p.$pathname = p.$pathname.split("/").slice(0, 2).join("/");
+          if (typeof p.$pathname === "string") p.$pathname = p.$pathname.replace(PROFIL, "/@");
+          // Aufzeichnungen tragen die Adresse in ihren Meta-Einträgen (data.href) – genauso säubern
+          if (e.event === "$snapshot" && Array.isArray(p.$snapshot_data)) {
+            for (const s of p.$snapshot_data as { data?: { href?: unknown } }[]) if (s?.data && "href" in s.data) s.data.href = adresseSaeubern(s.data.href);
+          }
+          // Personen-Merkmale mit der ersten Adresse (posthog-js: $initial_person_info.u/.r, $initial_current_url)
+          for (const satz of [e.$set, e.$set_once] as (Record<string, unknown> | undefined)[]) {
+            if (!satz) continue;
+            for (const k of ["$current_url", "$initial_current_url", "$referrer", "$initial_referrer"]) if (k in satz) satz[k] = adresseSaeubern(satz[k]);
+            const info = satz.$initial_person_info as { u?: unknown; r?: unknown } | undefined;
+            if (info && typeof info === "object") {
+              if ("u" in info) info.u = adresseSaeubern(info.u);
+              if ("r" in info) info.r = adresseSaeubern(info.r);
+            }
+          }
           // keine IP auswerten (der Proxy gibt sie ohnehin nicht weiter) – das Land kommt von unserem Server,
           // $geoip_disable verhindert, dass PostHog den Standort unseres Servers (Deutschland) einträgt
           p.$ip = null;

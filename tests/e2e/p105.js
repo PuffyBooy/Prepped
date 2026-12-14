@@ -76,7 +76,7 @@ async function stufe(admin, wert) {
   await admin.goto(B + '/admin/tester');
   const sel = admin.locator(`select[name="stufe-${K}"]`);
   if ((await sel.inputValue()) === wert) {
-    await sel.selectOption(wert === 'alle' ? 'aus' : 'alle');
+    await sel.selectOption(wert === 'alle' ? 'tester' : 'alle');
     await admin.locator(`tr[data-schalter="${K}"] .meldung.ok`).waitFor({ timeout: 10000 });
     await admin.goto(B + '/admin/tester');
   }

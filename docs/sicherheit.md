@@ -72,7 +72,10 @@ erklärt die Technik dahinter; bei Abweichungen gilt die Datenschutzerklärung.
   „Diesem Gerät 30 Tage vertrauen“ ist möglich. Nach 5 falschen Codes 15 Minuten Pause. Schlüssel und Ersatzcodes liegen
   verschlüsselt in der Datenbank (Better Auth, Plugin `twoFactor`). Handy weg und keine Ersatzcodes? Admin → Personen →
   „🔐 Zwei-Faktor zurücksetzen“ (steht als Warnung im Protokoll). Niemand wird gezwungen; die Sicherheits-Ampel empfiehlt
-  es für Admins.
+  es für Admins. Bewusst keine Pflicht für Admins (Audit SEC-07): Eine Sperre des Admin-Bereichs ohne Zwei-Faktor könnte
+  den einzigen Admin aussperren (Konto nur mit Google/Apple/Passkey ohne Passwort, Handy weg ohne Ersatzcodes, und das
+  Zurücksetzen liegt selbst im Admin-Bereich). Empfehlung im Betrieb: gleich nach dem Anlegen des Admin-Accounts unter
+  Mein Konto → Sicherheit einschalten und die Ersatzcodes außerhalb des Servers aufheben.
 - **Sicherheits-Ampel** (Admin → Einstellungen → Sicherheit, `lib/sicherheit.ts`): Zwei-Faktor der Admins und Lehrkräfte,
   HTTPS, Updates der App, fail2ban, SSH nur mit Schlüssel, automatische Updates des Servers, Firewall, Backup außer Haus
   (verschlüsselt?), Alter des Hauptschlüssels, falsche Anmeldungen der letzten 24 Stunden – jeweils mit dem Weg zur Lösung.
@@ -152,9 +155,13 @@ erklärt die Technik dahinter; bei Abweichungen gilt die Datenschutzerklärung.
     Mail 30, Passwort-Links 20 pro Stunde und Person.
   - Ohne Login: Kalender-Abo 60, Besuchsstatistik 120 pro Minute und IP. Alle API-Routen zusammen 300 pro Minute
     und IP (`proxy.ts`).
-  - Die IP kommt von Caddy bzw. nginx (überschreiben X-Forwarded-For/X-Real-IP); die App ist nur über 127.0.0.1
-    erreichbar, ein selbst mitgeschickter Header kommt also nicht durch. Die Zähler liegen im Speicher und beginnen
-    nach einem Neustart neu (ein App-Container).
+  - Die IP (`lib/versuchsbremse.ts` `ipAusHeadern`, Audit K4/SEC-03): Der Erst-Hop setzt X-Real-IP und
+    X-Forwarded-For auf die Adresse des Besuchers und überschreibt dabei, was der Browser mitschickt (`Caddyfile`,
+    `eingang/Caddyfile`, Testsystem: `header_up … {remote_host}`; nginx: `$remote_addr`). Die Weiche setzt beide
+    Header danach noch einmal neu aus `{client_ip}` (`weiche/ziel-vorlage`, `trusted_proxies` private Netze, von rechts
+    gelesen). Die App nimmt X-Real-IP, sonst nur den letzten Eintrag von X-Forwarded-For. Die App ist nur über
+    127.0.0.1 bzw. die Weiche erreichbar. Die Zähler liegen im Speicher und beginnen nach einem Neustart neu
+    (ein App-Container).
 - **Row-Level-Security** (zweite Sicherung hinter den Prüfungen im Code) auf 18 persönlichen Tabellen
   (Tutor-Chats, Abgaben, Mitschriften, KI-Verbrauch, Kalender-Token …), Regeln in `drizzle/0023_rls_persoenlich.sql`:
   - Abfragen auf diese Tabellen laufen als Rolle `prepped_nutzer` mit der angemeldeten Person (`lib/db/index.ts`,

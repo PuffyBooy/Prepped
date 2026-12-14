@@ -18,9 +18,19 @@
 # und nginx leitet die Domain an 127.0.0.1:APP_PORT weiter (scripts/nginx-einrichten.sh).
 #
 # Alle Werte kommen aus der Datei .env (siehe .env.example).
+#
+# Protokolle (docker compose logs): je Dienst höchstens 5 Dateien à 10 MB, danach werden die ältesten überschrieben
+# (Datenschutzerklärung „Website und Betrieb“). Gilt für neu erstellte Container (docker compose up -d).
 # ---------------------------------------------------------------
+x-protokoll: &protokoll
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   db:
+    logging: *protokoll
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
@@ -52,6 +62,7 @@ services:
       retries: 20
 
   app:
+    logging: *protokoll
     build:
       context: .
       # Fehler-Sammler (Sentry, .env.example): Release = Git-Commit (setzt scripts/deploy.sh), Source Maps hochladen nur
@@ -134,6 +145,12 @@ services:
       POSTHOG_PERSONAL_KEY: ${POSTHOG_PERSONAL_KEY:-}
       POSTHOG_PROJEKT: ${POSTHOG_PROJEKT:-}
       POSTHOG_SCHULE: ${POSTHOG_SCHULE:-}
+      # Bezahlen für Plus über Stripe (optional, docs/bezahlen.md; echte Schlüssel nur mit BEZAHLEN_LIVE=ja)
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_PREIS_PLUS: ${STRIPE_PREIS_PLUS:-}
+      STRIPE_MANAGED_PAYMENTS: ${STRIPE_MANAGED_PAYMENTS:-}
+      BEZAHLEN_LIVE: ${BEZAHLEN_LIVE:-}
       # Suchmaschinen (optional, siehe README → Suchmaschinen)
       SUCHMASCHINEN: ${SUCHMASCHINEN:-}
       GOOGLE_SITE_VERIFICATION: ${GOOGLE_SITE_VERIFICATION:-}
@@ -152,6 +169,7 @@ services:
       retries: 3
 
   worker:
+    logging: *protokoll
     # dasselbe Image wie app, ohne Port und nicht an der Weiche; startet beim Testsystem nicht mit
     image: ${APP_BILD:-${COMPOSE_PROJECT_NAME:-sacrelernen}-app}:${APP_TAG:-latest}
     # nie selbst aus dem Internet holen: das Image legt deploy.sh lokal an (am Server gebaut oder, mit APP_BILD_QUELLE,
@@ -172,6 +190,7 @@ services:
     healthcheck: *gesund
 
   weiche:
+    logging: *protokoll
     image: caddy:2.10-alpine
     restart: unless-stopped
     depends_on:
@@ -192,6 +211,7 @@ services:
       - "127.0.0.1:${APP_PORT:-3010}:3000"
 
   caddy:
+    logging: *protokoll
     image: caddy:2-alpine
     # startet nur mit COMPOSE_PROFILES=caddy in der .env
     profiles: ["caddy"]

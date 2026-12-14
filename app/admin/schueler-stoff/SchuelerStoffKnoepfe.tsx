@@ -48,7 +48,11 @@ export default function SchuelerStoffKnoepfe({ themaIds, klassen, mitPruefung }:
           data-aktion="fuer-alle"
           title={k?.stufe ? `Allgemeiner Stoff für die ${k.stufe}. Stufe (spätere Stufen zum Wiederholen)` : "Allgemeiner Stoff für alle Stufen"}
           onClick={() => {
-            if (window.confirm(`Für alle freigeben${k?.stufe ? ` (${k.stufe}. Stufe)` : ""}? Die Seiten gehören dann niemandem mehr (allgemeiner Stoff).`))
+            if (
+              window.confirm(
+                `Für alle freigeben${k?.stufe ? ` (${k.stufe}. Stufe)` : ""}? Die Seiten gehören dann niemandem mehr (allgemeiner Stoff).\n\nNur, wenn die Person ausdrücklich zugestimmt hat (Nutzungsbedingungen „Deine Inhalte“).`,
+              )
+            )
               los(() => fuerAlleAktion(themaIds, k?.stufe ?? null));
           }}
         >
@@ -61,7 +65,11 @@ export default function SchuelerStoffKnoepfe({ themaIds, klassen, mitPruefung }:
             disabled={laeuft}
             data-aktion="fuer-klasse"
             title={mitPruefung ? "Die Klasse sieht die Seiten, die Prüfung gilt für die ganze Klasse" : "Die Klasse sieht die Seiten"}
-            onClick={() => los(() => fuerKlasseAktion(themaIds, k.id))}
+            onClick={() => {
+              // Nutzungsbedingungen „Deine Inhalte“: Freigabe nur mit ausdrücklicher Zustimmung der Person
+              if (window.confirm(`Für die Klasse ${k.name} freigeben?\n\nNur, wenn die Person ausdrücklich zugestimmt hat (Nutzungsbedingungen „Deine Inhalte“).`))
+                los(() => fuerKlasseAktion(themaIds, k.id));
+            }}
           >
             Für die Klasse {k.name} freigeben
           </button>

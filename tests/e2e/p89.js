@@ -87,10 +87,10 @@ async function hochladen(p, datei, hinweis) {
   const b = await chromium.launch();
   const seiten = [];
   try {
-    // Schalter auf „tester“ (Vorgabe), nur schueler.a ist Tester
+    // Schalter auf „tester“ (wie in den Grunddaten), nur schueler.a ist Tester
     sql(`insert into funktion_schalter (schluessel, stufe) values ('schueler_upload', 'tester') on conflict (schluessel) do update set stufe = 'tester', schule_id = null`);
     sql(`update "user" set tester = (username = 'schueler.a') where username in ('schueler.a', 'schueler.c')`);
-    // Tester sehen auch die Eltern-Zustimmung (eltern_zustimmung, Vorgabe tester): schueler.a ist mindestens 14
+    // Tester sehen auch die Eltern-Zustimmung (eltern_zustimmung, in den Grunddaten auf tester): schueler.a ist mindestens 14
     sql(`update "user" set mind14 = true where username = 'schueler.a'`);
     const G = Number(sql(`insert into klasse (name, schuljahr, code, art, besitzer_id) values ('p89-Lerngruppe', '2026/27', 'P89T-ESTG', 'gruppe', '${A}') returning id`).split('\n')[0]);
     // Etappe 8: Gruppen-Links /gruppen/<name>-<kurzid>
@@ -216,7 +216,7 @@ async function hochladen(p, datei, hinweis) {
   } finally {
     aufraeumen();
     sql(`update "user" set tester = false, mind14 = null where username in ('schueler.a', 'schueler.c')`);
-    sql(`delete from funktion_schalter where schluessel = 'schueler_upload'`);
+    sql(`insert into funktion_schalter (schluessel, stufe) values ('schueler_upload', 'tester') on conflict (schluessel) do update set stufe = 'tester', schule_id = null`);
     weg(VORPRUEFUNG);
     fs.rmSync(ORDNER, { recursive: true, force: true });
     await b.close();

@@ -128,6 +128,17 @@ function seiteJson(j, kopf) {
   fs.writeFileSync(__dirname + '/mock-letzt.json', JSON.stringify({ model: j.model, betas: String(kopf['anthropic-beta'] || '').split(','), fallbacks: j.fallbacks, typen: Array.isArray(inhalt) ? inhalt.map(b => b.type) : ['text'], texte: texte.slice(0, 60000), hatFormat: !!j.output_config?.format, cache: (Array.isArray(inhalt) ? inhalt : []).map((x, i) => x.cache_control ? { i, ttl: x.cache_control.ttl || '5m', laenge: (x.text || '').length, nachher: inhalt.slice(i + 1).map((y) => (y.text || '').slice(0, 40)) } : null).filter(Boolean) }));
   // Zwischenspeicher-Markierungen aller JSON-Anfragen mitschreiben (p43: „Gleich dazu“ teilt das Material)
   fs.appendFileSync(__dirname + '/mock-cache.log', JSON.stringify({ anfang: texte.slice(0, 60), typen: (Array.isArray(inhalt) ? inhalt : []).map((x) => x.type + (x.cache_control ? '*' : '') + ':' + String(x.text || '').slice(0, 25)), cache: (Array.isArray(inhalt) ? inhalt : []).map((x, i) => x.cache_control ? { i, ttl: x.cache_control.ttl || '5m', nachher: inhalt.slice(i + 1).map((y) => (y.text || '').slice(0, 30)) } : null).filter(Boolean) }) + '\n');
+  // P151: Bild-Prüfung der freien Bilder
+  if (sys.includes('Du prüfst ein Bild aus einer freien Bildquelle')) return bildPruefungAntwort(texte);
+  // P151: KI-Seitenbau mit Bild-Wunsch (nur wenn die Regel für Bilder im Prompt steht, sonst ohne)
+  if (texte.includes('P151BILD')) return { titel: 'P151 Zelle mit Bild', beschreibung: 'Die Pflanzenzelle', hinweis: 'P151 fertig.', ansicht: 'kapitel', bloecke: [
+    { typ: 'ueberschrift', text: 'P151 Aufbau der Pflanzenzelle' },
+    { typ: 'text', md: 'Die Pflanzenzelle hat eine Zellwand, Chloroplasten und eine große Vakuole.' },
+    { typ: 'bild', suche: 'P151 Pflanzenzelle plant cell', beschriftung: 'P151 Aufbau einer Pflanzenzelle' },
+    { typ: 'bild', suche: 'nude P151', beschriftung: 'P151 gesperrt' },
+    { typ: 'kasten', art: 'merke', titel: 'Merke', md: 'Nur Pflanzenzellen haben Chloroplasten.' },
+    ...(texte.includes('Bilder (Baustein bild)') ? [] : [{ typ: 'text', md: 'P151 ohne Bildregel' }]),
+  ] };
   // P89: Vorprüfung beim Schüler-Upload (vor dem Klären: sie liest dasselbe Material)
   if (sys.includes('Du prüfst hochgeladene Unterlagen')) return vorpruefungAntwort(j, texte);
   // P106 (Etappe 11): Vokabelliste aus den Lernseiten bzw. Konjugationstabelle (Structured Output). Prompt → mock-sprachen.json
@@ -171,6 +182,19 @@ function seiteJson(j, kopf) {
   if (texte.includes('Du bist die Baukasten-KI')) {
     if (texte.includes('Erzeuge eine passende Übung')) return { hinweis: '', bloecke: [{ typ: 'quiz', titel: 'P72 KI-Übung', fragen: [{ frage: 'P72 Was gilt?', antworten: ['$a^2$', '$2a$'], richtig: 0, erklaerung: 'P72 weil.' }] }] };
     return { hinweis: 'P72 Hinweis der KI.', bloecke: [{ typ: 'text', md: 'P72 von der KI **verbessert**: $x^2$.' }] };
+  }
+  // P148 (Paket A1): KI-Seitenbau mit Grafiken – Geometrie-Skizze (Schritt für Schritt, Frage), Diagramm (mit fehlenden
+  // Feldern, die ergänzt werden) und eine kaputte Skizze, die allein wegfällt; Prompt → mock-p148.json
+  if (texte.includes('P148BILD')) {
+    fs.writeFileSync(__dirname + '/mock-p148.json', JSON.stringify({ texte: texte.slice(0, 200000) }));
+    return { titel: 'P148 Grafik-Seite', beschreibung: 'Mit Grafiken', hinweis: '', ansicht: 'kapitel', bloecke: [
+      { typ: 'ueberschrift', text: 'P148 Pythagoras' },
+      { typ: 'geometrie', titel: 'P148 KI-Dreieck', notiz: 'a = 3 cm, b = 4 cm', punkte: [{ name: 'A', x: 0, y: 0, zeigen: true, schritt: 0 }, { name: 'B', x: 4, y: 0, zeigen: true, schritt: 0 }, { name: 'C', x: 4, y: 3, zeigen: true, schritt: 0 }],
+        strecken: [{ von: 'A', bis: 'C', label: 'c = ?', gestrichelt: false, schritt: 1 }], polygone: [{ ecken: ['A', 'B', 'C'], gefuellt: true, schritt: 0 }], rechte_winkel: [{ scheitel: 'B', a: 'A', b: 'C', schritt: 0 }], winkel: [], kreise: [],
+        massstabsgetreu: false, schrittTexte: ['P148 Zuerst das Dreieck.', 'P148 Dann die Hypotenuse.'], frage: { text: 'P148 Wie lang ist c?', antwort: '5', toleranz: 0, einheit: 'cm', auswahl: [], richtig: 0, erklaerung: '3² + 4² = 25' } },
+      { typ: 'diagramm', art: 'balken', titel: 'P148 KI-Diagramm', werte: [{ label: '2010', wert: 3 }, { label: '2020', wert: 5 }], einheit: 'Mio.', frage: { text: 'P148 Wann waren es mehr?', auswahl: ['2010', '2020'], richtig: 1 } },
+      { typ: 'geometrie', titel: 'P148 kaputt', punkte: [{ name: 'A', x: 0, y: 0 }], strecken: [{ von: 'A', bis: 'Z' }] },
+    ] };
   }
   // P75: Seite aus dem geklärten Auftrag („Neue Seite mit KI“ → „Mit der KI besprechen“ → „Jetzt bauen“)
   if (texte.includes('P75 Auftrag')) return { ...standardSeite(), titel: 'P75 Seite geklärt', hinweis: '' };
@@ -336,12 +360,86 @@ function stapelRoute(req, res, j) {
   json(info(b));
   return true;
 }
+/**
+ * P151 (Schalter freie_bilder, lib/freie-bilder.ts): Wikimedia Commons, NASA und Openverse für jede Suche. Jede Anfrage →
+ * mock-bilder.log (Pfad + User-Agent). Treffer:
+ *  Commons: „P151 Zelle NC“ (CC BY-NC → verworfen), „P151 Ohne Urheber“ (kein Artist → verworfen),
+ *           „P151ABLEHNEN Zelle“ (CC BY-SA, die Bild-Prüfung lehnt ab), „P151 Pflanzenzelle“ (CC BY-SA 4.0, Mariana Ruiz → gut)
+ *  NASA:    „P151 Saturn“ (gemeinfrei), „P151 Erde ESA“ (Credit: ESA → verworfen)
+ *  Openverse: Commons-Datei „P151 Pflanzenzelle“ (doppelt → einmal), „P151 Mikroskop“ (The Met, CC0), Smithsonian NC (verworfen)
+ * Bilder: /bilder/<name>.png – gezeichnet mit sharp (Zelle grün, sonst grau mit Namen).
+ */
+const BILD_HOST = 'http://127.0.0.1:4010';
+function commonsSeite(i, titel, lizenz, artist, extra = {}) {
+  const name = titel.replace(/^File:/, '').replace(/\.\w+$/, '').replace(/ /g, '_');
+  const meta = { LicenseShortName: { value: lizenz }, LicenseUrl: { value: lizenz.includes('NC') ? 'https://creativecommons.org/licenses/by-nc/2.0/' : 'https://creativecommons.org/licenses/by-sa/4.0/' }, UsageTerms: { value: lizenz }, Categories: { value: 'P151|Cells' }, ...(artist ? { Artist: { value: artist } } : {}), ...extra };
+  return { pageid: 9000 + i, ns: 6, title: titel, index: i, imageinfo: [{ url: `${BILD_HOST}/bilder/${name}.png`, thumburl: `${BILD_HOST}/bilder/1280px-${name}.png`, mime: 'image/png', width: 1600, height: 1200, descriptionurl: `https://commons.wikimedia.org/wiki/${encodeURIComponent(titel.replace(/ /g, '_'))}`, extmetadata: meta }] };
+}
+const COMMONS = [
+  commonsSeite(1, 'File:P151 Zelle NC.png', 'CC BY-NC 2.0', 'Nora Nichtkommerziell'),
+  commonsSeite(2, 'File:P151 Ohne Urheber.png', 'CC BY-SA 4.0', ''),
+  commonsSeite(3, 'File:P151ABLEHNEN Zelle.png', 'CC BY-SA 4.0', 'Erika Muster'),
+  commonsSeite(4, 'File:P151 Pflanzenzelle.png', 'CC BY-SA 4.0', '<a href="//commons.wikimedia.org/wiki/User:LadyofHats">Mariana Ruiz</a>', { ObjectName: { value: 'P151 Pflanzenzelle' } }),
+];
+function nasaItem(id, titel, beschreibung) {
+  return { href: `${BILD_HOST}/nasa/asset/${id}`, data: [{ nasa_id: id, title: titel, description: beschreibung, media_type: 'image', center: 'JPL' }], links: [{ href: `${BILD_HOST}/bilder/${id}~thumb.png`, rel: 'preview', render: 'image' }] };
+}
+const NASA = [nasaItem('P151-saturn', 'P151 Saturn', 'Saturn seen by Cassini. Credit: NASA/JPL-Caltech'), nasaItem('P151-erde', 'P151 Erde ESA', 'The Earth. Credit: ESA/ATG medialab')];
+const OPENVERSE = [
+  { id: '11111111-1111-1111-1111-111111111111', title: 'P151 Pflanzenzelle', creator: 'Mariana Ruiz', license: 'by-sa', license_version: '4.0', license_url: 'https://creativecommons.org/licenses/by-sa/4.0/', url: `${BILD_HOST}/bilder/P151_Pflanzenzelle.png`, thumbnail: `${BILD_HOST}/bilder/ov-zelle.png`, foreign_landing_url: 'https://commons.wikimedia.org/wiki/File:P151_Pflanzenzelle.png', source: 'wikimedia', mature: false, filetype: 'png' },
+  { id: '22222222-2222-2222-2222-222222222222', title: 'P151 Mikroskop', creator: 'Carl Zeiss', license: 'cc0', license_version: '1.0', license_url: 'https://creativecommons.org/publicdomain/zero/1.0/', url: `${BILD_HOST}/bilder/P151_Mikroskop.png`, thumbnail: `${BILD_HOST}/bilder/ov-mikroskop.png`, foreign_landing_url: 'https://www.metmuseum.org/art/collection/p151', source: 'met', mature: false, filetype: 'png' },
+  { id: '33333333-3333-3333-3333-333333333333', title: 'P151 Smithsonian NC', creator: 'Sam Smith', license: 'by-nc', license_version: '2.0', url: `${BILD_HOST}/bilder/P151_nc.png`, thumbnail: `${BILD_HOST}/bilder/ov-nc.png`, foreign_landing_url: 'https://si.edu/x', source: 'smithsonian_national_museum_of_natural_history', mature: false, filetype: 'png' },
+];
+async function bildPng(name) {
+  const sharp = require('sharp');
+  const zelle = /zelle/i.test(name) && !/ABLEHNEN/.test(name);
+  const svg = zelle
+    ? `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600"><rect width="900" height="600" fill="#f4faf2"/><rect x="120" y="80" width="660" height="440" rx="60" fill="#cde8c2" stroke="#3f7d2c" stroke-width="18"/><rect x="150" y="110" width="600" height="380" rx="44" fill="#e9f6e2" stroke="#7bb661" stroke-width="6"/><ellipse cx="560" cy="300" rx="150" ry="120" fill="#d7ecf7" stroke="#5a8fb0" stroke-width="6"/><circle cx="330" cy="260" r="70" fill="#b98bd0" stroke="#6b3f86" stroke-width="6"/><circle cx="330" cy="260" r="22" fill="#6b3f86"/>${[[230, 420], [300, 430], [420, 410], [700, 180], [660, 430]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="34" ry="18" fill="#58a23c"/>`).join('')}</svg>`
+    : `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600"><rect width="900" height="600" fill="${/saturn/i.test(name) ? '#1b2236' : '#d9d9d9'}"/><circle cx="450" cy="300" r="140" fill="${/saturn/i.test(name) ? '#e3c58a' : '#9a9a9a'}"/></svg>`;
+  return sharp(Buffer.from(svg)).png().toBuffer();
+}
+function bilderRoute(req, res) {
+  const u = new URL(req.url, BILD_HOST);
+  if (!/^\/(commons|nasa|openverse|bilder)\//.test(u.pathname)) return false;
+  fs.appendFileSync(__dirname + '/mock-bilder.log', JSON.stringify({ pfad: u.pathname + u.search, ua: req.headers['user-agent'] || '' }) + '\n');
+  const json = (x) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(x)); };
+  if (u.pathname.startsWith('/bilder/')) {
+    bildPng(decodeURIComponent(u.pathname.slice(8))).then((b) => { res.writeHead(200, { 'content-type': 'image/png', 'content-length': b.length }); res.end(b); }, () => { res.writeHead(500); res.end(); });
+    return true;
+  }
+  if (u.pathname === '/commons/w/api.php') {
+    const titel = u.searchParams.get('titles');
+    const seiten = titel ? COMMONS.filter((p) => p.title === titel) : COMMONS;
+    return json({ batchcomplete: true, query: { pages: seiten } }), true;
+  }
+  if (u.pathname === '/nasa/search') {
+    const id = u.searchParams.get('nasa_id');
+    return json({ collection: { items: id ? NASA.filter((x) => x.data[0].nasa_id === id) : NASA } }), true;
+  }
+  const asset = /^\/nasa\/asset\/(.+)$/.exec(u.pathname);
+  if (asset) return json({ collection: { items: [{ href: `${BILD_HOST}/bilder/${asset[1]}~orig.png` }, { href: `${BILD_HOST}/bilder/${asset[1]}~large.png` }, { href: `${BILD_HOST}/bilder/${asset[1]}~thumb.png` }] } }), true;
+  if (u.pathname === '/openverse/v1/images/') return json({ result_count: OPENVERSE.length, results: OPENVERSE }), true;
+  const ov = /^\/openverse\/v1\/images\/([^/]+)\/$/.exec(u.pathname);
+  if (ov) { const r = OPENVERSE.find((x) => x.id === ov[1]); if (r) return json(r), true; res.writeHead(404); res.end(); return true; }
+  res.writeHead(404); res.end();
+  return true;
+}
+/** P151: Bild-Prüfung (lib/freie-bilder.ts) – lehnt „P151ABLEHNEN“ ab und Bilder, deren Titel nicht zum Suchbegriff „Pflanzenzelle“ passt */
+function bildPruefungAntwort(texte) {
+  fs.appendFileSync(__dirname + '/mock-bildpruefung.log', texte.split('\n').slice(0, 3).join(' | ') + '\n');
+  const titel = (/Titel bei der Quelle: ([^\n]*)/.exec(texte) || [])[1] || '';
+  const suche = (/Suchbegriff: ([^\n]*)/.exec(texte) || [])[1] || '';
+  if (titel.includes('P151ABLEHNEN')) return { ok: false, probleme: ['privatperson'], grund: 'P151 Auf dem Bild ist eine Privatperson zu erkennen.' };
+  if (/Pflanzenzelle/i.test(suche) && !/zelle/i.test(titel)) return { ok: false, probleme: ['passt_nicht'], grund: 'P151 Passt nicht zum Suchbegriff.' };
+  return { ok: true, probleme: [], grund: '' };
+}
 http.createServer((req, res) => {
   // Etappe 2: mit der Datei mock-langsam brauchen Übungssets 8 Sekunden (für Bilder „wird gebaut“)
   // p131: steht P131LANGSAM in der Anfrage, antwortet die KI erst nach 6 Sekunden (Warten-Anzeige im Tutor sichtbar)
   let body = ''; req.on('data', c => body += c); req.on('end', () => (fs.existsSync(__dirname + '/mock-langsam') && body.includes('Du erstellst Übungen f') ? setTimeout(los, 8000) : body.includes('P131LANGSAM') ? setTimeout(los, 6000) : los()));
   const los = () => {
     n++;
+    if (bilderRoute(req, res)) return;
     // Fehler-Sammler (lib/fehler-sammler.ts, Sentry-Envelope): nur mitschreiben
     if (/^\/api\/\d+\/envelope\/?$/.test(req.url)) { fs.appendFileSync(__dirname + '/mock-sentry.log', body + '\n'); res.writeHead(200, { 'content-type': 'application/json' }); res.end('{}'); return; }
     const j = JSON.parse(body || '{}');

@@ -32,6 +32,13 @@ export function einladungStatus(e: Pick<Einladung, "widerrufen" | "gueltigBis" |
   return "gueltig";
 }
 
+/**
+ * Die Rolle Lehrkraft vergibt nur der Admin (Audit K3/SEC-02). Früher konnten auch Lehrkräfte Lehrkraft-Einladungen
+ * erstellen; solche Links und Codes gelten nicht mehr: eine Lehrkraft-Einladung zählt nur, wenn ein Admin sie erstellt hat.
+ * Als SQL-Bedingung für nutzungReservieren, einladungZuToken und codeEinloesen.
+ */
+const rolleErlaubtSql = sql<boolean>`(${einladung.rolle} <> 'lehrkraft' or exists (select 1 from "user" a where a.id = ${einladung.erstelltVon} and a.role = 'admin'))`;
+
 /** Link zur Einladung. Nimmt den gespeicherten (verschlüsselten) Token oder einen Klartext-Token. */
 export function einladungPfad(token: string) {
   return `/einladung/${lesbar(token) ?? ""}`;
@@ -118,11 +125,14 @@ export async function einladungenLesen() {
 export async function einladungZuToken(token: string) {
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(token)) return null;
   const [z] = await db
-    .select({ e: einladung, klasseName: klasse.name })
+    .select({ e: einladung, klasseName: klasse.name, rolleErlaubt: rolleErlaubtSql })
     .from(einladung)
     .leftJoin(klasse, eq(klasse.id, einladung.klasseId))
     .where(eq(einladung.tokenHash, tokenHash(token)));
-  return z ? { ...z, status: einladungStatus(z.e) } : null;
+  if (!z) return null;
+  // Lehrkraft-Einladung, die keine Admin erstellt hat: gilt als widerrufen
+  const status: EinladungStatus = z.rolleErlaubt ? einladungStatus(z.e) : "widerrufen";
+  return { e: z.e, klasseName: z.klasseName, status };
 }
 
 /**
@@ -141,6 +151,7 @@ export async function nutzungReservieren(token: string, perCode = false): Promis
         eq(einladung.widerrufen, false),
         sql`${einladung.gueltigBis} > now()`,
         sql`(${einladung.maxNutzungen} = 0 or ${einladung.nutzungen} < ${einladung.maxNutzungen})`,
+        rolleErlaubtSql,
       ),
     )
     .returning();
@@ -203,12 +214,12 @@ export async function codeEinloesen(u: { id: string; rolle: string }, code: stri
   const c = zugangscodeNormalisieren(code);
   if (c.length < CODE_MIN) return null;
   const [z] = await db
-    .select({ e: einladung, klasseName: klasse.name })
+    .select({ e: einladung, klasseName: klasse.name, rolleErlaubt: rolleErlaubtSql })
     .from(einladung)
     .leftJoin(klasse, eq(klasse.id, einladung.klasseId))
     .where(eq(einladung.code, c));
   if (!z) return null;
-  const st = einladungStatus(z.e);
+  const st: EinladungStatus = z.rolleErlaubt ? einladungStatus(z.e) : "widerrufen";
   if (st !== "gueltig") return { ok: false, text: `Dieser Code ist ${STATUS_TEXT[st]}. Frag nach einem neuen.` };
   const wirdLehrkraft = z.e.rolle === "lehrkraft" && u.rolle === "mitglied";
   let schonInKlasse = !z.e.klasseId;

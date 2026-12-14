@@ -1,8 +1,8 @@
 import "server-only";
 import { createHmac } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { user } from "@/lib/db/schema";
+import { klassenMitglied, user } from "@/lib/db/schema";
 import { herkunftAusIp, herkunftMerkmale, type HerkunftMerkmale } from "@/lib/herkunft";
 import { schulInstallation } from "@/lib/schul-installation";
 import type { AktuellerNutzer } from "@/lib/session";
@@ -13,7 +13,9 @@ import type { AktuellerNutzer } from "@/lib/session";
  * das im Browser) und geht immer über die eigene Adresse /api/nutzung (Proxy: PostHog sieht weder IP noch Cookies).
  *
  * Nie für: Schüler:innen, die nicht bestätigt haben, dass sie mindestens 14 sind (DSGVO Art. 8, Österreich 14 Jahre),
- * Demo-Konten, „Als Nutzer ansehen“. Nie auf Test-Servern (test.…, staging.…).
+ * Konten, die eine Lehrkraft für eine Klasse angelegt hat (klassen_mitglied.von_lehrkraft_angelegt – die Schule nutzt
+ * Prepped dort im Unterricht, Messung ist nicht Teil davon), Demo-Konten, „Als Nutzer ansehen“. Nie auf Test-Servern
+ * (test.…, staging.…).
  * Schul-Installationen (z. B. sacrecoeur.prepped.at) nur, wenn dort ZUSÄTZLICH POSTHOG_SCHULE=ja steht – die Schule ist
  * dort Verantwortliche und muss zugestimmt haben. Jedes Ereignis trägt das Merkmal „installation“ (prepped oder der Slug
  * der Schule), damit sich Schule und prepped.at getrennt auswerten lassen (oder eigenes PostHog-Projekt je Installation).
@@ -82,7 +84,14 @@ export async function nutzungErlaubt(ich: Pick<AktuellerNutzer, "id" | "rolle" |
   if (ich.rolle !== "mitglied") return true;
   // Schüler:innen nur, wenn sie ausdrücklich „mindestens 14“ angegeben haben („noch nicht beantwortet“ zählt als nein)
   const [u] = await db.select({ mind14: user.mind14 }).from(user).where(eq(user.id, ich.id));
-  return u?.mind14 === true;
+  if (u?.mind14 !== true) return false;
+  // nie für Konten, die eine Lehrkraft für ihre Klasse angelegt hat (Schulkonto)
+  const [schulkonto] = await db
+    .select({ id: klassenMitglied.userId })
+    .from(klassenMitglied)
+    .where(and(eq(klassenMitglied.userId, ich.id), eq(klassenMitglied.vonLehrkraftAngelegt, true)))
+    .limit(1);
+  return !schulkonto;
 }
 
 /**

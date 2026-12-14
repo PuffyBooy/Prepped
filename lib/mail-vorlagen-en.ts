@@ -626,3 +626,45 @@ export function testEn(name: string, url: string): MailTeile {
     linkZeigen: false,
   };
 }
+
+/* ---------------------------- Paying for Plus ---------------------------- */
+
+/** Englische Fassung von mailPlusBestaetigung (nur selbst zahlend; Daten wie dort) */
+export function plusBestaetigungEn(d: {
+  name: string;
+  preis: string;
+  intervall: string;
+  beginnText: string;
+  bisText: string | null;
+  zustimmungText: string;
+  url: string;
+  testmodus: boolean;
+  managedPayments: boolean;
+}): MailTeile {
+  const intervall: Record<string, string> = { "pro Monat": "per month", "pro Jahr": "per year", "pro Woche": "per week", "pro Tag": "per day" };
+  const iv = intervall[d.intervall] ?? d.intervall;
+  const verzicht = `Before buying, you expressly asked for Plus to start immediately and confirmed that you know you thereby lose your right of withdrawal (§ 18 (1) 11 FAGG, Austrian Distance and Off-Premises Contracts Act). Agreed on ${d.zustimmungText}.`;
+  return {
+    sprache: "en",
+    betreff: "Confirmation: Plus is active",
+    vorschau: `${d.preis} ${iv}, cancel anytime for the end of the current period.`,
+    ueberzeile: d.testmodus ? "Plus · Test mode" : "Plus",
+    titel: "Thanks! You now have Plus.",
+    absaetze: [`Hi ${roh(d.name)}, here is the confirmation of your purchase. Please keep this email. You can manage the subscription (cancel, change card, receipts) under "My account → Membership".`],
+    fakten: [
+      ["What", "Plus"],
+      ["Price", `${d.preis} ${iv} (incl. VAT)`],
+      ["Start", d.beginnText],
+      ...(d.bisText ? ([["Paid until", d.bisText]] as [string, string][]) : []),
+      ["Term", "renews automatically; cancel anytime for the end of the current period"],
+    ],
+    hoehepunkt: "fakten",
+    hinweis: [d.testmodus ? `Test mode: no real money was charged (Stripe test card). ${verzicht}` : verzicht, "info", "schild"],
+    knopf: ["My membership", d.url],
+    nachsatz: d.managedPayments
+      ? "Stripe handles the payment as the seller (merchant of record); invoice and receipts come from Stripe."
+      : "Our payment provider Stripe handles the payment; receipts come from Stripe.",
+    linkZeigen: false,
+    grund: "You're getting this email because you bought Plus on Prepped.",
+  };
+}

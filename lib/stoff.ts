@@ -177,7 +177,7 @@ export async function seitenDesThemas(themaId: string) {
 export async function seiteAnlegen(
   nutzer: AktuellerNutzer,
   themaId: string,
-  d: { slug: string; titel: string; beschreibung?: string; ordner?: string; bloecke?: Block[]; sichtbar?: boolean; ansichtVorschlag?: string | null },
+  d: { slug: string; titel: string; beschreibung?: string; ordner?: string; bloecke?: SeitenBlock[]; sichtbar?: boolean; ansichtVorschlag?: string | null },
 ) {
   const [max] = await db
     .select({ r: sql<number>`coalesce(max(${stoffSeite.reihenfolge}), 0)` })

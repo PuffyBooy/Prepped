@@ -2,8 +2,10 @@ import "server-only";
 import { cache } from "react";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { alsSystem } from "@/lib/db/rls";
 import { klasse, klassenMitglied, kurs, kursKlasse, kursLehrkraft, kursThema, themaInfo, user } from "@/lib/db/schema";
 import type { AktuellerNutzer } from "@/lib/session";
+import { istSchulInstallation } from "@/lib/schul-installation";
 
 /**
  * Kurse = Fach × Klasse(n) × Lehrkraft(en). Stoff (Themen, "fach/thema") gehört einer Lehrkraft und wird Kursen
@@ -167,7 +169,7 @@ export async function kursLoeschen(kursId: number) {
 export async function kursLehrkraftDazu(kursId: number, benutzername: string): Promise<{ ok: boolean; text: string }> {
   const [u] = await db.select({ id: user.id, rolle: user.role }).from(user).where(eq(user.username, benutzername.trim().toLowerCase()));
   if (!u) return { ok: false, text: "Diesen Benutzernamen gibt es nicht." };
-  if (u.rolle !== "lehrkraft" && u.rolle !== "admin") return { ok: false, text: "Diese Person ist keine Lehrkraft. Lade sie als Lehrkraft ein." };
+  if (u.rolle !== "lehrkraft" && u.rolle !== "admin") return { ok: false, text: "Diese Person ist keine Lehrkraft. Der Admin kann sie als Lehrkraft einladen." };
   await db.insert(kursLehrkraft).values({ kursId, userId: u.id }).onConflictDoNothing();
   return { ok: true, text: "Dazugenommen." };
 }
@@ -250,18 +252,73 @@ export async function lehrkraefteLesen() {
  * Klassen, die diese Person einem Kurs geben darf: alle echten Klassen der Schule –
  * in der Demo nur die Klassen der eigenen Demo-Welt (Demo und echte Schule bleiben getrennt).
  */
-export async function alleKlassen(nutzer: Pick<AktuellerNutzer, "demo">) {
-  return db
+/**
+ * Welche Klassen eine Lehrkraft einem Kurs geben bzw. (mit gleichem Namen) übernehmen darf – als SQL-Bedingung auf
+ * "klasse" (Zugriffsschutz, Audit K3/SEC-02). Ohne diese Grenze konnte jede Lehrkraft jede Klasse der Plattform an einen
+ * eigenen Kurs hängen und sah dann Namen, Abgaben und Einreichungen fremder Schüler:innen. Erlaubt sind:
+ *   1. eigene Klassen (Lehrkraft der Klasse) und Klassen der eigenen Kurse,
+ *   2. Klassen an einer Schule, an der die Lehrkraft als Lehrkraft/Schul-Admin BESTÄTIGT ist (klasse.schule_id),
+ *   3. Klassen, die eine Kollegin/ein Kollege dieser Schule unterrichtet (Lehrkraft der Klasse oder eines Kurses mit ihr).
+ * In einer Schul-Installation (eine Schule, eigene Datenbank, lib/schul-installation.ts) gehören alle Klassen zur Schule.
+ * Liest schul_mitglied anderer Personen: nur in einer Abfrage mit alsSystem() verwenden (RLS, siehe alleKlassen).
+ */
+export function klassenDerLehrkraftSql(lehrkraftId: string) {
+  return sql`(
+    ${klasse.id} in (
+      select km.klasse_id from klassen_mitglied km where km.user_id = ${lehrkraftId} and km.rolle = 'lehrkraft'
+      union
+      select kk.klasse_id from kurs_klasse kk join kurs_lehrkraft kl on kl.kurs_id = kk.kurs_id where kl.user_id = ${lehrkraftId}
+    )
+    or exists (
+      select 1 from schul_mitglied ich
+      where ich.user_id = ${lehrkraftId} and ich.rolle in ('lehrkraft', 'schul_admin') and ich.bestaetigt_am is not null
+        and (
+          ich.schule_id = ${klasse.schuleId}
+          or exists (
+            select 1 from schul_mitglied kol
+            where kol.schule_id = ich.schule_id and kol.rolle in ('lehrkraft', 'schul_admin')
+              and kol.user_id in (
+                select km.user_id from klassen_mitglied km where km.klasse_id = ${klasse.id} and km.rolle = 'lehrkraft'
+                union
+                select kl.user_id from kurs_klasse kk join kurs_lehrkraft kl on kl.kurs_id = kk.kurs_id where kk.klasse_id = ${klasse.id}
+              )
+          )
+        )
+    )
+  )`;
+}
+
+/**
+ * Klassen zur Auswahl (Kurs anlegen/ändern, Termine): Admin alle echten Klassen; Lehrkräfte nur die erlaubten
+ * (klassenDerLehrkraftSql) – in einer Schul-Installation alle. kursId: dessen Klassen bleiben immer wählbar
+ * (sonst verlöre eine Kollegin beim Speichern Klassen, die sie selbst nicht wählen dürfte).
+ */
+export async function alleKlassen(nutzer: Pick<AktuellerNutzer, "demo" | "rolle" | "id">, kursId?: number) {
+  const begrenzt = nutzer.rolle !== "admin" && !istSchulInstallation();
+  const abfrage = () => db
     .select({ id: klasse.id, name: klasse.name, schuljahr: klasse.schuljahr })
     .from(klasse)
-    .where(and(nutzer.demo ? eq(klasse.demoWelt, nutzer.demo) : isNull(klasse.demoWelt), eq(klasse.art, "klasse")))
+    .where(
+      and(
+        nutzer.demo ? eq(klasse.demoWelt, nutzer.demo) : isNull(klasse.demoWelt),
+        eq(klasse.art, "klasse"),
+        begrenzt
+          ? kursId
+            ? sql`(${klassenDerLehrkraftSql(nutzer.id)} or ${klasse.id} in (select klasse_id from kurs_klasse where kurs_id = ${kursId}))`
+            : klassenDerLehrkraftSql(nutzer.id)
+          : undefined,
+      ),
+    )
     .orderBy(asc(klasse.name));
+  // klassenDerLehrkraftSql liest schul_mitglied von Kolleg:innen – mit RLS sähe die Lehrkraft nur die eigene Zeile
+  // (drizzle/0046_schulen.sql). Darum als System; die Grenze zieht die Bedingung selbst.
+  return begrenzt ? alsSystem(async () => abfrage()) : abfrage();
 }
 
 /** Prüft am Server die Klassen-IDs aus dem Formular: nur Klassen, die alleKlassen(nutzer) auch anbietet. */
-export async function klassenErlaubt(nutzer: Pick<AktuellerNutzer, "demo">, ids: number[]) {
+export async function klassenErlaubt(nutzer: Pick<AktuellerNutzer, "demo" | "rolle" | "id">, ids: number[], kursId?: number) {
   if (!ids.length) return true;
-  const erlaubt = new Set((await alleKlassen(nutzer)).map((k) => k.id));
+  const erlaubt = new Set((await alleKlassen(nutzer, kursId)).map((k) => k.id));
   return ids.every((id) => erlaubt.has(id));
 }
 

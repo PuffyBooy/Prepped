@@ -1,8 +1,11 @@
 import "server-only";
+import { stripe } from "@/lib/zahlung-stripe";
+import { stripeKonfig } from "@/lib/zahlung-stripe-rein";
 
 /**
- * Etappe 3: Schnittstelle für einen späteren Zahlungsanbieter (z. B. Stripe, Mollie, Paddle). Noch ohne echten Anbieter:
- * Plus gibt es vorerst über Einlösecodes (Admin → Pläne → Codes, lib/plaene.ts → codeEinloesen) und manuelle Zuweisungen.
+ * Etappe 3: Schnittstelle für einen Zahlungsanbieter. Umgesetzt: Stripe (lib/zahlung-stripe.ts, Schalter „bezahlen“,
+ * docs/bezahlen.md). Ohne Stripe-Einstellungen gibt es Plus über Einlösecodes (Admin → Pläne → Codes,
+ * lib/plaene.ts → codeEinloesen) und manuelle Zuweisungen.
  *
  * So dockt ein Anbieter später an:
  *   - kasseStarten() leitet zur Kasse des Anbieters (Rückkehr auf erfolgUrl/abbruchUrl).
@@ -47,7 +50,11 @@ export const manuell: ZahlungsAnbieter = {
   },
 };
 
-/** Der aktive Anbieter (später z. B. per Einstellung oder .env wählbar) */
+/**
+ * Der aktive Anbieter: Stripe, sobald in der .env ein benutzbarer Schlüssel und die Preis-ID stehen
+ * (lib/zahlung-stripe.ts, docs/bezahlen.md), sonst „manuell“. Ob Personen die Kasse sehen, entscheidet zusätzlich
+ * der Schalter „bezahlen“ (lib/zahlung-dienst.ts → bezahlStand).
+ */
 export function zahlungsAnbieter(): ZahlungsAnbieter {
-  return manuell;
+  return stripeKonfig().bereit ? stripe : manuell;
 }

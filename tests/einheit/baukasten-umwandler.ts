@@ -37,7 +37,7 @@ function puckPruefen(d: PuckDaten) {
       assert.ok(!ids.has(e.props.id), `Puck-id doppelt: ${e.props.id}`);
       ids.add(e.props.id);
       const p = e.props as Record<string, unknown>;
-      if (e.type === "abschnitt" || e.type === "aufklappen") gehe(p.inhalt);
+      if (e.type === "abschnitt" || e.type === "aufklappen" || e.type === "vorhersage") gehe(p.inhalt);
       if (e.type === "spalten2" || e.type === "spalten3") for (const s of ["spalte1", "spalte2", ...(e.type === "spalten3" ? ["spalte3"] : [])]) gehe(p[s]);
       if (e.type === "raster" || e.type === "tabs") for (const x of p[e.type === "raster" ? "karten" : "tabs"] as { inhalt: unknown }[]) gehe(x.inhalt);
     }
@@ -235,6 +235,9 @@ const beispiele: Record<Block["typ"], Block> = {
   quelle: { id: "qu", typ: "quelle", titel: "Q1", text: "„Text“", herkunft: "Franz Joseph, 1914", fragen: [{ frage: "Nenne den Verfasser.", muster: "Franz Joseph" }] },
   beschriftung: { id: "be", typ: "beschriftung", titel: "", form: "schichten", mitte: "Zelle", teile: [{ begriff: "Zellwand", hinweis: "außen" }, { begriff: "Zellkern", hinweis: "innen" }] },
   kreislauf: { id: "kr", typ: "kreislauf", titel: "", kreis: true, schritte: [{ titel: "Verdunsten", text: "" }, { titel: "Regen", text: "" }] },
+  // Anschaulich (Paket A1)
+  geometrie: { ...(leererBlock("geometrie") as Extract<Block, { typ: "geometrie" }>), id: "ge" },
+  diagramm: { ...(leererBlock("diagramm") as Extract<Block, { typ: "diagramm" }>), id: "di", art: "zeitstrahl", ereignisse: [{ zeit: "1914", text: "Krieg" }, { zeit: "1918", text: "Ende" }] },
 };
 
 for (const { typ } of BLOCK_TYPEN) {
@@ -309,6 +312,18 @@ const layouts: Record<string, { block: SeitenBlock; puckTyp: string }> = {
       bloecke: kinder("au"),
     },
     puckTyp: "aufklappen",
+  },
+  vorhersage: {
+    block: {
+      id: "vo",
+      typ: "vorhersage",
+      frage: "Was passiert, wenn man k vergrößert?",
+      antworten: ["steiler", "flacher"],
+      richtig: 0,
+      erklaerung: "Weil k die **Steigung** ist.",
+      bloecke: kinder("vo"),
+    },
+    puckTyp: "vorhersage",
   },
 };
 for (const [name, { block, puckTyp }] of Object.entries(layouts)) {

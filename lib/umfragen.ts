@@ -19,7 +19,7 @@ import { GESICHTER, istSchlecht, stelleInfo, UMFRAGE_STELLEN, UMFRAGE_TEXT_MAX, 
  * Stelle frühestens nach wiederNachTagen, nur bei einem Teil der Gelegenheiten (quote). Weggeklickt → 30 Tage Ruhe an
  * dieser Stelle, zweimal weggeklickt → dort für immer aus. „Keine Fragen mehr“ im Konto (user.umfragen_aus) → keine
  * Karten mehr (Daumen beim Tutor bleiben, die sind keine Frage, sondern ein Knopf).
- * Unter 14 (user.mind14 = false): nur Gesichter/Daumen/Chips, kein Textfeld.
+ * Unter 14 oder Alter nicht angegeben (Schüler:innen ohne mind14 = true): nur Gesichter/Daumen/Chips, kein Textfeld.
  * Antworten mit Text landen zusätzlich im Feedback-Postfach („[Umfrage: …] …“), damit der Admin antworten kann.
  * Einzelne Stellen schaltet der Admin unter Admin → Postfach → Umfragen ab (einstellung „umfragen_stellen_aus“).
  */
@@ -57,7 +57,7 @@ export async function stelleAn(ich: Ich | null, stelle: UmfrageStelle): Promise<
 
 async function personDaten(id: string) {
   const [u] = await db
-    .select({ aus: user.umfragenAus, mind14: user.mind14, seit: user.createdAt, schuleId: user.hauptSchuleId })
+    .select({ aus: user.umfragenAus, mind14: user.mind14, rolle: user.role, seit: user.createdAt, schuleId: user.hauptSchuleId })
     .from(user)
     .where(eq(user.id, id));
   return u ?? null;
@@ -113,7 +113,7 @@ export async function umfrageFragen(ich: Ich | null, stelle: UmfrageStelle, opt:
     .insert(umfrageGezeigt)
     .values({ userId: ich.id, stelle, zuletztAm: jetzt, anzahl: 1 })
     .onConflictDoUpdate({ target: [umfrageGezeigt.userId, umfrageGezeigt.stelle], set: { zuletztAm: jetzt, anzahl: sql`${umfrageGezeigt.anzahl} + 1` } });
-  return { zeigen: true, freitext: p.mind14 !== false };
+  return { zeigen: true, freitext: p.rolle !== "mitglied" || p.mind14 === true };
 }
 
 /** Karte weggeklickt (ohne Antwort): 30 Tage Ruhe an dieser Stelle, beim zweiten Mal dort aus */
@@ -163,7 +163,7 @@ export async function umfrageAntworten(ich: Ich, e: AntwortEingabe): Promise<{ o
   const info = stelleInfo(e.stelle);
   const erlaubt = new Set([...info.gruende, ...(info.gutGruende ?? [])].map((g) => g.schluessel));
   const gruende = [...new Set((e.gruende ?? []).filter((g) => erlaubt.has(g)))];
-  const text = p.mind14 === false ? "" : String(e.text ?? "").trim().slice(0, UMFRAGE_TEXT_MAX);
+  const text = p.rolle === "mitglied" && p.mind14 !== true ? "" : String(e.text ?? "").trim().slice(0, UMFRAGE_TEXT_MAX);
   const bezug = String(e.bezug ?? "").slice(0, 100);
   const werte = {
     wert: e.wert,

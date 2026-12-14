@@ -60,6 +60,9 @@ const de = {
   statistikText:
     "Damit die Seite verbessert werden kann, wird gespeichert, wann du dich einloggst, welche Themen-Seiten du öffnest und wie viele Fragen du dem KI-Tutor stellst (nach 30 Tagen nur noch ohne deinen Namen). Das sieht nur der Admin. Deine Gespräche mit dem KI-Tutor siehst nur du; du kannst sie jederzeit löschen, nach einer Weile werden sie automatisch gelöscht. Alles Weitere steht in der",
   datenschutzerklaerung: "Datenschutzerklärung",
+  /** Schritt 1: kurzer Datenschutzhinweis direkt am Formular (Art. 13 DSGVO) – davor/danach der Link */
+  schritt1Datenschutz:
+    "Name, Benutzername und E-Mail-Adresse brauchen wir für dein Konto (Anmelden, Bestätigungs-Mail, Lehrkräfte und Gruppen finden dich). Verantwortlich ist der Betreiber von Prepped; bist du über deine Schule hier, gilt für den Unterricht die Schule. Kein Verkauf, keine Werbung. Mehr in der",
   verstanden: "Verstanden",
   akzeptierst: "Mit dem Anlegen akzeptierst du die",
   nutzungsbedingungen: "Nutzungsbedingungen",
@@ -141,6 +144,8 @@ export const TEXTE: Sprachdatei<typeof de> = {
     statistikText:
       "To help improve the site, we save when you log in, which topic pages you open and how many questions you ask the AI tutor (after 30 days only without your name). Only the admin can see this. Only you can see your chats with the AI tutor; you can delete them at any time, and they are deleted automatically after a while. You can find everything else in the",
     datenschutzerklaerung: "privacy policy",
+    schritt1Datenschutz:
+      "We need your name, username and email address for your account (logging in, confirmation email, teachers and groups can find you). The operator of Prepped is responsible; if you are here through your school, the school is responsible for use in lessons. No selling, no advertising. More in the",
     verstanden: "Got it",
     akzeptierst: "By creating an account you accept the",
     nutzungsbedingungen: "terms of use",

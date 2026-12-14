@@ -274,10 +274,10 @@ export function gruenderBis(s: { bis: string; gruenderMonate: number }) {
 
 /* ------------------------------ Zuweisen ------------------------------ */
 
-export async function zuweisen(z: { planId: number; zielArt: "person" | "klasse" | "schule"; zielId: string; bis: Date | null; grund?: string; notiz?: string; codeId?: number | null; erstelltVon?: string | null }) {
+export async function zuweisen(z: { planId: number; zielArt: "person" | "klasse" | "schule"; zielId: string; bis: Date | null; grund?: string; notiz?: string; codeId?: number | null; externId?: string | null; erstelltVon?: string | null }) {
   const [neu] = await db
     .insert(planZuweisung)
-    .values({ planId: z.planId, zielArt: z.zielArt, zielId: z.zielId, bis: z.bis, grund: z.grund ?? "manuell", notiz: z.notiz ?? "", codeId: z.codeId ?? null, erstelltVon: z.erstelltVon ?? null })
+    .values({ planId: z.planId, zielArt: z.zielArt, zielId: z.zielId, bis: z.bis, grund: z.grund ?? "manuell", notiz: z.notiz ?? "", codeId: z.codeId ?? null, externId: z.externId ?? null, erstelltVon: z.erstelltVon ?? null })
     .returning();
   return neu;
 }

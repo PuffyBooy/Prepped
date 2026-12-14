@@ -54,7 +54,7 @@ const VERGLEICH: VgZeile[] = [
   { zeile: "schulPlus", zellen: ["n", "n", "j", "j"] },
   { zeile: "kiBudget", zellen: ["n", "n", "j", "j"] },
   { zeile: "mehrereSchulen", zellen: ["n", "n", "n", "j"] },
-  { zeile: "avv", zellen: ["n", "n", { wert: (t) => t.aufAnfrage, klein: true }, "j"] },
+  { zeile: "avv", zellen: ["n", "n", { wert: (t) => t.aufAnfrage, klein: true }, { wert: (t) => t.aufAnfrage, klein: true }] },
   { zeile: "ansprechperson", zellen: ["n", "n", "n", "j"] },
 ];
 

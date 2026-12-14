@@ -63,7 +63,7 @@ function aufraeumen() {
   // Schalter auf „nur Tester“ – stand er anders (und war schon im Speicher des Servers), 31 s warten
   const stufeVorher = sql(`select coalesce((select stufe from funktion_schalter where schluessel = 'teilen'), '')`);
   sql(`insert into funktion_schalter (schluessel, stufe) values ('teilen', 'tester') on conflict (schluessel) do update set stufe = 'tester', schule_id = null`);
-  if (stufeVorher && stufeVorher !== 'tester') await pause(31000);
+  if (stufeVorher !== 'tester') await pause(31000); // ohne Zeile gilt die Vorgabe „fertig“
   sql(`update "user" set tester = true where username in ('schueler.a', 'schueler.c', 'lehrerin')`);
   sql(`update "user" set mind14 = true where username in ('schueler.a', 'schueler.c')`);
 
@@ -227,7 +227,7 @@ function aufraeumen() {
       sql(`update "user" set tester = ${t === 'true'}, mind14 = ${m === '' ? 'null' : m === 'true' || m === 't'} where username = '${n}'`);
     }
     if (stufeVorher) sql(`update funktion_schalter set stufe = '${stufeVorher}' where schluessel = 'teilen'`);
-    else sql(`delete from funktion_schalter where schluessel = 'teilen'`);
+    else sql(`insert into funktion_schalter (schluessel, stufe) values ('teilen', 'tester') on conflict (schluessel) do update set stufe = 'tester', schule_id = null`);
     await b.close();
   }
   console.log(`${ok} ok, ${fail} fehlgeschlagen`);

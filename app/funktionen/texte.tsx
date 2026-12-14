@@ -84,7 +84,7 @@ const de = {
   ueben: {
     kicker: "Üben & Prüfen",
     titel: { vor: "Üben, bis es ", hl: "sitzt." },
-    lead: "Jedes Mal neue Zahlen. Und am Ende ein Test, der sich anfühlt wie die echte Schularbeit.",
+    lead: "Jedes Mal neue Zahlen. Und am Ende ein Test, aufgebaut wie eine Schularbeit.",
     uebungen: {
       titel: "Übungen mit neuen Zahlen",
       text: "Rechne dieselbe Aufgabe so oft du willst, immer mit anderen Zahlen. Mit Lösungsweg zum Nachschauen.",
@@ -268,7 +268,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
     ueben: {
       kicker: "Practise & test",
       titel: { vor: "Practise until it ", hl: "sticks." },
-      lead: "New numbers every time. And at the end, a test that feels like the real class test.",
+      lead: "New numbers every time. And at the end, a test built like a class test.",
       uebungen: {
         titel: "Exercises with new numbers",
         text: "Do the same task as often as you like, always with different numbers. With a worked solution to check.",

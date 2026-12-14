@@ -174,12 +174,32 @@ export default function Englisch({ b, art, adressStand }: { b: Betreiber; art: B
             . Matched to the schools and prepared for search.
           </li>
           <li>
-            <b>Formula collection:</b> Formelsammlung Mathematik (SRDP, the standardised school-leaving exam), published by the Austrian Federal
-            Ministry of Education, Science and Research (Bundesministerium für Bildung, Wissenschaft und Forschung),{" "}
+            <b>Formula collection:</b> Formelsammlung Mathematik (SRDP, the standardised school-leaving exam). Source: Austrian Federal Ministry
+            of Education (Bundesministerium für Bildung),{" "}
             <a href="https://www.matura.gv.at/" target="_blank" rel="noopener noreferrer">
               matura.gv.at
             </a>
-            .
+            , licence{" "}
+            <a href={CC_BY_EN} target="_blank" rel="noopener noreferrer">
+              CC BY 4.0
+            </a>
+            ; presentation adapted (chapter links). Not an official version.
+          </li>
+          <li>
+            <b>Images from free sources:</b> Some study pages show public-domain or freely licensed images (CC0, CC BY, CC BY-SA) from{" "}
+            <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener noreferrer nofollow">
+              Wikimedia Commons
+            </a>
+            , the{" "}
+            <a href="https://images.nasa.gov/" target="_blank" rel="noopener noreferrer nofollow">
+              NASA Image and Video Library
+            </a>{" "}
+            and other collections. Title, author, source and licence are shown directly below each image; the images are stored on our own
+            server and are only resized, never altered. Search by{" "}
+            <a href="https://openverse.org/" target="_blank" rel="noopener noreferrer nofollow">
+              Openverse
+            </a>
+            , not endorsed by Openverse. An image infringes rights? Use “Report image” below it.
           </li>
           <li>
             <b>Fonts:</b> Inter, Inter Tight, JetBrains Mono and Literata under the SIL Open Font License 1.1 (licence texts under{" "}

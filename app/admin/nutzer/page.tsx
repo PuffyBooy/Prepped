@@ -2,6 +2,7 @@ import Link from "next/link";
 import { and, asc, eq, isNull, sql, type SQL } from "drizzle-orm";
 import NutzerAktionen from "./NutzerAktionen";
 import RolleWaehlen from "./RolleWaehlen";
+import AlterFreigeben from "./AlterFreigeben";
 import TutorFreischalten, { TutorLimit } from "./TutorFreischalten";
 import Ikon from "@/components/Ikon";
 import BetaAbzeichen from "@/components/BetaAbzeichen";
@@ -223,6 +224,8 @@ export default async function NutzerSeite({ searchParams }: { searchParams: Prom
                           : n.elternAngefragtAm
                             ? t.elternMail(datumKurz(n.elternAngefragtAm))
                             : t.elternOffen}
+                        {/* nur der Admin kann „unter 14“ ohne Eltern-Zustimmung auf „mindestens 14“ ändern (lib/eltern.ts) */}
+                        {!n.elternOkAm && <AlterFreigeben userId={n.id} />}
                       </span>
                     )}
                   </td>
