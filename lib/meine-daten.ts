@@ -74,6 +74,8 @@ import {
   umfrageAntwort,
   umfrageGezeigt,
   blockierung,
+  zahlungAbo,
+  zahlungElternAnfrage,
 } from "@/lib/db/schema";
 import { meineBlockierten } from "@/lib/blockieren";
 import { UPLOAD_ORDNER } from "@/lib/mitschriften";
@@ -340,6 +342,36 @@ export async function meineDatenSammeln(userId: string) {
       .from(planZuweisung)
       .innerJoin(plan, eq(plan.id, planZuweisung.planId))
       .where(and(eq(planZuweisung.zielArt, "person"), eq(planZuweisung.zielId, userId))),
+    // Bezahlen für Plus (Stripe): Abos und Bitten an die Eltern. Kartendaten hat Prepped nie (liegen bei Stripe);
+    // Link-Tokens nur als Hash gespeichert und hier weggelassen. Rechnungen: im Stripe-Kundenportal.
+    zahlungen: {
+      abos: (await db.select().from(zahlungAbo).where(eq(zahlungAbo.userId, userId))).map((z) => ({
+        plan: z.plan,
+        status: z.doppeltAm ? "doppelt (beendet und erstattet)" : z.status,
+        zahler: z.zahler,
+        zahlerEmail: z.zahlerEmail,
+        bezahltBis: z.bis,
+        endetAmLaufzeitende: z.endetAmLaufzeitende,
+        testmodus: z.testmodus,
+        stripeKunde: z.stripeKunde,
+        stripeAbo: z.stripeAbo,
+        sofortBeginnenZugestimmt: z.sofortZustimmungAm,
+        widerrufsverzichtBestaetigt: z.widerrufVerzichtAm,
+        volljaehrigBestaetigt: z.volljaehrigAm,
+        doppeltErkannt: z.doppeltAm,
+        bestaetigungVerschickt: z.bestaetigtAm,
+        erstellt: z.erstelltAm,
+        geaendert: z.geaendertAm,
+      })),
+      bittenAnEltern: (await db.select().from(zahlungElternAnfrage).where(eq(zahlungElternAnfrage.userId, userId))).map((a) => ({
+        email: a.email,
+        plan: a.plan,
+        stand: a.stand,
+        gueltigBis: a.tokenBis,
+        bezahlt: a.bezahltAm,
+        erstellt: a.erstelltAm,
+      })),
+    },
     // Mails und Erinnerungen
     erinnerungenAbbestellt: (await db.select().from(mailAbmeldung).where(eq(mailAbmeldung.userId, userId))).map((m) => ({ art: m.art, seit: m.erstelltAm })),
     erinnerungenVerschickt: (await db.select().from(erinnerungVersand).where(eq(erinnerungVersand.userId, userId))).map((e) => ({ art: e.art, bezug: e.bezugId, stufe: e.stufe, gesendet: e.gesendetAm })),

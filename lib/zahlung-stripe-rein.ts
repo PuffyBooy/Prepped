@@ -63,7 +63,21 @@ export type StripeKonfig = {
   managedPayments: boolean;
   /** Kasse möglich: Schlüssel benutzbar und Preis-ID da */
   bereit: boolean;
+  /**
+   * Adresse der Stripe-Schnittstelle: https://api.stripe.com/v1. Nur für Tests (E2E-Attrappe in tests/e2e/mock.js)
+   * über STRIPE_API_BASIS umstellbar – und nur im Testmodus, echte Schlüssel gehen immer an Stripe.
+   */
+  apiBasis: string;
 };
+
+export const STRIPE_API = "https://api.stripe.com/v1";
+
+/** STRIPE_API_BASIS (nur Testmodus, nur http(s)) – sonst die echte Adresse */
+export function apiBasisAus(wert: string | undefined, testmodus: boolean): string {
+  const w = (wert ?? "").trim().replace(/\/+$/, "");
+  if (!w || !testmodus || !/^https?:\/\/[^\s]+$/.test(w)) return STRIPE_API;
+  return w;
+}
 
 const ja = (w: string | undefined) => ["ja", "true", "1", "an"].includes((w ?? "").trim().toLowerCase());
 
@@ -84,6 +98,7 @@ export function stripeKonfig(env: Record<string, string | undefined> = process.e
     preisId,
     managedPayments: ja(env.STRIPE_MANAGED_PAYMENTS),
     bereit: schluesselOk && /^price_/.test(preisId),
+    apiBasis: apiBasisAus(env.STRIPE_API_BASIS, p?.ok ? p.testmodus : true),
   };
 }
 
@@ -311,3 +326,53 @@ export function zuweisungBis(stand: Pick<AboStand, "status" | "bis">, bisher: Da
       return bisher && bisher < jetzt ? bisher : jetzt;
   }
 }
+
+/* ------------------------------ Schutz: Minderjährige, Doppel-Abos, Fristen ------------------------------ */
+
+/**
+ * Bekannt minderjährig? Dann darf die Person nie selbst zahlen, nur die Eltern (Kinderschutz-Regel seit 13.12.2026:
+ * Schüler:innen ohne ausdrückliches mind14 = true zählen wie unter 14). Zusätzlich minderjährig: wer schon einmal eine
+ * Eltern-Zustimmung (unter 14) hatte – Prepped gibt es nicht lange genug, dass so jemand inzwischen 18 wäre.
+ * Lehrkräfte (Rolle ≠ „mitglied“) zahlen immer selbst.
+ */
+export function bekanntMinderjaehrig(p: { rolle: string; mind14: boolean | null; elternOkAm?: Date | null; elternEmail?: string | null }): boolean {
+  if (p.rolle !== "mitglied") return false;
+  if (p.mind14 !== true) return true;
+  return Boolean(p.elternOkAm) || Boolean(p.elternEmail?.trim());
+}
+
+/**
+ * Was bei einer doppelten Zahlung zu erstatten ist: Liste von GET /v1/invoice_payments?invoice=… (seit API 2025-03-31
+ * hängen Zahlungen nicht mehr direkt an der Rechnung). Nur bezahlte Einträge; je Eintrag Payment Intent oder Charge.
+ */
+export function erstattungsZiele(liste: unknown): { paymentIntent?: string; charge?: string }[] {
+  const daten = obj(liste)?.data;
+  if (!Array.isArray(daten)) return [];
+  const ziele: { paymentIntent?: string; charge?: string }[] = [];
+  for (const e of daten) {
+    const o = obj(e);
+    if (!o || (o.status !== undefined && o.status !== "paid")) continue;
+    const zahlung = obj(o.payment);
+    const pi = idVon(zahlung?.payment_intent);
+    const ch = idVon(zahlung?.charge);
+    if (pi) ziele.push({ paymentIntent: pi });
+    else if (ch) ziele.push({ charge: ch });
+  }
+  return ziele;
+}
+
+/**
+ * Löschfristen für Zahlungsdaten (lib/zahlung-stripe.ts → zahlungsdatenAufraeumen, aufgerufen von lib/aufraeumen.ts).
+ * Rechnungen und Zahlungsbelege liegen bei Stripe (bzw. beim Verkäufer, 7 Jahre nach § 132 BAO) – Prepped hält nur, was
+ * es für das laufende Abo und als Nachweis der Zustimmungen (FAGG, „mindestens 18“) braucht.
+ */
+export const ZAHLUNG_FRISTEN = {
+  /** Kasse geöffnet, nie bezahlt (Stripe-Kassen laufen nach 24 h ab) */
+  kasseTage: 2,
+  /** Bitte an die Eltern (mit deren Mail-Adresse): so viele Tage nach Ablauf des Links bzw. nach der Zahlung */
+  elternAnfrageTage: 30,
+  /** Webhook-Meldungen (nur Art, Zeitpunkt, Ergebnis – ohne Personendaten) */
+  ereignisTage: 90,
+  /** beendete Abos (Stripe-Nummern, Zahler-Mail, Zeitpunkte der Zustimmungen): so viele Jahre nach dem Ende (Verjährung) */
+  aboJahre: 3,
+} as const;
