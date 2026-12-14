@@ -50,11 +50,10 @@ const TEXT: Pruefer = (k) => {
  * Code-Dateien (Informatik an HTL/HAK): reiner Text, wie .txt geprüft (UTF-8, keine Null-Bytes). Sie werden nur als
  * Text gelesen (Material für die KI), nie ausgeführt und nie als HTML/Skript ausgeliefert (app/api/material/[id]:
  * text/plain, nosniff, Download). Sprache je Endung für den Markdown-Zaun (lib/material.ts textAuslesen).
- * .html und .xml bleiben bewusst gesperrt: Browser könnten sie als Seite deuten (Test p66).
+ * .html, .xml und .js bleiben bewusst gesperrt: Browser könnten sie als Seite oder Skript deuten (Tests p31, p66).
  */
 export const CODE_ENDUNGEN: Record<string, string> = {
   py: "python",
-  js: "javascript",
   ts: "typescript",
   java: "java",
   cs: "csharp",
