@@ -94,6 +94,38 @@ export async function faelligZahl(userId: string): Promise<number> {
   return (await trainingStand(userId)).faellig;
 }
 
+/** Übungsarten, die sich selbst auswerten – nur die kommen als Kurz-Revanche auf die Startseite */
+export const REVANCHE_TYPEN = ["quiz", "richtigfalsch", "lueckentext", "zuordnen", "reihenfolge", "rechnen", "fehlersuche", "vokabeln"] as const;
+
+/**
+ * Kurz-Revanche (Schalter „fehler_revanche“): genau EIN fälliger Fehler für die Startseite – dieselbe Leitner-Logik und
+ * dieselben Spalten wie das Fehler-Training (auch wenn dessen Schalter aus ist). Ein Fehler kommt frühestens am Tag nach
+ * dem Eintragen; höchstens eine Revanche pro Tag (heute schon etwas aus dem Fehlerheft geübt → keine).
+ */
+export async function revancheLesen(userId: string): Promise<TrainingEintrag | null> {
+  const mitternacht = wienZuDate(`${heuteInWien()}T00:00`) ?? new Date();
+  const [heuteGeuebt] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(fehlerheft)
+    .where(and(eq(fehlerheft.userId, userId), sql`${fehlerheft.geuebtAm} >= ${mitternacht.toISOString()}::timestamptz`));
+  if ((heuteGeuebt?.n ?? 0) > 0) return null;
+  const typen = sql.join(
+    REVANCHE_TYPEN.map((t) => sql`${t}`),
+    sql`, `,
+  );
+  const zeilen = await db
+    .select({ id: fehlerheft.id, block: fehlerheft.block, titel: fehlerheft.titel, stufe: fehlerheft.stufe, wieOft: fehlerheft.wieOft, fehlerart: fehlerheft.fehlerart, fach: fachSpalte })
+    .from(fehlerheft)
+    .where(and(eq(fehlerheft.userId, userId), eq(fehlerheft.erledigt, false), istFaellig, sql`${fehlerheft.block}->>'typ' in (${typen})`, sql`(${fehlerheft.faelligAm} is not null or ${fehlerheft.aktualisiertAm} < ${mitternacht.toISOString()}::timestamptz)`))
+    .orderBy(sql`${fehlerheft.faelligAm} asc nulls last`, asc(fehlerheft.aktualisiertAm), asc(fehlerheft.id))
+    .limit(10);
+  for (const z of zeilen) {
+    const g = blockSchema.safeParse(z.block);
+    if (g.success) return { ...z, block: g.data };
+  }
+  return null;
+}
+
 export type TrainingAntwort = { frage: string; deine: string; loesung: string };
 export type TrainingErgebnis = { stufe: number; tage: number | null; gelernt: boolean };
 

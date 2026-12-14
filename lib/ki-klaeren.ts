@@ -103,7 +103,7 @@ export async function materialKurz(ids: number[]): Promise<string> {
 }
 
 /** Antwort der KI holen (strukturiert), Kosten in ki_nutzung, Ablehnung/Format prüfen – gemeinsam für Klären und Vorschlag */
-async function klaerAufruf<T extends z.ZodType>(ich: AktuellerNutzer, d: { system: string; text: string; schema: T; zweck: string }): Promise<z.infer<T>> {
+export async function klaerAufruf<T extends z.ZodType>(ich: AktuellerNutzer, d: { system: string; text: string; schema: T; zweck: string }): Promise<z.infer<T>> {
   const e = await tutorEinstellungenLesen();
   const client = new Anthropic({ apiKey: await kiApiKey(), maxRetries: 1, timeout: 90_000 });
   let antwort: Anthropic.Beta.BetaMessage;

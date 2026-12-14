@@ -4,12 +4,18 @@ import type { ReactElement, ReactNode } from "react";
 import type { ComponentConfig, Config, CustomField, Field, Fields, SlotComponent } from "@puckeditor/core";
 import TextEditor from "@/components/baukasten/TextEditor";
 import BildSuche from "@/components/baukasten/BildSuche";
+import { AntippStellenAusPuck } from "@/components/baukasten/AntippStellenFeld";
 import { BlockAnzeige, type MaterialInfo } from "@/components/bloecke/BloeckeAnzeige";
 import { LayoutAbschnitt, LayoutAufklappen, LayoutRaster, LayoutSpalten, LayoutTabs } from "@/components/bloecke/Layouts";
-import { BLOCK_TYPEN, FAECHER_TYPEN, SIMULATION_TYPEN, KASTEN_ARTEN, KASTEN_NAME, KETTEN_ARTEN, KETTEN_NAME, LAYOUT_TYPEN, leererBlock, MATHE_TYPEN, SCHEMA_FORMEN, SCHEMA_NAME, type Block, type BlockTyp } from "@/lib/bloecke";
+import { BLOCK_TYPEN, FAECHER_TYPEN, PHYSIK_TYPEN, SIMULATION_TYPEN, KASTEN_ARTEN, KASTEN_NAME, KETTEN_ARTEN, KETTEN_NAME, LAYOUT_TYPEN, leererBlock, MATHE_TYPEN, SCHEMA_FORMEN, SCHEMA_NAME, type Block, type BlockTyp, MOLEKUEL_TYPEN, REAKTION_TYPEN, BEGRIFFSNETZ_TYPEN, KARTE_TYPEN, BILDER_TYPEN, type AntippStelle } from "@/lib/bloecke";
 import { LAYOUT_KOMPONENTEN } from "./umwandler";
 import { Vorhersage } from "@/components/bloecke/LernenInteraktiv";
 import { SIM_FACH_NAME, SIM_MODELLE, simModell, simStartwerte, type SimModell } from "@/lib/simulationen";
+import { ABSCHNITT_ARTEN, ABSCHNITT_NAME, BEWEGUNG_GRAPHEN, BEWEGUNG_GRAPHEN_NAME, KRAEFTE_VORLAGE_NAME, KRAEFTE_VORLAGEN } from "@/lib/physik";
+import { MOLEKUEL_FELDER, molekuelDaten, molekuelFelderAufloesen, REAKTION_FELDER } from "./chemie-felder";
+import { KARTEN_AUSSCHNITT_NAME, KARTEN_AUSSCHNITTE, KARTEN_MODI, KARTEN_MODUS_NAME } from "@/lib/karte";
+import { NETZ_MODI, NETZ_MODUS_NAME, type NetzKante, type NetzKnoten, type NetzPosition } from "@/lib/begriffsnetz";
+import NetzAnordnung from "@/components/baukasten/NetzAnordnung";
 
 /**
  * Puck-Konfiguration des Baukastens: alle Inhalts-Blöcke (lib/bloecke.ts) und die Layout-Blöcke.
@@ -374,6 +380,143 @@ const FELDER: Record<BlockTyp, Fields> = {
     start: startFeld(SIM_MODELLE[0]),
     frage: simFrageFeld(SIM_MODELLE[0]),
   },
+  // Paket C Physik (Schalter bewegung, kraefte, welle): passende Felder je Ansicht/Vorlage/Art (physikFelder)
+  bewegung: {
+    ansicht: {
+      type: "radio",
+      label: "Ansicht",
+      options: [
+        { label: "Ausprobieren: Auto fährt, Diagramme wachsen mit", value: "spielen" },
+        { label: "Diagramm deuten: nur die Diagramme und die Frage", value: "deuten" },
+      ],
+    },
+    titel: text("Titel"),
+    text: lang("Arbeitsauftrag (Markdown): Was sollen die Schüler:innen beobachten?"),
+    graphen: { type: "select", label: "Diagramme", options: BEWEGUNG_GRAPHEN.map((g) => ({ label: BEWEGUNG_GRAPHEN_NAME[g], value: g })) },
+    koerper: {
+      type: "radio",
+      label: "Was fährt?",
+      options: [
+        { label: "Auto", value: "auto" },
+        { label: "Kugel", value: "kugel" },
+      ],
+    },
+    v0: zahl("Startgeschwindigkeit v₀ in m/s (0 bis 40)", 0, 40, 0.5),
+    abschnitte: liste(
+      "Abschnitte nacheinander (höchstens 6)",
+      {
+        art: { type: "select", label: "Art", options: ABSCHNITT_ARTEN.map((a) => ({ label: ABSCHNITT_NAME[a], value: a })) },
+        dauer: zahl("Dauer in s (0,5 bis 60)", 0.5, 60, 0.5),
+        a: zahl("Beschleunigung a in m/s² (beschleunigt: −10 bis 10, bremsen: Betrag)", -10, 10, 0.5),
+      },
+      { art: "gleichfoermig", dauer: 3, a: 0 },
+      (x) => `${ABSCHNITT_NAME[x.art as keyof typeof ABSCHNITT_NAME] ?? ""} · ${x.dauer} s`,
+    ),
+    regler: janein("Regler für v₀ und a zeigen?"),
+    frage: { ...frageFeld, label: "Frage (optional) – z. B. Wie weit ist das Auto nach 6 s gefahren?" } as Field,
+  },
+  kraefte: {
+    vorlage: { type: "select", label: "Vorlage", options: KRAEFTE_VORLAGEN.map((v) => ({ label: KRAEFTE_VORLAGE_NAME[v], value: v })) },
+    titel: text("Titel"),
+    text: lang("Arbeitsauftrag (Markdown)"),
+    masse: zahl("Masse m in kg (0 = ohne Gewichtskraft; g = 9,81 m/s²)", 0, 500),
+    winkel: zahl("Neigung der Ebene in ° (0 bis 80)", 0, 80, 1),
+    reibung: zahl("Reibungszahl μ (0 = ohne Reibung)", 0, 2, 0.05),
+    pfeile: liste(
+      "Kraftpfeile (höchstens 6; Richtung: 0° = rechts, 90° = oben, 180° = links, −90° = unten)",
+      { name: text("Name (z. B. F₁, F_Z)"), betrag: zahl("Betrag in N", 0), richtung: zahl("Richtung in °", -360, 360, 1), fest: janein("Fest (nicht ziehbar)?") },
+      { name: "F", betrag: 20, richtung: 0, fest: false },
+      (x) => `${x.name}: ${x.betrag} N, ${x.richtung}°`,
+    ),
+    zerlegung: janein("Zerlegung in x/y (auf der Ebene: entlang/senkrecht) am Anfang zeigen?"),
+    frage: { ...frageFeld, label: "Frage (optional) – z. B. Wie groß ist die resultierende Kraft?" } as Field,
+  },
+  welle: {
+    art: {
+      type: "radio",
+      label: "Art",
+      options: [
+        { label: "Welle (y über dem Ort x, läuft)", value: "welle" },
+        { label: "Schwingung (y über der Zeit t)", value: "schwingung" },
+      ],
+    },
+    titel: text("Titel"),
+    text: lang("Arbeitsauftrag (Markdown)"),
+    A: zahl("Amplitude A in cm (0 bis 10)", 0, 10, 0.5),
+    lambda: zahl("Wellenlänge λ in m (0,5 bis 10)", 0.5, 10, 0.1),
+    f: zahl("Frequenz f in Hz (0,1 bis 5)", 0.1, 5, 0.1),
+    phase: zahl("Phase φ in ° (−180 bis 180)", -180, 180, 5),
+    bereich: zahl("Sichtbar bis x (m) bzw. t (s) (1 bis 20)", 1, 20, 0.5),
+    zweite: janein("Zweite Welle am Anfang zuschalten?"),
+    A2: zahl("Zweite Welle: Amplitude A₂ in cm", 0, 10, 0.5),
+    phase2: zahl("Zweite Welle: Phase φ₂ in °", -180, 180, 5),
+    stehend: janein("Zweite Welle läuft entgegen (stehende Welle)?"),
+    frage: { ...frageFeld, label: "Frage (optional) – z. B. Wie groß ist die Periodendauer?" } as Field,
+  },
+  // Schalter molekuel / reaktionsgleichung (lib/baukasten/chemie-felder.tsx)
+  molekuel: MOLEKUEL_FELDER,
+  reaktionsgleichung: REAKTION_FELDER,
+  // Schalter karte: Orte mit Koordinaten (Dezimalgrad, z. B. Wien 48,21 / 16,37)
+  karte: {
+    titel: text("Titel"),
+    text: lang("Arbeitsauftrag (Markdown)"),
+    modus: { type: "select", label: "Start-Modus (die Schüler:innen können wechseln)", options: KARTEN_MODI.map((m) => ({ label: KARTEN_MODUS_NAME[m], value: m })) },
+    ausschnitt: { type: "select", label: "Kartenausschnitt", options: KARTEN_AUSSCHNITTE.map((a) => ({ label: KARTEN_AUSSCHNITT_NAME[a], value: a })) },
+    toleranzKm: zahl("„Setz den Pin“: richtig bis … km Abstand (Österreich ~25, Europa ~150, Welt ~500)", 1, 5000, 1),
+    zeitregler: janein("Zeitregler (Orte nach Jahr einblenden, z. B. Geschichte)?"),
+    orte: liste(
+      "Orte (höchstens 40)",
+      {
+        ort: text("Ort (z. B. Wien)"),
+        lat: zahl("Breite in Grad (Nord +, z. B. 48.21)", -85, 85, 0.0001),
+        lon: zahl("Länge in Grad (Ost +, z. B. 16.37)", -180, 180, 0.0001),
+        titel: text("Titel (z. B. Wiener Kongress)"),
+        text: lang("Erklärung"),
+        jahr: zahl("Jahr (optional; v. Chr. negativ)", -10000, 3000, 1),
+      },
+      { ort: "", lat: 48.21, lon: 16.37, titel: "", text: "", jahr: null },
+      (x) => x.ort,
+    ),
+  },
+  // Schalter begriffsnetz: Verbindungen und Anordnung hängen von den Begriffen ab (begriffsnetzFelder)
+  begriffsnetz: {
+    titel: text("Titel"),
+    text: lang("Arbeitsauftrag (Markdown)"),
+    modus: { type: "select", label: "Modus", options: NETZ_MODI.map((m) => ({ label: NETZ_MODUS_NAME[m], value: m })) },
+    knoten: liste("Begriffe (höchstens 30, jeder nur einmal)", { begriff: text("Begriff"), luecke: janein("Lücke bei „Lücken-Begriffe“?") }, { begriff: "", luecke: false }, (x) => `${x.begriff}${x.luecke ? " (Lücke)" : ""}`),
+    kanten: kantenFeld([]),
+    ablenker: textListe("Ablenker: zusätzliche falsche Begriffe bzw. Beschriftungen (höchstens 8)", 8),
+  },
+  // Schalter bild_antippen: Bild-Auswahl, Alt-Text und Stellen-Editor kommen in inhaltsKomponente dazu (brauchen das Material)
+  bild_antippen: {
+    materialId: zahl("Bild (Material)", 0),
+    alt: altFeld("Alt-Text des Bildes"),
+    titel: text("Titel (z. B. Die Pflanzenzelle)"),
+    text: lang("Arbeitsauftrag (optional, Markdown)"),
+    modus: {
+      type: "select",
+      label: "Was können die Schüler:innen?",
+      options: [
+        { label: "Erkunden und üben", value: "beides" },
+        { label: "Nur erkunden (Erklärung je Stelle)", value: "erkunden" },
+        { label: "Nur üben", value: "ueben" },
+      ],
+    },
+    uebung: {
+      type: "radio",
+      label: "Art der Übung",
+      options: [
+        { label: "„Tipp auf …“ (Stelle im Bild finden)", value: "antippen" },
+        { label: "Begriffe den Nummern zuordnen", value: "zuordnen" },
+      ],
+    },
+    stellen: stellenFeld({}),
+  },
+  // Schalter bilder_quiz: Bild-Felder kommen in inhaltsKomponente dazu (Auswahl aus dem Material, Bildsuche)
+  bilder_quiz: {
+    titel: text("Titel"),
+    fragen: bilderFragenFeld([], undefined),
+  },
   kreislauf: {
     titel: text("Titel"),
     kreis: janein("Kreislauf (nach dem letzten Schritt geht es von vorne los)?"),
@@ -464,9 +607,156 @@ function simFrageFeld(m: SimModell): CustomField<SimFrage | undefined> {
   };
 }
 
+/** Paket C Physik: nur die Felder, die zur gewählten Ansicht/Vorlage/Art passen */
+function physikFelder(typ: BlockTyp, fields: Fields, p: Props): Fields {
+  const weg = new Set<string>();
+  if (typ === "bewegung" && p.ansicht === "deuten") weg.add("regler").add("koerper");
+  if (typ === "kraefte") {
+    if (p.vorlage !== "ebene") weg.add("winkel");
+    if (p.vorlage !== "ebene" && p.vorlage !== "tisch") weg.add("reibung");
+  }
+  if (typ === "welle") {
+    if (p.art === "schwingung") weg.add("lambda").add("stehend");
+    if (!p.zweite) weg.add("A2").add("phase2").add("stehend");
+  }
+  return Object.fromEntries(Object.entries(fields).filter(([k]) => !weg.has(k)));
+}
+
+/* ------------------------------ Begriffsnetz ------------------------------ */
+
+/** Verbindungen: von/nach als Auswahl aus den Begriffen */
+function kantenFeld(begriffe: string[]): Field {
+  const wahl = { type: "select" as const, options: [{ label: "– Begriff wählen –", value: "" }, ...begriffe.map((b) => ({ label: b, value: b }))] };
+  return liste(
+    "Verbindungen (Pfeile)",
+    { von: { ...wahl, label: "Von" }, text: text("Beschriftung (z. B. besteht aus, führt zu)"), nach: { ...wahl, label: "Nach" }, luecke: janein("Lücke bei „Verbindung beschriften“?") },
+    { von: "", nach: "", text: "", luecke: false },
+    (x) => `${x.von || "?"} – ${x.text || "…"} → ${x.nach || "?"}`,
+  );
+}
+
+function anordnungFeld(knoten: NetzKnoten[], kanten: NetzKante[]): CustomField<NetzPosition[] | undefined> {
+  return {
+    type: "custom",
+    label: "Anordnung",
+    render: ({ value, onChange, readOnly }): ReactElement => <NetzAnordnung knoten={knoten} kanten={kanten} value={value ?? []} onChange={onChange} readOnly={readOnly} />,
+  };
+}
+
+function begriffsnetzFelder(fields: Fields, props: Props): Fields {
+  const knoten = (Array.isArray(props.knoten) ? props.knoten : []) as NetzKnoten[];
+  const kanten = (Array.isArray(props.kanten) ? props.kanten : []) as NetzKante[];
+  const begriffe = [...new Set(knoten.map((k) => String(k.begriff ?? "").trim()).filter(Boolean))];
+  return { ...fields, kanten: kantenFeld(begriffe), positionen: anordnungFeld(knoten, kanten) as Field };
+}
+
 function simulationFelder(fields: Fields, modell: string): Fields {
   const m = simModell(modell) ?? SIM_MODELLE[0];
   return { ...fields, start: startFeld(m) as Field, frage: simFrageFeld(m) as Field };
+}
+
+/* ------------------------------ Bilder-Bausteine ------------------------------ */
+
+/** Alt-Text mit Warnung, solange er leer ist (Pflicht bei Bildern: beschreibt das Bild für Screenreader) */
+function altFeld(label: string): CustomField<string | undefined> {
+  return {
+    type: "custom",
+    label,
+    render: ({ value, onChange, readOnly, name }): ReactElement => (
+      <label className="bk-feld-liste">
+        <span className="bk-feld-titel">{label} – Pflicht bei Bildern</span>
+        <input className="eingabe" name={name} data-feld="alt" value={value ?? ""} maxLength={300} readOnly={readOnly} placeholder="Was zeigt das Bild? z. B. Mikroskopbild einer Pflanzenzelle" onChange={(e) => onChange(e.target.value)} aria-invalid={!(value ?? "").trim()} />
+        {!(value ?? "").trim() && <span className="klein bap-warnung">⚠ Alt-Text fehlt (für Bilder Pflicht)</span>}
+      </label>
+    ),
+  };
+}
+
+/** Bild aus dem Material wählen (nur Bilder), kleine Vorschau, darunter die Bildsuche (Schalter freie_bilder) */
+function bildWahlFeld(label: string, alle: MaterialInfo[], suche?: BildSucheOption): CustomField<number | undefined> {
+  const bilder = alle.filter((m) => m.typ.startsWith("image/"));
+  return {
+    type: "custom",
+    label,
+    render: ({ value, onChange, readOnly, name }): ReactElement => {
+      const m = value ? alle.find((x) => x.id === value) : undefined;
+      return (
+        <div className="bk-feld-liste bap-bildwahl">
+          <span className="bk-feld-titel">{label}</span>
+          <select className="eingabe" data-feld="bild-wahl" name={name} value={value ?? 0} disabled={readOnly} onChange={(e) => onChange(Number(e.target.value))}>
+            <option value={0}>– kein Bild –</option>
+            {(m && !bilder.includes(m) ? [m, ...bilder] : bilder).map((x) => (
+              <option key={x.id} value={x.id}>{`${x.titel || x.dateiname} (#${x.id})`}</option>
+            ))}
+          </select>
+          {/* eslint-disable-next-line @next/next/no-img-element -- Datei kommt geschützt über die eigene API */}
+          {m && <img src={`/api/material/${m.id}`} alt="" />}
+          {!readOnly && suche && (
+            <BildSuche
+              seiteId={suche.seiteId}
+              onGewaehlt={(neu) => {
+                suche.hinzu(neu);
+                onChange(neu.id);
+              }}
+            />
+          )}
+          {!bilder.length && !suche && <span className="klein leise">Noch keine Bilder im Material – lade eins unter „Material“ hoch.</span>}
+        </div>
+      );
+    },
+  };
+}
+
+/** Antippstellen: Punkte auf dem gewählten Bild setzen/verschieben, Liste zum Bearbeiten (AntippStellenFeld).
+ * Das Bild holt sich das Feld selbst aus dem gewählten Baustein (materialId) – resolveFields kam hier nicht zuverlässig an. */
+function stellenFeld(materialien: Record<number, MaterialInfo>): CustomField<AntippStelle[] | undefined> {
+  return {
+    type: "custom",
+    label: "Antippstellen",
+    render: ({ value, onChange, readOnly, name }): ReactElement => <AntippStellenAusPuck value={value ?? []} onChange={onChange} readOnly={readOnly} name={name} materialien={materialien} />,
+  };
+}
+
+type BqAntwort = { text?: string; materialId?: number; alt?: string };
+/** Fragen des Bilder-Quiz: Frage, Bild zur Frage, Antworten (Text und/oder Bild), richtige Antwort, Erklärung */
+function bilderFragenFeld(alle: MaterialInfo[], suche?: BildSucheOption): Field {
+  const warnung = (x: BqAntwort) => (x.materialId && !(x.alt ?? "").trim() ? "⚠ Alt-Text fehlt · " : "");
+  return liste(
+    "Fragen",
+    {
+      frage: lang("Frage (z. B. Welche Zelle ist pflanzlich?)"),
+      materialId: bildWahlFeld("Bild zur Frage (optional – dann Text-Antworten)", alle, suche) as Field,
+      alt: altFeld("Alt-Text des Frage-Bildes") as Field,
+      antworten: liste(
+        "Antworten (2 bis 6; mit Bild = Bild-Antwort, ihr Text erscheint erst nach dem Prüfen)",
+        { text: text("Text (z. B. Pflanzenzelle)"), materialId: bildWahlFeld("Bild (optional)", alle, suche) as Field, alt: altFeld("Alt-Text des Bildes") as Field },
+        { text: "", materialId: 0, alt: "" },
+        (a) => `${warnung(a as BqAntwort)}${(a as BqAntwort).text || ((a as BqAntwort).materialId ? `Bild #${(a as BqAntwort).materialId}` : "")}`,
+      ),
+      richtig: zahl("Richtige Antwort (0 = erste)", 0, 5, 1),
+      erklaerung: lang("Erklärung (nach dem Prüfen)"),
+    },
+    { frage: "", materialId: 0, alt: "", antworten: [{ text: "", materialId: 0, alt: "" }, { text: "", materialId: 0, alt: "" }], richtig: 0, erklaerung: "" },
+    (f) => {
+      const q = f as { frage?: string; materialId?: number; alt?: string; antworten?: BqAntwort[] };
+      const fehlt = (q.materialId && !(q.alt ?? "").trim()) || (q.antworten ?? []).some((a) => a.materialId && !(a.alt ?? "").trim());
+      return `${fehlt ? "⚠ Alt-Text fehlt · " : ""}${q.frage ?? ""}`;
+    },
+  );
+}
+
+/** Baukasten-Vorschau: welche Bilder noch keinen Alt-Text haben (Pflicht) */
+function fehlendeAltTexte(b: Block): string[] {
+  if (b.typ === "bild_antippen") return b.materialId && !b.alt.trim() ? ["Bild"] : [];
+  if (b.typ !== "bilder_quiz") return [];
+  const aus: string[] = [];
+  b.fragen.forEach((f, i) => {
+    if (f.materialId && !f.alt.trim()) aus.push(`Frage ${i + 1}`);
+    f.antworten.forEach((a, j) => {
+      if (a.materialId && !a.alt.trim()) aus.push(`Frage ${i + 1}, Antwort ${String.fromCharCode(65 + j)}`);
+    });
+  });
+  return aus;
 }
 
 /* ------------------------------ Komponenten ------------------------------ */
@@ -525,6 +815,13 @@ function inhaltsKomponente(typ: BlockTyp, materialien: Record<number, MaterialIn
       options: [{ label: "– bitte wählen –", value: 0 }, ...alle.map((m) => ({ label: `${m.titel || m.dateiname} (#${m.id})`, value: m.id }))],
     };
   if (typ === "bild" && bildSuche) fields.materialId = bildFeld(alle, bildSuche) as Field;
+  // Bilder-Bausteine: nur Bilder zur Auswahl, Bildsuche (freie_bilder), Punkte auf dem gewählten Bild
+  if (typ === "bild_antippen") {
+    fields.materialId = bildWahlFeld("Bild", alle, bildSuche) as Field;
+    // der Stellen-Editor zeigt das gewählte Bild
+    fields.stellen = stellenFeld(materialien) as Field;
+  }
+  if (typ === "bilder_quiz") fields.fragen = bilderFragenFeld(alle, bildSuche);
   return {
     label: name,
     fields,
@@ -533,7 +830,25 @@ function inhaltsKomponente(typ: BlockTyp, materialien: Record<number, MaterialIn
     ...(typ === "diagramm" ? { resolveFields: (data: { props: Props }) => diagrammFelder(fields, String(data.props.art)) } : {}),
     // Simulation: Startwerte und Beispiel-Frage passend zum gewählten Modell
     ...(typ === "simulation" ? { resolveFields: (data: { props: Props }) => simulationFelder(fields, String(data.props.modell)) } : {}),
-    render: (props) => <BlockAnzeige b={alsBlock(typ, props)} materialien={materialien} />,
+    ...(typ === "bewegung" || typ === "kraefte" || typ === "welle" ? { resolveFields: (data: { props: Props }) => physikFelder(typ, fields, data.props) } : {}),
+    // Chemie: Prüfung der Summenformel mit dem aktuellen Stand; Vorlage füllt das Molekül (Gleichung: Prüfung im Feld selbst)
+    ...(typ === "molekuel" ? { resolveFields: molekuelFelderAufloesen(fields), resolveData: molekuelDaten } : {}),
+    // Begriffsnetz: von/nach als Auswahl der aktuellen Begriffe, Anordnung zum Ziehen
+    ...(typ === "begriffsnetz" ? { resolveFields: (data: { props: Props }) => begriffsnetzFelder(fields, data.props) } : {}),
+    render: (props) => {
+      const b = alsBlock(typ, props);
+      const fehlt = (props.puck as { isEditing?: boolean } | undefined)?.isEditing ? fehlendeAltTexte(b) : [];
+      return (
+        <>
+          {fehlt.length > 0 && (
+            <p className="klein bap-warnung" data-alt-fehlt>
+              ⚠ Alt-Text fehlt (Pflicht): {fehlt.join("; ")}
+            </p>
+          )}
+          <BlockAnzeige b={b} materialien={materialien} />
+        </>
+      );
+    },
   };
 }
 
@@ -646,12 +961,34 @@ export function baukastenConfig(
     faecher = false,
     lernen = false,
     simulationen = false,
+    physik,
+    molekuel = false,
+    reaktion = false,
+    karte = false,
+    begriffsnetz = false,
+    bildAntippen = false,
+    bilderQuiz = false,
     bildSuche,
-  }: { mathe?: boolean; faecher?: boolean; /** Schalter lernen_interaktiv: „Erst raten“ in der Palette */ lernen?: boolean; /** Schalter simulationen: Gruppe „Simulation“ */ simulationen?: boolean; bildSuche?: BildSucheOption } = {},
+  }: {
+    mathe?: boolean;
+    faecher?: boolean;
+    /** Schalter lernen_interaktiv: „Erst raten“ in der Palette */ lernen?: boolean;
+    /** Schalter simulationen: Gruppe „Simulation“ */ simulationen?: boolean;
+    /** Paket C Physik: Schalter bewegung, kraefte, welle – Gruppe „Physik“ mit den eingeschalteten Bausteinen */ physik?: Partial<Record<(typeof PHYSIK_TYPEN)[number], boolean>>;
+    /** Schalter molekuel / reaktionsgleichung: Gruppe „Chemie“ mit dem jeweiligen Baustein */ molekuel?: boolean;
+    reaktion?: boolean;
+    /** Schalter karte bzw. begriffsnetz: Gruppe „Karte & Netz“ */
+    karte?: boolean;
+    begriffsnetz?: boolean;
+    /** Schalter bild_antippen / bilder_quiz: Gruppe „Bilder“ */ bildAntippen?: boolean;
+    bilderQuiz?: boolean;
+    bildSuche?: BildSucheOption;
+  } = {},
 ): Config {
   const components = {} as Record<PuckTyp, ComponentConfig>;
   for (const { typ } of BLOCK_TYPEN) components[typ] = inhaltsKomponente(typ, materialien, bildSuche);
   Object.assign(components, LAYOUTS);
+  const physikPalette: BlockTyp[] = PHYSIK_TYPEN.filter((t) => physik?.[t]);
   return {
     components,
     categories: {
@@ -662,6 +999,10 @@ export function baukastenConfig(
       ...(mathe ? { mathe: { title: "Mathe", components: MATHE_TYPEN } } : {}),
       faecher: { title: "Fächer", components: FAECHER_TYPEN, visible: faecher },
       simulation: { title: "Simulation", components: SIMULATION_TYPEN, visible: simulationen },
+      physik: { title: "Physik", components: physikPalette, visible: physikPalette.length > 0 },
+      chemie: { title: "Chemie", components: [...(molekuel ? MOLEKUEL_TYPEN : []), ...(reaktion ? REAKTION_TYPEN : [])], visible: molekuel || reaktion },
+      kartenetz: { title: "Karte & Netz", components: [...(karte ? KARTE_TYPEN : []), ...(begriffsnetz ? BEGRIFFSNETZ_TYPEN : [])], visible: karte || begriffsnetz },
+      bilder: { title: "Bilder", components: BILDER_TYPEN.filter((t) => (t === "bild_antippen" ? bildAntippen : bilderQuiz)), visible: bildAntippen || bilderQuiz },
       // ohne Schalter: die Mathe-Bausteine in keiner Gruppe – Puck sammelt sie unter „Weitere“, die bleibt verborgen
       other: { visible: false },
     },

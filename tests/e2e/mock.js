@@ -157,6 +157,11 @@ function seiteJson(j, kopf) {
       { name: 'Indefinido', formen: ['tuve', 'tuviste', 'tuvo', 'tuvimos', 'tuvisteis', 'tuvieron'], regel: 'P106 eigener Stamm tuv-.' },
     ] };
   }
+  // P186 (Stolperstellen, app/unterricht/stolper-aktionen.ts): kurze Erklärung für die nächste Stunde
+  if (sys.includes('Du schreibst einer Lehrkraft eine kurze Erklärung')) {
+    fs.writeFileSync(__dirname + '/mock-stolper.json', JSON.stringify({ texte: texte.slice(0, 8000) }));
+    return { erklaerung: 'P186 Viele haben beim Minus vor der Klammer das Vorzeichen vergessen.\n1. Klammer auflösen: Minus dreht jedes Vorzeichen um.\n2. Dann zusammenrechnen.\nMerke: Minus mal Minus ist Plus.', tipp: 'P186 Rechnet gemeinsam 5 − (3 − 8) an der Tafel.' };
+  }
   // P75: Klären vor dem Bauen (vor allen anderen Fällen: der Stapel-Chat liest dasselbe Material wie der Plan)
   const klaeren = klaerenAntwort(j);
   if (klaeren) return klaeren;

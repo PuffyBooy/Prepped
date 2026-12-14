@@ -8,6 +8,7 @@ import { materialInfos, meinMaterial } from "@/lib/material";
 import { webbildInfos } from "@/lib/freie-bilder";
 import { gruppenPfadVon } from "@/lib/gruppen-link";
 import { istBeta, schalterAn } from "@/lib/schalter";
+import { physikSchalter } from "@/lib/physik-schalter";
 import { kiZaehler, modusBeimOeffnen, plusPhase } from "@/lib/baukasten-modus";
 import { nutzerPflicht } from "@/lib/session";
 import { seiteRohLesen, versionenLesen } from "@/lib/stoff";
@@ -62,6 +63,17 @@ export default async function BaukastenSeite({ params }: Props) {
   const lernen = await schalterAn("lernen_interaktiv", ich);
   // Schalter simulationen: Baustein „Simulation“ in der Palette
   const simulationen = await schalterAn("simulationen", ich);
+  // Paket C Physik: Bausteine bewegung, kraefte, welle in der Palette (je eigener Schalter)
+  const physik = await physikSchalter(ich);
+  // Schalter molekuel / reaktionsgleichung: Chemie-Bausteine in der Palette
+  const molekuel = await schalterAn("molekuel", ich);
+  const reaktion = await schalterAn("reaktionsgleichung", ich);
+  // Schalter karte und begriffsnetz (Paket D): Bausteine in der Palette
+  const karte = await schalterAn("karte", ich);
+  const begriffsnetz = await schalterAn("begriffsnetz", ich);
+  // Schalter bild_antippen / bilder_quiz: Gruppe „Bilder“ in der Palette
+  const bildAntippen = await schalterAn("bild_antippen", ich);
+  const bilderQuiz = await schalterAn("bilder_quiz", ich);
   const beta = zugang.art === "gruppe" ? await istBeta("baukasten_schueler") : false;
   const gruppenLink = zugang.art === "gruppe" && zugang.klasseId ? await gruppenPfadVon(zugang.klasseId) : null;
   // Etappe 15 (Schalter baukasten_modi): Einfach/Profi, KI-Zähler (zählt nur auf dem Gruppen-Weg), Plus-Abzeichen
@@ -97,6 +109,13 @@ export default async function BaukastenSeite({ params }: Props) {
       faecher={faecher}
       lernen={lernen}
       simulationen={simulationen}
+      physik={physik}
+      molekuel={molekuel}
+      reaktion={reaktion}
+      karte={karte}
+      begriffsnetz={begriffsnetz}
+      bildAntippen={bildAntippen}
+      bilderQuiz={bilderQuiz}
       freieBilder={freieBilder}
       modi={modi}
     />

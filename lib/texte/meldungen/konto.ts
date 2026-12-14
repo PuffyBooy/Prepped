@@ -45,6 +45,9 @@ export const EN: Record<string, string> = {
   "Deine Gruppen sehen wieder, welche Themen du lernst.": "Your groups can see which topics you're learning again.",
   "Deine Gruppen sehen nicht mehr, was du lernst.": "Your groups can no longer see what you're learning.",
   "Wir fragen dich nicht mehr.": "We won't ask you any more.",
+  // app/konto/klassen-puls-aktionen.ts
+  "Der Klassen-Puls ist wieder an – du zählst auch wieder mit.": "The class pulse is on again – you're counted again too.",
+  "Klassen-Puls aus: Du siehst ihn nicht mehr und wirst auch nicht mitgezählt.": "Class pulse off: you won't see it and won't be counted either.",
   "Ab und zu kommt wieder eine kurze Frage.": "Now and then you'll get a quick question again.",
   // app/konto/eltern-aktionen.ts
   "Das brauchst du nicht.": "You don't need this.",

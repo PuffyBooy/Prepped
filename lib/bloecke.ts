@@ -4,6 +4,33 @@ import { eindeutigLoesbar, gleichungLesen } from "./mathe";
 import { eingabeLesen, funktionPruefen, rechenaufgabePruefen, zahlText } from "./rechnen";
 import { DIAGRAMM_ARTEN, diagrammZeichnung, geometrieZeichnung, MAX_SCHRITT } from "./zeichnung-schema";
 import { kennwertText, parameterText, simLoesungText, simModell, simStartwerte, SIM_MODELL_IDS } from "./simulationen";
+import {
+  ABSCHNITT_ARTEN,
+  ABSCHNITT_NAME,
+  abschnitteSauber,
+  begrenzt,
+  BEWEGUNG,
+  BEWEGUNG_GRAPHEN,
+  bewegungKennwerte,
+  bewegungStuecke,
+  bewegungZustand,
+  gewicht,
+  KRAEFTE,
+  KRAEFTE_VORLAGE_NAME,
+  KRAEFTE_VORLAGEN,
+  kraefteRechnen,
+  pfeileSauber,
+  phasenDifferenz,
+  ueberlagerung,
+  WELLE,
+  WELLE_ARTEN,
+  welleKennwerte,
+  welleWerteSauber,
+  wertText,
+} from "./physik";
+import { leererMolekuel, leereReaktion, molekuelAusKi, molekuelBlockSchema, molekuelKiSchema, molekuelSaeubern, molekuelText, reaktionAusKi, reaktionBlockSchema, reaktionKiSchema, reaktionSaeubern, reaktionText } from "./chemie/bausteine";
+import { gueltigeOrte, karteAlsText, KARTEN_AUSSCHNITTE, KARTEN_MODI, toleranzVorschlag } from "./karte";
+import { netzAlsText, netzSaeubern, NETZ_MODI } from "./begriffsnetz";
 
 /**
  * Bausteine einer Lernseite (Baukasten). Eine Seite ist eine Liste von Blöcken.
@@ -99,12 +126,34 @@ const bildFrage = z.object({
   erklaerung: md,
 });
 export type BildFrage = z.infer<typeof bildFrage>;
+/** Paket C Physik: Zahlen der Physik-Bausteine (grob begrenzt, die genauen Grenzen stehen in lib/physik.ts) */
+const physikZahl = z.number().finite().min(-100_000).max(100_000);
 const geoPunkt = z.object({ name: zName, x: zZahl, y: zZahl, zeigen: z.boolean(), schritt: zSchritt });
 const geoStrecke = z.object({ von: zName, bis: zName, label: zLabel, gestrichelt: z.boolean(), schritt: zSchritt });
 const geoVieleck = z.object({ ecken: z.array(zName).max(8), gefuellt: z.boolean(), schritt: zSchritt });
 const geoRechter = z.object({ scheitel: zName, a: zName, b: zName, schritt: zSchritt });
 const geoWinkel = z.object({ scheitel: zName, a: zName, b: zName, label: zLabel, schritt: zSchritt });
 const geoKreis = z.object({ mitte: zName, radius: z.number().finite().min(0).max(10_000), label: zLabel, schritt: zSchritt });
+
+/*
+ * Bilder-Bausteine (Schalter bild_antippen, bilder_quiz): echte Bilder aus dem Material (Upload oder freies Bild,
+ * lib/freie-bilder.ts). materialId 0 = noch kein Bild gewählt (halb fertig speichern geht immer).
+ */
+/** Antippstelle: Position in Prozent der Bildbreite/-höhe (null = noch nicht auf dem Bild gesetzt, nur in der Liste),
+ * r = Trefferbereich als Radius in Prozent der Bildbreite (klein = Punkt, groß = Bereich) */
+const antippStelle = z.object({
+  titel: z.string().max(200),
+  text: z.string().max(2000),
+  x: z.number().finite().min(0).max(100).nullable(),
+  y: z.number().finite().min(0).max(100).nullable(),
+  r: z.number().finite().min(1).max(50),
+});
+export const ANTIPP_MODI = ["beides", "erkunden", "ueben"] as const;
+export const ANTIPP_UEBUNGEN = ["antippen", "zuordnen"] as const;
+/** Bild (Material) mit Alt-Text – bei Bilder-Quiz-Fragen und -Antworten */
+const quizBild = { materialId: z.number().int().min(0), alt: z.string().max(300) };
+const bilderAntwort = z.object({ text: z.string().max(300), ...quizBild });
+const bilderFrage = z.object({ frage: z.string().max(2000), ...quizBild, antworten: z.array(bilderAntwort).max(6), richtig: z.number().int().min(0).max(5), erklaerung: md });
 
 /** Beurteilungskriterien für Schreibaufgaben (angelehnt an die Matura-Raster) */
 export const KRITERIEN_STANDARD = ["Aufgabenerfüllung", "Aufbau und Textstruktur", "Wortschatz", "Grammatik und Rechtschreibung"];
@@ -241,6 +290,131 @@ export const blockSchema = z.discriminatedUnion("typ", [
     start: z.record(z.string().max(30), z.number().finite()).optional(),
     frage: z.object({ frage: z.string().max(2000), antwort: z.number().finite(), toleranz: z.number().finite().min(0).max(1e9), einheit: z.string().max(20) }).optional(),
   }),
+  /*
+   * Paket C Physik (Schalter bewegung, kraefte, welle; lib/physik.ts, components/bloecke/Physik.tsx). Zahlen werden beim
+   * Speichern nur grob begrenzt (eine halb eingetippte Zahl verhindert nie das Speichern); beim Zeichnen bringt
+   * lib/physik.ts sie auf die Grenzen der Regler. Ohne Schalter stehen sie als kurzer Text da (physikText).
+   */
+  // Bewegung: Abschnitte nacheinander (gleichförmig, beschleunigt, bremsen, Stillstand), s-t-/v-t-/a-t-Diagramm
+  z.object({
+    id,
+    typ: z.literal("bewegung"),
+    titel: kurz,
+    text: md,
+    /** spielen = Auto fährt, Diagramme wachsen mit; deuten = nur die fertigen Diagramme und die Frage */
+    ansicht: z.enum(["spielen", "deuten"]),
+    koerper: z.enum(["auto", "kugel"]),
+    graphen: z.enum(BEWEGUNG_GRAPHEN),
+    v0: physikZahl,
+    abschnitte: z.array(z.object({ art: z.enum(ABSCHNITT_ARTEN), dauer: physikZahl, a: physikZahl })).max(8),
+    /** Regler für v₀ und die Beschleunigungen zeigen */
+    regler: z.boolean(),
+    frage: bildFrage,
+  }),
+  // Kräfte: Pfeile an einem Körper (ziehbar oder fest), Vorlage frei/schiefe Ebene/Seile/Tisch
+  z.object({
+    id,
+    typ: z.literal("kraefte"),
+    titel: kurz,
+    text: md,
+    vorlage: z.enum(KRAEFTE_VORLAGEN),
+    masse: physikZahl,
+    winkel: physikZahl,
+    reibung: physikZahl,
+    pfeile: z.array(z.object({ name: z.string().max(12), betrag: physikZahl, richtung: physikZahl, fest: z.boolean() })).max(8),
+    /** Zerlegung in x/y (auf der Ebene: entlang/senkrecht) am Anfang eingeschaltet */
+    zerlegung: z.boolean(),
+    frage: bildFrage,
+  }),
+  // Schwingung und Welle: Sinus mit A, λ, f, φ; zweite Welle, Überlagerung, stehende Welle
+  z.object({
+    id,
+    typ: z.literal("welle"),
+    titel: kurz,
+    text: md,
+    art: z.enum(WELLE_ARTEN),
+    A: physikZahl,
+    lambda: physikZahl,
+    f: physikZahl,
+    phase: physikZahl,
+    /** sichtbarer Bereich: x bis (m) bei der Welle, t bis (s) bei der Schwingung */
+    bereich: physikZahl,
+    zweite: z.boolean(),
+    A2: physikZahl,
+    phase2: physikZahl,
+    stehend: z.boolean(),
+    frage: bildFrage,
+  }),
+  /** Chemie (Schalter molekuel / reaktionsgleichung, lib/chemie/bausteine.ts): ohne Schalter als kurzer Text */
+  molekuelBlockSchema,
+  reaktionBlockSchema,
+  /**
+   * Karte mit Markern (Schalter karte, lib/karte.ts, components/bloecke/Karte.tsx): Orte mit Koordinaten, Titel,
+   * Erklärung und optional Jahr. Modus erkunden / aufdecken / pin („Setz den Pin“, Abstand in km mit Toleranz),
+   * optional Zeitregler (Orte nach Jahr). Ohne Schalter: Liste der Orte als Text (karteAlsText).
+   */
+  z.object({
+    id,
+    typ: z.literal("karte"),
+    titel: kurz,
+    text: md,
+    modus: z.enum(KARTEN_MODI),
+    ausschnitt: z.enum(KARTEN_AUSSCHNITTE),
+    orte: z
+      .array(
+        z.object({
+          ort: z.string().max(120),
+          lat: z.preprocess((v) => (typeof v === "number" && Number.isFinite(v) ? v : 0), z.number().min(-85).max(85)),
+          lon: z.preprocess((v) => (typeof v === "number" && Number.isFinite(v) ? v : 0), z.number().min(-180).max(180)),
+          titel: z.string().max(200),
+          text: z.string().max(4000),
+          /** leer/0 = kein Jahr; negativ = v. Chr. */
+          jahr: z.preprocess((v) => (typeof v === "number" && Number.isFinite(v) && v !== 0 ? Math.round(v) : null), z.number().int().min(-10000).max(3000).nullable()).optional(),
+        }),
+      )
+      .max(40),
+    toleranzKm: z.preprocess((v) => (typeof v === "number" && Number.isFinite(v) ? v : 50), z.number().min(1).max(5000)),
+    zeitregler: z.boolean(),
+  }),
+  /**
+   * Begriffsnetz / Concept-Map (Schalter begriffsnetz, lib/begriffsnetz.ts, components/bloecke/Begriffsnetz.tsx):
+   * Begriffe (Knoten) und beschriftete Pfeile (von/nach = Begriff). Positionen in Prozent aus dem Baukasten (leer =
+   * automatisches Layout). Modus ansehen / begriffe (Lücken-Begriffe einsetzen) / verbindungen (Beschriftung wählen);
+   * `ablenker` = zusätzliche falsche Begriffe bzw. Beschriftungen. Ohne Schalter: „A – Verbindung → B“ als Text.
+   */
+  z.object({
+    id,
+    typ: z.literal("begriffsnetz"),
+    titel: kurz,
+    text: md,
+    modus: z.enum(NETZ_MODI),
+    knoten: z.array(z.object({ begriff: z.string().max(80), luecke: z.boolean().optional() })).max(30),
+    kanten: z.array(z.object({ von: z.string().max(80), nach: z.string().max(80), text: z.string().max(80), luecke: z.boolean().optional() })).max(60),
+    positionen: z.array(z.object({ begriff: z.string().max(80), x: z.number().finite().min(0).max(100), y: z.number().finite().min(0).max(100) })).max(30).optional(),
+    ablenker: z.array(z.string().max(80)).max(8).optional(),
+  }),
+  /**
+   * Bild mit Antippstellen (Schalter bild_antippen): „Erkunden“ (Stelle antippen → Erklärung) und „Üben“ (Aufgabe
+   * „Tipp auf …“ mit Treffer im Bereich, oder Begriffe den Punkten zuordnen). Ohne Schalter: Bild + nummerierte Liste.
+   */
+  z.object({
+    id,
+    typ: z.literal("bild_antippen"),
+    titel: kurz,
+    materialId: z.number().int().min(0),
+    /** Alt-Text des Bildes (Pflicht im Baukasten) */
+    alt: kurz,
+    /** Arbeitsauftrag über dem Bild */
+    text: md,
+    stellen: z.array(antippStelle).max(20),
+    modus: z.enum(ANTIPP_MODI),
+    uebung: z.enum(ANTIPP_UEBUNGEN),
+  }),
+  /**
+   * Bilder-Quiz (Schalter bilder_quiz): Antworten sind Bilder („Welche Zelle ist pflanzlich?“) oder die Frage hat ein
+   * Bild (Text-Antworten). Ohne Schalter: Fragen mit Bildern und Lösung als Text.
+   */
+  z.object({ id, typ: z.literal("bilder_quiz"), titel: kurz, fragen: z.array(bilderFrage).max(30) }),
 ]);
 
 export type Block = z.infer<typeof blockSchema>;
@@ -410,6 +584,19 @@ export const BLOCK_TYPEN: { typ: BlockTyp; name: string; hilfe: string }[] = [
   { typ: "diagramm", name: "Diagramm", hilfe: "Balken, Kreis, Zeitstrahl, Ablauf, Zahlenstrahl – mit Ablese-Frage" },
   // Schalter simulationen
   { typ: "simulation", name: "Simulation zum Ausprobieren", hilfe: "Wurf, Pendel, Feder, Zinseszins … mit Reglern – der Graph ändert sich sofort" },
+  // Paket C Physik (Schalter bewegung, kraefte, welle)
+  { typ: "bewegung", name: "Bewegung: s-t- und v-t-Diagramm", hilfe: "Auto fährt Abschnitte nacheinander, die Diagramme wachsen mit – oder nur Diagramm deuten" },
+  { typ: "kraefte", name: "Kräfte und Pfeile", hilfe: "Kraftpfeile ziehen, resultierende Kraft, Zerlegung – frei, schiefe Ebene, Seile, Tisch" },
+  { typ: "welle", name: "Schwingung und Welle", hilfe: "Amplitude, Wellenlänge, Frequenz, Phase – zweite Welle überlagern" },
+  // Schalter molekuel / reaktionsgleichung
+  { typ: "molekuel", name: "Molekül (Struktur und 3D)", hilfe: "Strukturformel und drehbares 3D-Modell, funktionelle Gruppen zum Antippen – Vorlagen wie Wasser, Ethanol, Glucose" },
+  { typ: "reaktionsgleichung", name: "Reaktionsgleichung ausgleichen", hilfe: "Zahlen vor den Stoffen ändern, die Atome zählen sich mit – grün, wenn ausgeglichen" },
+  // Schalter karte und begriffsnetz (Paket D)
+  { typ: "karte", name: "Karte mit Orten", hilfe: "Orte auf einer Karte: erkunden, nacheinander aufdecken oder „Setz den Pin“ – optional mit Zeitregler" },
+  { typ: "begriffsnetz", name: "Begriffsnetz", hilfe: "Begriffe mit beschrifteten Pfeilen (Concept-Map) – zum Üben Begriffe oder Verbindungen einsetzen" },
+  // Schalter bild_antippen, bilder_quiz
+  { typ: "bild_antippen", name: "Bild mit Antippstellen", hilfe: "Punkte auf einem Bild: erkunden (Erklärung je Stelle) und üben („Tipp auf den Zellkern“)" },
+  { typ: "bilder_quiz", name: "Bilder-Quiz", hilfe: "Quiz mit Bildern als Antworten oder einem Bild zur Frage" },
 ];
 
 /** Etappe 12: die Mathe-Bausteine (Schalter mathe_interaktiv) */
@@ -418,6 +605,20 @@ export const MATHE_TYPEN: BlockTyp[] = ["rechenweg", "variante", "graph", "waage
 export const FAECHER_TYPEN: BlockTyp[] = ["kette", "person", "vergleich", "zeitquiz", "memo", "quelle", "beschriftung", "kreislauf", "diagramm"];
 /** Schalter simulationen: nur dann steht der Baustein in der Palette (vorhandene bleiben bearbeitbar) */
 export const SIMULATION_TYPEN: BlockTyp[] = ["simulation"];
+/** Paket C Physik: je Baustein ein eigener Schalter (gleich heißend wie der Typ) */
+export const PHYSIK_TYPEN = ["bewegung", "kraefte", "welle"] as const satisfies readonly BlockTyp[];
+export type PhysikTyp = (typeof PHYSIK_TYPEN)[number];
+export function istPhysikTyp(typ: string): typ is PhysikTyp {
+  return (PHYSIK_TYPEN as readonly string[]).includes(typ);
+}
+/** Schalter molekuel bzw. reaktionsgleichung: je ein Baustein in der Palette (vorhandene bleiben bearbeitbar) */
+export const MOLEKUEL_TYPEN: BlockTyp[] = ["molekuel"];
+export const REAKTION_TYPEN: BlockTyp[] = ["reaktionsgleichung"];
+/** Schalter karte bzw. begriffsnetz: nur dann steht der Baustein in der Palette (vorhandene bleiben bearbeitbar) */
+export const KARTE_TYPEN: BlockTyp[] = ["karte"];
+export const BEGRIFFSNETZ_TYPEN: BlockTyp[] = ["begriffsnetz"];
+/** Schalter bild_antippen bzw. bilder_quiz: nur dann stehen die Bausteine in der Palette (vorhandene bleiben bearbeitbar) */
+export const BILDER_TYPEN: BlockTyp[] = ["bild_antippen", "bilder_quiz"];
 export function istFaecherTyp(typ: string): boolean {
   return (FAECHER_TYPEN as string[]).includes(typ);
 }
@@ -588,13 +789,129 @@ export function leererBlock(typ: BlockTyp, materialId?: number): Block {
         start: {},
         frage: { frage: "", antwort: 0, toleranz: 0, einheit: "" },
       };
+    case "bewegung":
+      return {
+        ...b,
+        typ,
+        titel: "Fahrt zur Ampel",
+        text: "Das Auto fährt los, fährt gleichmäßig und bremst vor der Ampel. Beobachte, wie s-t- und v-t-Diagramm mitwachsen.",
+        ansicht: "spielen",
+        koerper: "auto",
+        graphen: "sv",
+        v0: 0,
+        abschnitte: [
+          { art: "beschleunigt", dauer: 4, a: 2.5 },
+          { art: "gleichfoermig", dauer: 4, a: 0 },
+          { art: "bremsen", dauer: 4, a: 2.5 },
+          { art: "stillstand", dauer: 2, a: 0 },
+        ],
+        regler: true,
+        frage: { text: "Wie weit ist das Auto insgesamt gefahren?", antwort: "80", toleranz: 2, einheit: "m", auswahl: [], richtig: 0, erklaerung: "Fläche unter dem v-t-Diagramm: 20 m + 40 m + 20 m = 80 m." },
+      };
+    case "kraefte":
+      return {
+        ...b,
+        typ,
+        titel: "Zwei Kräfte an einer Kiste",
+        text: "Zieh an den Pfeilspitzen (oder wähle einen Pfeil und nimm die Pfeiltasten). Die resultierende Kraft erscheint sofort.",
+        vorlage: "frei",
+        masse: 0,
+        winkel: 30,
+        reibung: 0.3,
+        pfeile: [
+          { name: "F₁", betrag: 40, richtung: 0, fest: false },
+          { name: "F₂", betrag: 30, richtung: 90, fest: false },
+        ],
+        zerlegung: false,
+        frage: { text: "Wie groß ist die resultierende Kraft am Anfang?", antwort: "50", toleranz: 1, einheit: "N", auswahl: [], richtig: 0, erklaerung: "Pythagoras: √(40² + 30²) = 50 N." },
+      };
+    case "welle":
+      return {
+        ...b,
+        typ,
+        titel: "Zwei Wellen überlagern sich",
+        text: "Verändere die Phase der zweiten Welle: Wann verstärken sich die Wellen, wann löschen sie sich aus?",
+        art: "welle",
+        A: 2,
+        lambda: 2,
+        f: 0.5,
+        phase: 0,
+        bereich: 6,
+        zweite: true,
+        A2: 2,
+        phase2: 0,
+        stehend: false,
+        frage: { text: "Bei welcher Phasenverschiebung (0° bis 180°) löschen sich die beiden Wellen ganz aus?", antwort: "180", toleranz: 5, einheit: "°", auswahl: [], richtig: 0, erklaerung: "Gegenphasig (180°): Berg trifft auf Tal." },
+      };
+    case "molekuel":
+      return leererMolekuel(b.id);
+    case "reaktionsgleichung":
+      return leereReaktion(b.id);
+    case "karte":
+      return {
+        ...b,
+        typ,
+        titel: "Landeshauptstädte",
+        text: "Wo liegen die Landeshauptstädte? Setz den Pin so genau wie möglich.",
+        modus: "pin",
+        ausschnitt: "oesterreich",
+        orte: [
+          { ort: "Wien", lat: 48.21, lon: 16.37, titel: "Bundeshauptstadt", text: "Wien ist Bundesland und Bundeshauptstadt zugleich.", jahr: null },
+          { ort: "Graz", lat: 47.07, lon: 15.44, titel: "Landeshauptstadt der Steiermark", text: "Graz ist die zweitgrößte Stadt Österreichs.", jahr: null },
+          { ort: "Innsbruck", lat: 47.27, lon: 11.39, titel: "Landeshauptstadt von Tirol", text: "Innsbruck liegt im Inntal.", jahr: null },
+        ],
+        toleranzKm: toleranzVorschlag("oesterreich"),
+        zeitregler: false,
+      };
+    case "begriffsnetz":
+      return {
+        ...b,
+        typ,
+        titel: "Die Zelle",
+        text: "Setz die fehlenden Begriffe ein.",
+        modus: "begriffe",
+        knoten: [{ begriff: "Zelle" }, { begriff: "Zellkern", luecke: true }, { begriff: "Erbinformation" }, { begriff: "Zellmembran", luecke: true }, { begriff: "Stoffaustausch" }],
+        kanten: [
+          { von: "Zelle", nach: "Zellkern", text: "enthält" },
+          { von: "Zellkern", nach: "Erbinformation", text: "speichert" },
+          { von: "Zelle", nach: "Zellmembran", text: "ist umgeben von" },
+          { von: "Zellmembran", nach: "Stoffaustausch", text: "regelt" },
+        ],
+        positionen: [],
+        ablenker: ["Zellwand"],
+      };
+    case "bild_antippen":
+      return { ...b, typ, titel: "", materialId: materialId ?? 0, alt: "", text: "", stellen: [], modus: "beides", uebung: "antippen" };
+    case "bilder_quiz":
+      return {
+        ...b,
+        typ,
+        titel: "",
+        fragen: [
+          {
+            frage: "",
+            materialId: 0,
+            alt: "",
+            antworten: [
+              { text: "", materialId: 0, alt: "" },
+              { text: "", materialId: 0, alt: "" },
+            ],
+            richtig: 0,
+            erklaerung: "",
+          },
+        ],
+      };
   }
 }
 
 /** Alle Material-ids, die eine Seite verwendet */
 export function verwendeteMaterialien(bloecke: Block[]): number[] {
   const ids = new Set<number>();
-  for (const b of bloecke) if ((b.typ === "bild" || b.typ === "video" || b.typ === "video-stelle" || b.typ === "datei") && b.materialId) ids.add(b.materialId);
+  for (const b of bloecke) {
+    if ((b.typ === "bild" || b.typ === "video" || b.typ === "video-stelle" || b.typ === "datei" || b.typ === "bild_antippen") && b.materialId) ids.add(b.materialId);
+    // Bilder-Quiz: Bild zur Frage und Bild-Antworten
+    if (b.typ === "bilder_quiz") for (const f of b.fragen) for (const x of [f, ...f.antworten]) if (x.materialId) ids.add(x.materialId);
+  }
   return [...ids];
 }
 
@@ -664,6 +981,29 @@ export function bloeckeZuText(bloecke: Block[]): string {
         break;
       case "simulation":
         teile.push(simulationText(b));
+        break;
+      case "bewegung":
+      case "kraefte":
+      case "welle":
+        teile.push(physikText(b));
+        break;
+      case "molekuel":
+        teile.push(molekuelText(b));
+        break;
+      case "reaktionsgleichung":
+        teile.push(reaktionText(b));
+        break;
+      case "karte":
+        teile.push(karteAlsText(b));
+        break;
+      case "begriffsnetz":
+        teile.push(netzAlsText(b));
+        break;
+      case "bild_antippen":
+        teile.push(bildAntippenText(b));
+        break;
+      case "bilder_quiz":
+        teile.push(bilderQuizText(b));
         break;
       case "vokabeln":
         teile.push(`Vokabeln${b.titel ? `: ${b.titel}` : ""} (${b.links} – ${b.rechts})\n` + b.paare.map((x) => `- ${x.wort} = ${x.bedeutung}`).join("\n"));
@@ -981,6 +1321,89 @@ export const kiBlockSchema = z.discriminatedUnion("typ", [
     start: z.array(z.object({ name: z.string(), wert: z.number() })),
     frage: z.object({ frage: z.string(), antwort: z.number(), toleranz: z.number(), einheit: z.string() }),
   }),
+  // Paket C Physik (lib/ki-bau.ts physikKiText): nur Zahlen und Auswahl – die App rechnet und zeichnet selbst
+  z.object({
+    typ: z.literal("bewegung"),
+    titel: z.string(),
+    text: z.string(),
+    ansicht: z.enum(["spielen", "deuten"]),
+    koerper: z.enum(["auto", "kugel"]),
+    graphen: z.enum(BEWEGUNG_GRAPHEN),
+    v0: z.number(),
+    abschnitte: z.array(z.object({ art: z.enum(ABSCHNITT_ARTEN), dauer: z.number(), a: z.number() })),
+    regler: z.boolean(),
+    frage: kiBildFrage,
+  }),
+  z.object({
+    typ: z.literal("kraefte"),
+    titel: z.string(),
+    text: z.string(),
+    vorlage: z.enum(KRAEFTE_VORLAGEN),
+    masse: z.number(),
+    winkel: z.number(),
+    reibung: z.number(),
+    pfeile: z.array(z.object({ name: z.string(), betrag: z.number(), richtung: z.number(), fest: z.boolean() })),
+    zerlegung: z.boolean(),
+    frage: kiBildFrage,
+  }),
+  z.object({
+    typ: z.literal("welle"),
+    titel: z.string(),
+    text: z.string(),
+    art: z.enum(WELLE_ARTEN),
+    A: z.number(),
+    lambda: z.number(),
+    f: z.number(),
+    phase: z.number(),
+    bereich: z.number(),
+    zweite: z.boolean(),
+    A2: z.number(),
+    phase2: z.number(),
+    stehend: z.boolean(),
+    frage: kiBildFrage,
+  }),
+  // Schalter molekuel / reaktionsgleichung (lib/ki-bau.ts CHEMIE_TEXT): Prepped prüft Summenformel bzw. Ausgleichbarkeit selbst
+  molekuelKiSchema,
+  reaktionKiSchema,
+  // Schalter karte (lib/ki-bau.ts KARTE_TEXT): Orte mit Koordinaten; jahr 0 = kein Jahr
+  z.object({
+    typ: z.literal("karte"),
+    titel: z.string(),
+    text: z.string(),
+    modus: z.enum(KARTEN_MODI),
+    ausschnitt: z.enum(KARTEN_AUSSCHNITTE),
+    orte: z.array(z.object({ ort: z.string(), lat: z.number(), lon: z.number(), titel: z.string(), text: z.string(), jahr: z.number() })),
+    toleranzKm: z.number(),
+    zeitregler: z.boolean(),
+  }),
+  // Schalter begriffsnetz (lib/ki-bau.ts BEGRIFFSNETZ_TEXT): Positionen macht der Browser selbst
+  z.object({
+    typ: z.literal("begriffsnetz"),
+    titel: z.string(),
+    text: z.string(),
+    modus: z.enum(NETZ_MODI),
+    knoten: z.array(z.object({ begriff: z.string(), luecke: z.boolean() })),
+    kanten: z.array(z.object({ von: z.string(), nach: z.string(), text: z.string(), luecke: z.boolean() })),
+    ablenker: z.array(z.string()),
+  }),
+  // Schalter bild_antippen (+ freie_bilder, lib/ki-bau.ts BILDER_BAUSTEINE_TEXT): Bild-Wunsch + Stellen OHNE Koordinaten
+  // (die KI sieht das Bild nicht – die Lehrkraft setzt die Punkte; bis dahin „Erkunden“ mit Liste)
+  z.object({ typ: z.literal("bild_antippen"), titel: z.string(), suche: z.string(), alt: z.string(), text: z.string(), stellen: z.array(z.object({ titel: z.string(), text: z.string() })), uebung: z.enum(ANTIPP_UEBUNGEN) }),
+  // Schalter bilder_quiz (+ freie_bilder): Bild-Wünsche je Frage/Antwort (suche leer = kein Bild)
+  z.object({
+    typ: z.literal("bilder_quiz"),
+    titel: z.string(),
+    fragen: z.array(
+      z.object({
+        frage: z.string(),
+        suche: z.string(),
+        alt: z.string(),
+        antworten: z.array(z.object({ text: z.string(), suche: z.string(), alt: z.string() })),
+        richtig: z.number().int(),
+        erklaerung: z.string(),
+      }),
+    ),
+  }),
 ]);
 
 export const kiSeiteSchema = z.object({
@@ -1009,6 +1432,11 @@ export function kiSeiteLesen(roh: unknown) {
     // trotzdem nicht passt, fällt allein weg, statt die ganze Seite zu verwerfen
     const r = roh as { bloecke: Record<string, unknown>[] };
     r.bloecke = r.bloecke.filter((b) => {
+      // Paket C Physik: fehlende Felder aus dem leeren Baustein, kaputte fallen allein weg
+      if (typeof b?.typ === "string" && istPhysikTyp(b.typ)) {
+        physikErgaenzen(b);
+        return kiBlockSchema.safeParse(b).success;
+      }
       if (b?.typ !== "geometrie" && b?.typ !== "diagramm") return true;
       grafikErgaenzen(b);
       return kiBlockSchema.safeParse(b).success;
@@ -1042,6 +1470,20 @@ function grafikErgaenzen(b: Record<string, unknown>) {
     teile("bereiche", { von_offen: false, bis_offen: false, label: "" });
   }
   if (b.frage && typeof b.frage === "object") fuellen(b.frage as Record<string, unknown>, { text: "", antwort: "", toleranz: 0, einheit: "", auswahl: [], richtig: 0, erklaerung: "" });
+}
+
+/** Paket C Physik: fehlende Felder eines KI-Bausteins mit den Werten des leeren Bausteins füllen (Listen leer) */
+function physikErgaenzen(b: Record<string, unknown>) {
+  const leer = leererBlock(b.typ as PhysikTyp) as Record<string, unknown>;
+  for (const [k, v] of Object.entries(leer)) {
+    if (k === "id") continue;
+    if (b[k] === undefined || b[k] === null) b[k] = Array.isArray(v) ? [] : k === "frage" ? {} : structuredClone(v);
+  }
+  if (b.frage && typeof b.frage === "object") {
+    const f = b.frage as Record<string, unknown>;
+    for (const [k, v] of Object.entries({ text: "", antwort: "", toleranz: 0, einheit: "", auswahl: [], richtig: 0, erklaerung: "" })) if (f[k] === undefined || f[k] === null) f[k] = structuredClone(v);
+  }
+  if (b.typ === "kraefte" && Array.isArray(b.pfeile)) for (const p of b.pfeile as Record<string, unknown>[]) if (p && typeof p === "object" && typeof p.fest !== "boolean") p.fest = false;
 }
 
 /** Videos, auf die die KI verweisen darf: Material-id → letzte gültige Sekunde (null = Länge unbekannt) */
@@ -1078,10 +1520,27 @@ export function kiBloeckeUebernehmen(ki: KiSeite["bloecke"], alt: Block[], video
       aus.push({ id: neueId(), typ: "video-stelle", materialId: k.materialId, start: sek, titel: k.titel.trim().slice(0, 200) });
       continue;
     }
+    // Bilder-Bausteine: die Bild-Wünsche hat der Server vorher aufgelöst (materialId), sonst Text-Ersatz bzw. weg
+    if (k.typ === "bild_antippen") {
+      const b = bildAntippenAusKi(k);
+      if (b) aus.push(b);
+      continue;
+    }
+    if (k.typ === "bilder_quiz") {
+      const b = bilderQuizAusKi(k);
+      if (b) aus.push(b);
+      continue;
+    }
     // Simulation: Startwerte kommen als Liste, gespeichert wird { name: wert }
     if (k.typ === "simulation") {
       const sim = simulationAusKi(k);
       if (sim) aus.push(sim);
+      continue;
+    }
+    // Chemie: Molekül nur, wenn Atome und Summenformel zusammenpassen; Gleichung nur, wenn eindeutig ausgleichbar
+    if (k.typ === "molekuel" || k.typ === "reaktionsgleichung") {
+      const c = k.typ === "molekuel" ? molekuelAusKi(k, neueId()) : reaktionAusKi(k, neueId());
+      if (c) aus.push(c);
       continue;
     }
     const kandidat = { ...k, id: neueId() } as Block;
@@ -1218,6 +1677,22 @@ export function kiBlockSaeubern(b: Block): Block | null {
       return diagrammSaeubern(b);
     case "simulation":
       return simulationSaeubern(b);
+    case "bewegung":
+    case "kraefte":
+    case "welle":
+      return physikSaeubern(b);
+    case "molekuel":
+      return molekuelSaeubern(b);
+    case "reaktionsgleichung":
+      return reaktionSaeubern(b);
+    case "karte":
+      return karteSaeubern(b);
+    case "begriffsnetz":
+      return begriffsnetzSaeubern(b);
+    case "bild_antippen":
+      return bildAntippenSaeubern(b);
+    case "bilder_quiz":
+      return bilderQuizSaeubern(b);
     default:
       return b;
   }
@@ -1538,3 +2013,283 @@ export function simulationText(b: SimulationBlock): string {
 
 /** Alle Modell-Namen (für die KI-Beschreibung) */
 export const SIMULATION_MODELLE = SIM_MODELL_IDS;
+
+/* ------------------------------------------------------------------ */
+/* Paket C Physik (Schalter bewegung, kraefte, welle; lib/physik.ts)   */
+/* ------------------------------------------------------------------ */
+
+export type BewegungBlock = Extract<Block, { typ: "bewegung" }>;
+export type KraefteBlock = Extract<Block, { typ: "kraefte" }>;
+export type WelleBlock = Extract<Block, { typ: "welle" }>;
+export type PhysikBlock = BewegungBlock | KraefteBlock | WelleBlock;
+
+/** Werte auf die Grenzen bringen (KI-Seitenbau); null, wenn nichts Zeichenbares übrig bleibt */
+export function physikSaeubern(b: PhysikBlock): PhysikBlock | null {
+  const frage = bildFrageSaeubern(b.frage);
+  const titel = b.titel.trim().slice(0, 300);
+  switch (b.typ) {
+    case "bewegung": {
+      const abschnitte = abschnitteSauber(b.abschnitte);
+      if (!abschnitte.length) return null;
+      return { ...b, titel, frage, v0: begrenzt(b.v0, BEWEGUNG.v0.min, BEWEGUNG.v0.max, 0), abschnitte };
+    }
+    case "kraefte": {
+      const pfeile = pfeileSauber(b.pfeile);
+      const masse = begrenzt(b.masse, KRAEFTE.masse.min, KRAEFTE.masse.max, 0);
+      if (!pfeile.length && !(masse > 0)) return null;
+      return { ...b, titel, frage, pfeile, masse, winkel: begrenzt(b.winkel, KRAEFTE.winkel.min, KRAEFTE.winkel.max, 30), reibung: begrenzt(b.reibung, KRAEFTE.reibung.min, KRAEFTE.reibung.max, 0) };
+    }
+    case "welle": {
+      const w = welleWerteSauber(b);
+      return { ...b, ...w, titel, frage, bereich: begrenzt(b.bereich, WELLE.bereich.min, WELLE.bereich.max, 6), stehend: b.art === "welle" && b.zweite && b.stehend };
+    }
+  }
+}
+
+/** Physik-Baustein als lesbarer Text (für Tutor, Suche und als Ersatz ohne Schalter) – mit allen Werten und der Frage */
+export function physikText(b: PhysikBlock): string {
+  const frage = bildFrageArt(b.frage) ? ["", ...bildFrageText(b.frage)] : [];
+  const kopf = (name: string) => `**${name}${b.titel.trim() ? `: ${b.titel.trim()}` : ""}**`;
+  const zeilen: string[] = [];
+  switch (b.typ) {
+    case "bewegung": {
+      const st = bewegungStuecke(b.v0, b.abschnitte);
+      const k = bewegungKennwerte(st);
+      const abschnitte = abschnitteSauber(b.abschnitte);
+      let t = 0;
+      zeilen.push(kopf(b.ansicht === "deuten" ? "Bewegungsdiagramm" : "Bewegung"), b.text.trim(), "", `- Start: v₀ = ${wertText(begrenzt(b.v0, BEWEGUNG.v0.min, BEWEGUNG.v0.max, 0), "m/s")}`);
+      abschnitte.forEach((x, i) => {
+        const ende = bewegungZustand(st, t + x.dauer);
+        const a = x.art === "beschleunigt" ? `, a = ${wertText(x.a, "m/s²")}` : x.art === "bremsen" ? `, a = ${wertText(-Math.abs(x.a), "m/s²")}` : "";
+        zeilen.push(`- Abschnitt ${i + 1}: ${ABSCHNITT_NAME[x.art]} von ${wertText(t, "s")} bis ${wertText(t + x.dauer, "s")}${a} → danach s = ${wertText(ende.s, "m", 1)}, v = ${wertText(ende.v, "m/s", 1)}`);
+        t += x.dauer;
+      });
+      zeilen.push(`- Ergebnis: Gesamtweg = ${wertText(k.weg, "m", 1)}, Gesamtzeit = ${wertText(k.dauer, "s")}, höchste Geschwindigkeit = ${wertText(k.vMax, "m/s", 1)} (${wertText(k.vMax * 3.6, "km/h", 1)})`);
+      break;
+    }
+    case "kraefte": {
+      const e = kraefteRechnen(b);
+      const name = { gewicht: "Gewichtskraft", normal: "Normalkraft", reibung: "Reibungskraft", eigen: "Kraft" } as const;
+      const vorlage = b.vorlage === "ebene" ? `schiefe Ebene mit ${wertText(begrenzt(b.winkel, KRAEFTE.winkel.min, KRAEFTE.winkel.max, 30), "°")}` : KRAEFTE_VORLAGE_NAME[b.vorlage];
+      zeilen.push(kopf("Kräfte"), b.text.trim(), "", `- Vorlage: ${vorlage}${gewicht(b.masse) > 0 ? `, Masse m = ${wertText(b.masse, "kg")} (g = 9,81 m/s²)` : ""}${(b.vorlage === "ebene" || b.vorlage === "tisch") && b.reibung > 0 ? `, Reibungszahl μ = ${wertText(b.reibung, "", 2)}` : ""} – Richtungen: 0° = nach rechts, 90° = nach oben`);
+      for (const f of e.kraefte) zeilen.push(`- ${name[f.art]} ${f.name} = ${wertText(f.betrag, "N", 1)}, Richtung ${wertText(f.richtung, "°", 0)}`);
+      if (e.ebene && e.ebene.winkel > 0) zeilen.push(`- Gewicht zerlegt: Hangabtrieb ${wertText(e.ebene.hangabtrieb, "N", 1)}, Normalanteil ${wertText(e.ebene.normalanteil, "N", 1)}`);
+      zeilen.push(e.gleichgewicht ? "- Ergebnis: Kräftegleichgewicht (resultierende Kraft 0 N)" : `- Ergebnis: resultierende Kraft = ${wertText(e.res.betrag, "N", 1)}, Richtung ${wertText(e.res.richtung, "°", 0)}`);
+      break;
+    }
+    case "welle": {
+      const w = welleWerteSauber(b);
+      const k = welleKennwerte(w);
+      const welle = b.art === "welle";
+      zeilen.push(
+        kopf(welle ? "Welle" : "Schwingung"),
+        b.text.trim(),
+        "",
+        `- ${welle ? "y = A·sin(2π·(x/λ − f·t) + φ)" : "y = A·sin(2π·f·t + φ)"} mit A = ${wertText(w.A, "cm")}${welle ? `, λ = ${wertText(w.lambda, "m")}` : ""}, f = ${wertText(w.f, "Hz")}, φ = ${wertText(w.phase, "°")}`,
+        `- Periodendauer T = ${wertText(k.T, "s")}${welle ? `, Ausbreitungsgeschwindigkeit c = λ·f = ${wertText(k.c, "m/s")}` : ""}`,
+      );
+      if (b.zweite) {
+        const u = ueberlagerung(w);
+        const stehend = welle && b.stehend;
+        zeilen.push(`- zweite ${welle ? "Welle" : "Schwingung"}: A₂ = ${wertText(w.A2, "cm")}, φ₂ = ${wertText(w.phase2, "°")}${stehend ? ", läuft entgegen (stehende Welle)" : ""}`);
+        if (stehend) zeilen.push(`- Überlagerung: stehende Welle, Knoten im Abstand λ/2 = ${wertText(w.lambda / 2, "m")}`);
+        else zeilen.push(`- Überlagerung: Phasenunterschied ${wertText(phasenDifferenz(w), "°", 0)} → ${{ konstruktiv: "konstruktiv (verstärkt)", destruktiv: "destruktiv (abgeschwächt)", ausloeschung: "Auslöschung", teilweise: "teilweise verstärkt" }[u.art]}, Amplitude der Summe ${wertText(u.amplitude, "cm")}`);
+      }
+      break;
+    }
+  }
+  return [...zeilen, ...frage].filter((z, i, l) => z.trim() || (i > 0 && l[i - 1].trim())).join("\n").trim();
+}
+
+/* ------------------------------------------------------------------ */
+/* Karte und Begriffsnetz (Schalter karte bzw. begriffsnetz, Paket D)   */
+/* ------------------------------------------------------------------ */
+
+export type KarteBlock = Extract<Block, { typ: "karte" }>;
+export type BegriffsnetzBlock = Extract<Block, { typ: "begriffsnetz" }>;
+
+/** Nur Orte mit Namen und gültigen Koordinaten (höchstens 40); ohne Ort bleibt nichts übrig */
+export function karteSaeubern(b: KarteBlock): KarteBlock | null {
+  const orte = gueltigeOrte(b.orte)
+    .slice(0, 40)
+    .map((o) => ({ ort: o.ort.trim().slice(0, 120), lat: Math.round(o.lat * 1e4) / 1e4, lon: Math.round(o.lon * 1e4) / 1e4, titel: o.titel.trim().slice(0, 200), text: o.text.trim().slice(0, 4000), jahr: typeof o.jahr === "number" && Number.isFinite(o.jahr) && o.jahr !== 0 ? Math.round(o.jahr) : null }));
+  if (!orte.length) return null;
+  const toleranzKm = Number.isFinite(b.toleranzKm) && b.toleranzKm >= 1 ? Math.min(5000, b.toleranzKm) : toleranzVorschlag(b.ausschnitt);
+  return { ...b, titel: b.titel.trim().slice(0, 300), orte, toleranzKm, zeitregler: b.zeitregler && orte.some((o) => o.jahr !== null) };
+}
+
+/** Eindeutige Begriffe, Pfeile nur zwischen vorhandenen Begriffen; weniger als 2 Begriffe = nichts */
+export function begriffsnetzSaeubern(b: BegriffsnetzBlock): BegriffsnetzBlock | null {
+  const s = netzSaeubern(b);
+  if (s.knoten.length < 2) return null;
+  const ablenker = [...new Set((b.ablenker ?? []).map((a) => a.replace(/\s+/g, " ").trim()).filter(Boolean))].slice(0, 8);
+  return { ...s, titel: b.titel.trim().slice(0, 300), knoten: s.knoten.slice(0, 30), kanten: s.kanten.slice(0, 60), ablenker };
+}
+
+/* ------------------------------------------------------------------ */
+/* Bilder-Bausteine (Schalter bild_antippen, bilder_quiz)              */
+/* ------------------------------------------------------------------ */
+
+export type BildAntippenBlock = Extract<Block, { typ: "bild_antippen" }>;
+export type BilderQuizBlock = Extract<Block, { typ: "bilder_quiz" }>;
+export type AntippStelle = BildAntippenBlock["stellen"][number];
+export type BilderFrage = BilderQuizBlock["fragen"][number];
+
+/** Vorgabe für den Trefferbereich (Radius in % der Bildbreite) */
+export const ANTIPP_RADIUS = 6;
+
+/** Stellen mit Titel (leere zählen nicht) */
+export function antippStellen(b: BildAntippenBlock): AntippStelle[] {
+  return b.stellen.filter((s) => s.titel.trim());
+}
+
+/** Ist die Stelle schon auf dem Bild gesetzt? */
+export function hatPosition(s: AntippStelle): s is AntippStelle & { x: number; y: number } {
+  return typeof s.x === "number" && typeof s.y === "number";
+}
+
+/** Üben geht erst ab zwei Stellen auf dem Bild (sonst gibt es nichts zu suchen oder zuzuordnen) */
+export function antippenUebbar(b: BildAntippenBlock): boolean {
+  return b.modus !== "erkunden" && b.materialId > 0 && antippStellen(b).filter(hatPosition).length >= 2;
+}
+
+/**
+ * Treffer-Prüfung in echten Pixeln: (px, py) in Prozent der Bildbreite/-höhe, breite/hoehe = angezeigte Größe in px.
+ * Liefert die getroffene Stelle (die nächste, deren Bereich den Punkt enthält) oder -1. `mindestPx` = kleinster
+ * Trefferradius in Pixeln (damit ein Finger auch kleine Punkte trifft).
+ */
+export function antippTreffer(stellen: AntippStelle[], px: number, py: number, breite: number, hoehe: number, mindestPx = 22): number {
+  let beste = -1;
+  let besteAbstand = Infinity;
+  stellen.forEach((s, i) => {
+    if (!hatPosition(s)) return;
+    const dx = ((px - s.x) * breite) / 100;
+    const dy = ((py - s.y) * hoehe) / 100;
+    const abstand = Math.hypot(dx, dy);
+    const radius = Math.max(mindestPx, (s.r * breite) / 100);
+    if (abstand <= radius && abstand < besteAbstand) {
+      beste = i;
+      besteAbstand = abstand;
+    }
+  });
+  return beste;
+}
+
+const prozent = (n: number | null) => (n === null || !Number.isFinite(n) ? null : Math.round(Math.min(100, Math.max(0, n)) * 10) / 10);
+
+/** Stellen ohne Titel weg, Koordinaten in 0–100, Radius 1–50 */
+export function bildAntippenSaeubern(b: BildAntippenBlock): BildAntippenBlock | null {
+  const stellen = b.stellen
+    .filter((s) => s.titel.trim())
+    .slice(0, 20)
+    .map((s) => {
+      const x = prozent(s.x);
+      const y = prozent(s.y);
+      return { titel: s.titel.trim().slice(0, 200), text: s.text.trim().slice(0, 2000), x: x === null || y === null ? null : x, y: x === null || y === null ? null : y, r: Math.min(50, Math.max(1, Number.isFinite(s.r) ? s.r : ANTIPP_RADIUS)) };
+    });
+  if (stellen.length < 2) return null;
+  return { ...b, titel: b.titel.trim().slice(0, 300), alt: b.alt.trim().slice(0, 300), stellen };
+}
+
+/** Fragen mit mindestens zwei Antworten (Text oder Bild); richtig innerhalb */
+export function bilderQuizSaeubern(b: BilderQuizBlock): BilderQuizBlock | null {
+  const fragen = bilderQuizFragen(b).slice(0, 30);
+  return fragen.length ? { ...b, titel: b.titel.trim().slice(0, 300), fragen } : null;
+}
+
+/** Brauchbare Fragen: Frage-Text oder -Bild, mindestens zwei Antworten mit Text oder Bild, `richtig` zeigt auf eine davon */
+export function bilderQuizFragen(b: BilderQuizBlock): BilderFrage[] {
+  return b.fragen
+    .map((f) => {
+      const antworten = f.antworten.filter((a) => a.text.trim() || a.materialId > 0);
+      // `richtig` zählt in der ursprünglichen Liste – nach dem Filtern neu bestimmen
+      const richtigAlt = f.antworten[f.richtig];
+      const richtig = richtigAlt ? antworten.indexOf(richtigAlt) : -1;
+      return { ...f, antworten, richtig };
+    })
+    .filter((f) => (f.frage.trim() || f.materialId > 0) && f.antworten.length >= 2 && f.richtig >= 0 && f.richtig < f.antworten.length);
+}
+
+/** Hat die Frage Bild-Antworten? (dann steht der Antwort-Text erst nach dem Prüfen da) */
+export function bildAntworten(f: BilderFrage): boolean {
+  return f.antworten.some((a) => a.materialId > 0);
+}
+
+const einzeilig = (s: string) => s.replace(/\s+/g, " ").trim();
+
+/** Bild mit Antippstellen als Text (Tutor, Suche, Ersatz ohne Schalter): Bild-Alt-Text, Auftrag, nummerierte Liste */
+export function bildAntippenText(b: BildAntippenBlock): string {
+  const stellen = antippStellen(b);
+  return [
+    `**${b.titel.trim() || "Bild mit Antippstellen"}**`,
+    b.alt.trim() ? `[Bild: ${einzeilig(b.alt)}]` : "",
+    b.text.trim(),
+    stellen.map((s, i) => `${i + 1}. ${einzeilig(s.titel)}${s.text.trim() ? ` – ${einzeilig(s.text)}` : ""}`).join("\n"),
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+/** Bilder-Quiz als Text (Tutor, Suche): Fragen, Antworten (Bilder über den Alt-Text), Lösung und Erklärung */
+export function bilderQuizText(b: BilderQuizBlock): string {
+  const antwortText = (a: BilderFrage["antworten"][number]) => [a.text.trim(), a.materialId > 0 ? `[Bild: ${einzeilig(a.alt || a.text)}]` : ""].filter(Boolean).join(" ");
+  const fragen = bilderQuizFragen(b).map((f, i) =>
+    [
+      `${i + 1}. ${einzeilig(f.frage)}${f.materialId > 0 ? ` [Bild: ${einzeilig(f.alt)}]` : ""}`,
+      ...f.antworten.map((a, j) => `   ${String.fromCharCode(65 + j)}) ${antwortText(a)}${j === f.richtig ? " (richtig)" : ""}`),
+      f.erklaerung.trim() ? `   Erklärung: ${einzeilig(f.erklaerung)}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  );
+  return [`**Bilder-Quiz${b.titel.trim() ? `: ${b.titel.trim()}` : ""}**`, ...fragen].join("\n\n");
+}
+
+type KiBildWunsch = { materialId?: number };
+
+/** KI → Bild mit Antippstellen (ohne Koordinaten); ohne aufgelöstes Bild bleibt der Inhalt als Merke-Liste */
+function bildAntippenAusKi(k: Extract<KiSeite["bloecke"][number], { typ: "bild_antippen" }>): Block | null {
+  const materialId = (k as KiBildWunsch).materialId;
+  const stellen = k.stellen.filter((s) => s.titel.trim()).map((s) => ({ titel: s.titel, text: s.text, x: null, y: null, r: ANTIPP_RADIUS }));
+  if (typeof materialId !== "number" || materialId <= 0) {
+    if (stellen.length < 2) return null;
+    const liste = stellen.map((s, i) => `${i + 1}. **${einzeilig(s.titel)}**${s.text.trim() ? ` – ${einzeilig(s.text)}` : ""}`).join("\n");
+    const g = blockSchema.safeParse({ id: neueId(), typ: "kasten", art: "merke", titel: k.titel.trim().slice(0, 300), md: [k.text.trim(), liste].filter(Boolean).join("\n\n") });
+    return g.success ? g.data : null;
+  }
+  const roh: BildAntippenBlock = { id: neueId(), typ: "bild_antippen", titel: k.titel, materialId, alt: k.alt.trim() || k.titel || k.suche, text: k.text, stellen, modus: "beides", uebung: k.uebung };
+  const sauber = bildAntippenSaeubern(roh);
+  if (!sauber) return null;
+  const g = blockSchema.safeParse(sauber);
+  return g.success ? g.data : null;
+}
+
+/** KI → Bilder-Quiz: Antworten mit nicht gefundenem Bild bleiben als Text (sonst fällt die Frage weg), Frage-Bild optional */
+function bilderQuizAusKi(k: Extract<KiSeite["bloecke"][number], { typ: "bilder_quiz" }>): Block | null {
+  const id = (x: object) => {
+    const m = (x as KiBildWunsch).materialId;
+    return typeof m === "number" && m > 0 ? m : 0;
+  };
+  const fragen = k.fragen.map((f) => {
+    const antworten = f.antworten.map((a) => {
+      const materialId = id(a);
+      // Bild gewünscht, aber nicht gefunden und kein Text: die Antwort taugt nicht (die Frage fällt dann weg)
+      if (a.suche.trim() && !materialId && !a.text.trim()) return { text: "", materialId: 0, alt: "" };
+      return { text: a.text.trim().slice(0, 300), materialId, alt: (a.alt.trim() || a.text.trim() || a.suche.trim()).slice(0, 300) };
+    });
+    const fehlt = f.antworten.some((a, j) => a.suche.trim() && !antworten[j].materialId && !antworten[j].text);
+    const materialId = id(f);
+    return {
+      frage: f.frage.trim().slice(0, 2000),
+      materialId,
+      alt: materialId ? (f.alt.trim() || f.suche.trim()).slice(0, 300) : "",
+      antworten: fehlt ? [] : antworten.slice(0, 6),
+      richtig: Math.max(0, Math.min(5, f.richtig)),
+      erklaerung: f.erklaerung.trim(),
+    };
+  });
+  const sauber = bilderQuizSaeubern({ id: neueId(), typ: "bilder_quiz", titel: k.titel, fragen });
+  if (!sauber) return null;
+  const g = blockSchema.safeParse(sauber);
+  return g.success ? g.data : null;
+}

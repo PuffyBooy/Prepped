@@ -397,6 +397,47 @@ einen Link zum Passwort-Festlegen.
     (`uebungsset.fokus = "fehlertraining"` bzw. `"fehlertraining:<id>"`), gebaut und geprüft wie jedes Set (Budget, Plus
     „eigene Übungen“). Kinderschutz streng (`kiSperreStreng`): ohne „mindestens 14“ bzw. Eltern-OK zeigt der Knopf einen
     Hinweis, das Wiederholen geht weiter. Schalter aus = Fehlerheft wie vorher.
+- **„Heute“ arbeitet mit dir** (nur Schüler:innen, nicht beim „Als Nutzer ansehen“; `app/heute-interaktiv-laden.tsx`,
+  `app/HeuteInteraktiv.tsx`, Texte `app/heute-interaktiv-texte.ts`, Test p185 und `tests/einheit/heute-interaktiv.ts`).
+  Höchstens EIN ungefragter Hinweis zusätzlich zur Begrüßung: zuerst „Lernplan angepasst“, sonst die Kurz-Revanche;
+  während der Einführungs-Tour keiner.
+  - **Heute weiß, was gestern war** (Schalter `heute_gestern`; `lib/heute-gestern.ts` Regeln, `lib/heute-gestern-daten.ts`):
+    statt der festen Zeile unter dem Gruß eine Zeile zum letzten Lernen der letzten 30 Tage (Prüfungsmodus-Ergebnis mit
+    offenen Fehlern, offene Fehler einer Übung, zuletzt gelesene Seite, Lernplan von heute) mit Knopf genau dorthin.
+    Ohne KI, mehrere Satz-Varianten (je Person und Tag fest). Ergebnis-Zahlen erst ab 50 %, nie „x Tage nicht gelernt“;
+    nach 3+ Tagen „Schön, dass du wieder da bist – zuletzt am Montag …“. Nichts da: alte Zeile.
+  - **Kurz-Revanche** (Schalter `fehler_revanche`; `revancheLesen` in `lib/fehler-training.ts`): ein fälliger Fehler (nur
+    Übungsarten, die sich selbst auswerten) zum direkt Lösen auf „Heute“ – frühestens am Tag nach dem Eintragen,
+    höchstens eine pro Tag, „Später“ blendet sie für heute aus (Cookie `revanche_weg`). Gleiche Leitner-Stufen und
+    Spalten wie das Fehler-Training, auch wenn dessen Schalter aus ist; gelernt = Abhak-Moment. Ersetzt dort die Zeile
+    „Heute dran: n Fehler“ (Link „Alle n im Training“).
+  - **Lernplan passt sich an** (Schalter `plan_anpassen`, braucht `tagesziel`; `verpassteVerteilen` in
+    `lib/dranbleiben-rechnen.ts`, `planAnpassen` in `lib/dranbleiben.ts`): Ausgelassene Lerntage (vor heute, nicht
+    abgehakt) geben ihre Themen an die nächsten Tage ab heute ab (zuerst die leersten; der Wiederholungstag nur, wenn
+    nichts anderes bleibt). Läuft am Server beim Anzeigen von Heute und Dranbleiben, idempotent (der ausgelassene Tag ist
+    danach leer, „verschoben auf Mi“). Hinweis „Kein Stress, ich hab's auf Mi und Do verteilt“ (knapp: ehrlicher Satz
+    mit Vorschlag) mit kurzer Animation (nicht bei reduzierter Bewegung), „Rückgängig“ (Tage wie vorher, werden nicht
+    wieder verteilt) und „Passt“. Gespeichert in `dranbleiben.lernplaene` (`anpassung`, `behalten`), keine neue Tabelle.
+
+- **Prepped arbeitet mit dir beim Üben** (drei Schalter, Beta; `components/ueben/`, Regeln ohne KI in
+  `lib/naechster-schritt.ts`, Daten in `lib/naechster-schritt-server.ts`). Nie im Prüfungsmodus (Übungsset-Prüfung,
+  Probeschularbeit, Probe-Matura). Jeder Schalter aus = wie vorher.
+  - **Feld meldet sich sofort** (`feld_sofort`): Lücken (Lückentext), Ergebnisfelder (Rechnen, Mathe-Variante) und das
+    Feld beim „Selbst probieren“ im Rechenweg färben sich beim Verlassen leise grün oder bekommen einen orangen Rand mit
+    „nochmal schauen“ – nur wenn etwas drinsteht, ohne die Lösung zu zeigen. Geprüft wird mit derselben Logik wie beim
+    „Prüfen“. Weitertippen nimmt die Markierung weg; nach „Prüfen“ zählt nur noch die normale Auswertung mit
+    „Warum falsch?“ (kein doppelter Hinweis). `app/layout.tsx` setzt dafür `<html data-feld-sofort>`.
+  - **Ergebnis mit nächstem Schritt** (`naechster_schritt`): Ergebniskarten zeigen genau einen Vorschlag mit Knopf –
+    Übungsset (Übungs- und Prüfungsmodus), Quiz auf der Lernseite, Fehler-Training, Probeschularbeit. Alles richtig →
+    „Nächstes Thema: …“ (zuerst ein Thema, das laut Wissenslandkarte darauf aufbaut, sonst das nächste in der
+    Reihenfolge des Fachs; im Fehler-Training: ein neues Übungsset). Knapp (1 Fehler oder ab 85 %) → „Nochmal mit neuen
+    Zahlen“ (Übungsset: andere Zufallszahlen beim Rechnen; Probeschularbeit: eine neue). Sonst → „2 Fehler sind im
+    Fehlerheft – in 5 Min. wiederholen“ (Fehler-Training, wenn an; sonst Fehlerheft; 2,5 Minuten je Fehler, 5–20).
+    Im Übungsmodus eines Sets erscheint dafür eine kleine Ergebniskarte, sobald alle auswertbaren Bausteine geprüft sind.
+  - **Vorher schätzen, nachher staunen** (`selbst_einschaetzen`): Vor einem Übungsset (Übungsmodus) optional
+    😬 / 🙂 / 😎 – ein Tipp, „Überspringen“ geht immer. Die Ergebniskarte vergleicht („Du warst unsicher und hast 7 von 8 –
+    du kannst mehr, als du denkst“ / „…, aber 3 von 8 – schau dir die Fehler an“). Gemerkt wird je Set nur im Browser
+    (`localStorage`), nichts am Server.
 - **Budget:** *Admin → KI → Monatsbudget pro Schüler:in* (Standard 1 $, 0 = aus) gilt für Übungssets und Podcasts.
 - **Podcasts:** Auf jeder Themenseite „🎧 Podcast erstellen“: Die KI schreibt ein Gespräch (Lehrerin und Schüler) aus dem
   Stoff, ElevenLabs spricht es. Einmal pro Thema, dann für alle mit Zugang. Player mit Tempo, Kapiteln, ±15 s, Mitlesen und
@@ -572,6 +613,82 @@ jeder Tutor-Antwort; einmal nach 14 Tagen „Würdest du Prepped weiterempfehlen
   (nicht im Fehlerheft). Im Baukasten: Modell, Startwerte, Arbeitsauftrag und Frage (mit Beispiel-Frage je Modell).
   Beim KI-Seitenbau darf die KI höchstens eine Simulation mit einem der Modelle einsetzen. Schalter aus: der Baustein
   steht als kurzer Text da (Werte, Ergebnis, Frage mit Lösung), die Galerie ist weg.
+- **Physik-Bausteine** (Paket C; Schalter „bewegung“, „kraefte“, „welle“ – je einer pro Baustein; `lib/physik.ts`,
+  `components/bloecke/Physik.tsx`): frei im Baukasten einstellbar (Gruppe „Physik“), ohne KI nutzbar (auch unter 14),
+  selbst als SVG gezeichnet. Die festen Modelle der Simulationen (Wurf, Pendel, Feder, freier Fall, schiefe Ebene als
+  Graph) bleiben dort; Achsen, Zahlen, Regler und Animation kommen von dort.
+  - **Bewegung**: oben fährt ein Auto (oder eine Kugel), darunter wachsen s-t- und v-t-Diagramm (optional a-t) mit.
+    Abschnitte nacheinander (gleichförmig, beschleunigt, bremsen bis zum Stillstand, Stillstand), Startgeschwindigkeit;
+    Abspielen/Stopp, „Schritt“, Zeitzeiger als Regler oder im Diagramm ziehen, Regler für v₀ und a, Werte (t, s, v in
+    m/s und km/h, a). Ansicht „Diagramm deuten“: nur die fertigen Diagramme und die Frage.
+  - **Kräfte und Pfeile**: Kraftpfeile an einem Körper – Spitze ziehen (Maus/Finger), mit Tab wählen und Pfeiltasten
+    (↑/↓ Betrag, ←/→ Richtung) oder Zahlenfelder; Pfeile können „fest“ sein. Resultierende Kraft sofort,
+    Kräftegleichgewicht wird erkannt, Zerlegung x/y (auf der Ebene entlang/senkrecht) zuschaltbar. Vorlagen: freier
+    Körper, schiefe Ebene (Gewicht m·g zerlegt in Hangabtrieb/Normalanteil, Normalkraft, Haft-/Gleitreibung mit μ),
+    zwei Seile (Seile zur Decke), Tisch.
+  - **Schwingung und Welle**: y über x (laufende Welle) oder y über t; Regler Amplitude, Wellenlänge, Frequenz, Phase;
+    zweite Welle zuschalten (Summe, konstruktiv/destruktiv/Auslöschung), entgegenlaufend als stehende Welle mit Knoten;
+    Teilchen-Punkt geht auf und ab. Läuft von selbst nur ohne „Bewegung reduzieren“, sonst per Knopf; hohe Frequenzen
+    in Zeitlupe.
+  Alle drei haben die Frage zur Grafik wie Diagramm/Geometrie (Auswahl, Zahl mit Toleranz, offene Denkfrage). Beim
+  KI-Seitenbau beschreibt die App der KI nur die eingeschalteten Bausteine; die KI liefert Zahlen, die App begrenzt sie
+  (`physikSaeubern`) und zeichnet. Schalter aus: der Baustein steht als Text da (Werte, Ergebnis, Frage mit Lösung) und
+  fehlt in der Palette.
+
+- **Molekül** (Schalter „molekuel“, `lib/chemie/molekuel.ts`, `components/bloecke/Molekuel.tsx`): Baustein mit
+  Strukturformel (Valenzstrich mit freien Elektronenpaaren oder Skelett, umschaltbar) und drehbarem 3D-Kugel-Stab-Modell
+  – beides selbst als SVG gezeichnet, ohne fremde Programme. Drehen mit Maus/Finger, Pfeiltasten oder Knöpfen, + / −
+  zoomt, „Drehen lassen“ nur auf Knopfdruck. Beschreibung: Vorlage (Wasser, CO₂, Methan, Ammoniak, Ammonium, O₂, N₂, HCl,
+  Ethen, Ethin, Methanol, Ethanol, Aceton, Essigsäure, Glucose als Ring, Benzol, Glycin, Harnstoff) oder eigene Atome
+  („C, C, O“, Ladung „N+“, optional 3D-Koordinaten) und Bindungen („1-2, 2=3, 3#4“); fehlender Wasserstoff wird ergänzt,
+  ohne Koordinaten ordnet Prepped die Atome selbst an (Abstände aus Kovalenzradien, Winkel nach VSEPR). Funktionelle
+  Gruppen (Hydroxy, Carboxy, Carbonyl/Aldehyd/Keton, Amino, Ester, Ether, Amid, Halogen) erkennt Prepped selbst, markiert
+  sie und erklärt sie beim Antippen; Frage „Finde die …-Gruppe“. Die Summenformel wird gegen die Atome geprüft (Hinweis im
+  Baukasten). Elementfarben CPK. Schalter aus: Name, Summenformel und Gruppen als Text.
+- **Reaktionsgleichung ausgleichen** (Schalter „reaktionsgleichung“, `lib/chemie/formel.ts`, `lib/chemie/ausgleichen.ts`,
+  `components/bloecke/Reaktionsgleichung.tsx`): Formeln links/rechts (Fe2O3, Ca(OH)2, CuSO4·5H2O, Ionen wie SO4^2-, Fe3+,
+  Elektronen e-, Zustände (s)/(l)/(g)/(aq)). Die Schüler:innen ändern die Zahlen mit − / + oder tippen sie ein; eine
+  Tabelle zählt die Atome je Element links und rechts (grün/rot), bei Ionen auch die Ladung. Ausgeglichen mit den kleinsten
+  ganzen Zahlen → grün mit Abhak-Moment; ausgeglichen, aber kürzbar → Hinweis. „Tipp“ nennt das nächste unausgeglichene
+  Element (wie im Unterricht: H und O zuletzt), danach „Lösung zeigen“. Prepped rechnet selbst (Formel-Parser und exakte
+  Gauß-Elimination mit Brüchen): Baukasten und KI-Seitenbau zeigen die Lösung bzw. melden „unlösbar“ oder „mehrdeutig“;
+  die KI darf nur eindeutig ausgleichbare Gleichungen einsetzen. Schalter aus: Gleichung mit Lösung als Text.
+  Beide Chemie-Bausteine brauchen keine KI und sind auch unter 14 nutzbar. Einheitentest: `tests/einheit/chemie.ts`.
+
+- **Karte mit Orten** (Schalter „karte“, `lib/karte.ts`, `components/bloecke/Karte.tsx`, Doku `docs/karten.md`):
+  Lernseiten-Baustein mit Orten (Ort, Koordinaten, Titel, Erklärung, optional Jahr). Modi zum Umschalten: „Erkunden“
+  (Marker antippen → Erklärung; optional Zeitregler, der Orte nach Jahr einblendet), „Aufdecken“ (Orte nacheinander,
+  nach Jahr sortiert) und „Setz den Pin“ (Ort gesucht, Tippen auf die Karte oder Fadenkreuz mit Pfeiltasten + Enter;
+  der Abstand in km wird mit Toleranz bewertet: richtig / knapp / daneben, danach stehen der richtige Ort und eine Linie
+  da). Kartengrundlage: selbst gehostete PMTiles-Datei (`/api/karten/basis.pmtiles`, maplibre-gl nur auf Seiten mit
+  Karte nachgeladen, Namensnennung „© OpenStreetMap“) oder ohne Datei eine eingebaute Umrisskarte (Natural Earth). Keine
+  Anfragen an fremde Kartendienste. Ohne KI; der KI-Seitenbau darf eine Karte einsetzen, wenn der Schalter an ist.
+  Schalter aus: Liste der Orte mit Koordinaten als Text.
+- **Begriffsnetz** (Schalter „begriffsnetz“, `lib/begriffsnetz.ts`, `components/bloecke/Begriffsnetz.tsx`): Concept-Map
+  mit Begriffen und beschrifteten Pfeilen („besteht aus“, „führt zu“). Anordnung automatisch (Schichten wie die
+  Wissenslandkarte + einfache Kraftsimulation, immer gleich) oder im Baukasten selbst gezogen; am Handy hochkant.
+  Übungsmodi: „Lücken-Begriffe“ (Begriffe aus der Ablage hineinziehen oder antippen + Lücke antippen, auch mit der
+  Tastatur) und „Verbindung beschriften“ (Auswahl je Pfeil); Prüfen mit Rückmeldung je Lücke, „Lösung zeigen“,
+  „Nochmal“. Optional Ablenker. Ohne KI; KI-Seitenbau nur mit Schalter. Schalter aus: „A – Verbindung → B“ als Liste.
+
+- **Bild mit Antippstellen** (Schalter „bild_antippen“, `components/bloecke/BildAntippen.tsx`): Lernseiten-Baustein mit
+  einem echten Bild (Upload aus dem Material oder freies Bild über die Bildsuche, mit Lizenzzeile und „Bild melden“) und
+  Punkten bzw. Bereichen in Prozent-Koordinaten (passen bei jeder Größe). „Erkunden“: Punkt oder Listeneintrag antippen →
+  Titel und Erklärung. „Üben“: „Tipp auf den Zellkern“ (Treffer im Bereich, mindestens Fingerbreite; nach zwei Fehlern
+  wird die Stelle gezeigt; Ergebnis „x von n beim ersten Versuch“) oder Begriffe den Nummern zuordnen (antippen oder
+  ziehen, Prüfen). Tastatur: alle Punkte sind Knöpfe (beim Antipp-Üben unsichtbar, bis sie den Fokus haben oder „Stellen
+  zeigen“ an ist). Im Baukasten: Bild wählen, Punkte direkt aufs Bild klicken, ziehen (Maus/Finger) oder mit Pfeiltasten
+  verschieben, Liste mit Titel, Erklärung, x/y und Bereich; Alt-Text ist Pflicht (Warnung im Feld und in der Vorschau).
+  Der Baustein `beschriftung` (nummeriertes Schema ohne Bild, Schalter faecher_bausteine) bleibt daneben bestehen.
+- **Bilder-Quiz** (Schalter „bilder_quiz“, `components/bloecke/BilderQuiz.tsx`): Fragen mit Bildern als Antworten
+  („Welche Zelle ist pflanzlich?“, Antwort-Text erst nach dem Prüfen) oder einem Bild zur Frage mit Text-Antworten; eine
+  Frage nach der anderen mit Prüfen, Erklärung und Ergebnis. Bilder aus dem Material oder der Bildsuche, Lizenzzeile je Bild,
+  Alt-Text Pflicht im Baukasten. Beide Bausteine ohne KI, auch unter 14; nicht im Fehlerheft. KI-Seitenbau: nur mit
+  Schalter `freie_bilder` – die KI setzt Bild-Wünsche (suche), der Server löst sie vor `kiBloeckeUebernehmen` auf
+  (höchstens 6 zusätzlich zu den 3 Bildern); Antippstellen kommen von der KI immer ohne Koordinaten (sie sieht das Bild
+  nicht) – bis die Lehrkraft die Punkte setzt, gibt es „Erkunden“ mit Liste. Ohne gefundenes Bild wird aus dem
+  Antipp-Bild eine Merke-Liste, im Quiz fällt eine Frage ohne Antwort-Bild weg. Schalter aus: Bild mit nummerierter
+  Liste bzw. Fragen mit Bildern und Lösung als Text.
 - **Avatar und Mini-Profil** (Schalter „avatar“ und „mini_profil“): Statt eines Fotos ein Sticker aus Bausteinen;
   `/profil/<benutzername>` zeigt nur Leuten aus einer gemeinsamen Gruppe oder Klasse Avatar, Namen, Klasse, Schule
   und Lerntage (keine Noten, keine Ergebnisse).

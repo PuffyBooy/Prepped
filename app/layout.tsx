@@ -169,6 +169,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const schulFarbe = akzentVariablen(marke?.akzentfarbe);
   // „Prepped denkt mit“ (Schalter „mitdenken“) als <html data-mitdenken>, der Client liest es über components/mitdenken/an.ts
   const [wowAn, mitdenkenAn] = await Promise.all([schalterAn("wow_momente", nutzer), schalterAn("mitdenken", nutzer)]);
+  // „Feld meldet sich sofort“ (Schalter „feld_sofort“) als <html data-feld-sofort>, gelesen in components/ueben/FeldSofort.tsx
+  const feldSofortAn = await schalterAn("feld_sofort", nutzer);
   // „Auf diesem Gerät vergessen“ beim Abmelden
   const geraetGemerkt = glas.has(GERAET_COOKIE);
   // Etappe 17 (Schalter „app_installieren“): Offline-Speicher von „Prepped als App“ – nie in der Demo und nie beim
@@ -183,6 +185,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       data-bewegung={dataBewegung}
       data-wow={wowAn ? undefined : "aus"}
       data-mitdenken={mitdenkenAn ? "" : undefined}
+      data-feld-sofort={feldSofortAn ? "" : undefined}
       data-schule={schulFarbe ? "" : undefined}
       style={schulFarbe ?? undefined}
       className={`${interTight.variable} ${inter.variable} ${jetbrains.variable} ${hand.variable}`}

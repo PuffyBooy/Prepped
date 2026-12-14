@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
-import { bloeckeFlach, kiBloeckeUebernehmen, kiSeiteLesen, kiSeiteSchema, type Block, type KiSeite, type KiVideos, type SeitenBlock } from "@/lib/bloecke";
+import { bloeckeFlach, kiBloeckeUebernehmen, kiSeiteLesen, kiSeiteSchema, PHYSIK_TYPEN, type Block, type KiSeite, type KiVideos, type PhysikTyp, type SeitenBlock } from "@/lib/bloecke";
 import { kiSeitenBloeckeUebernehmen, vorhersageHerausziehen } from "@/lib/vorhersage";
 import { letzteSekunde, zeitText } from "@/lib/zeitmarken";
 import { brauchtAuszug } from "@/lib/pdf-grenzen";
@@ -19,6 +19,9 @@ import { ansichtenPruefen, ansichtVorschlagen } from "@/lib/ansichten";
 import { fachTypLesen } from "@/lib/fach-typ-speicher";
 import { schalterAn } from "@/lib/schalter";
 import { SIM_FACH_NAME, SIM_MODELLE } from "@/lib/simulationen";
+import { physikSchalter } from "@/lib/physik-schalter";
+import { MOL_VORLAGEN } from "@/lib/chemie/molekuel";
+import { GRUPPEN_DE } from "@/lib/chemie/gruppen-texte";
 import { freierSlug, seiteAnlegen, seiteLesen, seitenDesThemas, slugAus } from "@/lib/stoff";
 import { kiApiKey, tutorEinstellungenLesen, type Effort } from "@/lib/tutor";
 import { DATEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
@@ -368,6 +371,75 @@ Format: {"typ":"simulation","titel":"…","modell":"wurf","text":"…","start":[
 /** Hinweis an die KI, wenn der Schalter simulationen aus ist */
 export const SIMULATION_AUS = "Verwende den Baustein simulation NICHT (noch nicht freigeschaltet).";
 
+/**
+ * Paket C Physik (Schalter bewegung, kraefte, welle): die KI liefert nur eine kleine Beschreibung (Zahlen, Auswahl),
+ * die App prüft sie (lib/bloecke.ts physikSaeubern) und zeichnet selbst. Beschrieben wird nur, was für die Person an
+ * ist; die übrigen soll die KI nicht verwenden.
+ */
+const PHYSIK_BESCHREIBUNG: Record<PhysikTyp, string> = {
+  bewegung: `- bewegung: Auto/Kugel fährt Abschnitte nacheinander, darunter wachsen s-t-, v-t- (und a-t-)Diagramm mit. Format: {"typ":"bewegung","titel":"…","text":"Arbeitsauftrag","ansicht":"spielen","koerper":"auto","graphen":"sv","v0":0,"abschnitte":[{"art":"beschleunigt","dauer":4,"a":2.5},{"art":"gleichfoermig","dauer":4,"a":0},{"art":"bremsen","dauer":4,"a":2.5},{"art":"stillstand","dauer":2,"a":0}],"regler":true,"frage":{…}}
+  ansicht: "spielen" (Animation, Zeitzeiger, Regler) oder "deuten" (nur die fertigen Diagramme + Frage, z. B. „In welchem Abschnitt bremst das Auto?“). graphen: "sv", "s", "v", "sva" oder "va". v0 in m/s (0–40). abschnitte (1–6): art gleichfoermig (behält v), beschleunigt (a in m/s², −10…10), bremsen (a = Betrag der Verzögerung, bremst höchstens bis zum Stillstand), stillstand (v = 0); dauer in s (0,5–60). Nichts fährt rückwärts.`,
+  kraefte: `- kraefte: Körper mit Kraftpfeilen, die man ziehen kann; die resultierende Kraft erscheint sofort, Kräftegleichgewicht wird erkannt. Format: {"typ":"kraefte","titel":"…","text":"Arbeitsauftrag","vorlage":"frei","masse":0,"winkel":30,"reibung":0,"pfeile":[{"name":"F₁","betrag":40,"richtung":0,"fest":false}],"zerlegung":false,"frage":{…}}
+  vorlage: "frei", "ebene" (schiefe Ebene mit winkel in °, 0–80; die App zeichnet Gewicht zerlegt in Hangabtrieb und Normalanteil, Normalkraft und Reibung μ = reibung), "tisch" (wie Ebene mit 0°) oder "seil" (Körper hängt an Seilen: die Seilkräfte sind pfeile, die nach oben zeigen). masse in kg (Gewichtskraft m·g mit g = 9,81 m/s² rechnet die App; 0 = keine). pfeile (0–6): richtung in Grad, 0 = rechts, 90 = oben, 180 = links, −90 = unten; betrag in N; fest = true, wenn man ihn nicht ziehen darf. Gewicht, Normalkraft und Reibung NICHT als Pfeile angeben – die rechnet die App.`,
+  welle: `- welle: Sinus-Welle (y über x, läuft nach rechts) oder Schwingung (y über t) mit Reglern; zweite Welle zuschaltbar (Überlagerung als Summe, konstruktiv/destruktiv) oder entgegenlaufend (stehende Welle). Format: {"typ":"welle","titel":"…","text":"Arbeitsauftrag","art":"welle","A":2,"lambda":2,"f":0.5,"phase":0,"bereich":6,"zweite":false,"A2":2,"phase2":180,"stehend":false,"frage":{…}}
+  A, A2 in cm (0–10), lambda in m (0,5–10), f in Hz (0,1–5), phase/phase2 in ° (−180…180), bereich = sichtbar bis x in m bzw. t in s (1–20). Beide Wellen haben dieselbe Frequenz und Wellenlänge.`,
+};
+
+/** mitAus = false: ohne den Satz über nicht freigeschaltete Bausteine (Baukasten-KI bearbeitet nur einen Baustein) */
+export function physikKiText(an: Record<PhysikTyp, boolean>, mitAus = true): string {
+  const ja = PHYSIK_TYPEN.filter((t) => an[t]);
+  const nein = PHYSIK_TYPEN.filter((t) => !an[t]);
+  const teile: string[] = [];
+  if (ja.length)
+    teile.push(`Zusatz-Bausteine Physik – die App rechnet und zeichnet selbst, du lieferst nur Zahlen. SPARSAM: höchstens 1–2 pro Seite, nur in Physik (oder wo Bewegung/Kräfte/Schwingungen Thema sind) und nur, wo Ausprobieren oder Ablesen beim Verstehen hilft:
+${ja.map((t) => PHYSIK_BESCHREIBUNG[t]).join("\n")}
+- frage (bei allen): Frage zur Grafik wie bei diagramm: {"text":"…","antwort":"80","toleranz":2,"einheit":"m","auswahl":[],"richtig":0,"erklaerung":"…"} – mit auswahl (mind. 2) eine Auswahl, sonst mit antwort eine Eingabe (Zahl mit Punkt als Dezimalzeichen, toleranz passend zum Ablesen), ohne beides eine offene Denkfrage; keine Frage: text = "". Die Antwort muss zu den angegebenen Zahlen passen (selbst nachrechnen!).`);
+  if (nein.length && mitAus) teile.push(`Verwende die Bausteine ${nein.join(", ")} NICHT (noch nicht freigeschaltet).`);
+  return teile.join("\n\n");
+}
+
+/**
+ * Schalter molekuel: Baustein „molekuel“ – Strukturformel und 3D-Modell, die der Browser selbst zeichnet. Prepped prüft
+ * die Atome gegen die Summenformel (passt sie nicht, gilt die Vorlage bzw. der Baustein fällt weg).
+ */
+export const MOLEKUEL_TEXT = `Zusatz-Baustein Molekül (molekuel) – Strukturformel und drehbares 3D-Modell, funktionelle Gruppen zum Antippen; SPARSAM: höchstens 1–2 pro Seite, nur in Chemie/Biologie, wo der Bau eines Moleküls wichtig ist.
+Format: {"typ":"molekuel","titel":"","text":"…","vorlage":"ethanol","name":"Ethanol","formel":"C2H5OH","atome":[],"bindungen":[],"ansicht":"beide","strich":"valenz","gruppen":true,"finde":""}
+- vorlage: wenn möglich eine dieser ids (dann atome und bindungen leer lassen): ${MOL_VORLAGEN.map((v) => `${v.id} (${v.name}, ${v.formel})`).join("; ")}.
+- Sonst vorlage "" und das Molekül selbst: atome = schwere Atome ohne Wasserstoff ({"el":"C","ladung":0}, nummeriert ab 1 in dieser Reihenfolge), bindungen = {"a":1,"b":2,"ordnung":1|2|3}; Wasserstoff ergänzt Prepped. formel = Summenformel (muss genau zu den Atomen mit Wasserstoff passen), name = Name. Höchstens 30 schwere Atome.
+- ansicht: beide | struktur | modell; strich: valenz (Valenzstrichformel mit freien Elektronenpaaren, für kleine Moleküle) oder skelett (Skelettformel, für größere organische).
+- gruppen: true = funktionelle Gruppen markieren. finde: leer oder eine Gruppe für die Frage „Finde die …-Gruppe“: ${Object.entries(GRUPPEN_DE).map(([k, g]) => `${k} (${g.name})`).join(", ")} – nur, wenn es sie im Molekül gibt.
+- text: Arbeitsauftrag in 1–2 Sätzen (z. B. „Dreh das Modell: Warum ist das Wassermolekül gewinkelt?“).`;
+export const MOLEKUEL_AUS = "Verwende den Baustein molekuel NICHT (noch nicht freigeschaltet).";
+
+/** Schalter reaktionsgleichung: Baustein „reaktionsgleichung“ – Prepped gleicht selbst aus (unlösbar/mehrdeutig → fällt weg) */
+export const REAKTION_TEXT = `Zusatz-Baustein Reaktionsgleichung ausgleichen (reaktionsgleichung) – die Schüler:innen setzen die Koeffizienten selbst, die App zählt die Atome mit; nur in Chemie, wo Ausgleichen geübt wird.
+Format: {"typ":"reaktionsgleichung","titel":"…","text":"…","links":["Fe2O3","C"],"rechts":["Fe","CO2"],"zustaende":false}
+- links/rechts: NUR die Formeln OHNE Koeffizienten (je 1–6 Stoffe), z. B. Fe2O3, Ca(OH)2, CuSO4·5H2O, Ionen mit Ladung als SO4^2-, Fe^3+, NH4+, Elektronen als e-. Zustand darf angehängt werden: H2O(l), NaCl(aq), CO2(g), Fe(s) – dann zustaende = true.
+- Die Gleichung muss eindeutig ausgleichbar sein (eine Reaktion, alle Elemente auf beiden Seiten, bei Ionen auch die Ladung) – Prepped rechnet nach und lässt sie sonst weg.
+- text: kurzer Auftrag oder Hinweis (z. B. „Beginne mit Eisen, Sauerstoff zuletzt.“).`;
+export const REAKTION_AUS = "Verwende den Baustein reaktionsgleichung NICHT (noch nicht freigeschaltet).";
+
+/**
+ * Schalter karte (Paket D): Baustein „karte“ – Orte mit Koordinaten, die der Browser auf einer Karte zeigt (Erkunden,
+ * Aufdecken, „Setz den Pin“). Nur beschrieben, wenn der Schalter an ist; sonst KARTE_AUS.
+ */
+export const KARTE_TEXT = `Zusatz-Baustein Karte (karte) – Orte auf einer Karte; SPARSAM: höchstens 1 pro Seite, nur wo die Lage wichtig ist (Geographie, Geschichte, Biologie-Verbreitung …).
+Format: {"typ":"karte","titel":"…","text":"…","modus":"erkunden","ausschnitt":"europa","orte":[{"ort":"Wien","lat":48.21,"lon":16.37,"titel":"Wiener Kongress","text":"1814/15 ordnen die Großmächte Europa neu.","jahr":1815}],"toleranzKm":150,"zeitregler":false}
+- modus: "erkunden" (Marker antippen → Erklärung), "aufdecken" (Orte nacheinander, z. B. ein Ablauf) oder "pin" (Schüler:innen suchen den Ort auf der Karte).
+- ausschnitt: "oesterreich", "europa", "welt" oder "auto" (passend zu den Orten).
+- orte: 3–12 Orte mit GENAUEN Koordinaten in Dezimalgrad (lat Nord +, lon Ost +) – nur Orte, deren Lage du sicher kennst; titel kurz, text 1–2 Sätze; jahr als Zahl (v. Chr. negativ), 0 = kein Jahr.
+- toleranzKm für "pin": Österreich ~25, Europa ~150, Welt ~500.
+- zeitregler: true nur, wenn die Orte Jahre haben und die zeitliche Abfolge wichtig ist (Geschichte).`;
+export const KARTE_AUS = "Verwende den Baustein karte NICHT (noch nicht freigeschaltet).";
+
+/** Schalter begriffsnetz (Paket D): Baustein „begriffsnetz“ (Concept-Map) – Anordnung macht der Browser selbst */
+export const BEGRIFFSNETZ_TEXT = `Zusatz-Baustein Begriffsnetz (begriffsnetz) – Begriffe mit beschrifteten Pfeilen (Concept-Map); höchstens 1 pro Seite, gut zum Wiederholen von Zusammenhängen.
+Format: {"typ":"begriffsnetz","titel":"…","text":"…","modus":"begriffe","knoten":[{"begriff":"Zelle","luecke":false},{"begriff":"Zellkern","luecke":true}],"kanten":[{"von":"Zelle","nach":"Zellkern","text":"enthält","luecke":false}],"ablenker":["Zellwand"]}
+- knoten: 5–12 kurze Begriffe (1–3 Wörter), jeder nur einmal; kanten: von/nach = genau ein Begriff aus knoten, text = kurze Beschriftung („besteht aus“, „führt zu“, „ist ein“).
+- modus: "ansehen" (nur zeigen), "begriffe" (Knoten mit luecke=true sind leer und werden aus einer Ablage eingesetzt – 2–4 Lücken) oder "verbindungen" (Pfeile mit luecke=true werden aus einer Auswahl beschriftet).
+- ablenker: 0–3 plausible, aber falsche Begriffe bzw. Beschriftungen.`;
+export const BEGRIFFSNETZ_AUS = "Verwende den Baustein begriffsnetz NICHT (noch nicht freigeschaltet).";
+
 /** Beschreibung der Bausteine für die KI – gemeinsam für Seitenbau (hier) und Übungssets (lib/uebungen.ts) */
 
 export const BAUSTEINE_TEXT = `- ueberschrift: gliedert die Seite in Abschnitte (kurz, ohne Nummer).
@@ -418,6 +490,24 @@ Format: {"typ":"vorhersage","frage":"…","antworten":[…],"richtig":0,"erklaer
  * danach in freien Quellen, prüft Lizenz (Code) und Bild (KI) und setzt das Bild ein – oder lässt den Baustein weg.
  */
 export const BILD_REGEL = `Bilder (Baustein bild): Setze höchstens 2–3 Bild-Wünsche pro Seite, und nur dort, wo ein echtes Foto oder Schema beim Verstehen wirklich hilft (z. B. Biologie: Zelle, Organ, Tier/Pflanze; Geografie: Landschaft, Karte, Gestein; Geschichte: Bauwerk, Gemälde, historisches Dokument; Physik: Versuchsaufbau, Apparatur; Chemie: Laborgerät). bild: suche = kurzer Suchbegriff für eine freie Bilddatenbank (2–5 Wörter, gern englisch und deutsch gemischt, z. B. „plant cell diagram Pflanzenzelle“), beschriftung = kurze Bildunterschrift auf Deutsch. Nie Personenfotos von Privatleuten oder Kindern, keine Logos, nichts Gewalttätiges. Lizenz und Urheber setzt der Server selbst. Direkt nach dem passenden Abschnitt einsetzen.`;
+
+/**
+ * Schalter bild_antippen / bilder_quiz (nur zusammen mit freie_bilder – die Bilder kommen aus Bild-Wünschen, die der Server
+ * auflöst). Die KI sieht das gefundene Bild nicht: Antippstellen also OHNE Koordinaten – die Lehrkraft setzt die Punkte im
+ * Baukasten, bis dahin „Erkunden“ mit Liste.
+ */
+export function bilderBausteineText(antippen: boolean, quiz: boolean): string {
+  const teile: string[] = [];
+  if (antippen)
+    teile.push(`- bild_antippen: ein echtes Bild (Schema/Foto) mit Stellen zum Antippen – nur, wo man Teile eines Bildes benennen lernt (Zelle, Organ, Blüte, Vulkan, Versuchsaufbau, Bauwerk). Format: {"typ":"bild_antippen","titel":"…","suche":"plant cell diagram Pflanzenzelle","alt":"kurze Bildbeschreibung auf Deutsch","text":"Arbeitsauftrag in 1 Satz","stellen":[{"titel":"Zellkern","text":"1–2 Sätze Erklärung"}],"uebung":"zuordnen"}. 3–8 Stellen mit Begriffen, die auf so einem Bild typischerweise beschriftet sind. KEINE Koordinaten (du siehst das Bild nicht – die Lehrkraft setzt die Punkte). uebung: "zuordnen" (Begriffe den Nummern zuordnen) oder "antippen" („Tipp auf …“).`);
+  if (quiz)
+    teile.push(`- bilder_quiz: Quiz mit Bildern, höchstens 3 Fragen. Entweder Bild-Antworten (z. B. „Welche Zelle ist pflanzlich?“: 2–4 Antworten mit je suche + alt, text = kurze Benennung, die erst nach dem Prüfen erscheint) oder ein Bild zur Frage (suche + alt bei der Frage) mit Text-Antworten (suche ""). Format: {"typ":"bilder_quiz","titel":"…","fragen":[{"frage":"…","suche":"","alt":"","antworten":[{"text":"Pflanzenzelle","suche":"plant cell micrograph","alt":"Mikroskopbild einer Pflanzenzelle"}],"richtig":0,"erklaerung":"…"}]}. Höchstens 4 Bild-Wünsche im ganzen Quiz; nur Motive, die eine freie Bilddatenbank sicher hat.`);
+  if (!teile.length) return BILDER_BAUSTEINE_AUS;
+  return `Bilder-Bausteine (SPARSAM, höchstens je einer pro Seite; Bild-Wünsche wie beim Baustein bild, gleiche Regeln für suche):\n${teile.join("\n")}${antippen && quiz ? "" : `\n${antippen ? "bilder_quiz" : "bild_antippen"} NICHT verwenden.`}`;
+}
+
+/** Hinweis an die KI, wenn die Bilder-Bausteine nicht gehen (Schalter aus oder keine freien Bilder) */
+export const BILDER_BAUSTEINE_AUS = "Verwende die Bausteine bild_antippen und bilder_quiz NICHT (noch nicht freigeschaltet).";
 
 /** Hinweis an die KI, wenn der Schalter freie_bilder aus ist */
 export const BILD_AUS = "Verwende den Baustein bild NICHT (Bilder setzt die Lehrkraft selbst ein).";
@@ -683,9 +773,20 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: Jo
     if (!(await schalterAn("faecher_bausteine", ich))) inhalt.push({ type: "text", text: FAECHER_AUS });
     // Schalter simulationen: feste Modelle mit Reglern (sonst nicht verwenden)
     inhalt.push({ type: "text", text: (await schalterAn("simulationen", ich)) ? SIMULATION_TEXT : SIMULATION_AUS });
+    // Paket C Physik: bewegung, kraefte, welle – beschrieben nur, wenn der jeweilige Schalter an ist
+    inhalt.push({ type: "text", text: physikKiText(await physikSchalter(ich)) });
+    // Schalter molekuel / reaktionsgleichung: Chemie-Bausteine, die Prepped selbst prüft (sonst nicht verwenden)
+    inhalt.push({ type: "text", text: (await schalterAn("molekuel", ich)) ? MOLEKUEL_TEXT : MOLEKUEL_AUS });
+    inhalt.push({ type: "text", text: (await schalterAn("reaktionsgleichung", ich)) ? REAKTION_TEXT : REAKTION_AUS });
+    // Schalter karte und begriffsnetz (Paket D): nur beschreiben, wenn an
+    inhalt.push({ type: "text", text: (await schalterAn("karte", ich)) ? KARTE_TEXT : KARTE_AUS });
+    inhalt.push({ type: "text", text: (await schalterAn("begriffsnetz", ich)) ? BEGRIFFSNETZ_TEXT : BEGRIFFSNETZ_AUS });
     // Schalter freie_bilder: Bild-Wünsche erlaubt (der Server löst sie nach dem Bau auf)
     const freieBilder = await schalterAn("freie_bilder", ich);
     inhalt.push({ type: "text", text: freieBilder ? BILD_REGEL : BILD_AUS });
+    // Schalter bild_antippen / bilder_quiz: nur mit freien Bildern (die Bilder kommen aus Bild-Wünschen)
+    const [antippenAn, quizAn] = freieBilder ? await Promise.all([schalterAn("bild_antippen", ich), schalterAn("bilder_quiz", ich)]) : [false, false];
+    inhalt.push({ type: "text", text: bilderBausteineText(antippenAn, quizAn) });
     if (opt.zwischenspeichern && teile.length) {
       const letzter = inhalt[inhalt.length - 1] as Inhalt & { cache_control?: { type: "ephemeral"; ttl?: "1h" | "5m" } };
       letzter.cache_control = { type: "ephemeral", ttl: "1h" };
@@ -770,6 +871,8 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: Jo
       : kiBloeckeUebernehmen(g.data.bloecke, alt?.bloecke ?? [], matKontext.videos);
     const bloecke = bloeckeFlach(seitenBloecke);
     if (bloecke.length === 0) throw new NutzerFehler("Die KI hat keine Bausteine geliefert. Bitte nochmal versuchen.");
+    if (bloecke.some((b) => b.typ === "bild_antippen" && b.stellen.some((x) => x.x === null)))
+      hinweise.push("Bild mit Antippstellen: Die Punkte bitte im Baukasten direkt auf dem Bild setzen – bis dahin sehen die Schüler:innen die Stellen als Liste (Erkunden).");
     const ergebnis: KiErgebnis = {
       titel: g.data.titel.trim().slice(0, 200) || vorlage.titel,
       beschreibung: g.data.beschreibung.trim().slice(0, 300),
@@ -814,12 +917,22 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: Jo
   }
 }
 
+/** Höchstens so viele Bild-Wünsche aus Bilder-Bausteinen pro Seite (zusätzlich zu 3 einfachen Bildern) */
+const MAX_ZUSATZ_BILDER = 6;
+
 /**
  * Bild-Wünsche der KI auflösen (lib/freie-bilder.ts): suchen → Lizenz prüfen → KI-Prüfung → kopieren → materialId.
  * Was nicht klappt, fällt still weg – die Seite wird trotzdem fertig.
  */
 async function bildWuenscheAufloesen(ich: AktuellerNutzer, themaId: string, ki: KiSeite["bloecke"], hinweise: string[]) {
-  const wuensche = ki.filter((k): k is Extract<KiSeite["bloecke"][number], { typ: "bild" }> => k.typ === "bild").slice(0, 3);
+  const wuensche: { suche: string }[] = ki.filter((k): k is Extract<KiSeite["bloecke"][number], { typ: "bild" }> => k.typ === "bild").slice(0, 3);
+  // Bilder-Bausteine (Schalter bild_antippen / bilder_quiz): je ein Bild mit Antippstellen, im Quiz Frage- und Antwort-Bilder
+  const zusatz: { suche: string }[] = [];
+  for (const k of ki) {
+    if (k.typ === "bild_antippen" && k.suche.trim()) zusatz.push(k);
+    if (k.typ === "bilder_quiz") for (const f of k.fragen) for (const x of [f, ...f.antworten]) if (x.suche.trim()) zusatz.push(x);
+  }
+  wuensche.push(...zusatz.slice(0, MAX_ZUSATZ_BILDER));
   if (!wuensche.length) return;
   try {
     const { bildWunschAufloesen } = await import("@/lib/freie-bilder");

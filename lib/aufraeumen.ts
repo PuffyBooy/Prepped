@@ -4,6 +4,7 @@ import { promises as fs } from "node:fs";
 import { lt, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
+  aufgabeAntwort,
   benutzernameVerlauf,
   besuch,
   demoWelt,
@@ -88,6 +89,8 @@ export const UMFRAGE_AUFBEWAHRUNG_MONATE = 24;
 export const UMFRAGE_GEZEIGT_MONATE = 13;
 /** Lerntage: die Serie schaut bis zu 400 Tage zurück (lib/dranbleiben.ts) – 14 Monate reichen sicher */
 export const LERNTAG_AUFBEWAHRUNG_MONATE = 14;
+/** Antworten je Aufgabe (aufgabe_antwort) bleiben so viele Tage nach dem letzten Versuch */
+export const AUFGABE_ANTWORT_TAGE = 120;
 const ABSTAND_MS = 60 * 60 * 1000;
 let zuletzt = 0;
 
@@ -220,6 +223,8 @@ async function loeschfristenAnwenden() {
     );
   await db.delete(lernTag).where(sql`${lernTag.tag} < current_date - make_interval(months => ${LERNTAG_AUFBEWAHRUNG_MONATE})`);
   await zahlungsdatenAufraeumen();
+  // Antworten je Aufgabe (lib/aufgaben-antworten.ts: Stolperstellen, „arbeiten gerade“) nach 120 Tagen
+  await db.delete(aufgabeAntwort).where(sql`${aufgabeAntwort.zuletztAm} < now() - make_interval(days => ${AUFGABE_ANTWORT_TAGE})`);
 }
 
 let mailZuletzt = 0;

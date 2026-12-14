@@ -132,7 +132,7 @@ function DiagrammInteraktiv({ b }: { b: DiagrammBlock }) {
  * Eine Frage unter der Grafik: Auswahl oder Eingabe (mit Rückmeldung, ans Fehlerheft gemeldet) bzw. eine offene
  * Leitfrage, deren Erklärung man aufdecken kann. Im Prüfungsmodus erst nach der Abgabe ausgewertet.
  */
-function FrageZurGrafik({ blockId, typ, f }: { blockId: string; typ: string; f: BildFrage }) {
+export function FrageZurGrafik({ blockId, typ, f }: { blockId: string; typ: string; f: BildFrage }) {
   const t = TEXTE[useSprache()].bild;
   const { melden, pruefung, abgegeben } = useUebung();
   const art = bildFrageArt(f);

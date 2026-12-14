@@ -4,7 +4,11 @@ import Link from "next/link";
 import BetaAbzeichen from "@/components/BetaAbzeichen";
 import LeerZustand from "@/components/LeerZustand";
 import TageszielRing from "@/components/TageszielRing";
-import { dranbleibenStand, lernplaeneLesen } from "@/lib/dranbleiben";
+import "../../heute-interaktiv.css";
+import { dranbleibenStand, lernplaeneLesen, planAnpassen } from "@/lib/dranbleiben";
+import { istBeta, schalterAn } from "@/lib/schalter";
+import { PlanHinweis } from "../../HeuteInteraktiv";
+import { planHinweisText } from "../../heute-interaktiv-laden";
 import { ZIEL_ARTEN } from "@/lib/dranbleiben-rechnen";
 import { aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import { nutzerPflicht } from "@/lib/session";
@@ -32,8 +36,13 @@ export default async function DranbleibenSeite() {
       </main>
     );
   }
-  const [stand, plaene, pruefungen] = await Promise.all([dranbleibenStand(ich.id), lernplaeneLesen(ich.id), pruefungenLesen(await inhaltOptionen(ich))]);
+  // Schalter „plan_anpassen“ (nur Schüler:innen, nicht in der Demo): ausgelassene Tage erst verteilen, dann anzeigen
+  const anpassen = ich.rolle === "mitglied" && !ich.demo && (await schalterAn("plan_anpassen", ich));
+  const [stand, plaene, pruefungen] = await Promise.all([dranbleibenStand(ich.id), anpassen ? planAnpassen(ich.id) : lernplaeneLesen(ich.id), pruefungenLesen(await inhaltOptionen(ich))]);
   const heute = heuteInWien();
+  // höchstens ein Hinweis auf der Seite: der erste Plan mit neuer, noch nicht gesehener Verteilung
+  const angepasst = anpassen ? plaene.find((p) => p.anpassung && !p.anpassung.gesehen) : undefined;
+  const hinweis = angepasst ? planHinweisText(angepasst, heute, sprache) : null;
   const kommend = aufteilen(pruefungen).kommend.filter((p) => p.datum > heute && p.themen.length > 0);
   const ist = stand.ziel.art === "minuten" ? stand.heute.minuten : stand.heute.aufgaben;
   const einheit = t.einheit ? t.einheit[stand.ziel.art] : ZIEL_ARTEN[stand.ziel.art].name;
@@ -114,8 +123,9 @@ export default async function DranbleibenSeite() {
             neben={{ href: "/pruefungen", text: t.allePruefungen }}
           />
         )}
+        {angepasst && hinweis && <PlanHinweis pruefungRef={angepasst.pruefungRef} text={hinweis.text} unter={hinweis.unter} aufHeute={false} beta={await istBeta("plan_anpassen")} />}
         {plaene.map((plan) => (
-          <LernplanAnsicht key={plan.pruefungRef} plan={plan} heute={heute} />
+          <LernplanAnsicht key={plan.pruefungRef} plan={plan} heute={heute} anpassen={anpassen} />
         ))}
       </section>
     </main>

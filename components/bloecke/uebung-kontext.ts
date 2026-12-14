@@ -23,7 +23,8 @@ export type UebungsErgebnis = {
 };
 
 /** quelle: "seite:45" / "set:12" – für Aktionen am Server (Foto der Rechnung, Schreibaufgabe); fehlt im Fehlerheft und in der Vorschau */
-export type UebungsKontextWert = { melden?: (e: UebungsErgebnis) => void; pruefung?: boolean; abgegeben?: boolean; quelle?: string | null; entwurf?: Entwurf };
+/** zahlenRunde: Startwert für die Zufallszahlen beim Rechnen („Nochmal mit neuen Zahlen“, Schalter naechster_schritt) */
+export type UebungsKontextWert = { melden?: (e: UebungsErgebnis) => void; pruefung?: boolean; abgegeben?: boolean; quelle?: string | null; entwurf?: Entwurf; zahlenRunde?: number };
 
 /**
  * Zwischenspeicher für Antworten, die noch nicht abgegeben sind (Probe-Matura, lib/probe-matura.ts): lesen beim ersten

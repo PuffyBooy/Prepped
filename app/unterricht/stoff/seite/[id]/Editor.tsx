@@ -5,7 +5,7 @@ import { zeitLesen, zeitText } from "@/lib/zeitmarken";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import BloeckeAnzeige, { type MaterialInfo } from "@/components/bloecke/BloeckeAnzeige";
-import { BLOCK_TYPEN, istFaecherTyp, MATHE_TYPEN, KASTEN_ARTEN, KASTEN_NAME, leererBlock, neueId, videoLinkLesen, webLinkLesen, type Block, type BlockTyp } from "@/lib/bloecke";
+import { BLOCK_TYPEN, istFaecherTyp, istPhysikTyp, MATHE_TYPEN, KASTEN_ARTEN, KASTEN_NAME, leererBlock, neueId, videoLinkLesen, webLinkLesen, type Block, type BlockTyp, BILDER_TYPEN } from "@/lib/bloecke";
 import { listeAendern, ListenKnoepfe, Textfeld, Zeile } from "./EditorTeile";
 import UebungFelder, { TippFelder } from "./UebungFelder";
 import { useFaecherAn } from "@/components/bloecke/faecher-kontext";
@@ -262,8 +262,8 @@ function Einfuegen({ onWahl }: { onWahl: (t: BlockTyp) => void }) {
         }}
       >
         <option value="">{tx.editor.einfuegenWahl}</option>
-        {/* Etappe 12: die Mathe-Bausteine (und die Simulation) gibt es nur im neuen Baukasten; Etappe 13: Fach-Bausteine nur mit Schalter */}
-        {BLOCK_TYPEN.filter((t) => !MATHE_TYPEN.includes(t.typ) && t.typ !== "simulation" && (faecher || !istFaecherTyp(t.typ))).map((t) => (
+        {/* Etappe 12: die Mathe-Bausteine (und Simulation, Karte, Begriffsnetz) gibt es nur im neuen Baukasten; Etappe 13: Fach-Bausteine nur mit Schalter */}
+        {BLOCK_TYPEN.filter((t) => !MATHE_TYPEN.includes(t.typ) && t.typ !== "simulation" && !istPhysikTyp(t.typ) && t.typ !== "molekuel" && t.typ !== "reaktionsgleichung" && t.typ !== "karte" && t.typ !== "begriffsnetz" && !BILDER_TYPEN.includes(t.typ) && (faecher || !istFaecherTyp(t.typ))).map((t) => (
           <option key={t.typ} value={t.typ}>
             {tx.bloecke[t.typ]?.name ?? t.name} – {tx.bloecke[t.typ]?.hilfe ?? t.hilfe}
           </option>

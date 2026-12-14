@@ -1,0 +1,83 @@
+/* „Feld meldet sich sofort“, „Ergebnis mit nächstem Schritt“, „Vorher schätzen“ (components/ueben/*).
+   Farben nur über die Variablen aus app/globals.css – passt hell und dunkel. Orange = Mischung aus --warn und --gold.
+   Bewegung nur mit [data-bewegt] (bewegungAn() aus components/wow/bewegung.ts: Schalter, Konto, Gerät). */
+
+:root { --feld-orange: color-mix(in srgb, var(--warn) 55%, var(--gold)); }
+
+/* ---- Feld meldet sich sofort ---- */
+.bk-uebung .eingabe.feld-ok, .bk-luecke.feld-ok, .mathe .eingabe.feld-ok {
+  border-color: var(--good);
+  background: color-mix(in srgb, var(--good) 6%, var(--paper, var(--card)));
+}
+.bk-uebung .eingabe.feld-schauen, .bk-luecke.feld-schauen, .mathe .eingabe.feld-schauen {
+  border-color: var(--feld-orange);
+  border-bottom-color: var(--feld-orange);
+  box-shadow: 0 0 0 1px var(--feld-orange);
+}
+.feld-sofort-hinweis:empty { display: none; }
+.feld-sofort-hinweis[data-zustand="schauen"] {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: color-mix(in srgb, var(--feld-orange) 75%, var(--ink));
+  white-space: nowrap;
+}
+
+/* ---- Nächster Schritt (eine Zeile mit Knopf in der Ergebniskarte) ---- */
+.naechster-schritt {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  max-width: 100%;
+}
+.naechster-schritt-text { flex: 1 1 14em; display: grid; gap: 2px; min-width: 0; }
+.naechster-schritt-text small { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted, var(--ink)); opacity: 0.8; }
+.naechster-schritt-text span { font-weight: 600; overflow-wrap: anywhere; }
+.naechster-schritt[data-bewegt] { animation: ueben-rein 0.35s ease-out; }
+@media (max-width: 520px) {
+  .naechster-schritt > .knopf, .naechster-schritt > .knopf.klein { width: 100%; justify-content: center; min-height: 40px; }
+}
+
+/* ---- Vorher schätzen ---- */
+.selbst-frage {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.selbst-frage-text { font-weight: 600; }
+.selbst-wahl { display: flex; gap: 6px; flex-wrap: wrap; }
+.selbst-wahl button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.selbst-wahl button:hover { border-color: var(--accent); }
+.selbst-wahl button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.selbst-wahl button[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--card)); font-weight: 700; }
+.selbst-wahl .emoji { font-size: 20px; line-height: 1; }
+.selbst-vergleich { margin: 0; font-weight: 600; }
+.selbst-vergleich[data-bewegt] { animation: ueben-rein 0.35s ease-out; }
+
+/* ---- Ergebniskarte im Übungsmodus ---- */
+.ueben-ergebnis { display: grid; gap: 10px; }
+
+@keyframes ueben-rein {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
