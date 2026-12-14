@@ -51,6 +51,7 @@ import { protokollAufraeumen } from "@/lib/protokoll";
 import { alsSystem } from "@/lib/db/rls";
 import { monatsberichtWennFaellig } from "@/lib/monatsbericht";
 import { startphaseMailsWennFaellig } from "@/lib/plaene-mail";
+import { inaktiveKontenWennFaellig } from "@/lib/inaktive-konten";
 
 /**
  * Datensparsamkeit: löscht bzw. anonymisiert alte Daten.
@@ -75,6 +76,8 @@ import { startphaseMailsWennFaellig } from "@/lib/plaene-mail";
  * - Antworten auf die kurzen Fragen (Aktives Feedback) nach 24 Monaten, ihr freiwilliger Text schon nach 12 Monaten
  *   (wie das Feedback, in das er auch geht); „wann zuletzt gefragt“ (umfrage_gezeigt) 13 Monate nach dem letzten Fragen
  *   (außer „zweimal weggeklickt = dort aus“, das bleibt, bis das Konto gelöscht wird)
+ * - inaktive Konten: nach 24 Monaten ohne Anmeldung Vorwarnung per Mail, frühestens 30 Tage nach dem Versand gelöscht
+ *   (lib/inaktive-konten.ts – Schalter „inaktive_konten“, Notbremse INAKTIV_LOESCHEN=aus|warnen)
  * Läuft höchstens einmal pro Stunde, ausgelöst von normalen Seitenaufrufen.
  */
 export const STATISTIK_TAGE = 30;
@@ -244,4 +247,6 @@ export function aufraeumenWennFaellig() {
   alsSystem(() => monatsberichtWennFaellig()).catch((e) => console.warn("[monatsbericht] fehlgeschlagen:", e));
   // Etappe 3: Vorankündigung „Startphase endet“ (einmal pro Person, lib/plaene-mail.ts)
   startphaseMailsWennFaellig().catch((e) => console.warn("[startphase-mail] fehlgeschlagen:", e));
+  // Löschfrist für inaktive Konten (Vorwarnung, dann Löschen; wirft nie)
+  void inaktiveKontenWennFaellig();
 }

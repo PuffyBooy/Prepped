@@ -60,7 +60,7 @@ export default function Englisch({
           <li>We only store what Prepped needs for learning. No advertising, no selling of data.</li>
           <li>
             Only if you allow <b>“Statistics”</b> in the cookie banner do we measure how Prepped is used (with PostHog, servers in the EU, without
-            your IP address, without names). If you are under 14 or a teacher created your account for your class, this is always off in your account. You can withdraw your consent at any time
+            your IP address, without names). If you are under 14 or your account is linked to a school (teacher, member of a school, in a class or course), this is always off in your account. You can withdraw your consent at any time
             via “Cookies” at the bottom of every page.
           </li>
           <li>
@@ -86,6 +86,10 @@ export default function Englisch({
             through your school”).
           </li>
           <li>Tutor conversations are deleted automatically after {chatTage} days without a new message. You can delete them yourself at any time.</li>
+          <li>
+            If you don’t log in for 24 months, we send you an email; if you then don’t log in for 30 days, we delete your account (see “Account
+            and login”).
+          </li>
           <li>
             Under <Link href="/konto/daten">My account → Data &amp; privacy</Link> (“Mein Konto → Daten &amp; Privatsphäre”) you can download all
             your data and delete your account.
@@ -155,7 +159,21 @@ export default function Englisch({
                 "Username, first and last name (if given), email address and whether it is confirmed, password (only as an Argon2 hash), role, permanent user number and short ID (e.g. P-4K7Q2M), time of registration and of the last login; which introductions, page tips and news you have already seen; your settings (e.g. colour of your profile picture, page builder simple/pro)",
               zweck: "logging in, using Prepped, teachers at your school and your groups can find you",
               grundlage: nutzungErst,
-              dauer: "until you delete the account or it is deleted",
+              dauer: (
+                <>
+                  until you delete the account or it is deleted. <b>Inactive accounts:</b> if you have not logged in for 24 months, you get an email;
+                  if you then do not log in, we delete your account with all its data no earlier than 30 days after that email (as if you deleted it
+                  yourself). Logging in once is enough to keep it. Exceptions: accounts with a running paid subscription, blocked accounts and
+                  accounts <b>without an email address</b> (e.g. created by a teacher without an email) – without an address we cannot warn you, so we
+                  do not delete them automatically; you, your teacher, your school or the admin can do that
+                </>
+              ),
+            },
+            {
+              daten: "Warning about inactivity: when the email was queued and sent",
+              zweck: "only delete if the warning was really sent, and do not email several times",
+              grundlage: interesse,
+              dauer: "until you log in again or the account is deleted",
             },
             {
               daten: "Previous usernames, if you change yours",
@@ -506,7 +524,7 @@ export default function Englisch({
                 "Buying Plus (only if payment is enabled for you): status of your subscription (active, cancelled, payment due, ended), until when it is paid, whether it ends at the end of the term, who pays (you or your parents) and the email address of the paying person, the customer, subscription and checkout numbers at Stripe, when you agreed that Plus starts immediately and that your right of withdrawal therefore ends, when it was confirmed that the paying person is an adult, and when the confirmation was sent. We do not receive card details, billing address or bank details (see “Recipients”)",
               zweck: "unlocking and renewing Plus, managing and cancelling the subscription, proving your consents under the Austrian Distance and Off-Premises Contracts Act (FAGG)",
               grundlage: "Art. 6(1)(b) GDPR (purchase contract); proof of the consents point (f)",
-              dauer: "ended subscription: 3 years after it ends (proof for questions and complaints), then deleted; if you delete your account, we delete everything immediately and end a running subscription; a checkout that was never completed 2 days",
+              dauer: "ended subscription: 3 years after it ends (proof for questions and complaints), then deleted; if you delete your account, we delete everything immediately and end a running subscription; a checkout that was never completed 2 days, up to 30 days if the payment is still on its way (e.g. direct debit)",
             },
             {
               daten:
@@ -547,8 +565,9 @@ export default function Englisch({
                   teacher, admin). Everything runs through our own server, which removes your IP address and cookies, so PostHog does not learn your
                   IP address. Only the <b>country</b> you are in is determined by our own server from the IP address (using a country list on our
                   server, without asking any other service) and passed on – no city, no region; the IP address is neither stored nor passed on for
-                  this. Never for students who have not confirmed that they are at least 14, never in accounts a teacher created for their
-                  class, never in demo accounts (see “Children and young people”)
+                  this. Never for students who have not confirmed that they are at least 14 (see “Children and young people”), never in demo accounts
+                  and <b>never in school accounts</b>: accounts of teachers and school admins, of members of a school and of students in a class or
+                  course (also if they joined themselves or the teacher created the account) – even if “Statistics” is allowed in the cookie banner
                 </>
               ),
               zweck: "understanding how Prepped is used, where things go wrong and where newcomers get stuck, in order to improve it; no advertising, no selling",
@@ -958,7 +977,7 @@ export default function Englisch({
             standard contractual clauses or the EU-US Data Privacy Framework apply.
           </li>
           <li>
-            <b>Usage analytics</b> (only with your “Statistics” consent, never under 14): PostHog Inc., USA, as a processor. The data is stored in the
+            <b>Usage analytics</b> (only with your “Statistics” consent, never under 14, never in school accounts): PostHog Inc., USA, as a processor. The data is stored in the
             EU (Frankfurt). It first goes to our own server and only from there onwards, without IP address and without cookies (only the country, see “Website and operation”; country data:{" "}
             <a href="https://db-ip.com">IP Geolocation by DB-IP</a>, CC BY 4.0). PostHog only
             receives the details from “Website and operation”, no name, no email address and no inputs. Access from the USA (for example by
@@ -1115,6 +1134,11 @@ export default function Englisch({
           answered “Yes, at least 14” (so also if you have not answered the question yet). If you choose “under 14” when signing up, measurement
           stops immediately and the ID in your browser is deleted. Without an account, we do not know your age: if you are under 14, please choose
           “Only necessary” in the cookie banner, or ask your parents first.
+        </p>
+        <p>
+          <b>School accounts:</b> in accounts linked to a school (teachers, school admins, members of a school, students in a class or course),
+          usage analytics (PostHog) and session recording at the error service are always off – regardless of age and of the cookie banner. The
+          cookie banner says so next to “Statistics”.
         </p>
         <p>
           To protect children, we do not show a name for under-14s on the public invitation page, and we do not show anyone except the admin

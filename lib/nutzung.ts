@@ -1,8 +1,9 @@
 import "server-only";
 import { createHmac } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { cache } from "react";
+import { eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { klassenMitglied, user } from "@/lib/db/schema";
+import { klasse, klassenMitglied, kursLehrkraft, schulMitglied, user } from "@/lib/db/schema";
 import { herkunftAusIp, herkunftMerkmale, type HerkunftMerkmale } from "@/lib/herkunft";
 import { schulInstallation } from "@/lib/schul-installation";
 import type { AktuellerNutzer } from "@/lib/session";
@@ -13,9 +14,9 @@ import type { AktuellerNutzer } from "@/lib/session";
  * das im Browser) und geht immer über die eigene Adresse /api/nutzung (Proxy: PostHog sieht weder IP noch Cookies).
  *
  * Nie für: Schüler:innen, die nicht bestätigt haben, dass sie mindestens 14 sind (DSGVO Art. 8, Österreich 14 Jahre),
- * Konten, die eine Lehrkraft für eine Klasse angelegt hat (klassen_mitglied.von_lehrkraft_angelegt – die Schule nutzt
- * Prepped dort im Unterricht, Messung ist nicht Teil davon), Demo-Konten, „Als Nutzer ansehen“. Nie auf Test-Servern
- * (test.…, staging.…).
+ * Konten mit Schulbezug (hatSchulbezug: Lehrkräfte, Schul-Admins, Mitglieder einer Schule, Schüler:innen in einer Klasse
+ * oder einem Kurs – die Schule nutzt Prepped dort im Unterricht, Messung ist nicht Teil davon), Demo-Konten,
+ * „Als Nutzer ansehen“. Nie auf Test-Servern (test.…, staging.…).
  * Schul-Installationen (z. B. sacrecoeur.prepped.at) nur, wenn dort ZUSÄTZLICH POSTHOG_SCHULE=ja steht – die Schule ist
  * dort Verantwortliche und muss zugestimmt haben. Jedes Ereignis trägt das Merkmal „installation“ (prepped oder der Slug
  * der Schule), damit sich Schule und prepped.at getrennt auswerten lassen (oder eigenes PostHog-Projekt je Installation).
@@ -77,21 +78,40 @@ export type NutzungKonfig = {
   herkunft: HerkunftMerkmale;
 };
 
+/**
+ * Hat das Konto einen Schulbezug? Dann misst Prepped nie (auch nicht mit Einwilligung): Die Schule nutzt Prepped dort im
+ * Unterricht, und Messung ist nicht Teil davon. Schulbezug heißt:
+ *  - Rolle Lehrkraft (Lehrkräfte und Schul-Admins),
+ *  - Mitglied einer Schule (schul_mitglied, jede Rolle, auch unbestätigt) oder eine Hauptschule eingetragen,
+ *  - Mitglied einer offiziellen Klasse (klasse.art = „klasse“) oder einer Klasse/Gruppe, die zu einer Schule gehört –
+ *    egal ob selbst beigetreten oder von der Lehrkraft angelegt; Kurse hängen an Klassen und sind damit mit erfasst,
+ *  - Lehrkraft eines Kurses.
+ * Pro Anfrage einmal nachgeschaut (app/layout.tsx braucht es für die Messung und das Cookie-Banner).
+ */
+export const hatSchulbezug = cache(async (userId: string, rolle: string): Promise<boolean> => {
+  if (rolle === "lehrkraft") return true;
+  const r = await db.execute<{ ja: boolean }>(sql`select (
+      exists (select 1 from ${user} u where u.id = ${userId} and u.haupt_schule_id is not null)
+      or exists (select 1 from ${schulMitglied} sm where sm.user_id = ${userId})
+      or exists (
+        select 1 from ${klassenMitglied} km join ${klasse} k on k.id = km.klasse_id
+        where km.user_id = ${userId} and (k.art = 'klasse' or k.schule_id is not null or km.von_lehrkraft_angelegt)
+      )
+      or exists (select 1 from ${kursLehrkraft} kl where kl.user_id = ${userId})
+    ) as ja`);
+  return Boolean(r.rows[0]?.ja);
+});
+
 /** Darf diese (angemeldete) Person gemessen werden? Ohne Login: ja (dann entscheidet nur die Einwilligung). */
 export async function nutzungErlaubt(ich: Pick<AktuellerNutzer, "id" | "rolle" | "demo" | "ansichtVon"> | null): Promise<boolean> {
   if (!ich) return true;
   if (ich.demo !== null || ich.ansichtVon) return false;
+  // nie für Konten mit Schulbezug (Lehrkräfte, Schul-Admins, Mitglieder einer Schule, Schüler:innen in Klassen/Kursen)
+  if (await hatSchulbezug(ich.id, ich.rolle)) return false;
   if (ich.rolle !== "mitglied") return true;
   // Schüler:innen nur, wenn sie ausdrücklich „mindestens 14“ angegeben haben („noch nicht beantwortet“ zählt als nein)
   const [u] = await db.select({ mind14: user.mind14 }).from(user).where(eq(user.id, ich.id));
-  if (u?.mind14 !== true) return false;
-  // nie für Konten, die eine Lehrkraft für ihre Klasse angelegt hat (Schulkonto)
-  const [schulkonto] = await db
-    .select({ id: klassenMitglied.userId })
-    .from(klassenMitglied)
-    .where(and(eq(klassenMitglied.userId, ich.id), eq(klassenMitglied.vonLehrkraftAngelegt, true)))
-    .limit(1);
-  return !schulkonto;
+  return u?.mind14 === true;
 }
 
 /**

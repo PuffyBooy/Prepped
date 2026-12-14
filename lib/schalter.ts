@@ -405,6 +405,13 @@ export const SCHALTER = {
     vorgabe: "fertig",
     gruppe: "sonstiges",
   },
+  inaktive_konten: {
+    name: "Inaktive Konten löschen",
+    beschreibung:
+      "Konten ohne Anmeldung seit 24 Monaten bekommen eine Vorwarnung per Mail; ohne Anmeldung werden sie frühestens 30 Tage nach der verschickten Mail gelöscht (lib/inaktive-konten.ts). „Nur Tester“/„Eine Schule“ = nur diese Konten; „Aus“ = weder Mails noch Löschen. Notbremse am Server: INAKTIV_LOESCHEN=aus bzw. =warnen (nur Vorwarnungen).",
+    vorgabe: "fertig",
+    gruppe: "sonstiges",
+  },
   demo: {
     name: "Demo",
     beschreibung: "Neue Demo starten und der Rundgang (/demo); eine laufende Demo kann man trotzdem beenden.",

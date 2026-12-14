@@ -231,6 +231,24 @@ export function passwortGeaendertEn(name: string, url: string): MailTeile {
   };
 }
 
+export function kontoInaktivEn(d: { name: string; benutzername: string; tage: number; datumText: string; datumTextEn: string; url: string }): MailTeile {
+  return {
+    sprache: "en",
+    betreff: `Your Prepped account will be deleted in ${d.tage} days`,
+    vorschau: "Just log in to keep it.",
+    ueberzeile: "Your account",
+    titel: `We will delete your account in ${d.tage} days.`,
+    unterzeile: `Not before ${d.datumTextEn}`,
+    absaetze: [
+      `Hi ${d.name}, you haven't logged in to Prepped for more than two years. So that we don't keep data nobody needs anymore, we will delete your account (username: ${d.benutzername}) and all its data in ${d.tage} days.`,
+      "Want to keep it? Just log in once – that's all you need to do.",
+    ],
+    knopf: ["Log in and keep my account", d.url],
+    linkZeigen: false,
+    grund: "You are getting this email once because your account hasn't been used for 24 months.",
+  };
+}
+
 export function emailGeaendertEn(name: string, alt: string, neu: string): MailTeile {
   return {
     sprache: "en",

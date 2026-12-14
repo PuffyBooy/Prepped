@@ -40,6 +40,8 @@ const de = {
     mehr: "Mehr dazu",
     noetig: "Nötig – Anmeldung, Hell/Dunkel und Sprache",
     statistik: "Statistik – welche Seiten und Knöpfe genutzt werden, auch Aufzeichnungen mit verdeckten Texten (PostHog, Server in der EU), dazu Ladezeiten und Sitzungen beim Fehler-Dienst (Sentry)",
+    /** statt „statistik“ für Konten mit Schulbezug (lib/nutzung.ts hatSchulbezug): dort misst PostHog nie */
+    statistikSchule: "Statistik – anonyme Besucherzählung auf unserem Server, Ladezeiten und Sitzungen beim Fehler-Dienst (Sentry). Die Nutzungsmessung mit PostHog ist bei Schulkonten immer aus.",
     cache: "Schneller laden – Teile von Prepped bleiben auf deinem Gerät",
     alle: "Alle erlauben",
     noetige: "Nur nötige",
@@ -91,6 +93,7 @@ export const RAHMEN: Sprachdatei<typeof de> = {
       mehr: "Learn more",
       noetig: "Necessary – login, light/dark mode and language",
       statistik: "Statistics – which pages and buttons are used, including recordings with hidden text (PostHog, servers in the EU), plus loading times and sessions at the error service (Sentry)",
+      statistikSchule: "Statistics – anonymous visitor count on our server, loading times and sessions at the error service (Sentry). Usage analytics with PostHog are always off for school accounts.",
       cache: "Faster loading – parts of Prepped stay on your device",
       alle: "Allow all",
       noetige: "Only necessary",

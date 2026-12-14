@@ -88,8 +88,8 @@ export default async function DatenschutzSeite() {
               <li>Wir speichern nur, was Prepped zum Lernen braucht. Keine Werbung, kein Verkauf von Daten.</li>
               <li>
                 Nur wenn du im Cookie-Banner <b>„Statistik“</b> erlaubst, messen wir, wie Prepped genutzt wird (mit PostHog, Server in der EU, ohne
-                deine IP-Adresse, ohne Namen). Bist du unter 14 oder hat eine Lehrkraft dein Konto für eure Klasse angelegt, ist das in deinem Konto
-                immer aus. Widerrufen kannst du jederzeit über „Cookies“ unten auf jeder Seite.
+                deine IP-Adresse, ohne Namen). Bist du unter 14 oder hat dein Konto einen Schulbezug (Lehrkraft, Mitglied einer Schule, in einer Klasse oder einem
+                Kurs), ist das in deinem Konto immer aus. Widerrufen kannst du jederzeit über „Cookies“ unten auf jeder Seite.
               </li>
               <li>
                 Deine Übungen, Ergebnisse, dein Fehlerheft, deine Noten im Notenrechner und deine Tutor-Gespräche siehst <b>nur du</b> – auch
@@ -113,6 +113,10 @@ export default async function DatenschutzSeite() {
                 du Prepped über deine Schule nutzt“).
               </li>
               <li>Tutor-Gespräche werden nach {chatTage} Tagen ohne neue Nachricht automatisch gelöscht. Du kannst sie jederzeit selbst löschen.</li>
+              <li>
+                Meldest du dich 24 Monate lang nicht an, schicken wir dir eine Mail; meldest du dich danach 30 Tage lang nicht an, löschen wir dein
+                Konto (siehe „Konto und Anmeldung“).
+              </li>
               <li>
                 Unter <Link href="/konto/daten">Mein Konto → Daten &amp; Privatsphäre</Link> kannst du alle deine Daten herunterladen und dein Konto löschen.
               </li>
@@ -182,7 +186,21 @@ export default async function DatenschutzSeite() {
                     "Benutzername, Vor- und Nachname (falls angegeben), E-Mail-Adresse und ob sie bestätigt ist, Passwort (nur als Argon2-Hash), Rolle, feste Nutzer-Nummer und kurze Kennung (z. B. P-4K7Q2M), Zeitpunkt der Registrierung und des letzten Logins; welche Einführungen, Seiten-Hinweise und Neuigkeiten du schon gesehen hast; deine Einstellungen (z. B. Farbe des Profilbilds, Baukasten einfach/Profi)",
                   zweck: "Anmelden, Prepped nutzen, Lehrkräfte deiner Schule und deine Gruppen finden dich",
                   grundlage: nutzung,
-                  dauer: "bis du das Konto löschst oder es gelöscht wird",
+                  dauer: (
+                    <>
+                      bis du das Konto löschst oder es gelöscht wird. <b>Inaktive Konten:</b> Hast du dich 24 Monate lang nicht angemeldet, bekommst du
+                      eine Mail; meldest du dich danach nicht an, löschen wir dein Konto frühestens 30 Tage nach dieser Mail mit allen Daten (wie beim
+                      Selbst-Löschen). Einmal anmelden genügt, um es zu behalten. Ausgenommen sind Konten mit laufendem bezahltem Abo, gesperrte Konten
+                      und Konten <b>ohne E-Mail-Adresse</b> (z. B. von einer Lehrkraft ohne Mail angelegt) – ohne Adresse können wir nicht vorwarnen,
+                      darum löschen wir sie nicht automatisch; das kannst du selbst, deine Lehrkraft, deine Schule oder der Admin
+                    </>
+                  ),
+                },
+                {
+                  daten: "Vorwarnung bei Inaktivität: wann die Mail eingereiht und verschickt wurde",
+                  zweck: "nur löschen, wenn die Vorwarnung wirklich verschickt wurde, und nicht mehrmals mailen",
+                  grundlage: interesse,
+                  dauer: "bis du dich wieder anmeldest oder das Konto gelöscht wird",
                 },
                 {
                   daten: "Frühere Benutzernamen, wenn du deinen änderst",
@@ -534,7 +552,7 @@ export default async function DatenschutzSeite() {
                   zweck: "Plus freischalten und verlängern, das Abo verwalten und kündigen, deine Zustimmungen nach dem Fern- und Auswärtsgeschäfte-Gesetz (FAGG) nachweisen",
                   grundlage: "Art. 6 Abs. 1 lit. b DSGVO (Kaufvertrag); Nachweis der Zustimmungen lit. f",
                   dauer:
-                    "beendetes Abo: 3 Jahre nach dem Ende (Nachweis bei Rückfragen und Reklamationen), dann gelöscht; löschst du dein Konto, löschen wir alles sofort und beenden ein laufendes Abo; eine nie abgeschlossene Kasse 2 Tage",
+                    "beendetes Abo: 3 Jahre nach dem Ende (Nachweis bei Rückfragen und Reklamationen), dann gelöscht; löschst du dein Konto, löschen wir alles sofort und beenden ein laufendes Abo; eine nie abgeschlossene Kasse 2 Tage, ist die Zahlung noch unterwegs (z. B. Lastschrift) bis zu 30 Tage",
                 },
                 {
                   daten:
@@ -577,8 +595,9 @@ export default async function DatenschutzSeite() {
                       Cookies entfernt – PostHog erfährt deine IP-Adresse nicht. Nur das <b>Land</b>, aus dem du kommst, ermittelt unser Server selbst aus der
                       IP-Adresse (mit einer Länder-Liste auf unserem Server, ohne Anfrage an andere Dienste) und gibt es weiter – keine Stadt, keine Region;
                       die IP-Adresse wird dafür weder gespeichert noch weitergegeben. Nie bei Schüler:innen, die nicht bestätigt haben,
-                      dass sie mindestens 14 sind, nie in Konten, die eine Lehrkraft für ihre Klasse angelegt hat, nie in Demo-Konten (siehe „Kinder
-                      und Jugendliche“)
+                      dass sie mindestens 14 sind (siehe „Kinder und Jugendliche“), nie in Demo-Konten und <b>nie in Schulkonten</b>: Konten von
+                      Lehrkräften und Schul-Admins, von Mitgliedern einer Schule und von Schüler:innen in einer Klasse oder einem Kurs (auch selbst
+                      beigetreten oder von der Lehrkraft angelegt) – auch wenn im Cookie-Banner „Statistik“ erlaubt ist
                     </>
                   ),
                   zweck: "verstehen, wie Prepped genutzt wird, wo es hakt und wo Neue hängen bleiben – um es zu verbessern; keine Werbung, kein Verkauf",
@@ -993,7 +1012,7 @@ export default async function DatenschutzSeite() {
                 Eingaben. Für einen Zugriff aus den USA gelten die EU-Standardvertragsklauseln bzw. das EU-US Data Privacy Framework.
               </li>
               <li>
-                <b>Nutzungsanalyse</b> (nur mit deiner Einwilligung „Statistik“, nie unter 14): PostHog Inc., USA, als Auftragsverarbeiter. Die
+                <b>Nutzungsanalyse</b> (nur mit deiner Einwilligung „Statistik“, nie unter 14, nie in Schulkonten): PostHog Inc., USA, als Auftragsverarbeiter. Die
                 Daten werden in der EU gespeichert (Frankfurt). Sie gehen zuerst an unseren eigenen Server und erst von dort ohne IP-Adresse und ohne
                 Cookies weiter (nur das Land, siehe „Website und Betrieb“; Länder-Daten: <a href="https://db-ip.com">IP Geolocation by DB-IP</a>, CC BY 4.0). PostHog bekommt nur die Angaben aus „Website und Betrieb“, keinen Namen, keine E-Mail-Adresse und keine Eingaben. Ein
                 Zugriff aus den USA (etwa durch den Support von PostHog) ist möglich; dafür gelten das EU-US Data Privacy Framework bzw. die
@@ -1156,6 +1175,11 @@ export default async function DatenschutzSeite() {
               „Ja, mindestens 14“ geantwortet hast (also auch, wenn du die Frage noch nicht beantwortet hast). Wählst du bei der Registrierung „unter
               14“, wird die Messung sofort beendet und die Kennung in deinem Browser gelöscht. Ohne Konto wissen wir dein Alter nicht: Bist du unter 14,
               wähle im Cookie-Banner bitte „Nur nötige“ – oder frag zuerst deine Eltern.
+            </p>
+            <p>
+              <b>Schulkonten:</b> In Konten mit Schulbezug (Lehrkräfte, Schul-Admins, Mitglieder einer Schule, Schüler:innen in einer Klasse oder einem
+              Kurs) sind die Nutzungsanalyse (PostHog) und die Sitzungsaufzeichnung beim Fehler-Dienst immer aus – unabhängig vom Alter und vom
+              Cookie-Banner. Das Cookie-Banner sagt das dort bei „Statistik“ dazu.
             </p>
             <p>
               Zum Schutz von Kindern zeigen wir bei unter 14-Jährigen auf der öffentlichen Einladungsseite keinen Namen und zeigen niemandem außer dem

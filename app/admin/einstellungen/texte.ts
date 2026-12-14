@@ -210,6 +210,9 @@ const de = {
   rKiDirekt: "Anthropic direkt (USA) – Tutor fragt vorher um Einwilligung",
   rKiEu: "Claude über einen EU-Anbieter (z. B. AWS Bedrock Frankfurt)",
   rKiHilfe: "Nur auf „EU“ stellen, wenn der Tutor technisch wirklich über einen EU-Anbieter läuft.",
+  rKiEuNochNicht: "erst möglich, wenn die KI über einen EU-Anbieter läuft",
+  rKiHilfeNurUsa:
+    "Prepped ruft die KI heute direkt bei Anthropic (USA) auf. „EU“ lässt sich erst wählen, wenn die KI technisch über einen EU-Anbieter läuft – bis dahin sagt die Datenschutzerklärung „USA“ und der Tutor fragt vorher um Einwilligung.",
   rRecht:
     "Die Texte sind nach österreichischem Recht (E-Commerce-Gesetz, Mediengesetz, DSGVO, DSG, TKG 2021) aufgebaut, ersetzen aber keine Rechtsberatung. Läuft Prepped über die Schule, stimm die Angaben mit der Schulleitung bzw. der Bildungsdirektion ab.",
   speichern: "Speichern",
@@ -415,6 +418,9 @@ const en: typeof de = {
   rKiDirekt: "Anthropic directly (USA): tutor asks for consent first",
   rKiEu: "Claude via an EU provider (e.g. AWS Bedrock Frankfurt)",
   rKiHilfe: "Only set to \"EU\" if the tutor really runs through an EU provider.",
+  rKiEuNochNicht: "only possible once the AI runs through an EU provider",
+  rKiHilfeNurUsa:
+    "Prepped currently calls the AI directly at Anthropic (USA). \"EU\" can only be chosen once the AI technically runs through an EU provider; until then the privacy policy says \"USA\" and the tutor asks for consent first.",
   rRecht:
     "The texts follow Austrian law (E-Commerce Act, Media Act, GDPR, DSG, TKG 2021) but are no substitute for legal advice. If Prepped runs through the school, agree the details with the head teacher or the Bildungsdirektion.",
   speichern: "Save",

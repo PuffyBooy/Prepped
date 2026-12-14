@@ -1,6 +1,6 @@
 import Link from "next/link";
 import RechtlichesFormular from "../einstellungen/RechtlichesFormular";
-import { betreiberLesen, fehlendeAngaben, HOSTING_VORSCHLAG, STANDARD_BLATTLINIE } from "@/lib/rechtliches";
+import { betreiberLesen, fehlendeAngaben, HOSTING_VORSCHLAG, KI_EU_WEG, STANDARD_BLATTLINIE } from "@/lib/rechtliches";
 import { adminPflicht } from "@/lib/session";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { TEXTE } from "./texte";
@@ -23,7 +23,7 @@ export default async function RechtlichesSeite() {
           <Link href="/datenschutz">{t.datenschutz}</Link> {t.platzhalter}
         </p>
       )}
-      <RechtlichesFormular werte={betreiber} hostingVorschlag={HOSTING_VORSCHLAG} blattlinieVorschlag={STANDARD_BLATTLINIE} />
+      <RechtlichesFormular werte={betreiber} hostingVorschlag={HOSTING_VORSCHLAG} blattlinieVorschlag={STANDARD_BLATTLINIE} kiEuMoeglich={KI_EU_WEG} />
     </div>
   );
 }
