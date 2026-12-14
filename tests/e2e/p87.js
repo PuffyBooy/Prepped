@@ -156,7 +156,7 @@ const text = (p) => p.locator('main').innerText();
     const sch = await neu(b);
     await sch.goto(B + '/login?schule=p87-brg');
     pruef((await sch.locator('.auth.mit-schule').count()) === 1 && (await sch.locator('.auth-marke').innerText()).includes('BRG P87-Stadt'), 'Name der Schule links');
-    const farbe = await sch.locator('#code-schicken').evaluate((e) => getComputedStyle(e).backgroundColor);
+    const farbe = await sch.locator('#mit-passwort').evaluate((e) => getComputedStyle(e).backgroundColor);
     pruef(farbe.replace(/\s/g, '') === 'rgb(31,79,168)', `Hauptknopf in der Schulfarbe (${farbe})`);
     await sch.goto(B + '/login?schule=gibt-es-nicht');
     pruef((await sch.locator('.auth.mit-schule').count()) === 0, 'unbekannte Schule: normales Login');

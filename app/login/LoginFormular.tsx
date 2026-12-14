@@ -178,10 +178,9 @@ export default function LoginFormular({
   }
 
   async function startAbsenden(e: React.FormEvent<HTMLFormElement>) {
-    // Enter im Namensfeld = Hauptweg: Code per Mail
+    // Enter im Namensfeld = Hauptweg: weiter zum Passwort
     e.preventDefault();
-    const wer = nameLesen();
-    if (wer) await codeAnfordern(wer);
+    if (nameLesen()) wechseln("passwort");
   }
 
   async function passwortAbsenden(e: React.FormEvent<HTMLFormElement>) {
@@ -427,7 +426,7 @@ export default function LoginFormular({
       <form className="auth-formular" onSubmit={startAbsenden}>
         {gemerkt && (
           <div className="auth-wer" data-test="gemerkt">
-            {/* Antippen = als diese Person weiter (Hauptweg: Code per Mail), egal was gerade im Feld steht */}
+            {/* Antippen = als diese Person weiter (Hauptweg: Passwort), egal was gerade im Feld steht */}
             <button
               type="button"
               className="auth-wer-weiter"
@@ -439,7 +438,7 @@ export default function LoginFormular({
                 const feld = document.getElementById("benutzername") as HTMLInputElement | null;
                 if (feld) feld.value = wer;
                 setName(wer);
-                void codeAnfordern(wer);
+                wechseln("passwort");
               }}
             >
               <Avatar bild={gemerkt.bild} groesse={44} className="auth-wer-bild" />
@@ -473,19 +472,21 @@ export default function LoginFormular({
           />
         </div>
         {merkenHaken}
-        <button className="auth-knopf" type="submit" id="code-schicken" disabled={laedt}>
-          {BRIEF} {laedt ? t.moment : t.codePerMail}
+        {/* Hauptweg seit 14.12.2026 (Alex): mit Passwort – der Code per Mail bleibt als zweiter Weg */}
+        <button className="auth-knopf" type="submit" id="mit-passwort" disabled={laedt}>
+          {SCHLOSS} {t.mitPasswort}
         </button>
         <button
           type="button"
           className="auth-knopf zweit"
-          id="mit-passwort"
+          id="code-schicken"
           disabled={laedt}
           onClick={() => {
-            if (nameLesen()) wechseln("passwort");
+            const wer = nameLesen();
+            if (wer) void codeAnfordern(wer);
           }}
         >
-          {SCHLOSS} {t.mitPasswort}
+          {BRIEF} {laedt ? t.moment : t.codePerMail}
         </button>
       </form>
       {(passkeyGeht || microsoft) && (
