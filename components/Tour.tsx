@@ -63,6 +63,8 @@ function nur<T>(liste: [boolean, T][]): T[] {
 
 export function schritte(rolle: Rolle, vorname: string, { funktionen, mitLehrkraft }: TourWissen, sprache: Sprache = "de"): Schritt[] {
   const an = (...k: string[]) => k.every((x) => funktionen.includes(x));
+  /** mindestens einer der Schalter ist an */
+  const eins = (...k: string[]) => k.some((x) => funktionen.includes(x));
   const t = TOUR_TEXTE[sprache];
   const hallo = t.hallo(vorname);
   const ende = (text: string, links: Schritt["links"]): Schritt => ({ titel: t.startklar, text, art: "ende", symbol: "haken", links });
@@ -86,6 +88,13 @@ export function schritte(rolle: Rolle, vorname: string, { funktionen, mitLehrkra
       [an("uebungen", "notenrechner"), t.neues.notenrechner],
       [an("uebungen", "tagesziel"), t.neues.dranbleiben],
       [an("mathe_interaktiv"), t.neues.mathe],
+      [eins("bewegung", "kraefte", "welle"), t.neues.physik],
+      [eins("molekuel", "reaktionsgleichung"), t.neues.chemie],
+      [eins("karte", "begriffsnetz"), t.neues.karteNetz],
+      [eins("bild_antippen", "bilder_quiz"), t.neues.bilder],
+      [eins("feld_sofort", "naechster_schritt", "selbst_einschaetzen"), t.neues.ueben],
+      [eins("heute_gestern", "fehler_revanche", "plan_anpassen"), t.neues.heute],
+      [an("klassen_puls"), t.neues.puls],
     ]);
     const gruppenExtra = nur<string>([
       [an("pruefungskalender"), t.gruppenExtra.kalender],
@@ -210,6 +219,14 @@ export function schritte(rolle: Rolle, vorname: string, { funktionen, mitLehrkra
     [an("mathe_interaktiv"), l.bauNeu.mathe],
     [an("faecher_bausteine"), l.bauNeu.faecher],
     [an("sprachen_trainer"), l.bauNeu.sprachen],
+    [eins("bewegung", "kraefte", "welle"), l.bauNeu.physik],
+    [eins("molekuel", "reaktionsgleichung"), l.bauNeu.chemie],
+    [eins("karte", "begriffsnetz"), l.bauNeu.karteNetz],
+    [eins("bild_antippen", "bilder_quiz"), l.bauNeu.bilder],
+  ]);
+  const unterrichtNeu = nur<string>([
+    [an("lehrer_live"), l.unterrichtNeu.live],
+    [an("stolperstellen"), l.unterrichtNeu.stolper],
   ]);
   const liste: Schritt[] = [
     {
@@ -225,6 +242,8 @@ export function schritte(rolle: Rolle, vorname: string, { funktionen, mitLehrkra
       ziele: menue("unterricht"),
       symbol: "kurse",
     });
+  if (an("unterricht") && unterrichtNeu.length)
+    liste.push({ ...l.neuImUnterricht, punkte: unterrichtNeu, ziele: menue("unterricht"), symbol: "funken", neu: true });
   if (an("stoff")) {
     liste.push({ titel: l.baukasten, text: stoffText, ziele: menue("stoff"), symbol: "stoff" });
     if (bauNeu.length) liste.push({ ...l.neuImBaukasten, punkte: bauNeu, ziele: menue("stoff"), symbol: "funken", neu: true });

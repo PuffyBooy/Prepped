@@ -289,6 +289,115 @@ export const SCHALTER = {
     vorgabe: "tester",
     gruppe: "neu",
   },
+  // ---- Ausbau interaktives Lernen (14.12.2026): Baukasten Paket C/D, Bilder-Quiz/Antippstellen, „App arbeitet mit dir“ 3, 5–9, 12–14 ----
+  bewegung: {
+    name: "Bewegung: s-t- und v-t-Diagramm",
+    beschreibung: "Neuer Lernseiten-Baustein: oben fährt ein Auto (oder eine Kugel), darunter wachsen s-t- und v-t-Diagramm mit. Regler für Startgeschwindigkeit und Beschleunigung, Abschnitte nacheinander (gleichförmig, beschleunigt, Stillstand), Ablese-Frage. Ohne KI. Aus = Baustein steht als kurzer Text da.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  kraefte: {
+    name: "Kräfte und Pfeile",
+    beschreibung: "Neuer Lernseiten-Baustein: Kraftpfeile an einem Körper ziehen, die Summe (resultierende Kraft) erscheint sofort, mit Zerlegung in x/y und Vorlagen wie schiefe Ebene oder Seilzug; dazu eine Frage. Ohne KI. Aus = Baustein steht als kurzer Text da.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  welle: {
+    name: "Schwingung und Welle",
+    beschreibung: "Neuer Lernseiten-Baustein: Amplitude, Wellenlänge/Frequenz und Phase mit Reglern, die Welle läuft (bei reduzierter Bewegung nur auf Knopfdruck), zwei Wellen überlagern sich sichtbar. Ohne KI. Aus = Baustein steht als kurzer Text da.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  karte: {
+    name: "Karte mit Markern",
+    beschreibung: "Neuer Lernseiten-Baustein: Karte mit Orten zum Aufdecken oder „Setz den Pin“, optional mit Zeitregler. Die Karte kommt vom eigenen Server (PMTiles-Datei, ohne Anfragen an fremde Kartendienste); ohne Kartendatei zeichnet Prepped eine einfache Umrisskarte. Ohne KI. Aus = Liste der Orte als Text.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  molekuel: {
+    name: "Molekül",
+    beschreibung: "Neuer Lernseiten-Baustein: Strukturformel und ein drehbares 3D-Modell (selbst gezeichnet, ohne fremde Programme), funktionelle Gruppen zum Antippen mit Erklärung. Ohne KI. Aus = Name und Summenformel als Text.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  reaktionsgleichung: {
+    name: "Reaktionsgleichung ausgleichen",
+    beschreibung: "Neuer Lernseiten-Baustein: Zahlen vor den Stoffen ändern, die Atome links und rechts zählen sich sofort mit, grün wenn ausgeglichen. Prepped prüft selbst (ohne KI). Aus = Gleichung mit Lösung als Text.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  begriffsnetz: {
+    name: "Begriffsnetz",
+    beschreibung: "Neuer Lernseiten-Baustein: Begriffe mit beschrifteten Verbindungen (Concept-Map); zum Üben fehlende Begriffe oder Verbindungen hineinziehen bzw. antippen. Ohne KI. Aus = Liste „A – Verbindung → B“.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  bild_antippen: {
+    name: "Bild mit Antippstellen",
+    beschreibung: "Neuer Lernseiten-Baustein: auf einem echten Bild (Upload oder freies Bild) sitzen Punkte zum Antippen – erst erkunden (Erklärung je Stelle), dann üben („Tipp auf den Zellkern“). Ohne KI. Aus = Bild mit nummerierter Liste.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  bilder_quiz: {
+    name: "Bilder-Quiz",
+    beschreibung: "Neuer Lernseiten-Baustein: Quizfragen mit Bildern als Antworten („Welche Zelle ist pflanzlich?“) oder einem Bild zur Frage. Ohne KI. Aus = Fragen mit Bildern und Lösung als Text.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  feld_sofort: {
+    name: "Feld meldet sich sofort",
+    beschreibung: "Im Übungsmodus färbt sich ein Lücken- oder Zahlenfeld beim Verlassen leise grün oder bekommt einen orangen Rand („nochmal schauen“), ohne die Lösung zu verraten. Nie im Prüfungsmodus (Probeschularbeit, Probe-Matura).",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  heute_gestern: {
+    name: "Heute weiß, was gestern war",
+    beschreibung: "Auf „Heute“ eine persönliche Zeile mit Bezug auf das letzte Lernen („Gestern Brüche 6 von 8 – die 2 offenen dauern 3 Minuten“) und einem Knopf genau dorthin. Ohne KI.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  fehler_revanche: {
+    name: "Fehler kommen zurück (Kurz-Revanche)",
+    beschreibung: "Fällige Fehler aus dem Fehlerheft tauchen auf „Heute“ als Kurz-Revanche auf (eine Aufgabe). Richtig = eine Stufe weiter (wie im Fehler-Training nach 1, 3, 7, 14 Tagen), gelernt mit Abhak-Moment. Ohne KI.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  plan_anpassen: {
+    name: "Lernplan passt sich sichtbar an",
+    beschreibung: "Ein Lerntag ausgelassen? Statt rotem Rückstand verteilt Prepped die offenen Themen auf die nächsten Tage vor der Prüfung und sagt es freundlich („Kein Stress, ich hab's auf Mi und Do verteilt“), mit kurzer Animation und Rückgängig.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  naechster_schritt: {
+    name: "Ergebnis mit nächstem Schritt",
+    beschreibung: "Die Ergebniskarte am Ende eines Übungssets, Fehler-Trainings oder einer Probeschularbeit zeigt genau einen Vorschlag mit Knopf: Fehler wiederholen, nächstes Thema oder nochmal mit neuen Zahlen.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  selbst_einschaetzen: {
+    name: "Vorher schätzen, nachher staunen",
+    beschreibung: "Vor einem Übungsset optional 😬 / 🙂 / 😎 tippen; am Ende vergleicht Prepped Einschätzung und Ergebnis („Du warst unsicher und hast 7 von 8“). Trainiert die Selbsteinschätzung.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  klassen_puls: {
+    name: "Klassen-Puls (anonym)",
+    beschreibung: "Auf „Heute“ und in Gruppen: „12 aus deiner Klasse haben heute schon für Mathe geübt.“ Nur Zahlen, nie Namen, keine Rangliste, erst ab 5 Personen. Jede Person kann es im Konto ausschalten.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  lehrer_live: {
+    name: "Lehrer-Ansicht lebt",
+    beschreibung: "Unterricht und Einreichungen aktualisieren sich von selbst: neue Einreichungen erscheinen ohne Neuladen, „3 arbeiten gerade an …“ zählt sichtbar mit.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  stolperstellen: {
+    name: "Hinweis auf Stolperstellen",
+    beschreibung: "Für Lehrkräfte im Unterricht und in der Kurs-Übersicht: „Aufgabe 4 haben 70 % falsch, meistens Vorzeichen.“ (erst ab 5 Antworten, ohne Namen), mit Knopf „Kurz erklären lassen“ für die nächste Stunde (KI, nur für die Lehrkraft).",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
   // ---- Ältere, fertige Funktionen (Vorgabe „fertig“): stehen hier, damit man sie im Notfall abschalten kann. ----
   // Was zu welchem Schalter gehört (Seiten, Server-Funktionen, Links): lib/funktion-pfade.ts und lib/funktion-pflicht.ts.
   pruefungen: {
