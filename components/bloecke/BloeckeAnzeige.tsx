@@ -12,6 +12,7 @@ import { useBeiAbgabe, useEntwurf, useUebung } from "./uebung-kontext";
 import FaecherBaustein from "./FaecherBausteine";
 import { DiagrammBaustein, GeometrieBaustein } from "./Anschaulich";
 import { SimulationBaustein } from "./Simulation";
+import { PhysikBaustein } from "./Physik";
 import { umfrageAnfragen } from "@/components/umfrage/umfrage-client";
 import { funktionGenutzt, nutzungEreignis } from "@/lib/browser/nutzung";
 import { useSprache } from "@/components/SprachKontext";
@@ -156,6 +157,11 @@ export function BlockAnzeige({ b, materialien }: { b: Block; materialien: Record
     // Schalter simulationen (sonst als Text)
     case "simulation":
       return <SimulationBaustein b={b} />;
+    // Paket C Physik: Schalter bewegung, kraefte, welle (sonst als Text)
+    case "bewegung":
+    case "kraefte":
+    case "welle":
+      return <PhysikBaustein b={b} />;
     case "bild": {
       const m = materialien[b.materialId];
       if (!m) return null;

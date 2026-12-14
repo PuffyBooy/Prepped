@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
-import { bloeckeFlach, kiBloeckeUebernehmen, kiSeiteLesen, kiSeiteSchema, type Block, type KiSeite, type KiVideos, type SeitenBlock } from "@/lib/bloecke";
+import { bloeckeFlach, kiBloeckeUebernehmen, kiSeiteLesen, kiSeiteSchema, PHYSIK_TYPEN, type Block, type KiSeite, type KiVideos, type PhysikTyp, type SeitenBlock } from "@/lib/bloecke";
 import { kiSeitenBloeckeUebernehmen, vorhersageHerausziehen } from "@/lib/vorhersage";
 import { letzteSekunde, zeitText } from "@/lib/zeitmarken";
 import { brauchtAuszug } from "@/lib/pdf-grenzen";
@@ -19,6 +19,7 @@ import { ansichtenPruefen, ansichtVorschlagen } from "@/lib/ansichten";
 import { fachTypLesen } from "@/lib/fach-typ-speicher";
 import { schalterAn } from "@/lib/schalter";
 import { SIM_FACH_NAME, SIM_MODELLE } from "@/lib/simulationen";
+import { physikSchalter } from "@/lib/physik-schalter";
 import { freierSlug, seiteAnlegen, seiteLesen, seitenDesThemas, slugAus } from "@/lib/stoff";
 import { kiApiKey, tutorEinstellungenLesen, type Effort } from "@/lib/tutor";
 import { DATEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
@@ -368,6 +369,33 @@ Format: {"typ":"simulation","titel":"…","modell":"wurf","text":"…","start":[
 /** Hinweis an die KI, wenn der Schalter simulationen aus ist */
 export const SIMULATION_AUS = "Verwende den Baustein simulation NICHT (noch nicht freigeschaltet).";
 
+/**
+ * Paket C Physik (Schalter bewegung, kraefte, welle): die KI liefert nur eine kleine Beschreibung (Zahlen, Auswahl),
+ * die App prüft sie (lib/bloecke.ts physikSaeubern) und zeichnet selbst. Beschrieben wird nur, was für die Person an
+ * ist; die übrigen soll die KI nicht verwenden.
+ */
+const PHYSIK_BESCHREIBUNG: Record<PhysikTyp, string> = {
+  bewegung: `- bewegung: Auto/Kugel fährt Abschnitte nacheinander, darunter wachsen s-t-, v-t- (und a-t-)Diagramm mit. Format: {"typ":"bewegung","titel":"…","text":"Arbeitsauftrag","ansicht":"spielen","koerper":"auto","graphen":"sv","v0":0,"abschnitte":[{"art":"beschleunigt","dauer":4,"a":2.5},{"art":"gleichfoermig","dauer":4,"a":0},{"art":"bremsen","dauer":4,"a":2.5},{"art":"stillstand","dauer":2,"a":0}],"regler":true,"frage":{…}}
+  ansicht: "spielen" (Animation, Zeitzeiger, Regler) oder "deuten" (nur die fertigen Diagramme + Frage, z. B. „In welchem Abschnitt bremst das Auto?“). graphen: "sv", "s", "v", "sva" oder "va". v0 in m/s (0–40). abschnitte (1–6): art gleichfoermig (behält v), beschleunigt (a in m/s², −10…10), bremsen (a = Betrag der Verzögerung, bremst höchstens bis zum Stillstand), stillstand (v = 0); dauer in s (0,5–60). Nichts fährt rückwärts.`,
+  kraefte: `- kraefte: Körper mit Kraftpfeilen, die man ziehen kann; die resultierende Kraft erscheint sofort, Kräftegleichgewicht wird erkannt. Format: {"typ":"kraefte","titel":"…","text":"Arbeitsauftrag","vorlage":"frei","masse":0,"winkel":30,"reibung":0,"pfeile":[{"name":"F₁","betrag":40,"richtung":0,"fest":false}],"zerlegung":false,"frage":{…}}
+  vorlage: "frei", "ebene" (schiefe Ebene mit winkel in °, 0–80; die App zeichnet Gewicht zerlegt in Hangabtrieb und Normalanteil, Normalkraft und Reibung μ = reibung), "tisch" (wie Ebene mit 0°) oder "seil" (Körper hängt an Seilen: die Seilkräfte sind pfeile, die nach oben zeigen). masse in kg (Gewichtskraft m·g mit g = 9,81 m/s² rechnet die App; 0 = keine). pfeile (0–6): richtung in Grad, 0 = rechts, 90 = oben, 180 = links, −90 = unten; betrag in N; fest = true, wenn man ihn nicht ziehen darf. Gewicht, Normalkraft und Reibung NICHT als Pfeile angeben – die rechnet die App.`,
+  welle: `- welle: Sinus-Welle (y über x, läuft nach rechts) oder Schwingung (y über t) mit Reglern; zweite Welle zuschaltbar (Überlagerung als Summe, konstruktiv/destruktiv) oder entgegenlaufend (stehende Welle). Format: {"typ":"welle","titel":"…","text":"Arbeitsauftrag","art":"welle","A":2,"lambda":2,"f":0.5,"phase":0,"bereich":6,"zweite":false,"A2":2,"phase2":180,"stehend":false,"frage":{…}}
+  A, A2 in cm (0–10), lambda in m (0,5–10), f in Hz (0,1–5), phase/phase2 in ° (−180…180), bereich = sichtbar bis x in m bzw. t in s (1–20). Beide Wellen haben dieselbe Frequenz und Wellenlänge.`,
+};
+
+/** mitAus = false: ohne den Satz über nicht freigeschaltete Bausteine (Baukasten-KI bearbeitet nur einen Baustein) */
+export function physikKiText(an: Record<PhysikTyp, boolean>, mitAus = true): string {
+  const ja = PHYSIK_TYPEN.filter((t) => an[t]);
+  const nein = PHYSIK_TYPEN.filter((t) => !an[t]);
+  const teile: string[] = [];
+  if (ja.length)
+    teile.push(`Zusatz-Bausteine Physik – die App rechnet und zeichnet selbst, du lieferst nur Zahlen. SPARSAM: höchstens 1–2 pro Seite, nur in Physik (oder wo Bewegung/Kräfte/Schwingungen Thema sind) und nur, wo Ausprobieren oder Ablesen beim Verstehen hilft:
+${ja.map((t) => PHYSIK_BESCHREIBUNG[t]).join("\n")}
+- frage (bei allen): Frage zur Grafik wie bei diagramm: {"text":"…","antwort":"80","toleranz":2,"einheit":"m","auswahl":[],"richtig":0,"erklaerung":"…"} – mit auswahl (mind. 2) eine Auswahl, sonst mit antwort eine Eingabe (Zahl mit Punkt als Dezimalzeichen, toleranz passend zum Ablesen), ohne beides eine offene Denkfrage; keine Frage: text = "". Die Antwort muss zu den angegebenen Zahlen passen (selbst nachrechnen!).`);
+  if (nein.length && mitAus) teile.push(`Verwende die Bausteine ${nein.join(", ")} NICHT (noch nicht freigeschaltet).`);
+  return teile.join("\n\n");
+}
+
 /** Beschreibung der Bausteine für die KI – gemeinsam für Seitenbau (hier) und Übungssets (lib/uebungen.ts) */
 
 export const BAUSTEINE_TEXT = `- ueberschrift: gliedert die Seite in Abschnitte (kurz, ohne Nummer).
@@ -683,6 +711,8 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: Jo
     if (!(await schalterAn("faecher_bausteine", ich))) inhalt.push({ type: "text", text: FAECHER_AUS });
     // Schalter simulationen: feste Modelle mit Reglern (sonst nicht verwenden)
     inhalt.push({ type: "text", text: (await schalterAn("simulationen", ich)) ? SIMULATION_TEXT : SIMULATION_AUS });
+    // Paket C Physik: bewegung, kraefte, welle – beschrieben nur, wenn der jeweilige Schalter an ist
+    inhalt.push({ type: "text", text: physikKiText(await physikSchalter(ich)) });
     // Schalter freie_bilder: Bild-Wünsche erlaubt (der Server löst sie nach dem Bau auf)
     const freieBilder = await schalterAn("freie_bilder", ich);
     inhalt.push({ type: "text", text: freieBilder ? BILD_REGEL : BILD_AUS });

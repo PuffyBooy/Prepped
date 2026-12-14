@@ -613,6 +613,27 @@ jeder Tutor-Antwort; einmal nach 14 Tagen „Würdest du Prepped weiterempfehlen
   (nicht im Fehlerheft). Im Baukasten: Modell, Startwerte, Arbeitsauftrag und Frage (mit Beispiel-Frage je Modell).
   Beim KI-Seitenbau darf die KI höchstens eine Simulation mit einem der Modelle einsetzen. Schalter aus: der Baustein
   steht als kurzer Text da (Werte, Ergebnis, Frage mit Lösung), die Galerie ist weg.
+- **Physik-Bausteine** (Paket C; Schalter „bewegung“, „kraefte“, „welle“ – je einer pro Baustein; `lib/physik.ts`,
+  `components/bloecke/Physik.tsx`): frei im Baukasten einstellbar (Gruppe „Physik“), ohne KI nutzbar (auch unter 14),
+  selbst als SVG gezeichnet. Die festen Modelle der Simulationen (Wurf, Pendel, Feder, freier Fall, schiefe Ebene als
+  Graph) bleiben dort; Achsen, Zahlen, Regler und Animation kommen von dort.
+  - **Bewegung**: oben fährt ein Auto (oder eine Kugel), darunter wachsen s-t- und v-t-Diagramm (optional a-t) mit.
+    Abschnitte nacheinander (gleichförmig, beschleunigt, bremsen bis zum Stillstand, Stillstand), Startgeschwindigkeit;
+    Abspielen/Stopp, „Schritt“, Zeitzeiger als Regler oder im Diagramm ziehen, Regler für v₀ und a, Werte (t, s, v in
+    m/s und km/h, a). Ansicht „Diagramm deuten“: nur die fertigen Diagramme und die Frage.
+  - **Kräfte und Pfeile**: Kraftpfeile an einem Körper – Spitze ziehen (Maus/Finger), mit Tab wählen und Pfeiltasten
+    (↑/↓ Betrag, ←/→ Richtung) oder Zahlenfelder; Pfeile können „fest“ sein. Resultierende Kraft sofort,
+    Kräftegleichgewicht wird erkannt, Zerlegung x/y (auf der Ebene entlang/senkrecht) zuschaltbar. Vorlagen: freier
+    Körper, schiefe Ebene (Gewicht m·g zerlegt in Hangabtrieb/Normalanteil, Normalkraft, Haft-/Gleitreibung mit μ),
+    zwei Seile (Seile zur Decke), Tisch.
+  - **Schwingung und Welle**: y über x (laufende Welle) oder y über t; Regler Amplitude, Wellenlänge, Frequenz, Phase;
+    zweite Welle zuschalten (Summe, konstruktiv/destruktiv/Auslöschung), entgegenlaufend als stehende Welle mit Knoten;
+    Teilchen-Punkt geht auf und ab. Läuft von selbst nur ohne „Bewegung reduzieren“, sonst per Knopf; hohe Frequenzen
+    in Zeitlupe.
+  Alle drei haben die Frage zur Grafik wie Diagramm/Geometrie (Auswahl, Zahl mit Toleranz, offene Denkfrage). Beim
+  KI-Seitenbau beschreibt die App der KI nur die eingeschalteten Bausteine; die KI liefert Zahlen, die App begrenzt sie
+  (`physikSaeubern`) und zeichnet. Schalter aus: der Baustein steht als Text da (Werte, Ergebnis, Frage mit Lösung) und
+  fehlt in der Palette.
 - **Avatar und Mini-Profil** (Schalter „avatar“ und „mini_profil“): Statt eines Fotos ein Sticker aus Bausteinen;
   `/profil/<benutzername>` zeigt nur Leuten aus einer gemeinsamen Gruppe oder Klasse Avatar, Namen, Klasse, Schule
   und Lerntage (keine Noten, keine Ergebnisse).

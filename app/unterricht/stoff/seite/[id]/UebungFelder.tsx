@@ -372,6 +372,9 @@ export default function UebungFelder({ b, setze }: Props) {
     case "waage":
     case "geometrie":
     case "simulation":
+    case "bewegung":
+    case "kraefte":
+    case "welle":
       // Etappe 12: Mathe-Bausteine (und die Geometrie-Skizze, Paket A1) bearbeitet man im neuen Baukasten
       return <span className="hilfe">{tu.mathe}</span>;
     default:

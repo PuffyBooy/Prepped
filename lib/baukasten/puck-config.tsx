@@ -6,10 +6,11 @@ import TextEditor from "@/components/baukasten/TextEditor";
 import BildSuche from "@/components/baukasten/BildSuche";
 import { BlockAnzeige, type MaterialInfo } from "@/components/bloecke/BloeckeAnzeige";
 import { LayoutAbschnitt, LayoutAufklappen, LayoutRaster, LayoutSpalten, LayoutTabs } from "@/components/bloecke/Layouts";
-import { BLOCK_TYPEN, FAECHER_TYPEN, SIMULATION_TYPEN, KASTEN_ARTEN, KASTEN_NAME, KETTEN_ARTEN, KETTEN_NAME, LAYOUT_TYPEN, leererBlock, MATHE_TYPEN, SCHEMA_FORMEN, SCHEMA_NAME, type Block, type BlockTyp } from "@/lib/bloecke";
+import { BLOCK_TYPEN, FAECHER_TYPEN, PHYSIK_TYPEN, SIMULATION_TYPEN, KASTEN_ARTEN, KASTEN_NAME, KETTEN_ARTEN, KETTEN_NAME, LAYOUT_TYPEN, leererBlock, MATHE_TYPEN, SCHEMA_FORMEN, SCHEMA_NAME, type Block, type BlockTyp } from "@/lib/bloecke";
 import { LAYOUT_KOMPONENTEN } from "./umwandler";
 import { Vorhersage } from "@/components/bloecke/LernenInteraktiv";
 import { SIM_FACH_NAME, SIM_MODELLE, simModell, simStartwerte, type SimModell } from "@/lib/simulationen";
+import { ABSCHNITT_ARTEN, ABSCHNITT_NAME, BEWEGUNG_GRAPHEN, BEWEGUNG_GRAPHEN_NAME, KRAEFTE_VORLAGE_NAME, KRAEFTE_VORLAGEN } from "@/lib/physik";
 
 /**
  * Puck-Konfiguration des Baukastens: alle Inhalts-Blöcke (lib/bloecke.ts) und die Layout-Blöcke.
@@ -374,6 +375,79 @@ const FELDER: Record<BlockTyp, Fields> = {
     start: startFeld(SIM_MODELLE[0]),
     frage: simFrageFeld(SIM_MODELLE[0]),
   },
+  // Paket C Physik (Schalter bewegung, kraefte, welle): passende Felder je Ansicht/Vorlage/Art (physikFelder)
+  bewegung: {
+    ansicht: {
+      type: "radio",
+      label: "Ansicht",
+      options: [
+        { label: "Ausprobieren: Auto fährt, Diagramme wachsen mit", value: "spielen" },
+        { label: "Diagramm deuten: nur die Diagramme und die Frage", value: "deuten" },
+      ],
+    },
+    titel: text("Titel"),
+    text: lang("Arbeitsauftrag (Markdown): Was sollen die Schüler:innen beobachten?"),
+    graphen: { type: "select", label: "Diagramme", options: BEWEGUNG_GRAPHEN.map((g) => ({ label: BEWEGUNG_GRAPHEN_NAME[g], value: g })) },
+    koerper: {
+      type: "radio",
+      label: "Was fährt?",
+      options: [
+        { label: "Auto", value: "auto" },
+        { label: "Kugel", value: "kugel" },
+      ],
+    },
+    v0: zahl("Startgeschwindigkeit v₀ in m/s (0 bis 40)", 0, 40, 0.5),
+    abschnitte: liste(
+      "Abschnitte nacheinander (höchstens 6)",
+      {
+        art: { type: "select", label: "Art", options: ABSCHNITT_ARTEN.map((a) => ({ label: ABSCHNITT_NAME[a], value: a })) },
+        dauer: zahl("Dauer in s (0,5 bis 60)", 0.5, 60, 0.5),
+        a: zahl("Beschleunigung a in m/s² (beschleunigt: −10 bis 10, bremsen: Betrag)", -10, 10, 0.5),
+      },
+      { art: "gleichfoermig", dauer: 3, a: 0 },
+      (x) => `${ABSCHNITT_NAME[x.art as keyof typeof ABSCHNITT_NAME] ?? ""} · ${x.dauer} s`,
+    ),
+    regler: janein("Regler für v₀ und a zeigen?"),
+    frage: { ...frageFeld, label: "Frage (optional) – z. B. Wie weit ist das Auto nach 6 s gefahren?" } as Field,
+  },
+  kraefte: {
+    vorlage: { type: "select", label: "Vorlage", options: KRAEFTE_VORLAGEN.map((v) => ({ label: KRAEFTE_VORLAGE_NAME[v], value: v })) },
+    titel: text("Titel"),
+    text: lang("Arbeitsauftrag (Markdown)"),
+    masse: zahl("Masse m in kg (0 = ohne Gewichtskraft; g = 9,81 m/s²)", 0, 500),
+    winkel: zahl("Neigung der Ebene in ° (0 bis 80)", 0, 80, 1),
+    reibung: zahl("Reibungszahl μ (0 = ohne Reibung)", 0, 2, 0.05),
+    pfeile: liste(
+      "Kraftpfeile (höchstens 6; Richtung: 0° = rechts, 90° = oben, 180° = links, −90° = unten)",
+      { name: text("Name (z. B. F₁, F_Z)"), betrag: zahl("Betrag in N", 0), richtung: zahl("Richtung in °", -360, 360, 1), fest: janein("Fest (nicht ziehbar)?") },
+      { name: "F", betrag: 20, richtung: 0, fest: false },
+      (x) => `${x.name}: ${x.betrag} N, ${x.richtung}°`,
+    ),
+    zerlegung: janein("Zerlegung in x/y (auf der Ebene: entlang/senkrecht) am Anfang zeigen?"),
+    frage: { ...frageFeld, label: "Frage (optional) – z. B. Wie groß ist die resultierende Kraft?" } as Field,
+  },
+  welle: {
+    art: {
+      type: "radio",
+      label: "Art",
+      options: [
+        { label: "Welle (y über dem Ort x, läuft)", value: "welle" },
+        { label: "Schwingung (y über der Zeit t)", value: "schwingung" },
+      ],
+    },
+    titel: text("Titel"),
+    text: lang("Arbeitsauftrag (Markdown)"),
+    A: zahl("Amplitude A in cm (0 bis 10)", 0, 10, 0.5),
+    lambda: zahl("Wellenlänge λ in m (0,5 bis 10)", 0.5, 10, 0.1),
+    f: zahl("Frequenz f in Hz (0,1 bis 5)", 0.1, 5, 0.1),
+    phase: zahl("Phase φ in ° (−180 bis 180)", -180, 180, 5),
+    bereich: zahl("Sichtbar bis x (m) bzw. t (s) (1 bis 20)", 1, 20, 0.5),
+    zweite: janein("Zweite Welle am Anfang zuschalten?"),
+    A2: zahl("Zweite Welle: Amplitude A₂ in cm", 0, 10, 0.5),
+    phase2: zahl("Zweite Welle: Phase φ₂ in °", -180, 180, 5),
+    stehend: janein("Zweite Welle läuft entgegen (stehende Welle)?"),
+    frage: { ...frageFeld, label: "Frage (optional) – z. B. Wie groß ist die Periodendauer?" } as Field,
+  },
   kreislauf: {
     titel: text("Titel"),
     kreis: janein("Kreislauf (nach dem letzten Schritt geht es von vorne los)?"),
@@ -464,6 +538,21 @@ function simFrageFeld(m: SimModell): CustomField<SimFrage | undefined> {
   };
 }
 
+/** Paket C Physik: nur die Felder, die zur gewählten Ansicht/Vorlage/Art passen */
+function physikFelder(typ: BlockTyp, fields: Fields, p: Props): Fields {
+  const weg = new Set<string>();
+  if (typ === "bewegung" && p.ansicht === "deuten") weg.add("regler").add("koerper");
+  if (typ === "kraefte") {
+    if (p.vorlage !== "ebene") weg.add("winkel");
+    if (p.vorlage !== "ebene" && p.vorlage !== "tisch") weg.add("reibung");
+  }
+  if (typ === "welle") {
+    if (p.art === "schwingung") weg.add("lambda").add("stehend");
+    if (!p.zweite) weg.add("A2").add("phase2").add("stehend");
+  }
+  return Object.fromEntries(Object.entries(fields).filter(([k]) => !weg.has(k)));
+}
+
 function simulationFelder(fields: Fields, modell: string): Fields {
   const m = simModell(modell) ?? SIM_MODELLE[0];
   return { ...fields, start: startFeld(m) as Field, frage: simFrageFeld(m) as Field };
@@ -533,6 +622,7 @@ function inhaltsKomponente(typ: BlockTyp, materialien: Record<number, MaterialIn
     ...(typ === "diagramm" ? { resolveFields: (data: { props: Props }) => diagrammFelder(fields, String(data.props.art)) } : {}),
     // Simulation: Startwerte und Beispiel-Frage passend zum gewählten Modell
     ...(typ === "simulation" ? { resolveFields: (data: { props: Props }) => simulationFelder(fields, String(data.props.modell)) } : {}),
+    ...(typ === "bewegung" || typ === "kraefte" || typ === "welle" ? { resolveFields: (data: { props: Props }) => physikFelder(typ, fields, data.props) } : {}),
     render: (props) => <BlockAnzeige b={alsBlock(typ, props)} materialien={materialien} />,
   };
 }
@@ -646,12 +736,21 @@ export function baukastenConfig(
     faecher = false,
     lernen = false,
     simulationen = false,
+    physik,
     bildSuche,
-  }: { mathe?: boolean; faecher?: boolean; /** Schalter lernen_interaktiv: „Erst raten“ in der Palette */ lernen?: boolean; /** Schalter simulationen: Gruppe „Simulation“ */ simulationen?: boolean; bildSuche?: BildSucheOption } = {},
+  }: {
+    mathe?: boolean;
+    faecher?: boolean;
+    /** Schalter lernen_interaktiv: „Erst raten“ in der Palette */ lernen?: boolean;
+    /** Schalter simulationen: Gruppe „Simulation“ */ simulationen?: boolean;
+    /** Paket C Physik: Schalter bewegung, kraefte, welle – Gruppe „Physik“ mit den eingeschalteten Bausteinen */ physik?: Partial<Record<(typeof PHYSIK_TYPEN)[number], boolean>>;
+    bildSuche?: BildSucheOption;
+  } = {},
 ): Config {
   const components = {} as Record<PuckTyp, ComponentConfig>;
   for (const { typ } of BLOCK_TYPEN) components[typ] = inhaltsKomponente(typ, materialien, bildSuche);
   Object.assign(components, LAYOUTS);
+  const physikPalette: BlockTyp[] = PHYSIK_TYPEN.filter((t) => physik?.[t]);
   return {
     components,
     categories: {
@@ -662,6 +761,7 @@ export function baukastenConfig(
       ...(mathe ? { mathe: { title: "Mathe", components: MATHE_TYPEN } } : {}),
       faecher: { title: "Fächer", components: FAECHER_TYPEN, visible: faecher },
       simulation: { title: "Simulation", components: SIMULATION_TYPEN, visible: simulationen },
+      physik: { title: "Physik", components: physikPalette, visible: physikPalette.length > 0 },
       // ohne Schalter: die Mathe-Bausteine in keiner Gruppe – Puck sammelt sie unter „Weitere“, die bleibt verborgen
       other: { visible: false },
     },
