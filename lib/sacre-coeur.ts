@@ -63,7 +63,7 @@ export const SC_ALTES_COOKIE = "better-auth.session_token";
  * tests/e2e/p68.js prüft, dass die Liste zu app/ passt.
  */
 export const EIGENE_ADRESSEN = new Set([
-  "abgaben", "admin", "anfrage", "api", "baukasten", "chats", "datenschutz", "demo", "e", "eingeladen", "einladung", "eltern", "email-bestaetigen", "faecher", "faq", "fast-fertig", "formelsammlung", "fragen", "freunde", "fuer-schulen", "funktionen", "g", "gruppen",
+  "abgaben", "admin", "anfrage", "api", "baukasten", "chats", "datenschutz", "demo", "e", "eingeladen", "einladung", "eltern", "email-bestaetigen", "erste-seite", "faecher", "faq", "fast-fertig", "formelsammlung", "fragen", "freunde", "fuer-schulen", "funktionen", "g", "gruppen",
   "hilfe", "hochladen", "kontakt", "presse", "preise", "schulen", "so-funktionierts", "sprachen", "impressum", "konto", "llms.txt", "indexnow.txt", "kurse", "login", "merkzettel", "mitschriften", "nutzungsbedingungen", "passwort-neu", "passwort-vergessen", "podcast", "postfach",
   "profil", "pruefungen", "ratgeber", "registrieren", "schule", "suche", "tour", "tutor", "uebungen", "unterricht", "video", "wissenslandkarte", "wuensche",
   // Sprach-Vorsilben der öffentlichen Seiten (lib/sprache.ts: /en/pricing …)
