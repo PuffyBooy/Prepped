@@ -250,6 +250,9 @@ const beispiele: Record<Block["typ"], Block> = {
   // Schalter karte und begriffsnetz (Paket D)
   karte: { ...(leererBlock("karte") as Extract<Block, { typ: "karte" }>), id: "ka" },
   begriffsnetz: { ...(leererBlock("begriffsnetz") as Extract<Block, { typ: "begriffsnetz" }>), id: "bn", positionen: [{ begriff: "Zelle", x: 10, y: 50 }] },
+  // Schalter bild_antippen, bilder_quiz
+  bild_antippen: { id: "ba", typ: "bild_antippen", titel: "Zelle", materialId: 7, alt: "Pflanzenzelle", text: "", stellen: [{ titel: "Zellkern", text: "", x: 40, y: 50, r: 6 }, { titel: "Vakuole", text: "", x: null, y: null, r: 6 }], modus: "beides", uebung: "antippen" },
+  bilder_quiz: { id: "bq", typ: "bilder_quiz", titel: "", fragen: [{ frage: "Welche?", materialId: 0, alt: "", antworten: [{ text: "A", materialId: 7, alt: "a" }, { text: "B", materialId: 8, alt: "b" }], richtig: 1, erklaerung: "" }] },
 };
 
 for (const { typ } of BLOCK_TYPEN) {

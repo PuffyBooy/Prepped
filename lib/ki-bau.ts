@@ -491,6 +491,24 @@ Format: {"typ":"vorhersage","frage":"…","antworten":[…],"richtig":0,"erklaer
  */
 export const BILD_REGEL = `Bilder (Baustein bild): Setze höchstens 2–3 Bild-Wünsche pro Seite, und nur dort, wo ein echtes Foto oder Schema beim Verstehen wirklich hilft (z. B. Biologie: Zelle, Organ, Tier/Pflanze; Geografie: Landschaft, Karte, Gestein; Geschichte: Bauwerk, Gemälde, historisches Dokument; Physik: Versuchsaufbau, Apparatur; Chemie: Laborgerät). bild: suche = kurzer Suchbegriff für eine freie Bilddatenbank (2–5 Wörter, gern englisch und deutsch gemischt, z. B. „plant cell diagram Pflanzenzelle“), beschriftung = kurze Bildunterschrift auf Deutsch. Nie Personenfotos von Privatleuten oder Kindern, keine Logos, nichts Gewalttätiges. Lizenz und Urheber setzt der Server selbst. Direkt nach dem passenden Abschnitt einsetzen.`;
 
+/**
+ * Schalter bild_antippen / bilder_quiz (nur zusammen mit freie_bilder – die Bilder kommen aus Bild-Wünschen, die der Server
+ * auflöst). Die KI sieht das gefundene Bild nicht: Antippstellen also OHNE Koordinaten – die Lehrkraft setzt die Punkte im
+ * Baukasten, bis dahin „Erkunden“ mit Liste.
+ */
+export function bilderBausteineText(antippen: boolean, quiz: boolean): string {
+  const teile: string[] = [];
+  if (antippen)
+    teile.push(`- bild_antippen: ein echtes Bild (Schema/Foto) mit Stellen zum Antippen – nur, wo man Teile eines Bildes benennen lernt (Zelle, Organ, Blüte, Vulkan, Versuchsaufbau, Bauwerk). Format: {"typ":"bild_antippen","titel":"…","suche":"plant cell diagram Pflanzenzelle","alt":"kurze Bildbeschreibung auf Deutsch","text":"Arbeitsauftrag in 1 Satz","stellen":[{"titel":"Zellkern","text":"1–2 Sätze Erklärung"}],"uebung":"zuordnen"}. 3–8 Stellen mit Begriffen, die auf so einem Bild typischerweise beschriftet sind. KEINE Koordinaten (du siehst das Bild nicht – die Lehrkraft setzt die Punkte). uebung: "zuordnen" (Begriffe den Nummern zuordnen) oder "antippen" („Tipp auf …“).`);
+  if (quiz)
+    teile.push(`- bilder_quiz: Quiz mit Bildern, höchstens 3 Fragen. Entweder Bild-Antworten (z. B. „Welche Zelle ist pflanzlich?“: 2–4 Antworten mit je suche + alt, text = kurze Benennung, die erst nach dem Prüfen erscheint) oder ein Bild zur Frage (suche + alt bei der Frage) mit Text-Antworten (suche ""). Format: {"typ":"bilder_quiz","titel":"…","fragen":[{"frage":"…","suche":"","alt":"","antworten":[{"text":"Pflanzenzelle","suche":"plant cell micrograph","alt":"Mikroskopbild einer Pflanzenzelle"}],"richtig":0,"erklaerung":"…"}]}. Höchstens 4 Bild-Wünsche im ganzen Quiz; nur Motive, die eine freie Bilddatenbank sicher hat.`);
+  if (!teile.length) return BILDER_BAUSTEINE_AUS;
+  return `Bilder-Bausteine (SPARSAM, höchstens je einer pro Seite; Bild-Wünsche wie beim Baustein bild, gleiche Regeln für suche):\n${teile.join("\n")}${antippen && quiz ? "" : `\n${antippen ? "bilder_quiz" : "bild_antippen"} NICHT verwenden.`}`;
+}
+
+/** Hinweis an die KI, wenn die Bilder-Bausteine nicht gehen (Schalter aus oder keine freien Bilder) */
+export const BILDER_BAUSTEINE_AUS = "Verwende die Bausteine bild_antippen und bilder_quiz NICHT (noch nicht freigeschaltet).";
+
 /** Hinweis an die KI, wenn der Schalter freie_bilder aus ist */
 export const BILD_AUS = "Verwende den Baustein bild NICHT (Bilder setzt die Lehrkraft selbst ein).";
 
@@ -766,6 +784,9 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: Jo
     // Schalter freie_bilder: Bild-Wünsche erlaubt (der Server löst sie nach dem Bau auf)
     const freieBilder = await schalterAn("freie_bilder", ich);
     inhalt.push({ type: "text", text: freieBilder ? BILD_REGEL : BILD_AUS });
+    // Schalter bild_antippen / bilder_quiz: nur mit freien Bildern (die Bilder kommen aus Bild-Wünschen)
+    const [antippenAn, quizAn] = freieBilder ? await Promise.all([schalterAn("bild_antippen", ich), schalterAn("bilder_quiz", ich)]) : [false, false];
+    inhalt.push({ type: "text", text: bilderBausteineText(antippenAn, quizAn) });
     if (opt.zwischenspeichern && teile.length) {
       const letzter = inhalt[inhalt.length - 1] as Inhalt & { cache_control?: { type: "ephemeral"; ttl?: "1h" | "5m" } };
       letzter.cache_control = { type: "ephemeral", ttl: "1h" };
@@ -850,6 +871,8 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: Jo
       : kiBloeckeUebernehmen(g.data.bloecke, alt?.bloecke ?? [], matKontext.videos);
     const bloecke = bloeckeFlach(seitenBloecke);
     if (bloecke.length === 0) throw new NutzerFehler("Die KI hat keine Bausteine geliefert. Bitte nochmal versuchen.");
+    if (bloecke.some((b) => b.typ === "bild_antippen" && b.stellen.some((x) => x.x === null)))
+      hinweise.push("Bild mit Antippstellen: Die Punkte bitte im Baukasten direkt auf dem Bild setzen – bis dahin sehen die Schüler:innen die Stellen als Liste (Erkunden).");
     const ergebnis: KiErgebnis = {
       titel: g.data.titel.trim().slice(0, 200) || vorlage.titel,
       beschreibung: g.data.beschreibung.trim().slice(0, 300),
@@ -894,12 +917,22 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: Jo
   }
 }
 
+/** Höchstens so viele Bild-Wünsche aus Bilder-Bausteinen pro Seite (zusätzlich zu 3 einfachen Bildern) */
+const MAX_ZUSATZ_BILDER = 6;
+
 /**
  * Bild-Wünsche der KI auflösen (lib/freie-bilder.ts): suchen → Lizenz prüfen → KI-Prüfung → kopieren → materialId.
  * Was nicht klappt, fällt still weg – die Seite wird trotzdem fertig.
  */
 async function bildWuenscheAufloesen(ich: AktuellerNutzer, themaId: string, ki: KiSeite["bloecke"], hinweise: string[]) {
-  const wuensche = ki.filter((k): k is Extract<KiSeite["bloecke"][number], { typ: "bild" }> => k.typ === "bild").slice(0, 3);
+  const wuensche: { suche: string }[] = ki.filter((k): k is Extract<KiSeite["bloecke"][number], { typ: "bild" }> => k.typ === "bild").slice(0, 3);
+  // Bilder-Bausteine (Schalter bild_antippen / bilder_quiz): je ein Bild mit Antippstellen, im Quiz Frage- und Antwort-Bilder
+  const zusatz: { suche: string }[] = [];
+  for (const k of ki) {
+    if (k.typ === "bild_antippen" && k.suche.trim()) zusatz.push(k);
+    if (k.typ === "bilder_quiz") for (const f of k.fragen) for (const x of [f, ...f.antworten]) if (x.suche.trim()) zusatz.push(x);
+  }
+  wuensche.push(...zusatz.slice(0, MAX_ZUSATZ_BILDER));
   if (!wuensche.length) return;
   try {
     const { bildWunschAufloesen } = await import("@/lib/freie-bilder");

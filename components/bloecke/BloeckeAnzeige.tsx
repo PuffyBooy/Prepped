@@ -17,6 +17,8 @@ import { MolekuelBaustein } from "./Molekuel";
 import { ReaktionBaustein } from "./Reaktionsgleichung";
 import { KarteBaustein } from "./Karte";
 import { BegriffsnetzBaustein } from "./Begriffsnetz";
+import { BildAntippenBaustein } from "./BildAntippen";
+import { BilderQuizBaustein } from "./BilderQuiz";
 import { umfrageAnfragen } from "@/components/umfrage/umfrage-client";
 import { funktionGenutzt, nutzungEreignis } from "@/lib/browser/nutzung";
 import { useSprache } from "@/components/SprachKontext";
@@ -176,6 +178,11 @@ export function BlockAnzeige({ b, materialien }: { b: Block; materialien: Record
       return <KarteBaustein b={b} />;
     case "begriffsnetz":
       return <BegriffsnetzBaustein b={b} />;
+    // Schalter bild_antippen / bilder_quiz (sonst Bild + Liste bzw. Fragen mit Lösung)
+    case "bild_antippen":
+      return <BildAntippenBaustein b={b} materialien={materialien} />;
+    case "bilder_quiz":
+      return <BilderQuizBaustein b={b} materialien={materialien} />;
     case "bild": {
       const m = materialien[b.materialId];
       if (!m) return null;

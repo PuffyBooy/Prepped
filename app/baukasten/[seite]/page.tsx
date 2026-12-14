@@ -71,6 +71,9 @@ export default async function BaukastenSeite({ params }: Props) {
   // Schalter karte und begriffsnetz (Paket D): Bausteine in der Palette
   const karte = await schalterAn("karte", ich);
   const begriffsnetz = await schalterAn("begriffsnetz", ich);
+  // Schalter bild_antippen / bilder_quiz: Gruppe „Bilder“ in der Palette
+  const bildAntippen = await schalterAn("bild_antippen", ich);
+  const bilderQuiz = await schalterAn("bilder_quiz", ich);
   const beta = zugang.art === "gruppe" ? await istBeta("baukasten_schueler") : false;
   const gruppenLink = zugang.art === "gruppe" && zugang.klasseId ? await gruppenPfadVon(zugang.klasseId) : null;
   // Etappe 15 (Schalter baukasten_modi): Einfach/Profi, KI-Zähler (zählt nur auf dem Gruppen-Weg), Plus-Abzeichen
@@ -111,6 +114,8 @@ export default async function BaukastenSeite({ params }: Props) {
       reaktion={reaktion}
       karte={karte}
       begriffsnetz={begriffsnetz}
+      bildAntippen={bildAntippen}
+      bilderQuiz={bilderQuiz}
       freieBilder={freieBilder}
       modi={modi}
     />

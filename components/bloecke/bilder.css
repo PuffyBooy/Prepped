@@ -1,0 +1,169 @@
+/*
+ * Bilder-Bausteine (Schalter bild_antippen, bilder_quiz): components/bloecke/BildAntippen.tsx, BilderQuiz.tsx und der
+ * Punkte-Editor im Baukasten (components/baukasten/AntippStellenFeld.tsx).
+ * Punkte liegen auf Fotos: kräftige Fachfarbe mit weißem Rand und dunklem Schatten – lesbar auf hellen und dunklen Bildern,
+ * in beiden Farbschemen. Grün/Rot nur für Rückmeldungen (ruhige Farbregel).
+ */
+.ba-baustein, .bq-baustein { min-width: 0; }
+.ba-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.ba-kopf h3 { margin: 0; }
+.ba-kopf h3:focus { outline: none; }
+.ba-modi { display: inline-flex; gap: 6px; }
+
+.ba-figur { margin: 0; display: grid; gap: 6px; min-width: 0; }
+.ba-flaeche { position: relative; width: 100%; max-width: 720px; justify-self: center; line-height: 0; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.ba-flaeche img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); background: var(--card); }
+.ba-tippbar { cursor: crosshair; }
+
+.ba-punkt {
+  all: unset;
+  box-sizing: border-box;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  font: 700 14px/1 var(--f-mono, monospace);
+  color: #fff;
+  background: var(--fach, #3d3d38);
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  line-height: 1;
+  transition: transform 0.12s;
+}
+.ba-punkt:hover { transform: translate(-50%, -50%) scale(1.08); }
+.ba-punkt:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.ba-punkt.aktiv { background: var(--ink); color: var(--paper); transform: translate(-50%, -50%) scale(1.12); }
+.ba-punkt.gesehen:not(.aktiv) { background: color-mix(in srgb, var(--fach, #3d3d38) 70%, #000); }
+.ba-punkt.richtig { background: var(--good); }
+.ba-punkt.falsch { background: var(--warn); }
+.ba-punkt.zeigen { background: var(--warn); box-shadow: 0 0 0 4px color-mix(in srgb, var(--warn) 45%, transparent), 0 0 0 1px rgba(0, 0, 0, 0.55); }
+.ba-punkt.ziel { box-shadow: 0 0 0 3px color-mix(in srgb, var(--fach, #3d3d38) 45%, transparent), 0 0 0 1px rgba(0, 0, 0, 0.55); }
+/* Antipp-Üben: Punkte unsichtbar (aber klick- und fokussierbar), sichtbar erst mit Fokus oder „Stellen zeigen“ */
+.ba-punkt.ba-versteckt { opacity: 0; min-width: 34px; height: 34px; }
+.ba-punkt.ba-versteckt:focus-visible { opacity: 1; background: transparent; border-style: dashed; }
+.ba-punkt:not(.ba-versteckt):empty { min-width: 22px; height: 22px; padding: 0; }
+.ba-tipp { position: absolute; width: 22px; height: 22px; transform: translate(-50%, -50%); pointer-events: none; }
+.ba-tipp::before, .ba-tipp::after { content: ""; position: absolute; left: 50%; top: 50%; width: 22px; height: 4px; border-radius: 2px; background: var(--warn); box-shadow: 0 0 0 1px #fff; }
+.ba-tipp::before { transform: translate(-50%, -50%) rotate(45deg); }
+.ba-tipp::after { transform: translate(-50%, -50%) rotate(-45deg); }
+
+.ba-info { min-height: 44px; padding: 10px 12px; border-radius: 10px; background: var(--paper); border: 1px solid var(--line); line-height: 1.45; }
+.ba-info > b { display: flex; align-items: center; gap: 8px; }
+.ba-stand { margin: 0; }
+.ba-alle summary { cursor: pointer; font-weight: 600; }
+.ba-liste { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.ba-listen-knopf { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border-radius: 8px; }
+.ba-listen-knopf:hover, .ba-listen-knopf:focus-visible { background: var(--paper); outline: 2px solid var(--line); }
+.ba-listen-knopf.aktiv { background: var(--paper); font-weight: 700; }
+
+.ba-aufgabe { display: grid; gap: 2px; }
+.ba-auftrag { margin: 0; font-size: 18px; }
+.ba-rueckmeldung { min-height: 24px; display: grid; gap: 6px; }
+.ba-gut { color: var(--good); }
+.ba-schlecht { color: var(--warn); }
+
+.ba-bank { display: flex; flex-wrap: wrap; gap: 8px; min-height: 40px; }
+.ba-chip {
+  all: unset;
+  box-sizing: border-box;
+  cursor: grab;
+  padding: 8px 12px;
+  min-height: 38px;
+  border-radius: 19px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+  touch-action: none;
+}
+.ba-chip:hover, .ba-chip:focus-visible { border-color: var(--ink); }
+.ba-chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.ba-chip.gewaehlt { border-color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+.ba-chip.zieht { opacity: 0.4; }
+.ba-chip:disabled { cursor: default; opacity: 0.6; }
+.ba-geist { position: fixed; transform: translate(-50%, -120%); pointer-events: none; z-index: 50; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3); }
+.ba-ort { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.ba-ort .ba-punkt { left: 0; top: 0; }
+.ba-etikett {
+  position: absolute;
+  left: 18px;
+  top: 0;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  max-width: 40vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 3px 8px;
+  border-radius: 8px;
+  font: 600 12.5px/1.3 var(--f-body, sans-serif);
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+.ba-etikett.links { left: auto; right: 18px; }
+.ba-zuordnung { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.ba-zuordnung li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 8px; border: 1px solid transparent; }
+.ba-zuordnung li.richtig { border-color: var(--good); background: var(--good-soft); }
+.ba-zuordnung li.falsch { border-color: var(--warn); background: var(--warn-soft); }
+.ba-ersatz ol { margin: 6px 0 0; }
+
+/* Bilder-Quiz */
+.bq-fragebild { display: grid; justify-items: center; }
+.bq-fragebild img { max-width: 100%; max-height: 50vh; height: auto; border-radius: 12px; border: 1px solid var(--line); background: var(--card); }
+.bq-bilder { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 42%), 1fr)); gap: 10px; }
+.bq-karte {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  position: relative;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 8px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  background: var(--paper);
+  min-width: 0;
+}
+.bq-karte .bk-buchstabe { position: absolute; left: 12px; top: 12px; z-index: 1; }
+.bq-karte:hover, .bq-karte:focus-visible { border-color: var(--ink); }
+.bq-karte:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.bq-karte.gewaehlt { border-color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+.bq-karte.richtig { border-color: var(--good); background: var(--good-soft); }
+.bq-karte.falsch { border-color: var(--warn); background: var(--warn-soft); }
+.bq-antwortbild { display: block; aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden; background: var(--card); }
+.bq-antwortbild img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.bq-unterschrift { font-weight: 600; text-align: center; overflow-wrap: anywhere; }
+.bq-ohne-bild { display: grid; place-items: center; padding: 8px; font-size: 13px; color: var(--muted); border: 1px dashed var(--line); border-radius: 8px; }
+.bq-rueckmeldung { display: grid; gap: 6px; }
+.bq-rueckmeldung:empty { display: none; }
+.bq-lizenzen { display: grid; gap: 4px; }
+.bq-lizenz { display: grid; gap: 0; text-align: center; }
+.bq-mini img { height: 48px; width: auto; vertical-align: middle; border-radius: 6px; border: 1px solid var(--line); }
+.bq-ersatz-antworten { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+
+/* Baukasten: Punkte setzen und verschieben */
+.bap-feld { display: grid; gap: 8px; }
+.bap-flaeche { cursor: crosshair; }
+.bap-flaeche .ba-punkt { cursor: grab; touch-action: none; }
+.bap-flaeche .ba-punkt.zieht { cursor: grabbing; }
+.bap-bereich { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; border: 2px dashed #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5); background: color-mix(in srgb, var(--fach, #3d3d38) 18%, transparent); pointer-events: none; }
+.bap-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.bap-eintrag { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.bap-eintrag.aktiv { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.bap-zeile { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.bap-zeile input[type="number"] { width: 84px; padding-inline: 8px; }
+.bap-warnung { color: var(--warn); font-weight: 600; }
+.bap-bildwahl img { max-width: 100%; max-height: 90px; border-radius: 8px; border: 1px solid var(--line); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ba-punkt { transition: none; }
+}
+:root[data-bewegung="ruhig"] .ba-punkt { transition: none; }

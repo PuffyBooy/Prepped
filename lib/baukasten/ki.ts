@@ -41,7 +41,8 @@ export type KiAktion = keyof typeof KI_AKTIONEN;
 const UEBUNGEN: BlockTyp[] = ["quiz", "aufgaben", "lueckentext", "richtigfalsch", "zuordnen"];
 const ERGAENZEN: BlockTyp[] = ["ueberschrift", "text", "kasten", "quiz", "aufgaben"];
 /** Block-Typen, die die KI überhaupt schreiben kann (kiBlockSchema ohne „behalten“, „video-stelle“) */
-const KI_TYPEN = new Set<string>(kiBlockSchema.options.map((o) => o.shape.typ.value).filter((t) => t !== "behalten" && t !== "video-stelle"));
+// Bilder-Bausteine nicht: ihre Bilder kämen hier nicht zurück (Bild-Wünsche löst nur der Seitenbau auf)
+const KI_TYPEN = new Set<string>(kiBlockSchema.options.map((o) => o.shape.typ.value).filter((t) => t !== "behalten" && t !== "video-stelle" && t !== "bild_antippen" && t !== "bilder_quiz"));
 /** „Eigener Wunsch“: die häufigsten Inhalts- und Übungsarten; dazu kommen die Typen des gewählten Blocks */
 /** „Mach daraus eine Lernseite“: die Bausteine des Einfach-Modus (ohne Bild – das schreibt die KI nicht) */
 const LERNSEITE: BlockTyp[] = ["ueberschrift", "text", "kasten", "lernkarten", "quiz"];

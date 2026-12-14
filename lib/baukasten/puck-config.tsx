@@ -4,9 +4,10 @@ import type { ReactElement, ReactNode } from "react";
 import type { ComponentConfig, Config, CustomField, Field, Fields, SlotComponent } from "@puckeditor/core";
 import TextEditor from "@/components/baukasten/TextEditor";
 import BildSuche from "@/components/baukasten/BildSuche";
+import { AntippStellenAusPuck } from "@/components/baukasten/AntippStellenFeld";
 import { BlockAnzeige, type MaterialInfo } from "@/components/bloecke/BloeckeAnzeige";
 import { LayoutAbschnitt, LayoutAufklappen, LayoutRaster, LayoutSpalten, LayoutTabs } from "@/components/bloecke/Layouts";
-import { BLOCK_TYPEN, FAECHER_TYPEN, PHYSIK_TYPEN, SIMULATION_TYPEN, KASTEN_ARTEN, KASTEN_NAME, KETTEN_ARTEN, KETTEN_NAME, LAYOUT_TYPEN, leererBlock, MATHE_TYPEN, SCHEMA_FORMEN, SCHEMA_NAME, type Block, type BlockTyp, MOLEKUEL_TYPEN, REAKTION_TYPEN, BEGRIFFSNETZ_TYPEN, KARTE_TYPEN } from "@/lib/bloecke";
+import { BLOCK_TYPEN, FAECHER_TYPEN, PHYSIK_TYPEN, SIMULATION_TYPEN, KASTEN_ARTEN, KASTEN_NAME, KETTEN_ARTEN, KETTEN_NAME, LAYOUT_TYPEN, leererBlock, MATHE_TYPEN, SCHEMA_FORMEN, SCHEMA_NAME, type Block, type BlockTyp, MOLEKUEL_TYPEN, REAKTION_TYPEN, BEGRIFFSNETZ_TYPEN, KARTE_TYPEN, BILDER_TYPEN, type AntippStelle } from "@/lib/bloecke";
 import { LAYOUT_KOMPONENTEN } from "./umwandler";
 import { Vorhersage } from "@/components/bloecke/LernenInteraktiv";
 import { SIM_FACH_NAME, SIM_MODELLE, simModell, simStartwerte, type SimModell } from "@/lib/simulationen";
@@ -486,6 +487,36 @@ const FELDER: Record<BlockTyp, Fields> = {
     kanten: kantenFeld([]),
     ablenker: textListe("Ablenker: zusätzliche falsche Begriffe bzw. Beschriftungen (höchstens 8)", 8),
   },
+  // Schalter bild_antippen: Bild-Auswahl, Alt-Text und Stellen-Editor kommen in inhaltsKomponente dazu (brauchen das Material)
+  bild_antippen: {
+    materialId: zahl("Bild (Material)", 0),
+    alt: altFeld("Alt-Text des Bildes"),
+    titel: text("Titel (z. B. Die Pflanzenzelle)"),
+    text: lang("Arbeitsauftrag (optional, Markdown)"),
+    modus: {
+      type: "select",
+      label: "Was können die Schüler:innen?",
+      options: [
+        { label: "Erkunden und üben", value: "beides" },
+        { label: "Nur erkunden (Erklärung je Stelle)", value: "erkunden" },
+        { label: "Nur üben", value: "ueben" },
+      ],
+    },
+    uebung: {
+      type: "radio",
+      label: "Art der Übung",
+      options: [
+        { label: "„Tipp auf …“ (Stelle im Bild finden)", value: "antippen" },
+        { label: "Begriffe den Nummern zuordnen", value: "zuordnen" },
+      ],
+    },
+    stellen: stellenFeld({}),
+  },
+  // Schalter bilder_quiz: Bild-Felder kommen in inhaltsKomponente dazu (Auswahl aus dem Material, Bildsuche)
+  bilder_quiz: {
+    titel: text("Titel"),
+    fragen: bilderFragenFeld([], undefined),
+  },
   kreislauf: {
     titel: text("Titel"),
     kreis: janein("Kreislauf (nach dem letzten Schritt geht es von vorne los)?"),
@@ -624,6 +655,110 @@ function simulationFelder(fields: Fields, modell: string): Fields {
   return { ...fields, start: startFeld(m) as Field, frage: simFrageFeld(m) as Field };
 }
 
+/* ------------------------------ Bilder-Bausteine ------------------------------ */
+
+/** Alt-Text mit Warnung, solange er leer ist (Pflicht bei Bildern: beschreibt das Bild für Screenreader) */
+function altFeld(label: string): CustomField<string | undefined> {
+  return {
+    type: "custom",
+    label,
+    render: ({ value, onChange, readOnly, name }): ReactElement => (
+      <label className="bk-feld-liste">
+        <span className="bk-feld-titel">{label} – Pflicht bei Bildern</span>
+        <input className="eingabe" name={name} data-feld="alt" value={value ?? ""} maxLength={300} readOnly={readOnly} placeholder="Was zeigt das Bild? z. B. Mikroskopbild einer Pflanzenzelle" onChange={(e) => onChange(e.target.value)} aria-invalid={!(value ?? "").trim()} />
+        {!(value ?? "").trim() && <span className="klein bap-warnung">⚠ Alt-Text fehlt (für Bilder Pflicht)</span>}
+      </label>
+    ),
+  };
+}
+
+/** Bild aus dem Material wählen (nur Bilder), kleine Vorschau, darunter die Bildsuche (Schalter freie_bilder) */
+function bildWahlFeld(label: string, alle: MaterialInfo[], suche?: BildSucheOption): CustomField<number | undefined> {
+  const bilder = alle.filter((m) => m.typ.startsWith("image/"));
+  return {
+    type: "custom",
+    label,
+    render: ({ value, onChange, readOnly, name }): ReactElement => {
+      const m = value ? alle.find((x) => x.id === value) : undefined;
+      return (
+        <div className="bk-feld-liste bap-bildwahl">
+          <span className="bk-feld-titel">{label}</span>
+          <select className="eingabe" data-feld="bild-wahl" name={name} value={value ?? 0} disabled={readOnly} onChange={(e) => onChange(Number(e.target.value))}>
+            <option value={0}>– kein Bild –</option>
+            {(m && !bilder.includes(m) ? [m, ...bilder] : bilder).map((x) => (
+              <option key={x.id} value={x.id}>{`${x.titel || x.dateiname} (#${x.id})`}</option>
+            ))}
+          </select>
+          {/* eslint-disable-next-line @next/next/no-img-element -- Datei kommt geschützt über die eigene API */}
+          {m && <img src={`/api/material/${m.id}`} alt="" />}
+          {!readOnly && suche && (
+            <BildSuche
+              seiteId={suche.seiteId}
+              onGewaehlt={(neu) => {
+                suche.hinzu(neu);
+                onChange(neu.id);
+              }}
+            />
+          )}
+          {!bilder.length && !suche && <span className="klein leise">Noch keine Bilder im Material – lade eins unter „Material“ hoch.</span>}
+        </div>
+      );
+    },
+  };
+}
+
+/** Antippstellen: Punkte auf dem gewählten Bild setzen/verschieben, Liste zum Bearbeiten (AntippStellenFeld).
+ * Das Bild holt sich das Feld selbst aus dem gewählten Baustein (materialId) – resolveFields kam hier nicht zuverlässig an. */
+function stellenFeld(materialien: Record<number, MaterialInfo>): CustomField<AntippStelle[] | undefined> {
+  return {
+    type: "custom",
+    label: "Antippstellen",
+    render: ({ value, onChange, readOnly, name }): ReactElement => <AntippStellenAusPuck value={value ?? []} onChange={onChange} readOnly={readOnly} name={name} materialien={materialien} />,
+  };
+}
+
+type BqAntwort = { text?: string; materialId?: number; alt?: string };
+/** Fragen des Bilder-Quiz: Frage, Bild zur Frage, Antworten (Text und/oder Bild), richtige Antwort, Erklärung */
+function bilderFragenFeld(alle: MaterialInfo[], suche?: BildSucheOption): Field {
+  const warnung = (x: BqAntwort) => (x.materialId && !(x.alt ?? "").trim() ? "⚠ Alt-Text fehlt · " : "");
+  return liste(
+    "Fragen",
+    {
+      frage: lang("Frage (z. B. Welche Zelle ist pflanzlich?)"),
+      materialId: bildWahlFeld("Bild zur Frage (optional – dann Text-Antworten)", alle, suche) as Field,
+      alt: altFeld("Alt-Text des Frage-Bildes") as Field,
+      antworten: liste(
+        "Antworten (2 bis 6; mit Bild = Bild-Antwort, ihr Text erscheint erst nach dem Prüfen)",
+        { text: text("Text (z. B. Pflanzenzelle)"), materialId: bildWahlFeld("Bild (optional)", alle, suche) as Field, alt: altFeld("Alt-Text des Bildes") as Field },
+        { text: "", materialId: 0, alt: "" },
+        (a) => `${warnung(a as BqAntwort)}${(a as BqAntwort).text || ((a as BqAntwort).materialId ? `Bild #${(a as BqAntwort).materialId}` : "")}`,
+      ),
+      richtig: zahl("Richtige Antwort (0 = erste)", 0, 5, 1),
+      erklaerung: lang("Erklärung (nach dem Prüfen)"),
+    },
+    { frage: "", materialId: 0, alt: "", antworten: [{ text: "", materialId: 0, alt: "" }, { text: "", materialId: 0, alt: "" }], richtig: 0, erklaerung: "" },
+    (f) => {
+      const q = f as { frage?: string; materialId?: number; alt?: string; antworten?: BqAntwort[] };
+      const fehlt = (q.materialId && !(q.alt ?? "").trim()) || (q.antworten ?? []).some((a) => a.materialId && !(a.alt ?? "").trim());
+      return `${fehlt ? "⚠ Alt-Text fehlt · " : ""}${q.frage ?? ""}`;
+    },
+  );
+}
+
+/** Baukasten-Vorschau: welche Bilder noch keinen Alt-Text haben (Pflicht) */
+function fehlendeAltTexte(b: Block): string[] {
+  if (b.typ === "bild_antippen") return b.materialId && !b.alt.trim() ? ["Bild"] : [];
+  if (b.typ !== "bilder_quiz") return [];
+  const aus: string[] = [];
+  b.fragen.forEach((f, i) => {
+    if (f.materialId && !f.alt.trim()) aus.push(`Frage ${i + 1}`);
+    f.antworten.forEach((a, j) => {
+      if (a.materialId && !a.alt.trim()) aus.push(`Frage ${i + 1}, Antwort ${String.fromCharCode(65 + j)}`);
+    });
+  });
+  return aus;
+}
+
 /* ------------------------------ Komponenten ------------------------------ */
 
 /** Puck-Props → Block (ohne Puck-eigene Felder) */
@@ -680,6 +815,13 @@ function inhaltsKomponente(typ: BlockTyp, materialien: Record<number, MaterialIn
       options: [{ label: "– bitte wählen –", value: 0 }, ...alle.map((m) => ({ label: `${m.titel || m.dateiname} (#${m.id})`, value: m.id }))],
     };
   if (typ === "bild" && bildSuche) fields.materialId = bildFeld(alle, bildSuche) as Field;
+  // Bilder-Bausteine: nur Bilder zur Auswahl, Bildsuche (freie_bilder), Punkte auf dem gewählten Bild
+  if (typ === "bild_antippen") {
+    fields.materialId = bildWahlFeld("Bild", alle, bildSuche) as Field;
+    // der Stellen-Editor zeigt das gewählte Bild
+    fields.stellen = stellenFeld(materialien) as Field;
+  }
+  if (typ === "bilder_quiz") fields.fragen = bilderFragenFeld(alle, bildSuche);
   return {
     label: name,
     fields,
@@ -693,7 +835,20 @@ function inhaltsKomponente(typ: BlockTyp, materialien: Record<number, MaterialIn
     ...(typ === "molekuel" ? { resolveFields: molekuelFelderAufloesen(fields), resolveData: molekuelDaten } : {}),
     // Begriffsnetz: von/nach als Auswahl der aktuellen Begriffe, Anordnung zum Ziehen
     ...(typ === "begriffsnetz" ? { resolveFields: (data: { props: Props }) => begriffsnetzFelder(fields, data.props) } : {}),
-    render: (props) => <BlockAnzeige b={alsBlock(typ, props)} materialien={materialien} />,
+    render: (props) => {
+      const b = alsBlock(typ, props);
+      const fehlt = (props.puck as { isEditing?: boolean } | undefined)?.isEditing ? fehlendeAltTexte(b) : [];
+      return (
+        <>
+          {fehlt.length > 0 && (
+            <p className="klein bap-warnung" data-alt-fehlt>
+              ⚠ Alt-Text fehlt (Pflicht): {fehlt.join("; ")}
+            </p>
+          )}
+          <BlockAnzeige b={b} materialien={materialien} />
+        </>
+      );
+    },
   };
 }
 
@@ -811,6 +966,8 @@ export function baukastenConfig(
     reaktion = false,
     karte = false,
     begriffsnetz = false,
+    bildAntippen = false,
+    bilderQuiz = false,
     bildSuche,
   }: {
     mathe?: boolean;
@@ -823,6 +980,8 @@ export function baukastenConfig(
     /** Schalter karte bzw. begriffsnetz: Gruppe „Karte & Netz“ */
     karte?: boolean;
     begriffsnetz?: boolean;
+    /** Schalter bild_antippen / bilder_quiz: Gruppe „Bilder“ */ bildAntippen?: boolean;
+    bilderQuiz?: boolean;
     bildSuche?: BildSucheOption;
   } = {},
 ): Config {
@@ -843,6 +1002,7 @@ export function baukastenConfig(
       physik: { title: "Physik", components: physikPalette, visible: physikPalette.length > 0 },
       chemie: { title: "Chemie", components: [...(molekuel ? MOLEKUEL_TYPEN : []), ...(reaktion ? REAKTION_TYPEN : [])], visible: molekuel || reaktion },
       kartenetz: { title: "Karte & Netz", components: [...(karte ? KARTE_TYPEN : []), ...(begriffsnetz ? BEGRIFFSNETZ_TYPEN : [])], visible: karte || begriffsnetz },
+      bilder: { title: "Bilder", components: BILDER_TYPEN.filter((t) => (t === "bild_antippen" ? bildAntippen : bilderQuiz)), visible: bildAntippen || bilderQuiz },
       // ohne Schalter: die Mathe-Bausteine in keiner Gruppe – Puck sammelt sie unter „Weitere“, die bleibt verborgen
       other: { visible: false },
     },
