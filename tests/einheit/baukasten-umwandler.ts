@@ -240,6 +240,10 @@ const beispiele: Record<Block["typ"], Block> = {
   diagramm: { ...(leererBlock("diagramm") as Extract<Block, { typ: "diagramm" }>), id: "di", art: "zeitstrahl", ereignisse: [{ zeit: "1914", text: "Krieg" }, { zeit: "1918", text: "Ende" }] },
   // Schalter simulationen
   simulation: { id: "si", typ: "simulation", titel: "Wurf", modell: "wurf", text: "", start: { alpha: 30 }, frage: { frage: "Weite?", antwort: 19.86, toleranz: 0.1, einheit: "m" } },
+  // Paket C Physik
+  bewegung: { ...(leererBlock("bewegung") as Extract<Block, { typ: "bewegung" }>), id: "bw" },
+  kraefte: { ...(leererBlock("kraefte") as Extract<Block, { typ: "kraefte" }>), id: "kr", vorlage: "ebene", masse: 2 },
+  welle: { ...(leererBlock("welle") as Extract<Block, { typ: "welle" }>), id: "we", stehend: true },
 };
 
 for (const { typ } of BLOCK_TYPEN) {

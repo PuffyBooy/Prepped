@@ -4,6 +4,30 @@ import { eindeutigLoesbar, gleichungLesen } from "./mathe";
 import { eingabeLesen, funktionPruefen, rechenaufgabePruefen, zahlText } from "./rechnen";
 import { DIAGRAMM_ARTEN, diagrammZeichnung, geometrieZeichnung, MAX_SCHRITT } from "./zeichnung-schema";
 import { kennwertText, parameterText, simLoesungText, simModell, simStartwerte, SIM_MODELL_IDS } from "./simulationen";
+import {
+  ABSCHNITT_ARTEN,
+  ABSCHNITT_NAME,
+  abschnitteSauber,
+  begrenzt,
+  BEWEGUNG,
+  BEWEGUNG_GRAPHEN,
+  bewegungKennwerte,
+  bewegungStuecke,
+  bewegungZustand,
+  gewicht,
+  KRAEFTE,
+  KRAEFTE_VORLAGE_NAME,
+  KRAEFTE_VORLAGEN,
+  kraefteRechnen,
+  pfeileSauber,
+  phasenDifferenz,
+  ueberlagerung,
+  WELLE,
+  WELLE_ARTEN,
+  welleKennwerte,
+  welleWerteSauber,
+  wertText,
+} from "./physik";
 
 /**
  * Bausteine einer Lernseite (Baukasten). Eine Seite ist eine Liste von Blöcken.
@@ -99,6 +123,8 @@ const bildFrage = z.object({
   erklaerung: md,
 });
 export type BildFrage = z.infer<typeof bildFrage>;
+/** Paket C Physik: Zahlen der Physik-Bausteine (grob begrenzt, die genauen Grenzen stehen in lib/physik.ts) */
+const physikZahl = z.number().finite().min(-100_000).max(100_000);
 const geoPunkt = z.object({ name: zName, x: zZahl, y: zZahl, zeigen: z.boolean(), schritt: zSchritt });
 const geoStrecke = z.object({ von: zName, bis: zName, label: zLabel, gestrichelt: z.boolean(), schritt: zSchritt });
 const geoVieleck = z.object({ ecken: z.array(zName).max(8), gefuellt: z.boolean(), schritt: zSchritt });
@@ -240,6 +266,61 @@ export const blockSchema = z.discriminatedUnion("typ", [
     text: md,
     start: z.record(z.string().max(30), z.number().finite()).optional(),
     frage: z.object({ frage: z.string().max(2000), antwort: z.number().finite(), toleranz: z.number().finite().min(0).max(1e9), einheit: z.string().max(20) }).optional(),
+  }),
+  /*
+   * Paket C Physik (Schalter bewegung, kraefte, welle; lib/physik.ts, components/bloecke/Physik.tsx). Zahlen werden beim
+   * Speichern nur grob begrenzt (eine halb eingetippte Zahl verhindert nie das Speichern); beim Zeichnen bringt
+   * lib/physik.ts sie auf die Grenzen der Regler. Ohne Schalter stehen sie als kurzer Text da (physikText).
+   */
+  // Bewegung: Abschnitte nacheinander (gleichförmig, beschleunigt, bremsen, Stillstand), s-t-/v-t-/a-t-Diagramm
+  z.object({
+    id,
+    typ: z.literal("bewegung"),
+    titel: kurz,
+    text: md,
+    /** spielen = Auto fährt, Diagramme wachsen mit; deuten = nur die fertigen Diagramme und die Frage */
+    ansicht: z.enum(["spielen", "deuten"]),
+    koerper: z.enum(["auto", "kugel"]),
+    graphen: z.enum(BEWEGUNG_GRAPHEN),
+    v0: physikZahl,
+    abschnitte: z.array(z.object({ art: z.enum(ABSCHNITT_ARTEN), dauer: physikZahl, a: physikZahl })).max(8),
+    /** Regler für v₀ und die Beschleunigungen zeigen */
+    regler: z.boolean(),
+    frage: bildFrage,
+  }),
+  // Kräfte: Pfeile an einem Körper (ziehbar oder fest), Vorlage frei/schiefe Ebene/Seile/Tisch
+  z.object({
+    id,
+    typ: z.literal("kraefte"),
+    titel: kurz,
+    text: md,
+    vorlage: z.enum(KRAEFTE_VORLAGEN),
+    masse: physikZahl,
+    winkel: physikZahl,
+    reibung: physikZahl,
+    pfeile: z.array(z.object({ name: z.string().max(12), betrag: physikZahl, richtung: physikZahl, fest: z.boolean() })).max(8),
+    /** Zerlegung in x/y (auf der Ebene: entlang/senkrecht) am Anfang eingeschaltet */
+    zerlegung: z.boolean(),
+    frage: bildFrage,
+  }),
+  // Schwingung und Welle: Sinus mit A, λ, f, φ; zweite Welle, Überlagerung, stehende Welle
+  z.object({
+    id,
+    typ: z.literal("welle"),
+    titel: kurz,
+    text: md,
+    art: z.enum(WELLE_ARTEN),
+    A: physikZahl,
+    lambda: physikZahl,
+    f: physikZahl,
+    phase: physikZahl,
+    /** sichtbarer Bereich: x bis (m) bei der Welle, t bis (s) bei der Schwingung */
+    bereich: physikZahl,
+    zweite: z.boolean(),
+    A2: physikZahl,
+    phase2: physikZahl,
+    stehend: z.boolean(),
+    frage: bildFrage,
   }),
 ]);
 
@@ -410,6 +491,10 @@ export const BLOCK_TYPEN: { typ: BlockTyp; name: string; hilfe: string }[] = [
   { typ: "diagramm", name: "Diagramm", hilfe: "Balken, Kreis, Zeitstrahl, Ablauf, Zahlenstrahl – mit Ablese-Frage" },
   // Schalter simulationen
   { typ: "simulation", name: "Simulation zum Ausprobieren", hilfe: "Wurf, Pendel, Feder, Zinseszins … mit Reglern – der Graph ändert sich sofort" },
+  // Paket C Physik (Schalter bewegung, kraefte, welle)
+  { typ: "bewegung", name: "Bewegung: s-t- und v-t-Diagramm", hilfe: "Auto fährt Abschnitte nacheinander, die Diagramme wachsen mit – oder nur Diagramm deuten" },
+  { typ: "kraefte", name: "Kräfte und Pfeile", hilfe: "Kraftpfeile ziehen, resultierende Kraft, Zerlegung – frei, schiefe Ebene, Seile, Tisch" },
+  { typ: "welle", name: "Schwingung und Welle", hilfe: "Amplitude, Wellenlänge, Frequenz, Phase – zweite Welle überlagern" },
 ];
 
 /** Etappe 12: die Mathe-Bausteine (Schalter mathe_interaktiv) */
@@ -418,6 +503,12 @@ export const MATHE_TYPEN: BlockTyp[] = ["rechenweg", "variante", "graph", "waage
 export const FAECHER_TYPEN: BlockTyp[] = ["kette", "person", "vergleich", "zeitquiz", "memo", "quelle", "beschriftung", "kreislauf", "diagramm"];
 /** Schalter simulationen: nur dann steht der Baustein in der Palette (vorhandene bleiben bearbeitbar) */
 export const SIMULATION_TYPEN: BlockTyp[] = ["simulation"];
+/** Paket C Physik: je Baustein ein eigener Schalter (gleich heißend wie der Typ) */
+export const PHYSIK_TYPEN = ["bewegung", "kraefte", "welle"] as const satisfies readonly BlockTyp[];
+export type PhysikTyp = (typeof PHYSIK_TYPEN)[number];
+export function istPhysikTyp(typ: string): typ is PhysikTyp {
+  return (PHYSIK_TYPEN as readonly string[]).includes(typ);
+}
 export function istFaecherTyp(typ: string): boolean {
   return (FAECHER_TYPEN as string[]).includes(typ);
 }
@@ -588,6 +679,60 @@ export function leererBlock(typ: BlockTyp, materialId?: number): Block {
         start: {},
         frage: { frage: "", antwort: 0, toleranz: 0, einheit: "" },
       };
+    case "bewegung":
+      return {
+        ...b,
+        typ,
+        titel: "Fahrt zur Ampel",
+        text: "Das Auto fährt los, fährt gleichmäßig und bremst vor der Ampel. Beobachte, wie s-t- und v-t-Diagramm mitwachsen.",
+        ansicht: "spielen",
+        koerper: "auto",
+        graphen: "sv",
+        v0: 0,
+        abschnitte: [
+          { art: "beschleunigt", dauer: 4, a: 2.5 },
+          { art: "gleichfoermig", dauer: 4, a: 0 },
+          { art: "bremsen", dauer: 4, a: 2.5 },
+          { art: "stillstand", dauer: 2, a: 0 },
+        ],
+        regler: true,
+        frage: { text: "Wie weit ist das Auto insgesamt gefahren?", antwort: "80", toleranz: 2, einheit: "m", auswahl: [], richtig: 0, erklaerung: "Fläche unter dem v-t-Diagramm: 20 m + 40 m + 20 m = 80 m." },
+      };
+    case "kraefte":
+      return {
+        ...b,
+        typ,
+        titel: "Zwei Kräfte an einer Kiste",
+        text: "Zieh an den Pfeilspitzen (oder wähle einen Pfeil und nimm die Pfeiltasten). Die resultierende Kraft erscheint sofort.",
+        vorlage: "frei",
+        masse: 0,
+        winkel: 30,
+        reibung: 0.3,
+        pfeile: [
+          { name: "F₁", betrag: 40, richtung: 0, fest: false },
+          { name: "F₂", betrag: 30, richtung: 90, fest: false },
+        ],
+        zerlegung: false,
+        frage: { text: "Wie groß ist die resultierende Kraft am Anfang?", antwort: "50", toleranz: 1, einheit: "N", auswahl: [], richtig: 0, erklaerung: "Pythagoras: √(40² + 30²) = 50 N." },
+      };
+    case "welle":
+      return {
+        ...b,
+        typ,
+        titel: "Zwei Wellen überlagern sich",
+        text: "Verändere die Phase der zweiten Welle: Wann verstärken sich die Wellen, wann löschen sie sich aus?",
+        art: "welle",
+        A: 2,
+        lambda: 2,
+        f: 0.5,
+        phase: 0,
+        bereich: 6,
+        zweite: true,
+        A2: 2,
+        phase2: 0,
+        stehend: false,
+        frage: { text: "Bei welcher Phasenverschiebung (0° bis 180°) löschen sich die beiden Wellen ganz aus?", antwort: "180", toleranz: 5, einheit: "°", auswahl: [], richtig: 0, erklaerung: "Gegenphasig (180°): Berg trifft auf Tal." },
+      };
   }
 }
 
@@ -664,6 +809,11 @@ export function bloeckeZuText(bloecke: Block[]): string {
         break;
       case "simulation":
         teile.push(simulationText(b));
+        break;
+      case "bewegung":
+      case "kraefte":
+      case "welle":
+        teile.push(physikText(b));
         break;
       case "vokabeln":
         teile.push(`Vokabeln${b.titel ? `: ${b.titel}` : ""} (${b.links} – ${b.rechts})\n` + b.paare.map((x) => `- ${x.wort} = ${x.bedeutung}`).join("\n"));
@@ -981,6 +1131,47 @@ export const kiBlockSchema = z.discriminatedUnion("typ", [
     start: z.array(z.object({ name: z.string(), wert: z.number() })),
     frage: z.object({ frage: z.string(), antwort: z.number(), toleranz: z.number(), einheit: z.string() }),
   }),
+  // Paket C Physik (lib/ki-bau.ts physikKiText): nur Zahlen und Auswahl – die App rechnet und zeichnet selbst
+  z.object({
+    typ: z.literal("bewegung"),
+    titel: z.string(),
+    text: z.string(),
+    ansicht: z.enum(["spielen", "deuten"]),
+    koerper: z.enum(["auto", "kugel"]),
+    graphen: z.enum(BEWEGUNG_GRAPHEN),
+    v0: z.number(),
+    abschnitte: z.array(z.object({ art: z.enum(ABSCHNITT_ARTEN), dauer: z.number(), a: z.number() })),
+    regler: z.boolean(),
+    frage: kiBildFrage,
+  }),
+  z.object({
+    typ: z.literal("kraefte"),
+    titel: z.string(),
+    text: z.string(),
+    vorlage: z.enum(KRAEFTE_VORLAGEN),
+    masse: z.number(),
+    winkel: z.number(),
+    reibung: z.number(),
+    pfeile: z.array(z.object({ name: z.string(), betrag: z.number(), richtung: z.number(), fest: z.boolean() })),
+    zerlegung: z.boolean(),
+    frage: kiBildFrage,
+  }),
+  z.object({
+    typ: z.literal("welle"),
+    titel: z.string(),
+    text: z.string(),
+    art: z.enum(WELLE_ARTEN),
+    A: z.number(),
+    lambda: z.number(),
+    f: z.number(),
+    phase: z.number(),
+    bereich: z.number(),
+    zweite: z.boolean(),
+    A2: z.number(),
+    phase2: z.number(),
+    stehend: z.boolean(),
+    frage: kiBildFrage,
+  }),
 ]);
 
 export const kiSeiteSchema = z.object({
@@ -1009,6 +1200,11 @@ export function kiSeiteLesen(roh: unknown) {
     // trotzdem nicht passt, fällt allein weg, statt die ganze Seite zu verwerfen
     const r = roh as { bloecke: Record<string, unknown>[] };
     r.bloecke = r.bloecke.filter((b) => {
+      // Paket C Physik: fehlende Felder aus dem leeren Baustein, kaputte fallen allein weg
+      if (typeof b?.typ === "string" && istPhysikTyp(b.typ)) {
+        physikErgaenzen(b);
+        return kiBlockSchema.safeParse(b).success;
+      }
       if (b?.typ !== "geometrie" && b?.typ !== "diagramm") return true;
       grafikErgaenzen(b);
       return kiBlockSchema.safeParse(b).success;
@@ -1042,6 +1238,20 @@ function grafikErgaenzen(b: Record<string, unknown>) {
     teile("bereiche", { von_offen: false, bis_offen: false, label: "" });
   }
   if (b.frage && typeof b.frage === "object") fuellen(b.frage as Record<string, unknown>, { text: "", antwort: "", toleranz: 0, einheit: "", auswahl: [], richtig: 0, erklaerung: "" });
+}
+
+/** Paket C Physik: fehlende Felder eines KI-Bausteins mit den Werten des leeren Bausteins füllen (Listen leer) */
+function physikErgaenzen(b: Record<string, unknown>) {
+  const leer = leererBlock(b.typ as PhysikTyp) as Record<string, unknown>;
+  for (const [k, v] of Object.entries(leer)) {
+    if (k === "id") continue;
+    if (b[k] === undefined || b[k] === null) b[k] = Array.isArray(v) ? [] : k === "frage" ? {} : structuredClone(v);
+  }
+  if (b.frage && typeof b.frage === "object") {
+    const f = b.frage as Record<string, unknown>;
+    for (const [k, v] of Object.entries({ text: "", antwort: "", toleranz: 0, einheit: "", auswahl: [], richtig: 0, erklaerung: "" })) if (f[k] === undefined || f[k] === null) f[k] = structuredClone(v);
+  }
+  if (b.typ === "kraefte" && Array.isArray(b.pfeile)) for (const p of b.pfeile as Record<string, unknown>[]) if (p && typeof p === "object" && typeof p.fest !== "boolean") p.fest = false;
 }
 
 /** Videos, auf die die KI verweisen darf: Material-id → letzte gültige Sekunde (null = Länge unbekannt) */
@@ -1218,6 +1428,10 @@ export function kiBlockSaeubern(b: Block): Block | null {
       return diagrammSaeubern(b);
     case "simulation":
       return simulationSaeubern(b);
+    case "bewegung":
+    case "kraefte":
+    case "welle":
+      return physikSaeubern(b);
     default:
       return b;
   }
@@ -1538,3 +1752,90 @@ export function simulationText(b: SimulationBlock): string {
 
 /** Alle Modell-Namen (für die KI-Beschreibung) */
 export const SIMULATION_MODELLE = SIM_MODELL_IDS;
+
+/* ------------------------------------------------------------------ */
+/* Paket C Physik (Schalter bewegung, kraefte, welle; lib/physik.ts)   */
+/* ------------------------------------------------------------------ */
+
+export type BewegungBlock = Extract<Block, { typ: "bewegung" }>;
+export type KraefteBlock = Extract<Block, { typ: "kraefte" }>;
+export type WelleBlock = Extract<Block, { typ: "welle" }>;
+export type PhysikBlock = BewegungBlock | KraefteBlock | WelleBlock;
+
+/** Werte auf die Grenzen bringen (KI-Seitenbau); null, wenn nichts Zeichenbares übrig bleibt */
+export function physikSaeubern(b: PhysikBlock): PhysikBlock | null {
+  const frage = bildFrageSaeubern(b.frage);
+  const titel = b.titel.trim().slice(0, 300);
+  switch (b.typ) {
+    case "bewegung": {
+      const abschnitte = abschnitteSauber(b.abschnitte);
+      if (!abschnitte.length) return null;
+      return { ...b, titel, frage, v0: begrenzt(b.v0, BEWEGUNG.v0.min, BEWEGUNG.v0.max, 0), abschnitte };
+    }
+    case "kraefte": {
+      const pfeile = pfeileSauber(b.pfeile);
+      const masse = begrenzt(b.masse, KRAEFTE.masse.min, KRAEFTE.masse.max, 0);
+      if (!pfeile.length && !(masse > 0)) return null;
+      return { ...b, titel, frage, pfeile, masse, winkel: begrenzt(b.winkel, KRAEFTE.winkel.min, KRAEFTE.winkel.max, 30), reibung: begrenzt(b.reibung, KRAEFTE.reibung.min, KRAEFTE.reibung.max, 0) };
+    }
+    case "welle": {
+      const w = welleWerteSauber(b);
+      return { ...b, ...w, titel, frage, bereich: begrenzt(b.bereich, WELLE.bereich.min, WELLE.bereich.max, 6), stehend: b.art === "welle" && b.zweite && b.stehend };
+    }
+  }
+}
+
+/** Physik-Baustein als lesbarer Text (für Tutor, Suche und als Ersatz ohne Schalter) – mit allen Werten und der Frage */
+export function physikText(b: PhysikBlock): string {
+  const frage = bildFrageArt(b.frage) ? ["", ...bildFrageText(b.frage)] : [];
+  const kopf = (name: string) => `**${name}${b.titel.trim() ? `: ${b.titel.trim()}` : ""}**`;
+  const zeilen: string[] = [];
+  switch (b.typ) {
+    case "bewegung": {
+      const st = bewegungStuecke(b.v0, b.abschnitte);
+      const k = bewegungKennwerte(st);
+      const abschnitte = abschnitteSauber(b.abschnitte);
+      let t = 0;
+      zeilen.push(kopf(b.ansicht === "deuten" ? "Bewegungsdiagramm" : "Bewegung"), b.text.trim(), "", `- Start: v₀ = ${wertText(begrenzt(b.v0, BEWEGUNG.v0.min, BEWEGUNG.v0.max, 0), "m/s")}`);
+      abschnitte.forEach((x, i) => {
+        const ende = bewegungZustand(st, t + x.dauer);
+        const a = x.art === "beschleunigt" ? `, a = ${wertText(x.a, "m/s²")}` : x.art === "bremsen" ? `, a = ${wertText(-Math.abs(x.a), "m/s²")}` : "";
+        zeilen.push(`- Abschnitt ${i + 1}: ${ABSCHNITT_NAME[x.art]} von ${wertText(t, "s")} bis ${wertText(t + x.dauer, "s")}${a} → danach s = ${wertText(ende.s, "m", 1)}, v = ${wertText(ende.v, "m/s", 1)}`);
+        t += x.dauer;
+      });
+      zeilen.push(`- Ergebnis: Gesamtweg = ${wertText(k.weg, "m", 1)}, Gesamtzeit = ${wertText(k.dauer, "s")}, höchste Geschwindigkeit = ${wertText(k.vMax, "m/s", 1)} (${wertText(k.vMax * 3.6, "km/h", 1)})`);
+      break;
+    }
+    case "kraefte": {
+      const e = kraefteRechnen(b);
+      const name = { gewicht: "Gewichtskraft", normal: "Normalkraft", reibung: "Reibungskraft", eigen: "Kraft" } as const;
+      const vorlage = b.vorlage === "ebene" ? `schiefe Ebene mit ${wertText(begrenzt(b.winkel, KRAEFTE.winkel.min, KRAEFTE.winkel.max, 30), "°")}` : KRAEFTE_VORLAGE_NAME[b.vorlage];
+      zeilen.push(kopf("Kräfte"), b.text.trim(), "", `- Vorlage: ${vorlage}${gewicht(b.masse) > 0 ? `, Masse m = ${wertText(b.masse, "kg")} (g = 9,81 m/s²)` : ""}${(b.vorlage === "ebene" || b.vorlage === "tisch") && b.reibung > 0 ? `, Reibungszahl μ = ${wertText(b.reibung, "", 2)}` : ""} – Richtungen: 0° = nach rechts, 90° = nach oben`);
+      for (const f of e.kraefte) zeilen.push(`- ${name[f.art]} ${f.name} = ${wertText(f.betrag, "N", 1)}, Richtung ${wertText(f.richtung, "°", 0)}`);
+      if (e.ebene && e.ebene.winkel > 0) zeilen.push(`- Gewicht zerlegt: Hangabtrieb ${wertText(e.ebene.hangabtrieb, "N", 1)}, Normalanteil ${wertText(e.ebene.normalanteil, "N", 1)}`);
+      zeilen.push(e.gleichgewicht ? "- Ergebnis: Kräftegleichgewicht (resultierende Kraft 0 N)" : `- Ergebnis: resultierende Kraft = ${wertText(e.res.betrag, "N", 1)}, Richtung ${wertText(e.res.richtung, "°", 0)}`);
+      break;
+    }
+    case "welle": {
+      const w = welleWerteSauber(b);
+      const k = welleKennwerte(w);
+      const welle = b.art === "welle";
+      zeilen.push(
+        kopf(welle ? "Welle" : "Schwingung"),
+        b.text.trim(),
+        "",
+        `- ${welle ? "y = A·sin(2π·(x/λ − f·t) + φ)" : "y = A·sin(2π·f·t + φ)"} mit A = ${wertText(w.A, "cm")}${welle ? `, λ = ${wertText(w.lambda, "m")}` : ""}, f = ${wertText(w.f, "Hz")}, φ = ${wertText(w.phase, "°")}`,
+        `- Periodendauer T = ${wertText(k.T, "s")}${welle ? `, Ausbreitungsgeschwindigkeit c = λ·f = ${wertText(k.c, "m/s")}` : ""}`,
+      );
+      if (b.zweite) {
+        const u = ueberlagerung(w);
+        const stehend = welle && b.stehend;
+        zeilen.push(`- zweite ${welle ? "Welle" : "Schwingung"}: A₂ = ${wertText(w.A2, "cm")}, φ₂ = ${wertText(w.phase2, "°")}${stehend ? ", läuft entgegen (stehende Welle)" : ""}`);
+        if (stehend) zeilen.push(`- Überlagerung: stehende Welle, Knoten im Abstand λ/2 = ${wertText(w.lambda / 2, "m")}`);
+        else zeilen.push(`- Überlagerung: Phasenunterschied ${wertText(phasenDifferenz(w), "°", 0)} → ${{ konstruktiv: "konstruktiv (verstärkt)", destruktiv: "destruktiv (abgeschwächt)", ausloeschung: "Auslöschung", teilweise: "teilweise verstärkt" }[u.art]}, Amplitude der Summe ${wertText(u.amplitude, "cm")}`);
+      }
+      break;
+    }
+  }
+  return [...zeilen, ...frage].filter((z, i, l) => z.trim() || (i > 0 && l[i - 1].trim())).join("\n").trim();
+}

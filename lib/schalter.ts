@@ -292,19 +292,19 @@ export const SCHALTER = {
   // ---- Ausbau interaktives Lernen (14.12.2026): Baukasten Paket C/D, Bilder-Quiz/Antippstellen, „App arbeitet mit dir“ 3, 5–9, 12–14 ----
   bewegung: {
     name: "Bewegung: s-t- und v-t-Diagramm",
-    beschreibung: "Neuer Lernseiten-Baustein: oben fährt ein Auto (oder eine Kugel), darunter wachsen s-t- und v-t-Diagramm mit. Regler für Startgeschwindigkeit und Beschleunigung, Abschnitte nacheinander (gleichförmig, beschleunigt, Stillstand), Ablese-Frage. Ohne KI. Aus = Baustein steht als kurzer Text da.",
+    beschreibung: "Neuer Lernseiten-Baustein: oben fährt ein Auto (oder eine Kugel), darunter wachsen s-t- und v-t-Diagramm (optional a-t) mit. Abspielen, Schritt, Zeitzeiger zum Ziehen, Regler für Startgeschwindigkeit und Beschleunigung, Abschnitte nacheinander (gleichförmig, beschleunigt, bremsen, Stillstand), Ablese-Frage; auch als „Diagramm deuten“ (nur Graph + Frage). Ohne KI. Aus = Baustein steht als kurzer Text da.",
     vorgabe: "tester",
     gruppe: "neu",
   },
   kraefte: {
     name: "Kräfte und Pfeile",
-    beschreibung: "Neuer Lernseiten-Baustein: Kraftpfeile an einem Körper ziehen, die Summe (resultierende Kraft) erscheint sofort, mit Zerlegung in x/y und Vorlagen wie schiefe Ebene oder Seilzug; dazu eine Frage. Ohne KI. Aus = Baustein steht als kurzer Text da.",
+    beschreibung: "Neuer Lernseiten-Baustein: Kraftpfeile an einem Körper ziehen (Maus, Finger oder Pfeiltasten), die Summe (resultierende Kraft) erscheint sofort, Kräftegleichgewicht wird erkannt, Zerlegung in x/y zuschaltbar; Vorlagen freier Körper, schiefe Ebene (Hangabtrieb, Normalkraft, Reibung), zwei Seile, Tisch; dazu eine Frage. Ohne KI. Aus = Baustein steht als kurzer Text da.",
     vorgabe: "tester",
     gruppe: "neu",
   },
   welle: {
     name: "Schwingung und Welle",
-    beschreibung: "Neuer Lernseiten-Baustein: Amplitude, Wellenlänge/Frequenz und Phase mit Reglern, die Welle läuft (bei reduzierter Bewegung nur auf Knopfdruck), zwei Wellen überlagern sich sichtbar. Ohne KI. Aus = Baustein steht als kurzer Text da.",
+    beschreibung: "Neuer Lernseiten-Baustein: Amplitude, Wellenlänge/Frequenz und Phase mit Reglern, die Welle läuft (bei reduzierter Bewegung nur auf Knopfdruck), zwei Wellen überlagern sich sichtbar (konstruktiv/destruktiv, auch stehende Welle), ein Teilchen geht auf und ab; dazu eine Frage. Ohne KI. Aus = Baustein steht als kurzer Text da.",
     vorgabe: "tester",
     gruppe: "neu",
   },
