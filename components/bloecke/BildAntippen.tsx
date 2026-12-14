@@ -344,7 +344,8 @@ function UebenZuordnen({ id, stellen, m, alt }: { id: string; stellen: Gesetzt[]
   const [geprueft, setGeprueft] = useState(false);
   const [ziehen, setZiehen] = useState<{ j: number; x: number; y: number } | null>(null);
   const zug = useRef<{ j: number; x0: number; y0: number; bewegt: boolean } | null>(null);
-  const klickSperre = useRef(false);
+  // nach einem Zug den Maus-Klick auf genau diesen Begriff schlucken (kurz, nie Tastatur-Klicks)
+  const klickSperre = useRef<{ j: number; bis: number } | null>(null);
   const wurzel = useRef<HTMLDivElement>(null);
   const vergeben = new Set(Object.values(zu));
   const stimmt = (i: number) => zu[i] !== undefined && antwortNormal(stellen[zu[i]].titel) === antwortNormal(stellen[i].titel);
@@ -386,11 +387,8 @@ function UebenZuordnen({ id, stellen, m, alt }: { id: string; stellen: Gesetzt[]
     zug.current = null;
     setZiehen(null);
     if (!z?.bewegt) return;
-    // den Klick direkt nach dem Ziehen schlucken – fällt er weg (Begriff ist schon vergeben und weg), gleich wieder frei
-    klickSperre.current = true;
-    setTimeout(() => {
-      klickSperre.current = false;
-    }, 0);
+    // den Maus-Klick direkt nach dem Ziehen schlucken (nur dieser Begriff, max. 400 ms)
+    klickSperre.current = { j: z.j, bis: e.timeStamp + 400 };
     const ziel = document.elementsFromPoint(e.clientX, e.clientY).find((el) => el instanceof HTMLElement && el.dataset.stelle !== undefined && wurzel.current?.contains(el)) as HTMLElement | undefined;
     if (ziel) zuordnen(Number(ziel.dataset.stelle), z.j);
   };
@@ -418,11 +416,11 @@ function UebenZuordnen({ id, stellen, m, alt }: { id: string; stellen: Gesetzt[]
                 zug.current = null;
                 setZiehen(null);
               }}
-              onClick={() => {
-                if (klickSperre.current) {
-                  klickSperre.current = false;
-                  return;
-                }
+              onClick={(e) => {
+                const sperre = klickSperre.current;
+                klickSperre.current = null;
+                // e.detail 0 = Tastatur (Enter/Leertaste) – die nie schlucken
+                if (sperre && sperre.j === j && e.detail > 0 && e.timeStamp < sperre.bis) return;
                 setGewaehlt((g) => (g === j ? null : j));
               }}
             >
