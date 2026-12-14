@@ -2177,6 +2177,8 @@ export const dranbleiben = pgTable("dranbleiben", {
   zielArt: text("ziel_art").notNull().default("minuten"),
   zielMenge: integer("ziel_menge").notNull().default(10),
   lernplaene: jsonb("lernplaene").notNull().default([]),
+  /** Schalter „wochenziel“ (lib/wochenziel.ts): Lerntage pro Woche (3, 4 oder 5), im Konto wählbar */
+  wochenZiel: integer("wochen_ziel").notNull().default(5),
   aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
 });
 

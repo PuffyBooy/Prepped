@@ -404,6 +404,31 @@ export const SCHALTER = {
     vorgabe: "tester",
     gruppe: "neu",
   },
+  // ---- Dranbleiben (Heute und Üben): lib/zeit-plan.ts, lib/bereit-tests.ts, lib/wochenziel.ts, components/ueben/FokusSitzung.tsx ----
+  zeit_plan: {
+    name: "Heute: Zeit wählen, fertiger Plan",
+    beschreibung: "Auf „Heute“: „Wie viel Zeit hast du heute? 10 / 25 / 60 Min“ und darunter ein Plan mit 3–5 kurzen Schritten quer über die Fächer (fällige Fehler, Vokabeln/Wiederholung, neue Lernseite zum nächsten Test, Abschluss-Übung), je mit Minuten und Link, abhakbar. Ohne KI, aus Prüfungen, Fehlerheft und letzter Aktivität.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  bereit_tests: {
+    name: "Bereit für die Tests",
+    beschreibung: "Karte auf „Heute“: für die nächsten 3 Prüfungen ein Prozentwert mit Balken – Mittel der Themen-Stände (angeschaut, geübt, erklärt; offene Fehler ziehen ab, wie in der Wissenslandkarte). Ohne KI.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  wochenziel: {
+    name: "Wochenziel statt Tages-Serie",
+    beschreibung: "Karte auf „Heute“: X von 5 Lerntagen diese Woche (Mo–So) mit einem Ausweichtag – kein Druck, jeden Tag zu lernen. Ziel 3, 4 oder 5 Tage unter Mein Konto → Darstellung. Ein Lerntag = Übung, Aufgabe, Fehlerheft, Vokabeln oder eine Lernseite mindestens 2 Minuten.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  fokus_sitzung: {
+    name: "Fokus-Sitzung beim Üben",
+    beschreibung: "Beim Üben (Übungsset, Quiz auf der Lernseite – nie im Prüfungsmodus) eine Leiste: 25-Minuten-Fokus mit Pausenvorschlag (nur im Browser), „Diese Sitzung“ (richtig, in Folge, neu sicher), „Fast geschafft“ – und nach drei Fehlern in Folge ein ruhiger Hinweis mit „Kurz erklärt“, „Leichtere Aufgabe“, „Weiter so“ (teilt sich den Platz mit dem Tipp-Angebot).",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
   // ---- Ältere, fertige Funktionen (Vorgabe „fertig“): stehen hier, damit man sie im Notfall abschalten kann. ----
   // Was zu welchem Schalter gehört (Seiten, Server-Funktionen, Links): lib/funktion-pfade.ts und lib/funktion-pflicht.ts.
   pruefungen: {

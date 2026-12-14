@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: TEXTE[await spracheAktuell()].neu.titel };
 }
 
-type Props = { searchParams: Promise<{ fach?: string; thema?: string; pruefung?: string }> };
+type Props = { searchParams: Promise<{ fach?: string; thema?: string; pruefung?: string; schwierigkeit?: string }> };
 
 /** Übungsset zusammenstellen: Fach, Themen, Arten, Schwierigkeit, Anzahl – optional für eine Prüfung. */
 export default async function NeuSeite({ searchParams }: Props) {
@@ -62,7 +62,7 @@ export default async function NeuSeite({ searchParams }: Props) {
           arten={SET_ARTEN.map((a) => ({ typ: a.typ, name: artName(a.typ, a.name, sprache) }))}
           schwierigkeiten={Object.entries(SCHWIERIGKEITEN).map(([wert, name]) => ({ wert, name: schwierigkeitName(wert, name, sprache) }))}
           anzahlen={[...ANZAHLEN]}
-          start={{ fach: q.fach ?? null, thema: q.thema ?? null, pruefung: Number(q.pruefung) || null }}
+          start={{ fach: q.fach ?? null, thema: q.thema ?? null, pruefung: Number(q.pruefung) || null, schwierigkeit: q.schwierigkeit && Object.hasOwn(SCHWIERIGKEITEN, q.schwierigkeit) ? q.schwierigkeit : null }}
         />
         </PlusSperre>
       )}

@@ -20,6 +20,7 @@ import type { NaechsterSchrittDaten } from "@/lib/naechster-schritt-server";
 import { NaechsterSchritt } from "@/components/ueben/NaechsterSchritt";
 import { einschaetzungLesen, einschaetzungMerken, SelbstFrage, SelbstVergleich } from "@/components/ueben/SelbstEinschaetzen";
 import { TEXTE as UEBEN_TEXTE } from "@/components/ueben/texte";
+import { useFokusAus } from "@/components/ueben/FokusSitzung";
 
 type Props = {
   set: { id: number; status: string; fehler: string | null; bloecke: Block[]; anzahl: number; fokus?: string | null; fach?: string | null };
@@ -43,6 +44,8 @@ export default function SetAnsicht({ set, versuche, warten = null, schritt = nul
   const [laeuft, starten] = useTransition();
   const [meldung, setMeldung] = useState<string | null>(null);
   const [modus, setModus] = useState<"ueben" | "pruefung">("ueben");
+  // Schalter „fokus_sitzung“: im Prüfungsmodus keine Fokus-Leiste (und nichts zählen)
+  useFokusAus(modus === "pruefung");
   const [runde, setRunde] = useState(0);
   const [minuten, setMinuten] = useState(Math.max(10, Math.round(set.anzahl * 1.2)));
   const [ende, setEnde] = useState<number | null>(null);

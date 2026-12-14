@@ -44,6 +44,8 @@ import { pulsAnzeige } from "@/lib/klassen-puls";
 import "./heute-interaktiv.css";
 import "./uebungen/fehlerheft/fehler-training.css";
 import { heuteInteraktivLaden } from "./heute-interaktiv-laden";
+import { heuteDranLaden } from "./heute-dran-laden";
+import "./heute-dran.css";
 import type { GesternZeile } from "@/lib/heute-gestern";
 
 const TAG = (sprache: Sprache) => new Intl.DateTimeFormat(SPRACHEN[sprache].intl, { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Vienna" });
@@ -201,7 +203,7 @@ async function FuerSchueler({ ich, oben, app, sprache, tour }: { ich: AktuellerN
   // alles gleichzeitig; was voneinander abhängt, hängt mit .then direkt dran
   const faecherUndPruefungen = inhaltOptionen(ich).then((optionen) => Promise.all([faecherLesen(optionen), pruefungenLesen(optionen)]));
   const kurseListe = kurseDesSchuelers(ich.id);
-  const [[, pruefungen], blaetter, kurse, fehler, sets, zuletzt, mitteilungen, ziel, fehlerDran] = await Promise.all([
+  const [[faecher, pruefungen], blaetter, kurse, fehler, sets, zuletzt, mitteilungen, ziel, fehlerDran] = await Promise.all([
     faecherUndPruefungen,
     meineBlaetter(ich.id),
     kurseListe,
@@ -230,6 +232,8 @@ async function FuerSchueler({ ich, oben, app, sprache, tour }: { ich: AktuellerN
   // „Erste Schritte“ (lib/erste-schritte.ts): nur für das eigene Konto, bis alles erledigt oder ausgeblendet ist
   const schritte = ich.ansichtVon || ich.demo ? null : await ersteSchritteStand(ich.id, { sets: sets.length, kommendePruefungen: kommend.length });
   const schritteOffen = schritte && !schritte.ausgeblendet ? [schritte.klasse, schritte.foto, schritte.uebung, schritte.pruefung].filter((x) => !x).length : 0;
+  // Dranbleiben (zeit_plan, bereit_tests, wochenziel): app/heute-dran-laden.tsx – ohne Plan, solange fast alle „Erste Schritte“ offen sind
+  const dran = await heuteDranLaden(ich, { kommend: aufteilen(pruefungen).kommend, zuletzt, faecher, sets, revanche: interaktiv.revanche, sprache, neuesKonto: schritteOffen >= 3 });
   const unter = naechste
     ? t.unter.naechste(naechste.titel || artIn(naechste.art, sprache), naechste.fachName, abstand)
     : offen.length
@@ -250,6 +254,7 @@ async function FuerSchueler({ ich, oben, app, sprache, tour }: { ich: AktuellerN
       {puls && <KlassenPuls {...puls} tag={heuteInWien()} />}
       {app}
       {interaktiv.hinweis}
+      {dran}
       {/* auch bei 0 offenen Schritten: die Karte zeigt sich dann nur einmal, wenn der letzte Schritt gerade erst erledigt wurde (Idee 2) */}
       {schritte && !schritte.ausgeblendet && <ErsteSchritte erledigt={schritte} nutzer={ich.id} />}
       {!ich.ansichtVon && (
