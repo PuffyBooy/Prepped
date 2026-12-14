@@ -76,6 +76,17 @@ export async function podcastVormerken(ich: AktuellerNutzer, themaId: string, se
     .onConflictDoUpdate({ target: [podcast.themaId, podcast.seiteId], set: { status: "wartet", fehler: null, erstelltVon: ich.id, aktualisiertAm: new Date() } });
 }
 
+/**
+ * Gemeinsame Regel für Podcast und Hörfassung: fürs Ohr erklären statt die Seite vorlesen.
+ * Formeln, Tabellen, Code und Zeichenketten klingen gesprochen nach nichts – stattdessen Zusammenhänge in Worten
+ * („die Kraft wächst mit der Masse“), Details stehen auf der Lernseite bzw. in der Formelsammlung. Gilt für alle Fächer.
+ */
+const OHR_REGEL = `- Fürs Ohr erklären, nicht vorlesen: Formeln, Gleichungen, Rechenwege, Tabellen, Code, chemische Reaktionsgleichungen und Aufzählungen von Zeichen, Symbolen oder Einheiten NICHT vorlesen oder buchstabieren. Erklär stattdessen in Worten, was dahintersteckt und wie die Dinge zusammenhängen, z. B. „Je mehr Masse ein Körper hat, desto mehr Kraft braucht man, um ihn gleich stark zu beschleunigen“ statt „F gleich m mal a“; „Die Fläche wächst viel schneller als die Seitenlänge“ statt einer Flächenformel; „Die Säure gibt dabei Wasserstoff ab“ statt einer Reaktionsgleichung.
+- Höchstens EINE sehr einfache Formel pro Kapitel darf in Worten vorkommen, wenn sie wirklich der Kern ist und gesprochen sofort verständlich bleibt (z. B. „Geschwindigkeit ist Weg durch Zeit“). Keine Brüche, Potenzen, Indizes oder Variablennamen aneinanderreihen.
+- Zahlen nur, wenn sie zum Verstehen nötig sind (z. B. eine Jahreszahl oder eine typische Größenordnung), keine Zahlenkolonnen und keine Tabellenwerte.
+- Wenn es auf die genaue Formel, die Tabelle oder den Rechenweg ankommt, sag das kurz und verweis darauf, z. B. „Die genaue Formel findest du auf der Lernseite“ oder „… in der Formelsammlung“. Nicht nach jedem Satz, eher ein-, zweimal insgesamt.
+- Das gilt für alle Fächer: in Mathe die Idee hinter dem Verfahren, in Physik und Chemie die Zusammenhänge, in Sprachen die Regel mit einem gesprochenen Beispielsatz, in Informatik was der Code tut, nicht der Code selbst.`;
+
 const SYSTEM = `Du schreibst das Skript für einen kurzen Lern-Podcast (Österreich, AHS/BHS) zu einem Thema aus dem Unterricht.
 Zwei Stimmen sprechen miteinander:
 - A ist eine freundliche Lehrerin: erklärt klar, mit Beispielen aus dem Alltag, fasst zusammen.
@@ -85,7 +96,8 @@ Regeln:
 - Länge: etwa 4–6 Minuten gesprochen (insgesamt höchstens ca. 6000 Zeichen), aufgeteilt in 3–5 Kapitel mit kurzem Titel.
 - Inhalt NUR aus dem Lernmaterial: das Wichtigste für die Prüfung, Begriffe, Regeln, ein, zwei Beispiele. Am Ende ein kurzes „Das Wichtigste in drei Sätzen“.
 - Geschrieben zum ANHÖREN: kurze Sätze, gesprochene Sprache, Deutsch (österreichische Schulbegriffe). Kein Markdown, keine Aufzählungszeichen, keine Links, keine Emojis.
-- Formeln und Zeichen ausschreiben, wie man sie spricht: „x hoch zwei“, „ein Halb“, „k mal x plus d“, „CO2“ als „C O zwei“. Kein LaTeX.
+${OHR_REGEL}
+- Kein LaTeX, keine Sonderzeichen; Fachbegriffe so schreiben, wie man sie ausspricht („C O zwei“ statt „CO2“).
 - Jede Zeile höchstens 3–4 Sätze; abwechselnd sprechen, A mehr als B.
 - Klingt wie ein echtes Gespräch, nicht wie vorgelesen: kurze Reaktionen („Mhm.“, „Ah, okay!“, „Moment –“), B unterbricht auch mal mit einer Frage, A greift B's Gedanken auf. Keine Begrüßung wie im Radio, kein „Liebe Hörerinnen und Hörer“.
 - „titel“: kurzer Titel des Podcasts.
@@ -94,7 +106,7 @@ ${DATEN_REGEL}`;
 
 /** Zusatz für Eleven v4/v3: Audio-Tags (englisch, in eckigen Klammern) für Betonung und Gefühl */
 const TAG_REGEL = `
-Audio-Tags: Die Stimmen verstehen kurze Regieanweisungen auf Englisch in eckigen Klammern am Anfang oder in der Mitte einer Zeile, z. B. [curious], [laughs], [thoughtful], [excited], [surprised], [sighs], [whispers], [warmly]. Setz sie sparsam ein – etwa in jeder dritten Zeile eine, nie mitten in einer Formel. Sonst keine eckigen Klammern.`;
+Audio-Tags: Die Stimmen verstehen kurze Regieanweisungen auf Englisch in eckigen Klammern am Anfang oder in der Mitte einer Zeile, z. B. [curious], [laughs], [thoughtful], [excited], [surprised], [sighs], [whispers], [warmly]. Setz sie sparsam ein – etwa in jeder dritten Zeile eine, nie mitten in einem Fachbegriff. Sonst keine eckigen Klammern.`;
 
 /**
  * Mehrsprachig (lib/sprache.ts): Themen aus dem Fach Englisch bekommen den Podcast bzw. die Hörfassung auf Englisch –
@@ -117,9 +129,10 @@ const HOER_SYSTEM = `Du machst aus einer Lernseite eine Hörfassung zum Anhören
 
 Regeln:
 - Alle Zeilen haben sprecher „A“. Gliedere in Kapitel nach den Abschnitten der Seite (kurzer Titel).
-- Inhalt NUR aus der Seite. Nichts erfinden, nichts weglassen, was für die Prüfung wichtig ist.
+- Inhalt NUR aus der Seite. Nichts erfinden, nichts Wichtiges für die Prüfung weglassen – aber erklären statt vorlesen (siehe unten).
 - Zum ANHÖREN schreiben: kurze Sätze, gesprochene Sprache, ab und zu eine Frage zum Mitdenken („Was glaubst du …?“ – kurze Pause – dann die Antwort).
-- Formeln, Zeichen und Tabellen so ausschreiben, wie man sie spricht („x hoch zwei“, „ein Halb“). Kein Markdown, kein LaTeX, keine Emojis.
+${OHR_REGEL}
+- Kein Markdown, kein LaTeX, keine Emojis.
 - Bilder, Videos und Knöpfe nicht beschreiben; Übungen und Quiz nicht vorlesen, sondern am Ende 2–3 Fragen zum Mitdenken mit kurzer Lösung.
 - Insgesamt höchstens ca. 5000 Zeichen; jede Zeile höchstens 3–4 Sätze.
 - „titel“: kurzer Titel der Hörfassung.
