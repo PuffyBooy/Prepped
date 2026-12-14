@@ -57,6 +57,7 @@ export function CodeBaustein({ b }: { b: CodeBlock }) {
   const [versuche, setVersuche] = useState(0);
   const [tipps, setTipps] = useState(0);
   const [loesungOffen, setLoesungOffen] = useState(false);
+  const [bereit, setBereit] = useState(false);
   const musterRef = useRef<{ schluessel: string; gueltig: boolean[] } | null>(null);
   const feldRef = useRef<HTMLTextAreaElement>(null);
   const farbRef = useRef<HTMLPreElement>(null);
@@ -70,6 +71,7 @@ export function CodeBaustein({ b }: { b: CodeBlock }) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- einmalig nach dem Laden aus dem Browser-Speicher
       if (s !== null) setCode(s);
     } catch {}
+    setBereit(true);
   }, [b.id]);
 
   function codeSetzen(neu: string) {
@@ -180,7 +182,7 @@ export function CodeBaustein({ b }: { b: CodeBlock }) {
   }
 
   return (
-    <section className="code-baustein" data-sprache={b.sprache}>
+    <section className="code-baustein" data-sprache={b.sprache} data-bereit={bereit ? "" : undefined}>
       {b.titel?.trim() && <h3 className="code-titel">{b.titel}</h3>}
       {b.text?.trim() && (
         <div className="code-aufgabe">
