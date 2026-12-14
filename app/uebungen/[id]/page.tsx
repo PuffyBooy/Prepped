@@ -1,3 +1,4 @@
+import { istTrainingFokus } from "@/lib/fehler-training";
 import type { Metadata } from "next";
 import { KI_ATTR, kiMeta } from "@/lib/ki-kennzeichnung";
 import Link from "next/link";
@@ -46,7 +47,7 @@ async function wartenSchritte(set: SetZeile, sprache: Sprache): Promise<{ titel:
   const mehr = set.themen.length > 3 ? tx.weitere(set.themen.length - 3) : "";
   const stoff = themen.length ? tx.stoffThemen(themen.join(", "), mehr) : fach ? tx.stoffFach(fach) : tx.stoff;
   if (set.fokus === ZUSAMMENFASSUNG) return { titel: tx.zfTitel, schritte: [stoff, ...tx.zfSchritte] };
-  const ausFehlern = set.fokus === "fehler" || Boolean(set.fokus?.startsWith("fehlerart:"));
+  const ausFehlern = set.fokus === "fehler" || Boolean(set.fokus?.startsWith("fehlerart:")) || istTrainingFokus(set.fokus);
   const arten = set.arten.map((a) => SET_ARTEN.find((x) => x.typ === a)).map((x) => x && artName(x.typ, x.name, sprache).replace(/\s*\(.*\)$/, "")).filter((n): n is string => Boolean(n));
   return {
     titel: tx.bautTitel,

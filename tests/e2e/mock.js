@@ -251,6 +251,16 @@ function seiteJson(j, kopf) {
       fehler: [{ original: 'yo soy 15 años', korrektur: 'tengo 15 años', erklaerung: 'Alter wird mit „tener“ angegeben.', art: 'grammatik' }, { original: 'esta', korrektur: 'está', erklaerung: 'estar: está mit Akzent.', art: 'akzente' }],
       gesamteindruck: 'P45 Du schreibst schon flüssig. Achte als Nächstes auf die Akzente.', verbessert: 'Hola, tengo 15 años y mi casa está en Viena.' };
   }
+  // P163: Fehler-Training „Ähnliche Aufgaben“ (lib/fehler-training.ts, eigener System-Prompt) – Prompt nach mock-fehlertraining.json
+  if (texte.includes('Du baust ähnliche Aufgaben zu eigenen Fehlern')) {
+    fs.writeFileSync(__dirname + '/mock-fehlertraining.json', JSON.stringify({ texte: texte.slice(0, 40000), model: j.model }));
+    return { titel: 'egal', beschreibung: 'ähnliche Aufgaben', hinweis: '', bloecke: [
+      { typ: 'ueberschrift', text: 'P163 Vorzeichen' },
+      { typ: 'kasten', art: 'achtung', titel: 'P163 Falle', md: 'Minus vor der Klammer dreht alle Vorzeichen um.' },
+      { typ: 'rechnen', titel: 'P163 Ähnlich rechnen', aufgaben: [{ frage: 'P163 Berechne {a} − ({b} − 4)', variablen: [{ name: 'a', min: 2, max: 9, schritt: 1 }, { name: 'b', min: 2, max: 9, schritt: 1 }], ergebnis: 'a-(b-4)', einheit: '', stellen: 0, loesung: '{=a-(b-4)}', tipps: ['P163 Tipp: Klammer zuerst.'] }] },
+      { typ: 'quiz', titel: 'P163 Ähnliches Quiz', fragen: [{ frage: 'P163 Was ist −(5−x)?', antworten: ['−5−x', '−5+x', '5+x'], richtig: 1, erklaerung: 'Beide Vorzeichen drehen.' }] },
+    ] };
+  }
   if (texte.includes('<meine_fehler>')) {
     fs.writeFileSync(__dirname + '/mock-fehlerset.json', JSON.stringify({ texte: texte.slice(0, 40000) }));
     return { titel: 'egal', beschreibung: 'aus Fehlern', hinweis: '', bloecke: [
