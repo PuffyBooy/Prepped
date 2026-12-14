@@ -12,6 +12,8 @@ import { useBeiAbgabe, useEntwurf, useUebung } from "./uebung-kontext";
 import FaecherBaustein from "./FaecherBausteine";
 import { DiagrammBaustein, GeometrieBaustein } from "./Anschaulich";
 import { SimulationBaustein } from "./Simulation";
+import { KarteBaustein } from "./Karte";
+import { BegriffsnetzBaustein } from "./Begriffsnetz";
 import { umfrageAnfragen } from "@/components/umfrage/umfrage-client";
 import { funktionGenutzt, nutzungEreignis } from "@/lib/browser/nutzung";
 import { useSprache } from "@/components/SprachKontext";
@@ -154,6 +156,11 @@ export function BlockAnzeige({ b, materialien }: { b: Block; materialien: Record
     // Schalter simulationen (sonst als Text)
     case "simulation":
       return <SimulationBaustein b={b} />;
+    // Schalter karte bzw. begriffsnetz (sonst als Text)
+    case "karte":
+      return <KarteBaustein b={b} />;
+    case "begriffsnetz":
+      return <BegriffsnetzBaustein b={b} />;
     case "bild": {
       const m = materialien[b.materialId];
       if (!m) return null;

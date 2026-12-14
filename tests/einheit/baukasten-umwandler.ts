@@ -240,6 +240,9 @@ const beispiele: Record<Block["typ"], Block> = {
   diagramm: { ...(leererBlock("diagramm") as Extract<Block, { typ: "diagramm" }>), id: "di", art: "zeitstrahl", ereignisse: [{ zeit: "1914", text: "Krieg" }, { zeit: "1918", text: "Ende" }] },
   // Schalter simulationen
   simulation: { id: "si", typ: "simulation", titel: "Wurf", modell: "wurf", text: "", start: { alpha: 30 }, frage: { frage: "Weite?", antwort: 19.86, toleranz: 0.1, einheit: "m" } },
+  // Schalter karte und begriffsnetz (Paket D)
+  karte: { ...(leererBlock("karte") as Extract<Block, { typ: "karte" }>), id: "ka" },
+  begriffsnetz: { ...(leererBlock("begriffsnetz") as Extract<Block, { typ: "begriffsnetz" }>), id: "bn", positionen: [{ begriff: "Zelle", x: 10, y: 50 }] },
 };
 
 for (const { typ } of BLOCK_TYPEN) {

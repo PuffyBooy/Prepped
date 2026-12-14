@@ -572,6 +572,21 @@ jeder Tutor-Antwort; einmal nach 14 Tagen „Würdest du Prepped weiterempfehlen
   (nicht im Fehlerheft). Im Baukasten: Modell, Startwerte, Arbeitsauftrag und Frage (mit Beispiel-Frage je Modell).
   Beim KI-Seitenbau darf die KI höchstens eine Simulation mit einem der Modelle einsetzen. Schalter aus: der Baustein
   steht als kurzer Text da (Werte, Ergebnis, Frage mit Lösung), die Galerie ist weg.
+- **Karte mit Orten** (Schalter „karte“, `lib/karte.ts`, `components/bloecke/Karte.tsx`, Doku `docs/karten.md`):
+  Lernseiten-Baustein mit Orten (Ort, Koordinaten, Titel, Erklärung, optional Jahr). Modi zum Umschalten: „Erkunden“
+  (Marker antippen → Erklärung; optional Zeitregler, der Orte nach Jahr einblendet), „Aufdecken“ (Orte nacheinander,
+  nach Jahr sortiert) und „Setz den Pin“ (Ort gesucht, Tippen auf die Karte oder Fadenkreuz mit Pfeiltasten + Enter;
+  der Abstand in km wird mit Toleranz bewertet: richtig / knapp / daneben, danach stehen der richtige Ort und eine Linie
+  da). Kartengrundlage: selbst gehostete PMTiles-Datei (`/api/karten/basis.pmtiles`, maplibre-gl nur auf Seiten mit
+  Karte nachgeladen, Namensnennung „© OpenStreetMap“) oder ohne Datei eine eingebaute Umrisskarte (Natural Earth). Keine
+  Anfragen an fremde Kartendienste. Ohne KI; der KI-Seitenbau darf eine Karte einsetzen, wenn der Schalter an ist.
+  Schalter aus: Liste der Orte mit Koordinaten als Text.
+- **Begriffsnetz** (Schalter „begriffsnetz“, `lib/begriffsnetz.ts`, `components/bloecke/Begriffsnetz.tsx`): Concept-Map
+  mit Begriffen und beschrifteten Pfeilen („besteht aus“, „führt zu“). Anordnung automatisch (Schichten wie die
+  Wissenslandkarte + einfache Kraftsimulation, immer gleich) oder im Baukasten selbst gezogen; am Handy hochkant.
+  Übungsmodi: „Lücken-Begriffe“ (Begriffe aus der Ablage hineinziehen oder antippen + Lücke antippen, auch mit der
+  Tastatur) und „Verbindung beschriften“ (Auswahl je Pfeil); Prüfen mit Rückmeldung je Lücke, „Lösung zeigen“,
+  „Nochmal“. Optional Ablenker. Ohne KI; KI-Seitenbau nur mit Schalter. Schalter aus: „A – Verbindung → B“ als Liste.
 - **Avatar und Mini-Profil** (Schalter „avatar“ und „mini_profil“): Statt eines Fotos ein Sticker aus Bausteinen;
   `/profil/<benutzername>` zeigt nur Leuten aus einer gemeinsamen Gruppe oder Klasse Avatar, Namen, Klasse, Schule
   und Lerntage (keine Noten, keine Ergebnisse).

@@ -368,6 +368,27 @@ Format: {"typ":"simulation","titel":"…","modell":"wurf","text":"…","start":[
 /** Hinweis an die KI, wenn der Schalter simulationen aus ist */
 export const SIMULATION_AUS = "Verwende den Baustein simulation NICHT (noch nicht freigeschaltet).";
 
+/**
+ * Schalter karte (Paket D): Baustein „karte“ – Orte mit Koordinaten, die der Browser auf einer Karte zeigt (Erkunden,
+ * Aufdecken, „Setz den Pin“). Nur beschrieben, wenn der Schalter an ist; sonst KARTE_AUS.
+ */
+export const KARTE_TEXT = `Zusatz-Baustein Karte (karte) – Orte auf einer Karte; SPARSAM: höchstens 1 pro Seite, nur wo die Lage wichtig ist (Geographie, Geschichte, Biologie-Verbreitung …).
+Format: {"typ":"karte","titel":"…","text":"…","modus":"erkunden","ausschnitt":"europa","orte":[{"ort":"Wien","lat":48.21,"lon":16.37,"titel":"Wiener Kongress","text":"1814/15 ordnen die Großmächte Europa neu.","jahr":1815}],"toleranzKm":150,"zeitregler":false}
+- modus: "erkunden" (Marker antippen → Erklärung), "aufdecken" (Orte nacheinander, z. B. ein Ablauf) oder "pin" (Schüler:innen suchen den Ort auf der Karte).
+- ausschnitt: "oesterreich", "europa", "welt" oder "auto" (passend zu den Orten).
+- orte: 3–12 Orte mit GENAUEN Koordinaten in Dezimalgrad (lat Nord +, lon Ost +) – nur Orte, deren Lage du sicher kennst; titel kurz, text 1–2 Sätze; jahr als Zahl (v. Chr. negativ), 0 = kein Jahr.
+- toleranzKm für "pin": Österreich ~25, Europa ~150, Welt ~500.
+- zeitregler: true nur, wenn die Orte Jahre haben und die zeitliche Abfolge wichtig ist (Geschichte).`;
+export const KARTE_AUS = "Verwende den Baustein karte NICHT (noch nicht freigeschaltet).";
+
+/** Schalter begriffsnetz (Paket D): Baustein „begriffsnetz“ (Concept-Map) – Anordnung macht der Browser selbst */
+export const BEGRIFFSNETZ_TEXT = `Zusatz-Baustein Begriffsnetz (begriffsnetz) – Begriffe mit beschrifteten Pfeilen (Concept-Map); höchstens 1 pro Seite, gut zum Wiederholen von Zusammenhängen.
+Format: {"typ":"begriffsnetz","titel":"…","text":"…","modus":"begriffe","knoten":[{"begriff":"Zelle","luecke":false},{"begriff":"Zellkern","luecke":true}],"kanten":[{"von":"Zelle","nach":"Zellkern","text":"enthält","luecke":false}],"ablenker":["Zellwand"]}
+- knoten: 5–12 kurze Begriffe (1–3 Wörter), jeder nur einmal; kanten: von/nach = genau ein Begriff aus knoten, text = kurze Beschriftung („besteht aus“, „führt zu“, „ist ein“).
+- modus: "ansehen" (nur zeigen), "begriffe" (Knoten mit luecke=true sind leer und werden aus einer Ablage eingesetzt – 2–4 Lücken) oder "verbindungen" (Pfeile mit luecke=true werden aus einer Auswahl beschriftet).
+- ablenker: 0–3 plausible, aber falsche Begriffe bzw. Beschriftungen.`;
+export const BEGRIFFSNETZ_AUS = "Verwende den Baustein begriffsnetz NICHT (noch nicht freigeschaltet).";
+
 /** Beschreibung der Bausteine für die KI – gemeinsam für Seitenbau (hier) und Übungssets (lib/uebungen.ts) */
 
 export const BAUSTEINE_TEXT = `- ueberschrift: gliedert die Seite in Abschnitte (kurz, ohne Nummer).
@@ -683,6 +704,9 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: Jo
     if (!(await schalterAn("faecher_bausteine", ich))) inhalt.push({ type: "text", text: FAECHER_AUS });
     // Schalter simulationen: feste Modelle mit Reglern (sonst nicht verwenden)
     inhalt.push({ type: "text", text: (await schalterAn("simulationen", ich)) ? SIMULATION_TEXT : SIMULATION_AUS });
+    // Schalter karte und begriffsnetz (Paket D): nur beschreiben, wenn an
+    inhalt.push({ type: "text", text: (await schalterAn("karte", ich)) ? KARTE_TEXT : KARTE_AUS });
+    inhalt.push({ type: "text", text: (await schalterAn("begriffsnetz", ich)) ? BEGRIFFSNETZ_TEXT : BEGRIFFSNETZ_AUS });
     // Schalter freie_bilder: Bild-Wünsche erlaubt (der Server löst sie nach dem Bau auf)
     const freieBilder = await schalterAn("freie_bilder", ich);
     inhalt.push({ type: "text", text: freieBilder ? BILD_REGEL : BILD_AUS });
