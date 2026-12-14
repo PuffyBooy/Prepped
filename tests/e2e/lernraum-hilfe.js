@@ -75,8 +75,9 @@ const uid = (name) => sql(`select id from "user" where username = '${name}'`);
 function aufraeumen() {
   sql(`delete from lernraum where ersteller_id in (select id from "user" where username in ('schueler.a','schueler.c','lehrerin','lehrer.b'))`);
   sql(`delete from lernraum_ergebnis where user_id in (select id from "user" where username in ('schueler.a','schueler.c','lehrerin','lehrer.b'))`);
-  // KI-Kosten der Lernräume zurück (sonst ist das Monatsbudget der Test-Personen nach ein paar Läufen aufgebraucht)
-  sql(`delete from ki_nutzung where zweck like 'lernraum%' and user_id in (select id from "user" where username in ('schueler.a','schueler.c','lehrerin','lehrer.b'))`);
+  // KI-Kosten der Test-Personen zurück: andere Tests davor (Tutor, Bauen …) brauchen das Monatsbudget von 1 $ sonst auf,
+  // und „Raum starten“ bleibt gesperrt (in der CI laufen viele Tests hintereinander auf derselben Datenbank)
+  sql(`delete from ki_nutzung where user_id in (select id from "user" where username in ('schueler.a','schueler.c','lehrerin','lehrer.b'))`);
   sql(`delete from rate_limit`);
 }
 
