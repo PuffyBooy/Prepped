@@ -1,7 +1,7 @@
 // p168 – Bezahlen für Plus: Schutzfunktionen gegen die Stripe-Attrappe (tests/e2e/mock.js, /stripe/v1, STRIPE_API_BASIS in lauf.sh)
 // (lib/zahlung-dienst.ts, lib/zahlung-stripe.ts, lib/zahlung-stripe-rein.ts, app/konto/plan/PlusHolen.tsx,
 //  app/konto/bezahlen-aktionen.ts, app/api/zahlung/stripe/route.ts, lib/meine-daten.ts, lib/aufraeumen.ts)
-// 1 Schalter „bezahlen“ = alle; Schüler:in unter 14 mit Eltern-OK (schueler.a): /konto/plan → „Plus holen“, Dialog zeigt nur
+// 1 Schalter „bezahlen“ = alle; Schüler:in unter 14 mit Eltern-Zustimmung (schueler.a; Grunddaten setzen seit #155 mind14 = true): /konto/plan → „Plus holen“, Dialog zeigt nur
 //   „Eltern zahlen“ ([data-nur-eltern], Mail-Formular), keine Wahl „selbst“, kein Knopf zur Kasse; keine zahlung_abo-Zeile
 // 2 schueler.c mit mind14 = true, aber Eltern-Adresse gespeichert: ebenfalls nur „Eltern zahlen“
 // 3 schueler.c mit mind14 = true ohne Eltern-Daten: Wahl „selbst“ da, Preis 6,99 € aus der Attrappe; ohne „18+“ bleibt
@@ -96,9 +96,8 @@ const schluesselMit = (o, muster, pfad = '') => {
   try { fs.unlinkSync(LOG); } catch {}
   sql(`insert into funktion_schalter (schluessel, stufe) values ('${K}', 'alle') on conflict (schluessel) do update set stufe = 'alle', schule_id = null`);
   sql(`update "user" set mind14 = null, eltern_email = null, eltern_ok_am = null where id = '${C}'`);
-  // schueler.a hat in den Grunddaten seit der Altersfrage (#155) mind14 = true; „ohne Antwort“ gibt es nur noch kurz
-  // (dann kommt das Alters-Fenster über alles). Hier daher „unter 14, Eltern haben zugestimmt“ – ebenso nur Eltern zahlen.
-  const A_VORHER = sql(`select coalesce(mind14::text, 'null') || '|' || coalesce('''' || eltern_ok_am::text || '''', 'null') from "user" where id = '${A}'`).split('|');
+  const A_VORHER = sql(`select coalesce(mind14::text, 'null') || '|' || coalesce(eltern_ok_am::text, '') from "user" where id = '${A}'`).split('|');
+  // unter 14 mit Eltern-OK: keine Altersfrage beim Login (#155), aber bekannt minderjährig
   sql(`update "user" set mind14 = false, eltern_ok_am = now() where id = '${A}'`);
   const b = await chromium.launch();
   const r = await request.newContext({ baseURL: B, maxRedirects: 0 });
@@ -255,7 +254,6 @@ const schluesselMit = (o, muster, pfad = '') => {
   } catch (err) { fail++; console.log('  ✗ Abbruch:', err.message); }
   finally {
     aufraeumen();
-    sql(`update "user" set mind14 = ${A_VORHER[0]}, eltern_ok_am = ${A_VORHER[1]} where id = '${A}'`);
     if (STUFE_VORHER) sql(`update funktion_schalter set stufe = '${STUFE_VORHER}' where schluessel = '${K}'`);
     else sql(`delete from funktion_schalter where schluessel = '${K}'`);
     // der Server merkt sich Schalter bis zu 30 Sekunden – abwarten, damit spätere Tests (p150 …) den alten Stand sehen
@@ -264,6 +262,7 @@ const schluesselMit = (o, muster, pfad = '') => {
     }
     await b.close();
     await r.dispose();
+    sql(`update "user" set mind14 = ${A_VORHER[0]}, eltern_ok_am = ${A_VORHER[1] ? `'${A_VORHER[1]}'` : 'null'} where id = '${A}'`);
     const [m14, ee, eok] = C_VORHER;
     sql(`update "user" set mind14 = ${m14 === 'null' ? 'null' : m14}, eltern_email = ${ee ? `'${ee.replace(/'/g, "''")}'` : 'null'}, eltern_ok_am = ${eok ? `'${eok}'` : 'null'} where id = '${C}'`);
     if (!CHAT_VORHER) sql(`delete from einstellung where schluessel = 'chat_aufbewahrung_tage'`);
