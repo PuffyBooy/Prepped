@@ -110,7 +110,8 @@ export default function SchulFilter({ schulen, wert, param = "schule", ohne = tr
                   e.preventDefault();
                   waehle(w);
                 }}
-                onMouseEnter={() => setMarkiert(i)}
+                // nur echte Mausbewegung markiert – eine Liste, die unter einer ruhenden Maus aufgeht, darf die Tastaturwahl nicht verstellen
+                onMouseMove={() => setMarkiert(i)}
               >
                 <span>
                   <b>{w.titel}</b>

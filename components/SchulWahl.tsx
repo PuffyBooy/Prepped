@@ -184,7 +184,8 @@ export default function SchulWahl({ name = "schuleId", id, ohneSchule = false, o
                       e.preventDefault();
                       waehle(s);
                     }}
-                    onMouseEnter={() => setMarkiert(i)}
+                    // nur echte Mausbewegung markiert – eine Liste, die unter einer ruhenden Maus aufgeht, darf die Tastaturwahl nicht verstellen
+                    onMouseMove={() => setMarkiert(i)}
                   >
                     {s === OHNE ? (
                       <span>
