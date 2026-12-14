@@ -12,6 +12,7 @@ import SeitenTour from "@/components/SeitenTour";
 import { hinweisOffen } from "@/lib/start";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { meldung } from "@/lib/texte/meldungen";
+import { funktionAn } from "@/lib/funktion-pflicht";
 import { maturaFachIn, TEXTE } from "./texte";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -23,10 +24,27 @@ export default async function MaturaSeite() {
   const ich = await nutzerPflicht();
   const sprache = await spracheAktuell();
   const t = TEXTE[sprache];
-  const [budget, plus] = await Promise.all([budgetStand(ich), plusAnzeige(ich)]);
+  const [budget, plus, pmAn] = await Promise.all([budgetStand(ich), plusAnzeige(ich), funktionAn("probe_matura")]);
   const gesperrt = ich.demo ? t.demo : ich.ansichtVon ? t.ansicht : !budget.aktiv ? meldung(budget.grund, sprache) : null;
   const links = (
     <>
+      {pmAn && (
+        <section className="rand-karte" data-test="matura-probe-matura">
+          <h4>{t.pmTitel}</h4>
+          <p className="leise klein" style={{ margin: 0 }}>
+            {t.pmText}
+          </p>
+          <Link href="/uebungen/probe-matura" className="lern-link">
+            <span className="sym" aria-hidden>
+              ⏱
+            </span>
+            <span>
+              <b>{t.pmLink}</b>
+              <small>{t.pmKlein}</small>
+            </span>
+          </Link>
+        </section>
+      )}
       <section className="rand-karte">
         <h4>{t.echteTitel}</h4>
         <p className="leise klein" style={{ margin: 0 }}>

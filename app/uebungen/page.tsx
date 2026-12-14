@@ -47,6 +47,7 @@ export default async function UebungenSeite() {
   // Schalter simulationen: Galerie „Simulationen zum Ausprobieren“
   const simAn = await funktionAn("simulationen");
   const erklaerAn = await funktionAn("erklaer_zurueck");
+  const pmAn = await funktionAn("probe_matura");
   const stand = zielAn ? await dranbleibenStand(ich.id) : null;
   // „Schritt für Schritt lösen“ (Schalter schritt_loesen)
   const schrittAn = await funktionAn("schritt_loesen");
@@ -107,6 +108,17 @@ export default async function UebungenSeite() {
               {ERKLAER_TEXTE[sprache].titel} <BetaAbzeichen />
             </b>
             <span>{ERKLAER_TEXTE[sprache].kachelText}</span>
+          </Link>
+        )}
+        {pmAn && (
+          <Link href="/uebungen/probe-matura" className="uebung-kachel" data-test="einstieg-probe-matura">
+            <span className="uebung-kachel-symbol" aria-hidden>
+              <Ikon name="matura" />
+            </span>
+            <b>
+              {t.pmTitel} <BetaAbzeichen />
+            </b>
+            <span>{t.pmText}</span>
           </Link>
         )}
         {rechnerAn && (

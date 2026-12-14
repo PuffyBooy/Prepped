@@ -11,7 +11,7 @@ import { auswerten as formelAuswerten, eingabeLesen, einsetzen, stimmt, zahlText
 import { antwortBewerten } from "@/app/uebungen/bewerten";
 import Md from "./Md";
 import { FotoPruefen, RechnenAnpassen, Tipps } from "./Lernhilfen";
-import { useBeiAbgabe, useUebung } from "./uebung-kontext";
+import { useBeiAbgabe, useEntwurf, useUebung } from "./uebung-kontext";
 import WarumFalsch from "@/components/mitdenken/WarumFalsch";
 import FormelVorschau from "@/components/mitdenken/FormelVorschau";
 import { SchrittLoesenBeiAufgabe } from "@/components/schritt-loesen/SchrittLoesenKnopf";
@@ -80,7 +80,7 @@ export function Lueckentext({ b }: { b: B<"lueckentext"> }) {
   const tx = TEXTE[useSprache()].uebungen;
   const teile = lueckenTeilen(b.text);
   const luecken = teile.filter((t) => t.art === "luecke");
-  const [eingaben, setEingaben] = useState<Record<number, string>>({});
+  const [eingaben, setEingaben] = useEntwurf<Record<number, string>>(b.id, {});
   const [geprueft, setGeprueft] = useState(false);
   const zeigen = geprueft && (!pruefung || abgegeben);
   const pruefen = () => {
@@ -145,7 +145,7 @@ export function Zuordnen({ b }: { b: B<"zuordnen"> }) {
   const t = TEXTE[useSprache()].uebungen;
   const paare = b.paare.filter((p) => p.links.trim() && p.rechts.trim());
   const [runde, setRunde] = useState(0);
-  const [wahl, setWahl] = useState<Record<number, string>>({});
+  const [wahl, setWahl] = useEntwurf<Record<number, string>>(b.id, {});
   const [geprueft, setGeprueft] = useState(false);
   const zeigen = geprueft && (!pruefung || abgegeben);
   const rechts = gemischt([...new Set(paare.map((p) => p.rechts))], `${b.id}:${runde}`);
@@ -280,7 +280,7 @@ export function RichtigFalsch({ b }: { b: B<"richtigfalsch"> }) {
   const { melden, pruefung, abgegeben } = useUebung();
   const t = TEXTE[useSprache()].uebungen;
   const aussagen = b.aussagen.filter((a) => a.aussage.trim());
-  const [wahl, setWahl] = useState<Record<number, boolean>>({});
+  const [wahl, setWahl] = useEntwurf<Record<number, boolean>>(b.id, {});
   const [geprueft, setGeprueft] = useState(false);
   const zeigen = geprueft && (!pruefung || abgegeben);
   const pruefen = () => {
@@ -339,7 +339,7 @@ export function Rechnen({ b }: { b: B<"rechnen"> }) {
   const { melden, pruefung, abgegeben } = useUebung();
   const t = TEXTE[useSprache()].uebungen;
   const [runde, setRunde] = useState(0);
-  const [eingaben, setEingaben] = useState<Record<number, string>>({});
+  const [eingaben, setEingaben] = useEntwurf<Record<number, string>>(b.id, {});
   const [geprueft, setGeprueft] = useState(false);
   const [tipps, setTipps] = useState<Record<number, number>>({});
   // „Tipp im richtigen Moment“: wie oft jede Aufgabe schon falsch geprüft wurde (bleibt bei „Nochmal“)
@@ -531,7 +531,7 @@ export function Erklaeren({ b }: { b: B<"erklaeren"> }) {
   const { melden, pruefung, abgegeben } = useUebung();
   const t = TEXTE[useSprache()].uebungen;
   const m = useMeldung();
-  const [texte, setTexte] = useState<Record<number, string>>({});
+  const [texte, setTexte] = useEntwurf<Record<number, string>>(b.id, {});
   const [rueck, setRueck] = useState<Record<number, { punkte?: number; text: string }>>({});
   const [laeuft, starten] = useTransition();
   const [aktiv, setAktiv] = useState<number | null>(null);

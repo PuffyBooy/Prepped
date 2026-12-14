@@ -549,6 +549,17 @@ jeder Tutor-Antwort; einmal nach 14 Tagen „Würdest du Prepped weiterempfehlen
   eine Nachfrage; die Antwort darauf ist die zweite Runde mit neuer Abdeckung. Verlauf je Thema, eigene Versuche löschbar.
   Einstieg auf der Themenseite und unter Üben. Zählt je Runde als eine Tutor-Frage; KI erst ab 14 oder mit Eltern-OK
   (`kiSperreStreng`). Gespeichert in `erklaer_versuch` (Text nach 6 Monaten weg, Prozent bleiben; in „Meine Daten“).
+- **Probe-Matura** (Schalter „probe_matura“, `/uebungen/probe-matura`, `lib/probe-matura.ts`): eine Erweiterung der
+  Probeschularbeit (gleiche Tabelle mit `art = 'matura'` und `matura_fach`). Matura-Fach aus dem Matura-Training wählen,
+  „ganze Matura“ (offizielle Dauer, z. B. Mathematik AHS 270 Minuten) oder „kurze Probe“ (90 Minuten, Aufgaben anteilig),
+  optional Bereich/Niveau/Thema. Die KI baut jeden Teil (Teil 1, Teil 2 …) neu in den Matura-Formaten. Beim Schreiben:
+  Uhr, Reiter je Teil, Pause (Pausenzeit zählt nicht, Hinweis „bei der echten Matura gibt es keine Pause“), Antworten werden
+  laufend gespeichert (Neuladen verliert nichts). Benotet wird nach dem Beurteilungsschlüssel der SRDP (`BEURTEILUNG`, mit
+  Quelle und Stand): Mathematik AHS 24 + 12 Punkte (Teil 2 mit Best-of), Grenzen 32/27/22/17 von 36; Angewandte
+  Mathematik BHS 37/31/25/20 von 42; für Sprachen, Deutsch und Latein ein als „Schätzung“ markierter Prozent-Schlüssel.
+  Die Prepped-Punkte je Teil werden anteilig auf die Matura-Punkte umgerechnet (bei der kurzen Probe hochgerechnet).
+  Ergebnis mit Begründung, Grundkompetenzen/Bereichen mit verlorenen Punkten, Fehlerheft und „Nochmal mit neuen
+  Aufgaben“. KI nur mit Einwilligung, ab 14 bzw. mit Eltern-OK (`kiSperreStreng`) und im Budget. Test: `p165`.
 - **Notenrechner** (Schalter „notenrechner“, `/uebungen/notenrechner`): Noten pro Fach eintragen, Ziel wählen, Prepped
   rechnet mit. Gespeichert wird nur für die Person selbst.
 - **Simulationen zum Ausprobieren** (Schalter „simulationen“, `lib/simulationen.ts`, `components/bloecke/Simulation.tsx`):

@@ -8,7 +8,7 @@ import Md from "./Md";
 import { Erklaeren, Fehlersuche, Lueckentext, Rechnen, Reihenfolge, RichtigFalsch, Vokabeln, Zuordnen } from "./Uebungen";
 import { Aufgaben, Funktion, Schreiben } from "./Lernhilfen";
 import MatheBaustein from "./Mathe";
-import { useBeiAbgabe, useUebung } from "./uebung-kontext";
+import { useBeiAbgabe, useEntwurf, useUebung } from "./uebung-kontext";
 import FaecherBaustein from "./FaecherBausteine";
 import { DiagrammBaustein, GeometrieBaustein } from "./Anschaulich";
 import { SimulationBaustein } from "./Simulation";
@@ -303,7 +303,7 @@ type QuizFrage = { frage: string; antworten: string[]; richtig: number; erklaeru
 function Quiz({ blockId, titel, fragen }: { blockId: string; titel: string; fragen: QuizFrage[] }) {
   const { melden, pruefung, abgegeben } = useUebung();
   const t = TEXTE[useSprache()].anzeige;
-  const [wahl, setWahl] = useState<Record<number, number>>({});
+  const [wahl, setWahl] = useEntwurf<Record<number, number>>(blockId, {});
   const [geprueft, setGeprueft] = useState(false);
   const auswerten = () => {
     setGeprueft(true);
