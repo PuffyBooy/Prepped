@@ -96,6 +96,9 @@ const schluesselMit = (o, muster, pfad = '') => {
   try { fs.unlinkSync(LOG); } catch {}
   sql(`insert into funktion_schalter (schluessel, stufe) values ('${K}', 'alle') on conflict (schluessel) do update set stufe = 'alle', schule_id = null`);
   sql(`update "user" set mind14 = null, eltern_email = null, eltern_ok_am = null where id = '${C}'`);
+  // schueler.a hat in den Grunddaten seit der Altersfrage (p167) mind14 = true – hier „ohne Antwort“, danach zurück
+  const A_MIND14_VORHER = sql(`select coalesce(mind14::text, 'null') from "user" where id = '${A}'`);
+  sql(`update "user" set mind14 = null where id = '${A}'`);
   const b = await chromium.launch();
   const r = await request.newContext({ baseURL: B, maxRedirects: 0 });
   const fehler = [];
@@ -251,6 +254,7 @@ const schluesselMit = (o, muster, pfad = '') => {
   } catch (err) { fail++; console.log('  ✗ Abbruch:', err.message); }
   finally {
     aufraeumen();
+    sql(`update "user" set mind14 = ${A_MIND14_VORHER} where id = '${A}'`);
     if (STUFE_VORHER) sql(`update funktion_schalter set stufe = '${STUFE_VORHER}' where schluessel = '${K}'`);
     else sql(`delete from funktion_schalter where schluessel = '${K}'`);
     // der Server merkt sich Schalter bis zu 30 Sekunden – abwarten, damit spätere Tests (p150 …) den alten Stand sehen
