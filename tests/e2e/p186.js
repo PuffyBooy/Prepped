@@ -106,6 +106,8 @@ async function stufe(admin, K, wert) {
   await admin.locator(`tr[data-schalter="${K}"] .meldung.ok`).waitFor({ timeout: 10000 });
   await admin.waitForTimeout(300);
 }
+/** Seite fertig geladen und React aktiv (sonst geht eine Eingabe vor dem Hydrieren verloren) */
+const bereit = async (p) => { await p.waitForLoadState('networkidle').catch(() => {}); await p.waitForTimeout(400); };
 const breite = (p) => p.evaluate(() => document.documentElement.scrollWidth);
 const zaehler = (p, k) => p.locator(`[data-kurs-live="${k}"]`).first();
 
@@ -129,7 +131,8 @@ const zaehler = (p, k) => p.locator(`[data-kurs-live="${k}"]`).first();
     pruef((await l.locator('[data-test="stolper-hinweis"]').count()) === 1, 'genau ein Hinweis auf der Seite');
     const z = zaehler(l, k);
     pruef(await warte(async () => (await z.getAttribute('data-aktiv')) === '4'), `Kurs-Kachel: 4 aktiv (${await z.getAttribute('data-aktiv')})`);
-    pruef(/^4 arbeiten gerade an .+/.test((await z.innerText()).trim()), `Zähler: ${(await z.innerText()).trim()}`);
+    const zt = (await z.innerText()).replace(/\s+/g, ' ').trim();
+    pruef(/^4 arbeiten gerade an Integralrechnung/.test(zt), `Zähler: ${zt}`);
     await l.screenshot({ path: path.join(SHOTS, '01-unterricht-stolperstelle-live-hell.png') });
     await hinweis.getByRole('button', { name: 'Hinweis ausblenden' }).click();
     pruef(await warte(async () => (await l.locator('[data-test="stolper-hinweis"]').count()) === 0, 3000), 'Hinweis wegklickbar');
@@ -200,6 +203,7 @@ const zaehler = (p, k) => p.locator(`[data-kurs-live="${k}"]`).first();
     await s.goto(B + '/mathematik/integralrechnung/lineare-funktionen');
     const r = s.locator('section.bk-rechnen', { hasText: 'P186 Berechne' });
     await r.waitFor({ timeout: 15000 });
+    await bereit(s);
     await r.locator('input.bk-zahl').first().fill('-10');
     await r.getByRole('button', { name: 'Prüfen', exact: true }).click();
     const zeile = () => sql(`select richtig::text || '|' || coalesce(fehlerart, '-') || '|' || versuche from aufgabe_antwort where user_id = '${A}' and quelle = '${QUELLE}' and block_id = 'p186-r'`);
@@ -208,6 +212,7 @@ const zaehler = (p, k) => p.locator(`[data-kurs-live="${k}"]`).first();
     await s.reload();
     const r2 = s.locator('section.bk-rechnen', { hasText: 'P186 Berechne' });
     await r2.waitFor({ timeout: 15000 });
+    await bereit(s);
     await r2.locator('input.bk-zahl').first().fill('10');
     await r2.getByRole('button', { name: 'Prüfen', exact: true }).click();
     pruef(await warte(async () => zeile() === 'false|vorzeichen|2', 8000), `nochmal richtig: erster Versuch bleibt, Versuch 2 (${zeile()})`);
@@ -282,6 +287,7 @@ const zaehler = (p, k) => p.locator(`[data-kurs-live="${k}"]`).first();
     await s.goto(B + '/mathematik/integralrechnung/lineare-funktionen');
     const r3 = s.locator('section.bk-rechnen', { hasText: 'P186 Berechne' });
     await r3.waitFor({ timeout: 15000 });
+    await bereit(s);
     await r3.locator('input.bk-zahl').first().fill('10');
     await r3.getByRole('button', { name: 'Prüfen', exact: true }).click();
     await s.waitForTimeout(2500);
