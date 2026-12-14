@@ -19,6 +19,7 @@ import TutorSeitenchat, { seitenchatKontext } from "@/components/TutorSeitenchat
 import { spracheAktuell } from "@/lib/sprache-server";
 import { datumMitZeitIn, TEXTE } from "./texte";
 import { TEXTE as SCHRITTE_TEXTE } from "./schritte/texte";
+import { TEXTE as ERKLAER_TEXTE } from "./erklaeren/texte";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: TEXTE[await spracheAktuell()].uebersicht.titel };
@@ -44,6 +45,7 @@ export default async function UebungenSeite() {
   const [probeAn, rechnerAn, zielAn] = await Promise.all([funktionAn("probeschularbeit"), funktionAn("notenrechner"), funktionAn("tagesziel")]);
   // Schalter simulationen: Galerie „Simulationen zum Ausprobieren“
   const simAn = await funktionAn("simulationen");
+  const erklaerAn = await funktionAn("erklaer_zurueck");
   const stand = zielAn ? await dranbleibenStand(ich.id) : null;
   // „Schritt für Schritt lösen“ (Schalter schritt_loesen)
   const schrittAn = await funktionAn("schritt_loesen");
@@ -92,6 +94,17 @@ export default async function UebungenSeite() {
               {t.probeTitel} {plus.plus.probetest && <PlusAbzeichen titel={plus.titel} />} <BetaAbzeichen />
             </b>
             <span>{t.probeText}</span>
+          </Link>
+        )}
+        {erklaerAn && (
+          <Link href="/uebungen/erklaeren" className="uebung-kachel" data-test="einstieg-erklaer-zurueck">
+            <span className="uebung-kachel-symbol" aria-hidden>
+              <Ikon name="mikrofon" />
+            </span>
+            <b>
+              {ERKLAER_TEXTE[sprache].titel} <BetaAbzeichen />
+            </b>
+            <span>{ERKLAER_TEXTE[sprache].kachelText}</span>
           </Link>
         )}
         {rechnerAn && (

@@ -70,6 +70,8 @@ export const GRENZEN = {
   warumFalsch: { max: 10, minuten: 1 },
   // „Schritt für Schritt lösen“ (app/uebungen/schritte/aktionen.ts): Schritt prüfen und Tipps zusammen
   schrittLoesen: { max: 20, minuten: 1 },
+  // „Erklär's mir zurück“ (lib/erklaer-zurueck.ts): eine Bewertung braucht viel Lernstoff
+  erklaerZurueck: { max: 6, minuten: 5 },
   rechnungFoto: { max: 6, minuten: 10 },
   textKorrektur: { max: 5, minuten: 10 },
   fehlerSet: { max: 4, minuten: 60 },

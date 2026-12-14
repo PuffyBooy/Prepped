@@ -47,6 +47,7 @@ import {
   lernTag,
   dranbleiben,
   schreibversuch,
+  erklaerVersuch,
   challenge,
   challengeErgebnis,
   gruppenAnfrage,
@@ -284,6 +285,8 @@ export async function meineDatenSammeln(userId: string) {
     notenrechner: (await db.select().from(notenrechner).where(eq(notenrechner.userId, userId))).map((n) => ({ fach: n.fach, noten: n.eintraege, gewichte: n.gewichte, ziel: n.ziel, notenschluessel: n.schluessel, geaendert: n.aktualisiertAm })),
     lernTage: (await db.select().from(lernTag).where(eq(lernTag.userId, userId))).map((t) => ({ tag: t.tag, aufgaben: t.aufgaben, sekunden: t.sekunden, zielErreicht: t.erreicht, letzteAktivitaet: t.letzteAktivitaet })),
     dranbleiben: (await db.select().from(dranbleiben).where(eq(dranbleiben.userId, userId))).map((d) => ({ zielArt: d.zielArt, zielMenge: d.zielMenge, lernplaene: d.lernplaene, geaendert: d.aktualisiertAm }))[0] ?? null,
+    // „Erklär's mir zurück“ (lib/erklaer-zurueck.ts): eigene Erklärungen, Abdeckung und Rückmeldung der KI
+    erklaerVersuche: (await db.select().from(erklaerVersuch).where(eq(erklaerVersuch.userId, userId))).map((v) => ({ thema: v.themaId, fach: v.fach, text: v.text, abdeckung: v.abdeckung, rueckmeldung: v.ergebnis, wann: v.erstelltAm })),
     schreibversuche: (await db.select().from(schreibversuch).where(eq(schreibversuch.userId, userId))).map((v) => ({ quelle: v.quelle, text: v.text, korrektur: v.ergebnis, punkte: v.punkte, maxPunkte: v.maxPunkte, wann: v.erstelltAm })),
     // Gruppen: Challenges, Einladungen über den Benutzernamen, Weitergabe-Links
     challengeErgebnisse: await db

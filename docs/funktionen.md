@@ -505,6 +505,13 @@ jeder Tutor-Antwort; einmal nach 14 Tagen „Würdest du Prepped weiterempfehlen
   gemeinsam, mit Rangliste (nur wer mitmacht, keine Preise).
 - **Probeschularbeit** (Schalter „probeschularbeit“, `/uebungen/probeschularbeit`): Die KI stellt aus Fach und Themen
   (oder einer Prüfung) eine Schularbeit mit Uhr zusammen; Punkte und Note nach dem Notenschlüssel, Falsches kommt ins Fehlerheft.
+- **Erklär's mir zurück** (Schalter „erklaer_zurueck“, `/uebungen/erklaeren`, `lib/erklaer-zurueck.ts`): Feynman-Methode.
+  Man erklärt ein Thema in eigenen Worten (mindestens 40 Wörter, Wortzähler; Diktieren, wenn die Spracheingabe des
+  Tutors geht), die KI vergleicht nur mit dem Lernstoff des Themas und zeigt Abdeckung in Prozent, „Das sitzt“ (grün),
+  „Da fehlt noch was“ (orange, je Lücke „Mit dem Tutor klären“ → `/tutor?frage=…`) und „Das stimmt so nicht“ (rot) plus
+  eine Nachfrage; die Antwort darauf ist die zweite Runde mit neuer Abdeckung. Verlauf je Thema, eigene Versuche löschbar.
+  Einstieg auf der Themenseite und unter Üben. Zählt je Runde als eine Tutor-Frage; KI erst ab 14 oder mit Eltern-OK
+  (`kiSperreStreng`). Gespeichert in `erklaer_versuch` (Text nach 6 Monaten weg, Prozent bleiben; in „Meine Daten“).
 - **Notenrechner** (Schalter „notenrechner“, `/uebungen/notenrechner`): Noten pro Fach eintragen, Ziel wählen, Prepped
   rechnet mit. Gespeichert wird nur für die Person selbst.
 - **Simulationen zum Ausprobieren** (Schalter „simulationen“, `lib/simulationen.ts`, `components/bloecke/Simulation.tsx`):
