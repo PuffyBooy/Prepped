@@ -223,7 +223,7 @@ export default function Assistent({
       );
     }
     if (bauLaeuft) {
-      const stufe = !bau.geplant ? 0 : bau.seitenFertig === 0 ? 2 : bau.seitenFertig < bau.seitenAlle ? 3 : 3;
+      const stufe = !bau.geplant ? 0 : bau.seitenFertig === 0 ? 2 : 3;
       const tp = tipps[tipp % tipps.length];
       return (
         <section className="es-karte stapel" data-test="es-bau" aria-live="polite">

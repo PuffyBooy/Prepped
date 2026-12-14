@@ -2,7 +2,6 @@ import "server-only";
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/schema";
-import { schuelerKiEinwilligungGrund } from "@/lib/einwilligung";
 import { kiSperrGrund } from "@/lib/eltern";
 import { schalterAn } from "@/lib/schalter";
 import { selbstBauenAn } from "@/lib/selbst-bauen";
@@ -74,8 +73,3 @@ export async function standMerken(userId: string, eintrag: string) {
 }
 
 export const bauEintrag = (id: number) => `${ES_BAU}${id}`;
-
-/** Fehlt noch die KI-Einwilligung? Dann fragt das Tutorial direkt danach (statt Umweg über den Tutor) */
-export async function einwilligungFehlt(ich: AktuellerNutzer): Promise<boolean> {
-  return ich.rolle === "mitglied" && Boolean(await schuelerKiEinwilligungGrund(ich));
-}
