@@ -16,6 +16,9 @@ import { postfachLesen } from "@/lib/postfach";
 import { abstandText, ART_KURZ, aufteilen, pruefungenLesen, type Pruefung } from "@/lib/pruefungen";
 import type { AktuellerNutzer } from "@/lib/session";
 import Tour from "@/components/Tour";
+import { ErsteSeiteKarte, ErsteSeiteStart } from "@/components/ErsteSeiteStart";
+import { ersteSeiteStand } from "@/lib/erste-seite";
+import { stoffBauListe } from "@/lib/stoff-bau";
 import AppHinweis from "@/components/AppHinweis";
 import { aktiveFunktionen, schalterAn } from "@/lib/schalter";
 import Neuigkeiten from "./Neuigkeiten";
@@ -137,15 +140,34 @@ export default async function Heute({ ich, tourZeigen = false }: { ich: Aktuelle
     !ich.demo && !ich.ansichtVon ? schalterAn("app_installieren", ich) : false,
   ]);
   const tour = !ich.ansichtVon && (tourZeigen || stand.tourOffen);
+  // Mitmach-Tutorial „Deine erste Seite“ (Schalter „erste_seite“, lib/erste-seite.ts): beim ersten Login statt der Tour
+  // ein Fenster mit „erste Seite bauen / kurz umschauen / später“; danach eine Karte „Weitermachen“, bis es fertig ist.
+  // „Tour ansehen“ im Konto (/?tour=1) zeigt weiter die Tour.
+  const erste = !ich.ansichtVon && !ich.demo ? await ersteSeiteStand(ich) : null;
+  const ersteStart = Boolean(erste?.an && tour && !tourZeigen && !erste.fertig && !erste.spaeter && !erste.bauId);
+  const ersteKarte = Boolean(erste?.an && !erste.fertig && !ersteStart && (erste.spaeter || erste.bauId));
+  const ersteLaeuft =
+    ersteKarte && erste?.bauId
+      ? (await stoffBauListe(ich.id, ich.rolle === "lehrkraft" ? {} : { selbst: true })).some((b) => b.id === erste.bauId && ["plant", "baut", "denkt"].includes(b.status))
+      : false;
   // „Was ist neu?“ nicht gleichzeitig mit der Einführung
   const neu = ich.ansichtVon || tour ? [] : neuigkeitenFuer(ich.rolle, stand.erstelltAm, stand.neuigkeitenGelesen);
   const oben = neu.length ? <Neuigkeiten liste={neu} /> : null;
-  const app = appAn ? <AppHinweis /> : null;
+  const app = (
+    <>
+      {ersteKarte && <ErsteSeiteKarte lehrkraft={ich.rolle === "lehrkraft"} laeuft={ersteLaeuft} />}
+      {appAn ? <AppHinweis /> : null}
+    </>
+  );
   const sprache = await spracheAktuell();
   return (
     <>
       {ich.rolle === "mitglied" ? <FuerSchueler ich={ich} oben={oben} app={app} sprache={sprache} /> : <FuerLehrkraft ich={ich} oben={oben} app={app} sprache={sprache} />}
-      {tour && <Tour rolle={ich.rolle} vorname={ich.vorname ?? ""} erzwungen={tourZeigen} wissen={await tourWissen(ich)} />}
+      {ersteStart && (ich.rolle === "mitglied" || ich.rolle === "lehrkraft") ? (
+        <ErsteSeiteStart rolle={ich.rolle} vorname={ich.vorname ?? ""} wissen={await tourWissen(ich)} />
+      ) : (
+        tour && <Tour rolle={ich.rolle} vorname={ich.vorname ?? ""} erzwungen={tourZeigen} wissen={await tourWissen(ich)} />
+      )}
     </>
   );
 }

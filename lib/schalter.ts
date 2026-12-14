@@ -181,6 +181,12 @@ export const SCHALTER = {
     vorgabe: "fertig",
     gruppe: "neu",
   },
+  erste_seite: {
+    name: "Mitmach-Tutorial „Deine erste Seite“",
+    beschreibung: "Beim ersten Login fragt Prepped statt der Rundgang-Tour, ob es gleich die erste Lernseite mit der Person baut: Schüler:innen aus eigenem Material (Fach, Datei/Foto/Text, optional Prüfung), Lehrkräfte aus Material für einen Kurs inklusive Freigeben. Während die KI baut, zeigt es die wichtigsten Stellen der App. „Kurz umschauen“ startet die bisherige Tour, „Später“ legt eine Karte „Weitermachen“ auf Heute. Wer die KI nicht nutzen darf (unter 14), bekommt die Tour. Aus = die Tour wie bisher.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
   freie_bilder: {
     name: "Freie Bilder aus dem Internet",
     beschreibung: "Baukasten und KI-Seitenbau holen passende Bilder aus freien Quellen (Wikimedia Commons, NASA, Openverse): nur PD/CC0/CC BY/CC BY-SA, Lizenz aus den Metadaten, Prüfung durch die KI, Kopie auf dem eigenen Server. Unter dem Bild steht die Lizenzzeile, dazu „Bild melden“.",
