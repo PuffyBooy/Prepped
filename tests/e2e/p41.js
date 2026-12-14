@@ -127,7 +127,8 @@ async function markiert(p, sel) {
     neuMachen('admin');
     const a = await login(b, 'admin', 'testtest1234');
     const aText = await a.locator('.tour-karte').innerText();
-    pruef(aText.includes('1 von 11'), 'Admin-Tour mit Schritt „Admin“: ' + aText.split('\n')[0]);
+    // Admin ist Tester: sieht dazu „Neu im Unterricht“ und „Neu im Baukasten“ (neue Schalter stehen auf tester)
+    pruef(aText.includes('1 von 13'), 'Admin-Tour mit Schritt „Admin“: ' + aText.split('\n')[0]);
     await a.getByRole('button', { name: 'Überspringen' }).click();
     await a.waitForTimeout(600);
     fehler.push(...a.__fehler);
