@@ -377,7 +377,8 @@ export async function meldeZielLesen(ich: { id: string; demo: number | null }, a
       .from(gruppenAnfrage)
       .where(and(eq(gruppenAnfrage.userId, ich.id), eq(gruppenAnfrage.vonId, u.id)))
       .limit(1);
-    if (!einladung && !(await gemeinsamDabei(ich.id, u.id)) && !(await hatBlockiert(ich.id, u.id))) return null;
+    // „Gemeinsam lernen“: wer mit mir in einem Lernraum war (oder angeklopft hat), lässt sich auch melden
+    if (!einladung && !(await gemeinsamDabei(ich.id, u.id)) && !(await hatBlockiert(ich.id, u.id)) && !(await (await import("@/lib/lernraum")).gemeinsamImRaum(ich.id, u.id))) return null;
     const name = [u.vorname, u.nachname].filter(Boolean).join(" ");
     return { zielUserId: u.id, klasseId: null, objektId: null, objektText: `@${u.benutzername}${name ? ` (${name})` : ""}`, pfad: `/@${u.benutzername}` };
   }

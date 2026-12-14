@@ -51,6 +51,8 @@ export const RESERVIERT = new Set([
   "hochladen",
   // Wissenslandkarte (Schalter „wissenslandkarte“, /wissenslandkarte/<fach>)
   "wissenslandkarte",
+  // Gemeinsam lernen: Lernräume (/r/<code>, Schalter „gemeinsam_lernen“)
+  "r",
 ]);
 
 const fachSchema = z.object({

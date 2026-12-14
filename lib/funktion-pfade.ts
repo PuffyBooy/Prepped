@@ -43,6 +43,7 @@ const PFADE: [pfad: string, schalter: string][] = [
   ["/freunde", "einladen_programm"],
   ["/sprachen", "sprachen_trainer"],
   ["/wissenslandkarte", "wissenslandkarte"],
+  ["/r", "gemeinsam_lernen"],
 ];
 
 /** Alle Schalter, die für diese Adresse an sein müssen (z. B. /uebungen/fehlerheft → uebungen und fehlerheft) */

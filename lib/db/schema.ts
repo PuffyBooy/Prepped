@@ -2432,3 +2432,106 @@ export const aufgabeAntwort = pgTable(
     index("aufgabe_antwort_zuletzt_idx").on(t.zuletztAm),
   ],
 );
+
+/**
+ * „Gemeinsam lernen“ (Schalter „gemeinsam_lernen“, lib/lernraum.ts): ein Lernraum zu einem Thema für 2–4 Personen,
+ * 24 Stunden gültig. Beitreten nur per Code (XXX-XXX), Link /r/<code> oder QR; der Ersteller lässt jede Person selbst
+ * herein. Andere sehen nur den Vornamen. inhalt = von der KI einmal je Modus erzeugt (alle sehen dasselbe),
+ * zustand = gemeinsamer Stand des Modus (Runde, Kette, Phase …), version zählt jede Änderung (für die Abfrage alle 2,5 s).
+ * RLS (drizzle/0077_gemeinsam_lernen.sql): Ersteller und Personen im Raum. Gelöscht 24 h nach Ablauf (lib/aufraeumen.ts).
+ */
+export const lernraum = pgTable(
+  "lernraum",
+  {
+    id: serial("id").primaryKey(),
+    /** 6 Zeichen ohne Bindestrich (angezeigt als XXX-XXX), ohne 0/O/1/I */
+    code: text("code").notNull(),
+    erstellerId: text("ersteller_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** "fach/thema" */
+    themaId: text("thema_id").notNull(),
+    fach: text("fach").notNull(),
+    /** kopf | fehler | team | probe */
+    modus: text("modus").notNull(),
+    /** warten (Warteraum) | laeuft | fertig */
+    status: text("status").notNull().default("warten"),
+    /** { [modus]: { status: "baut" | "fertig" | "fehler", fehler?, daten? } } */
+    inhalt: jsonb("inhalt").notNull().default({}),
+    zustand: jsonb("zustand").notNull().default({}),
+    version: integer("version").notNull().default(1),
+    gueltigBis: zeit("gueltig_bis").notNull(),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("lernraum_code_idx").on(t.code), index("lernraum_gueltig_idx").on(t.gueltigBis)],
+);
+
+/**
+ * Wer ist im Lernraum? status: klopft | drin | abgelehnt | entfernt | verlassen. vorname = Schnappschuss beim
+ * Anklopfen (nur der Vorname, nie Nachname, Benutzername oder Schule). niveau 1–5 (Kopf an Kopf), punkte und siege
+ * (Runden gewonnen), ki = darf die KI die Antworten dieser Person bewerten (Eltern-Zustimmung, beim Anklopfen geprüft).
+ */
+export const lernraumMitglied = pgTable(
+  "lernraum_mitglied",
+  {
+    id: serial("id").primaryKey(),
+    raumId: integer("raum_id")
+      .notNull()
+      .references(() => lernraum.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    vorname: text("vorname").notNull().default(""),
+    status: text("status").notNull().default("klopft"),
+    niveau: integer("niveau").notNull().default(2),
+    punkte: integer("punkte").notNull().default(0),
+    siege: integer("siege").notNull().default(0),
+    ki: boolean("ki").notNull().default(false),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("lernraum_mitglied_eindeutig_idx").on(t.raumId, t.userId), index("lernraum_mitglied_user_idx").on(t.userId)],
+);
+
+/**
+ * Antworten im Lernraum (je Person und Schritt, z. B. "kopf:1:3" = Runde 1, Frage 3). Freie Antworten sehen die anderen
+ * erst bei der gemeinsamen Auswertung. RLS: nur die Person selbst; die Auswertung liest nach der Rechteprüfung mit alsSystem().
+ */
+export const lernraumAntwort = pgTable(
+  "lernraum_antwort",
+  {
+    id: serial("id").primaryKey(),
+    raumId: integer("raum_id")
+      .notNull()
+      .references(() => lernraum.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    schritt: text("schritt").notNull(),
+    antwort: jsonb("antwort").notNull().default({}),
+    richtig: boolean("richtig"),
+    punkte: integer("punkte").notNull().default(0),
+    zeitMs: integer("zeit_ms").notNull().default(0),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("lernraum_antwort_eindeutig_idx").on(t.raumId, t.userId, t.schritt)],
+);
+
+/** Eigene Duell-Ergebnisse (Kopf an Kopf) für das Startniveau beim nächsten Mal – höchstens 30 Tage, RLS: nur die Person selbst */
+export const lernraumErgebnis = pgTable(
+  "lernraum_ergebnis",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    themaId: text("thema_id").notNull(),
+    modus: text("modus").notNull(),
+    niveau: integer("niveau").notNull(),
+    richtig: integer("richtig").notNull().default(0),
+    gesamt: integer("gesamt").notNull().default(0),
+    punkte: integer("punkte").notNull().default(0),
+    gewonnen: boolean("gewonnen").notNull().default(false),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [index("lernraum_ergebnis_user_idx").on(t.userId, t.themaId, t.erstelltAm)],
+);

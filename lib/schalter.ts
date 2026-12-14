@@ -404,6 +404,12 @@ export const SCHALTER = {
     vorgabe: "tester",
     gruppe: "neu",
   },
+  gemeinsam_lernen: {
+    name: "Gemeinsam lernen (Lernräume)",
+    beschreibung: "Auf der Themenseite einen Lernraum starten (2–4 Personen, 24 Stunden): Kopf an Kopf (gleiche Fragen, jede Person auf ihrem Niveau), Fehler finden (falsche Aussagen im Text, dann selbst einen Fehlertext bauen), Teamaufgabe (jede Person sieht eine andere Quelle) und Probetest zu zweit (Korrektur über Kreuz). Einladen nur per Code, Link oder QR; der Ersteller lässt jede Person herein; andere sehen nur den Vornamen; kein freier Chat. Fragen erzeugt die KI des Erstellers (unter 14 erst mit Eltern-OK); Antworten von Personen ohne KI-Erlaubnis werden ohne KI bewertet.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
   // ---- Ältere, fertige Funktionen (Vorgabe „fertig“): stehen hier, damit man sie im Notfall abschalten kann. ----
   // Was zu welchem Schalter gehört (Seiten, Server-Funktionen, Links): lib/funktion-pfade.ts und lib/funktion-pflicht.ts.
   pruefungen: {
