@@ -41,7 +41,7 @@ import { SIM_TEXTE } from "./simulation-texte";
 const FARBEN = ["var(--sim-1)", "var(--sim-2)", "var(--sim-3)", "var(--sim-4)"];
 
 /** Darf sich von selbst etwas bewegen? Konto-Einstellung „Bewegung reduzieren“ (data-bewegung) vor der Geräte-Einstellung */
-function autoplayErlaubt(): boolean {
+export function autoplayErlaubt(): boolean {
   if (typeof window === "undefined") return false;
   const wahl = document.documentElement.dataset.bewegung;
   if (wahl === "ruhig") return false;
@@ -246,7 +246,7 @@ export function SimulationSpiel({ modell: m, titel, text, start, frage, gross = 
 
 /* ------------------------------ Regler ------------------------------ */
 
-function Regler({ q, wert, setze, feldName }: { q: SimParameter; wert: number; setze: (w: number) => void; feldName: string }) {
+export function Regler({ q, wert, setze, feldName }: { q: SimParameter; wert: number; setze: (w: number) => void; feldName: string }) {
   const id = useId();
   const [entwurf, setEntwurf] = useState<string | null>(null);
   const [falsch, setFalsch] = useState(false);
@@ -310,7 +310,7 @@ function Regler({ q, wert, setze, feldName }: { q: SimParameter; wert: number; s
 const RAND = { l: 54, r: 14, o: 26, u: 40 };
 
 /** Breite des Graphen in echten Pixeln (Schrift bleibt auch auf dem Handy lesbar): misst den Rahmen */
-function useBreite(ref: React.RefObject<HTMLElement | null>, start: number) {
+export function useBreite(ref: React.RefObject<HTMLElement | null>, start: number) {
   const [breite, setBreite] = useState(start);
   useEffect(() => {
     const el = ref.current;

@@ -111,6 +111,11 @@ export const user = pgTable("user", {
    * die Lerntage. Vorgabe AUS, auch für bestehende Konten (drizzle/0062) – erst, wenn die Person es im Konto einschaltet.
    */
   lernenZeigen: boolean("lernen_zeigen").notNull().default(false),
+  /**
+   * Ausbau interaktiv (Schalter klassen_puls, lib/klassen-puls.ts): „Klassen-Puls“ im Konto ausgeschaltet – die Person
+   * sieht die anonyme Zeile „12 aus deiner Klasse haben heute schon … geübt“ nicht mehr UND wird auch nicht mitgezählt.
+   */
+  klassenPulsAus: boolean("klassen_puls_aus").notNull().default(false),
   /** Etappe 15 (Schalter baukasten_modi): Baukasten „einfach“ oder „profi“; null = Vorgabe (Lehrkraft/Admin Profi, sonst Einfach) */
   baukastenModus: text("baukasten_modus"),
   /** Mehrsprachigkeit Etappe 2 (lib/sprache.ts): Sprache der App und der Mails, "de" oder "en" */
@@ -2282,6 +2287,13 @@ export const zahlungAbo = pgTable(
     testmodus: boolean("testmodus").notNull().default(true),
     sofortZustimmungAm: zeit("sofort_zustimmung_am"),
     widerrufVerzichtAm: zeit("widerruf_verzicht_am"),
+    /** Schüler:in zahlt selbst: wann „ich bin mindestens 18“ bestätigt wurde (Nachweis; Lehrkräfte und Eltern: null) */
+    volljaehrigAm: zeit("volljaehrig_am"),
+    /**
+     * Doppel-Abo: Die Person hatte beim Bezahlen schon ein laufendes Plus-Abo (z. B. Eltern und Kind zahlen gleichzeitig).
+     * Dieses Abo wurde sofort beendet und die Zahlung erstattet (lib/zahlung-stripe.ts → doppeltesAboBeenden).
+     */
+    doppeltAm: zeit("doppelt_am"),
     bestaetigtAm: zeit("bestaetigt_am"),
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
     geaendertAm: zeit("geaendert_am").notNull().defaultNow(),
@@ -2385,4 +2397,38 @@ export const themaVoraussetzung = pgTable(
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.themaId, t.brauchtId] }), index("thema_voraussetzung_braucht_idx").on(t.brauchtId)],
+);
+
+/**
+ * Ausbau interaktiv (Schalter lehrer_live und stolperstellen, lib/aufgaben-antworten.ts): eine Zeile pro Person und
+ * Aufgabe einer Übung (quelle "seite:45" oder "set:12", Baustein, Nummer). richtig/fehlerart = ERSTER Versuch (der sagt
+ * der Lehrkraft am meisten), zuletztAm = letzter Versuch (für „arbeiten gerade“). Kein Antworttext.
+ * Lehrkräfte sehen davon nur Zahlen ab 5 Antworten ohne Namen (lib/stolperstellen.ts). RLS: nur die Person selbst;
+ * die Auswertung liest nach der Rechteprüfung mit alsSystem(). Nach 120 Tagen gelöscht (lib/aufraeumen.ts).
+ */
+export const aufgabeAntwort = pgTable(
+  "aufgabe_antwort",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    quelle: text("quelle").notNull(),
+    blockId: text("block_id").notNull(),
+    nr: integer("nr").notNull().default(0),
+    /** "fach/thema" der Übung (falls bekannt) und das Fach */
+    themaId: text("thema_id"),
+    fach: text("fach"),
+    richtig: boolean("richtig").notNull(),
+    /** typischer Fehler beim ersten Versuch (lib/fehler-diagnose.ts DiagnoseArt), null = keiner erkannt */
+    fehlerart: text("fehlerart"),
+    versuche: integer("versuche").notNull().default(1),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    zuletztAm: zeit("zuletzt_am").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("aufgabe_antwort_eindeutig_idx").on(t.userId, t.quelle, t.blockId, t.nr),
+    index("aufgabe_antwort_quelle_idx").on(t.quelle),
+    index("aufgabe_antwort_zuletzt_idx").on(t.zuletztAm),
+  ],
 );

@@ -7,6 +7,7 @@ import { chatAufbewahrungLesen } from "@/lib/einstellungen";
 import { transkriptBereit } from "@/lib/transkript";
 import { betreiberArt, betreiberLesen, DATENSCHUTZ_STAND, kiAnbieterLesen, PLATZHALTER } from "@/lib/rechtliches";
 import { podcastsBereit } from "@/lib/stimme";
+import { stripeKonfig } from "@/lib/zahlung-stripe-rein";
 import { datumLang } from "@/lib/oeffentlich";
 import RechtsRahmen, { inhaltAus, titelFuer } from "@/components/oeffentlich/RechtsRahmen";
 import { spracheAktuell } from "@/lib/sprache-server";
@@ -45,6 +46,8 @@ export default async function DatenschutzSeite() {
   ]);
   const t = TEXTE[sprache];
   const schule = betreiberArt(b) === "schule";
+  // Bezahlen für Plus: verkauft Stripe selbst (Managed Payments, „Merchant of Record“)? Steht in der .env (docs/bezahlen.md)
+  const stripeVerkaeufer = stripeKonfig().managedPayments;
   // Schul-Installation (Betreiber ist die Schule): deren Rechtsgrundlage (öffentliches Interesse / Schulrecht).
   // Sonst: Nutzungsvertrag; beim Einsatz im Unterricht verarbeiten wir im Auftrag der Schule (Abschnitt „schule“) –
   // die Rechtsgrundlage ist dann die der Schule, „lit. e i. V. m. Schulrecht“ steht nur dort.
@@ -75,6 +78,7 @@ export default async function DatenschutzSeite() {
           transkriptAn={transkriptAn}
           spracheAn={spracheAn}
           schule={schule}
+          stripeVerkaeufer={stripeVerkaeufer}
         />
       ) : (
         <>
@@ -84,8 +88,8 @@ export default async function DatenschutzSeite() {
               <li>Wir speichern nur, was Prepped zum Lernen braucht. Keine Werbung, kein Verkauf von Daten.</li>
               <li>
                 Nur wenn du im Cookie-Banner <b>„Statistik“</b> erlaubst, messen wir, wie Prepped genutzt wird (mit PostHog, Server in der EU, ohne
-                deine IP-Adresse, ohne Namen). Bist du unter 14 oder hat eine Lehrkraft dein Konto für eure Klasse angelegt, ist das in deinem Konto
-                immer aus. Widerrufen kannst du jederzeit über „Cookies“ unten auf jeder Seite.
+                deine IP-Adresse, ohne Namen). Bist du unter 14 oder hat dein Konto einen Schulbezug (Lehrkraft, Mitglied einer Schule, in einer Klasse oder einem
+                Kurs), ist das in deinem Konto immer aus. Widerrufen kannst du jederzeit über „Cookies“ unten auf jeder Seite.
               </li>
               <li>
                 Deine Übungen, Ergebnisse, dein Fehlerheft, deine Noten im Notenrechner und deine Tutor-Gespräche siehst <b>nur du</b> – auch
@@ -109,6 +113,10 @@ export default async function DatenschutzSeite() {
                 du Prepped über deine Schule nutzt“).
               </li>
               <li>Tutor-Gespräche werden nach {chatTage} Tagen ohne neue Nachricht automatisch gelöscht. Du kannst sie jederzeit selbst löschen.</li>
+              <li>
+                Meldest du dich 24 Monate lang nicht an, schicken wir dir eine Mail; meldest du dich danach 30 Tage lang nicht an, löschen wir dein
+                Konto (siehe „Konto und Anmeldung“).
+              </li>
               <li>
                 Unter <Link href="/konto/daten">Mein Konto → Daten &amp; Privatsphäre</Link> kannst du alle deine Daten herunterladen und dein Konto löschen.
               </li>
@@ -178,7 +186,21 @@ export default async function DatenschutzSeite() {
                     "Benutzername, Vor- und Nachname (falls angegeben), E-Mail-Adresse und ob sie bestätigt ist, Passwort (nur als Argon2-Hash), Rolle, feste Nutzer-Nummer und kurze Kennung (z. B. P-4K7Q2M), Zeitpunkt der Registrierung und des letzten Logins; welche Einführungen, Seiten-Hinweise und Neuigkeiten du schon gesehen hast; deine Einstellungen (z. B. Farbe des Profilbilds, Baukasten einfach/Profi)",
                   zweck: "Anmelden, Prepped nutzen, Lehrkräfte deiner Schule und deine Gruppen finden dich",
                   grundlage: nutzung,
-                  dauer: "bis du das Konto löschst oder es gelöscht wird",
+                  dauer: (
+                    <>
+                      bis du das Konto löschst oder es gelöscht wird. <b>Inaktive Konten:</b> Hast du dich 24 Monate lang nicht angemeldet, bekommst du
+                      eine Mail; meldest du dich danach nicht an, löschen wir dein Konto frühestens 30 Tage nach dieser Mail mit allen Daten (wie beim
+                      Selbst-Löschen). Einmal anmelden genügt, um es zu behalten. Ausgenommen sind Konten mit laufendem bezahltem Abo, gesperrte Konten
+                      und Konten <b>ohne E-Mail-Adresse</b> (z. B. von einer Lehrkraft ohne Mail angelegt) – ohne Adresse können wir nicht vorwarnen,
+                      darum löschen wir sie nicht automatisch; das kannst du selbst, deine Lehrkraft, deine Schule oder der Admin
+                    </>
+                  ),
+                },
+                {
+                  daten: "Vorwarnung bei Inaktivität: wann die Mail eingereiht und verschickt wurde",
+                  zweck: "nur löschen, wenn die Vorwarnung wirklich verschickt wurde, und nicht mehrmals mailen",
+                  grundlage: interesse,
+                  dauer: "bis du dich wieder anmeldest oder das Konto gelöscht wird",
                 },
                 {
                   daten: "Frühere Benutzernamen, wenn du deinen änderst",
@@ -273,10 +295,31 @@ export default async function DatenschutzSeite() {
                 },
                 {
                   daten:
-                    "Eigene Übungssets, Ergebnisse im Prüfungsmodus und in Probeschularbeiten (Aufgaben, deine Antworten, Punkte, Note, Dauer), Fehlerheft (falsch beantwortete Aufgaben mit deiner Antwort, Art des Fehlers, wie viele Tipps du gebraucht hast)",
-                  zweck: "Üben, Fehler gezielt wiederholen, „Deine typischen Fehler“",
+                    "Eigene Übungssets, Ergebnisse im Prüfungsmodus, in Probeschularbeiten und in der Probe-Matura (Matura-Fach, Aufgaben, deine Antworten, Punkte, Note, Dauer, Zwischenstand bis zur Abgabe), Fehlerheft (falsch beantwortete Aufgaben mit deiner Antwort, Art des Fehlers, wie viele Tipps du gebraucht hast) und beim Fehler-Training, wann ein Fehler wieder dran ist (Stufe, nächster Termin, wie oft hintereinander richtig, wann zuletzt geübt)",
+                  zweck: "Üben, Fehler gezielt und im richtigen Abstand wiederholen, „Deine typischen Fehler“",
                   grundlage: nutzung,
                   dauer: "bis du sie oder dein Konto löschst",
+                },
+                {
+                  daten:
+                    "„Erklär's mir zurück“: Thema und Fach, deine Erklärung in eigenen Worten (und deine Antwort auf die Nachfrage), die Rückmeldung der KI (was sitzt, Lücken, Fehler) und wie viel vom Stoff du abgedeckt hast (0–100 %)",
+                  zweck: "Rückmeldung zu deiner Erklärung, deine früheren Versuche zeigen, Stand in der Wissenslandkarte",
+                  grundlage: nutzung + "; KI nur mit Einwilligung (lit. a)",
+                  dauer:
+                    "deine Erklärung und die Rückmeldung 6 Monate, danach werden sie gelöscht. Nur der Prozentwert und das Datum bleiben, bis du dein Konto löschst",
+                },
+                {
+                  daten: "„Schritt für Schritt lösen“: die Aufgabe und deine Rechenschritte",
+                  zweck: "die KI prüft jeden Schritt oder gibt dir einen Tipp",
+                  grundlage: einwilligung,
+                  dauer: "wird nicht gespeichert: Aufgabe und Rechenweg bleiben nur auf der offenen Seite in deinem Browser. Gezählt wird nur die Frage fürs Tageslimit (siehe „KI-Funktionen“)",
+                },
+                {
+                  daten:
+                    "Wissenslandkarte: dein Stand je Thema (neu, angeschaut, geübt, sitzt) und welche Themen als Nächstes dran sind",
+                  zweck: "zeigen, was du schon kannst und was dir für ein Thema noch fehlt",
+                  grundlage: nutzung,
+                  dauer: "wird nur aus Seitenaufrufen, Übungen, Fehlerheft und „Erklär's mir zurück“ berechnet, nicht extra gespeichert",
                 },
                 {
                   daten: "Vokabel- und Verblisten, dein Lernstand je Wort (wie oft richtig/falsch, wann wieder fällig)",
@@ -377,6 +420,12 @@ export default async function DatenschutzSeite() {
                   grundlage: unterricht,
                   dauer: "Material und Seiten bis zum Löschen; KI-Aufträge 30 Tage, Kosten 13 Monate",
                 },
+                {
+                  daten: "Lehrkräfte: Voraussetzungen zwischen Themen in der Wissenslandkarte (welches Thema welches braucht, von Hand oder aus einem KI-Vorschlag, wer sie angelegt hat)",
+                  zweck: "die Wissenslandkarte für alle zeichnen",
+                  grundlage: unterricht,
+                  dauer: "bis sie gelöscht werden; löschst du dein Konto, bleiben sie ohne deinen Namen",
+                },
               ]}
             />
 
@@ -401,6 +450,13 @@ export default async function DatenschutzSeite() {
                   grundlage: nutzung + "; KI nur mit Einwilligung (lit. a)",
                   dauer:
                     "bis du oder der Admin sie löschst, spätestens mit deinem Konto; für die Klasse oder alle freigegebene Seiten bleiben (ohne deinen Namen, wenn du dein Konto löschst); Gespräch mit der KI 30 Tage nach dem Bau",
+                },
+                {
+                  daten:
+                    "Freie Bilder aus dem Internet (im Baukasten über „Bild suchen“ oder beim Bau einer Lernseite durch die KI): der Suchbegriff, eine Kopie des Bildes auf unserem Server und dazu Quelle, Titel, Urheber:in und Lizenz, wie sie bei der Quelle stehen. Vor dem Einbauen prüft ein KI-Modell das Bild auf unpassende Inhalte",
+                  zweck: "Bilder auf Lernseiten einbauen und Urheber:in und Lizenz beim Bild richtig nennen",
+                  grundlage: nutzung + "; Angaben zu Urheber:innen: Art. 6 Abs. 1 lit. f DSGVO (Lizenzbedingungen einhalten)",
+                  dauer: "bis das Bild bzw. die Lernseite gelöscht wird",
                 },
                 {
                   daten:
@@ -490,6 +546,27 @@ export default async function DatenschutzSeite() {
                   grundlage: nutzung,
                   dauer: "bis du dein Konto löschst",
                 },
+                {
+                  daten:
+                    "Plus kaufen (nur wenn Bezahlen für dich freigeschaltet ist): Stand deines Abos (aktiv, gekündigt, Zahlung offen, beendet), bis wann bezahlt ist, ob es zum Laufzeitende endet, wer zahlt (du oder deine Eltern) und die E-Mail-Adresse der zahlenden Person, die Nummern von Kunde, Abo und Kasse bei Stripe, wann du zugestimmt hast, dass Plus sofort beginnt und dein Rücktrittsrecht damit erlischt, wann bestätigt wurde, dass die zahlende Person volljährig ist, und wann die Bestätigung verschickt wurde. Kartendaten, Rechnungsadresse und Bankdaten bekommen wir nicht (siehe „Empfänger“)",
+                  zweck: "Plus freischalten und verlängern, das Abo verwalten und kündigen, deine Zustimmungen nach dem Fern- und Auswärtsgeschäfte-Gesetz (FAGG) nachweisen",
+                  grundlage: "Art. 6 Abs. 1 lit. b DSGVO (Kaufvertrag); Nachweis der Zustimmungen lit. f",
+                  dauer:
+                    "beendetes Abo: 3 Jahre nach dem Ende (Nachweis bei Rückfragen und Reklamationen), dann gelöscht; löschst du dein Konto, löschen wir alles sofort und beenden ein laufendes Abo; eine nie abgeschlossene Kasse 2 Tage, ist die Zahlung noch unterwegs (z. B. Lastschrift) bis zu 30 Tage",
+                },
+                {
+                  daten:
+                    "„Eltern zahlen“: E-Mail-Adresse deiner Eltern, Stand der Anfrage, der Link zum Bezahlen (nur als Hash, 14 Tage gültig) und nach dem Kauf der Link zum Verwalten des Abos (nur als Hash)",
+                  zweck: "deine Eltern bitten, Plus für dich zu kaufen; ihnen das Verwalten und Kündigen ermöglichen",
+                  grundlage: "Art. 6 Abs. 1 lit. b DSGVO",
+                  dauer: "30 Tage nach Ablauf des Links bzw. nach der Bezahlung",
+                },
+                {
+                  daten: "Meldungen von Stripe über Zahlungen (Nummer und Art der Meldung, Nummer des Abos, ob verarbeitet)",
+                  zweck: "Zahlungen und Kündigungen zuverlässig verbuchen, doppelte Meldungen erkennen",
+                  grundlage: "Art. 6 Abs. 1 lit. b DSGVO",
+                  dauer: "90 Tage",
+                },
               ]}
             />
 
@@ -518,8 +595,9 @@ export default async function DatenschutzSeite() {
                       Cookies entfernt – PostHog erfährt deine IP-Adresse nicht. Nur das <b>Land</b>, aus dem du kommst, ermittelt unser Server selbst aus der
                       IP-Adresse (mit einer Länder-Liste auf unserem Server, ohne Anfrage an andere Dienste) und gibt es weiter – keine Stadt, keine Region;
                       die IP-Adresse wird dafür weder gespeichert noch weitergegeben. Nie bei Schüler:innen, die nicht bestätigt haben,
-                      dass sie mindestens 14 sind, nie in Konten, die eine Lehrkraft für ihre Klasse angelegt hat, nie in Demo-Konten (siehe „Kinder
-                      und Jugendliche“)
+                      dass sie mindestens 14 sind (siehe „Kinder und Jugendliche“), nie in Demo-Konten und <b>nie in Schulkonten</b>: Konten von
+                      Lehrkräften und Schul-Admins, von Mitgliedern einer Schule und von Schüler:innen in einer Klasse oder einem Kurs (auch selbst
+                      beigetreten oder von der Lehrkraft angelegt) – auch wenn im Cookie-Banner „Statistik“ erlaubt ist
                     </>
                   ),
                   zweck: "verstehen, wie Prepped genutzt wird, wo es hakt und wo Neue hängen bleiben – um es zu verbessern; keine Werbung, kein Verkauf",
@@ -582,8 +660,9 @@ export default async function DatenschutzSeite() {
             <Titel id="sichtbar" />
             <ul>
               <li>
-                <b>Nur du:</b> deine Tutor-Gespräche, Übungssets, Ergebnisse, Probeschularbeiten, dein Fehlerheft, Vokabel-Lernstand, Notenrechner,
-                Tagesziel und Lernpläne – auch der Admin nicht.
+                <b>Nur du:</b> deine Tutor-Gespräche, Übungssets, Ergebnisse, Probeschularbeiten und Probe-Maturas, dein Fehlerheft, deine Erklärungen
+                bei „Erklär&apos;s mir zurück“, dein Stand auf der Wissenslandkarte, Vokabel-Lernstand, Notenrechner, Tagesziel und Lernpläne – auch der
+                Admin nicht.
               </li>
               <li>
                 <b>Deine Gruppen</b> sehen deinen Namen, dein Profilbild, was du dort hochlädst oder teilst, deine Ergebnisse in Challenges und – nur
@@ -605,7 +684,7 @@ export default async function DatenschutzSeite() {
               </li>
               <li>
                 <b>Der Admin</b> sieht Benutzernamen, Login-Zeitpunkte, die Zahl der Seitenaufrufe und KI-Fragen, Wünsche, Fragen an die Lehrkraft,
-                Mitschriften, Meldungen (auch zu Personen, Nachrichten und Gruppen), Feedback, Plan und Einladungen sowie ob die Eltern-Zustimmung
+                Mitschriften, Meldungen (auch zu Personen, Nachrichten und Gruppen), Feedback, Plan und Einladungen, bei gekauftem Plus den Stand des Abos (wer zahlt, bis wann, ohne Zahlungsdaten) sowie ob die Eltern-Zustimmung
                 vorliegt. Zur Hilfe bei Problemen kann er Prepped
                 kurz „so sehen wie du“ (nur ansehen, höchstens 30 Minuten, wird protokolliert) – private Daten wie Tutor-Gespräche und Übungen sieht er
                 auch dann nicht.
@@ -668,6 +747,16 @@ export default async function DatenschutzSeite() {
               <li>
                 <b>„Erklär&apos;s mir“ und „Mündlich prüfen“</b> sind Gespräche mit dem Tutor wie alle anderen – was du erklärst, geht an die KI.
               </li>
+              <li>
+                <b>„Erklär&apos;s mir zurück“:</b> deine Erklärung (und deine Antwort auf die Nachfrage) geht mit dem Lernstoff des Themas an die
+                KI, damit sie vergleicht, was sitzt und was fehlt. Erklärung und Rückmeldung werden 6 Monate gespeichert, danach bleibt nur der
+                Prozentwert.
+              </li>
+              <li>
+                <b>„Schritt für Schritt lösen“:</b> die Aufgabe, deine bisherigen Schritte und der neue Schritt gehen an die KI, ohne Namen. Bei
+                Aufgaben aus einer Lernseite oder einem Übungsset geht auch die Musterlösung mit, die du nicht siehst. Die KI prüft den Schritt oder gibt einen Tipp.
+                Prepped speichert davon nichts.
+              </li>
               {spracheAn && (
                 <li id="spracheingabe">
                   <b>Spracheingabe im Tutor (🎙, „Mündlich prüfen“ mit Stimme):</b> Nur wenn du auf das Mikrofon tippst, nimmt dein Browser auf (höchstens
@@ -680,13 +769,14 @@ export default async function DatenschutzSeite() {
                 </li>
               )}
               <li>
-                <b>Übungen „In eigenen Worten“ und offene Aufgaben in Probeschularbeiten:</b> deine Antwort geht mit Frage und Musterlösung an die KI,
-                damit sie sie bewertet.
+                <b>Übungen „In eigenen Worten“ und offene Aufgaben in Probeschularbeiten und in der Probe-Matura:</b> deine Antwort geht mit Frage und
+                Musterlösung an die KI, damit sie sie bewertet.
               </li>
               <li>
-                <b>Eigene Übungssets, Probeschularbeiten und Vokabeln:</b> an die KI geht der Lernstoff des Themas und – falls du einen eingibst – dein
-                Wunsch dazu (z. B. „mehr Textaufgaben“), sonst keine Daten von dir. Bei „Gezielt üben“ und der „Probe-Schularbeit aus deinen Fehlern“
-                gehen zusätzlich die betroffenen Aufgaben aus deinem Fehlerheft mit (Aufgabe, deine Antwort, richtige Lösung) – ohne Namen.
+                <b>Eigene Übungssets, Probeschularbeiten, Probe-Matura und Vokabeln:</b> an die KI geht der Lernstoff des Themas und – falls du einen
+                eingibst – dein Wunsch dazu (z. B. „mehr Textaufgaben“), sonst keine Daten von dir. Bei „Gezielt üben“, der „Probe-Schularbeit aus
+                deinen Fehlern“ und beim Fehler-Training („Ähnliche Aufgaben üben“) gehen zusätzlich die betroffenen Aufgaben aus deinem Fehlerheft mit
+                (Aufgabe, deine Antwort, richtige Lösung) – ohne Namen. Das Wiederholen im Fehler-Training selbst läuft ohne KI.
               </li>
               <li>
                 <b>Foto der Rechnung:</b> das Foto geht mit der Aufgabe an die KI, damit sie den Fehler findet. Es wird <b>nicht gespeichert</b> – weder bei
@@ -701,6 +791,14 @@ export default async function DatenschutzSeite() {
                 Dateiname und das Gespräch mit der KI gehen an die KI, damit sie daraus Lernseiten baut – ohne Benutzernamen. Bevor sie baut, schaut bei
                 Uploads in Gruppen ein kleineres KI-Modell darüber (<b>Vorprüfung</b>, siehe „Automatisierte Entscheidungen“). Bitte lade keine Fotos von
                 Personen und keine fremden Namen hoch.
+              </li>
+              <li>
+                <b>Wissenslandkarte:</b> Lehrkräfte können sich Voraussetzungen zwischen Themen von der KI vorschlagen lassen. Dafür gehen nur Titel und
+                Beschreibungen der Themen an die KI, keine Daten von Schüler:innen. Deinen Stand auf der Karte rechnet Prepped selbst, ohne KI.
+              </li>
+              <li>
+                <b>Freie Bilder:</b> Sucht die KI beim Seitenbau ein Bild, schlägt sie nur den Suchbegriff vor. Bevor ein Bild eingebaut wird, sieht ein
+                kleineres KI-Modell es sich an und prüft es auf unpassende Inhalte. Urheber:in und Lizenz liest Prepped selbst bei der Quelle, nicht die KI.
               </li>
               <li>
                 <b>Seitenbau für Lehrkräfte:</b> Lehrkräfte schicken ihr Material an die KI, damit sie daraus Lernseiten baut – ohne Benutzernamen.
@@ -837,7 +935,8 @@ export default async function DatenschutzSeite() {
             <p>
               Außerdem im Speicher deines Browsers (localStorage/sessionStorage), nur bei dir und ohne dass es an uns geht: Fortschritt der Checklisten
               zu Prüfungen und Lernseiten, Merkzettel, Größe des Tutor-Fensters, das gerade offene Tutor-Gespräch, eine Frage von der Startseite, bis der
-              Tutor sie abschickt, und ob du den Hinweis „Prepped als App“ weggeklickt hast.
+              Tutor sie abschickt, und ob du den Hinweis „Prepped als App“ weggeklickt hast. <b>Simulationen</b> (Regler und Graphen zum
+              Ausprobieren) rechnen nur in deinem Browser; was du dort einstellst, geht nicht an uns und wird nicht gespeichert.
             </p>
             <p>
               <b>Prepped als App:</b> Wo es für dich freigeschaltet ist, speichert ein Service Worker die Seite „Du bist offline“ und die Lernseiten,
@@ -913,7 +1012,7 @@ export default async function DatenschutzSeite() {
                 Eingaben. Für einen Zugriff aus den USA gelten die EU-Standardvertragsklauseln bzw. das EU-US Data Privacy Framework.
               </li>
               <li>
-                <b>Nutzungsanalyse</b> (nur mit deiner Einwilligung „Statistik“, nie unter 14): PostHog Inc., USA, als Auftragsverarbeiter. Die
+                <b>Nutzungsanalyse</b> (nur mit deiner Einwilligung „Statistik“, nie unter 14, nie in Schulkonten): PostHog Inc., USA, als Auftragsverarbeiter. Die
                 Daten werden in der EU gespeichert (Frankfurt). Sie gehen zuerst an unseren eigenen Server und erst von dort ohne IP-Adresse und ohne
                 Cookies weiter (nur das Land, siehe „Website und Betrieb“; Länder-Daten: <a href="https://db-ip.com">IP Geolocation by DB-IP</a>, CC BY 4.0). PostHog bekommt nur die Angaben aus „Website und Betrieb“, keinen Namen, keine E-Mail-Adresse und keine Eingaben. Ein
                 Zugriff aus den USA (etwa durch den Support von PostHog) ist möglich; dafür gelten das EU-US Data Privacy Framework bzw. die
@@ -924,6 +1023,40 @@ export default async function DatenschutzSeite() {
                 „läuft“ – ohne Daten von dir.
               </li>
             </ul>
+            {/* Bezahlen für Plus (Schalter „bezahlen“, docs/bezahlen.md) */}
+            <p id="stripe">
+              <b>Zahlungen (Stripe), nur wenn Bezahlen für Plus eingeschaltet ist:</b> Kaufst du (oder kaufen deine Eltern) Plus, läuft die Zahlung
+              über Stripe Payments Europe, Ltd., 1 Grand Canal Street Lower, Dublin 2, Irland („Stripe“). Name, E-Mail-Adresse, Rechnungsadresse
+              und Zahlungsdaten (z. B. Kartendaten) gibst du auf der Bezahlseite <b>direkt bei Stripe</b> ein; Prepped bekommt die Zahlungsdaten
+              nicht. Wir schicken Stripe nur eine interne Kennung deines Kontos (keinen Namen), den Plan, ob du oder deine Eltern zahlen, und die
+              E-Mail-Adresse der zahlenden Person. Von Stripe bekommen wir die Nummern von Kunde und Abo, den Stand des Abos und das Ende der bezahlten
+              Laufzeit. Kündigen, Zahlungsmittel ändern und Rechnungen ansehen geht im Kundenportal von Stripe. Für die Zahlungsabwicklung selbst
+              (z. B. Prüfung auf Betrug, Pflichten als Zahlungsdienstleister) ist Stripe eigenständig verantwortlich; Stripe verarbeitet Daten auch
+              in den USA (Stripe, Inc.), abgesichert durch das EU-US Data Privacy Framework bzw. EU-Standardvertragsklauseln. Es gilt die{" "}
+              <a href="https://stripe.com/at/privacy" target="_blank" rel="noopener noreferrer">
+                Datenschutzerklärung von Stripe
+              </a>
+              .{" "}
+              {stripeVerkaeufer ? (
+                <>
+                  Verkäufer von Plus ist dabei <b>Stripe</b> (bzw. das Unternehmen, das Stripe dafür benennt) als „Merchant of Record“: Stripe stellt
+                  die Rechnung aus, kümmert sich um die Umsatzsteuer und ist für diese Daten und ihre Aufbewahrung selbst verantwortlich.
+                </>
+              ) : (
+                <>
+                  Rechnungen und Zahlungsbelege liegen in unserem Konto bei Stripe. Als Buchhaltungsunterlagen müssen wir sie <b>7 Jahre</b>{" "}
+                  aufbewahren (Art. 6 Abs. 1 lit. c DSGVO i. V. m. § 132 BAO), auch wenn du dein Konto löschst. In der Datenbank von Prepped selbst
+                  liegen keine Rechnungen.
+                </>
+              )}{" "}
+              Rechtsgrundlage für die Zahlung ist der Kaufvertrag (Art. 6 Abs. 1 lit. b DSGVO).
+            </p>
+            <p>
+              <b>Freie Bilder:</b> Sucht jemand im Baukasten oder die KI beim Seitenbau ein Bild, fragt <b>unser Server</b> bei Wikimedia Commons
+              (Wikimedia Foundation, USA), der Bildersammlung der NASA (USA) und bei Openverse (WordPress.org) an. Diese Dienste bekommen nur den
+              Suchbegriff, nicht deine IP-Adresse und nichts über dich. Ein ausgewähltes Bild kopieren wir auf unseren Server; wer die Lernseite
+              ansieht, lädt es von dort, nicht von der Quelle. Erst wenn du auf den Link zur Quelle oder zur Lizenz tippst, öffnest du deren Seite.
+            </p>
             <p>
               <b>Sacré Coeur:</b> Wir betreiben auch die Lernplattform der Schule Sacré Coeur (sacrecoeur.prepped.at) mit eigener Datenbank. Damit
               Nutzer:innen von dort sich auch auf prepped.at anmelden können, fragt unser Server beim Anmelden dort nach, ob es ein Konto mit dem
@@ -932,7 +1065,8 @@ export default async function DatenschutzSeite() {
             </p>
             <p>
               Eigenständig verantwortlich und nur, wenn du sie selbst aufrufst: YouTube bzw. Vimeo (beim Abspielen eines Videos), verlinkte Websites,
-              Microsoft (wenn du Teams nutzt), Google bzw. Apple (wenn du dich damit anmeldest), WhatsApp (wenn du darüber teilst). Nutzt du Prepped
+              Microsoft (wenn du Teams nutzt), Google bzw. Apple (wenn du dich damit anmeldest), WhatsApp (wenn du darüber teilst), Stripe (wenn
+              du Plus kaufst, siehe oben). Nutzt du Prepped
               über deine Schule, bekommt die Schule die Daten, die sie als Verantwortliche braucht (siehe „Wenn du Prepped über deine Schule
               nutzt“). Andere Empfänger gibt es nicht; wir verkaufen keine Daten. Behörden bekommen Daten nur, wenn ein Gesetz uns dazu verpflichtet – etwa bei Hinweisen auf
               eine Straftat, die Leben oder Sicherheit von Personen bedroht (Art. 18 Digital Services Act).
@@ -943,7 +1077,8 @@ export default async function DatenschutzSeite() {
             <Titel id="pflicht" />
             <p>
               Für ein Konto brauchen wir einen Benutzernamen und eine E-Mail-Adresse – ohne sie geht kein Login. Alles andere ist freiwillig: Name,
-              Schule, Profilbild, KI-Funktionen, Fotos, Uploads, Mitschriften, Statistik-Cookies, Anmeldung mit Google oder Apple. Wer sie nicht nutzt,
+              Schule, Profilbild, KI-Funktionen, Fotos, Uploads, Mitschriften, Statistik-Cookies, Anmeldung mit Google oder Apple, der Kauf von Plus.
+              Wer sie nicht nutzt,
               kann Prepped trotzdem verwenden. Bist du unter 14 und möchtest die KI-Funktionen nutzen, brauchen wir die E-Mail-Adresse eines
               Elternteils.
             </p>
@@ -977,7 +1112,8 @@ export default async function DatenschutzSeite() {
               Verbindung nur verschlüsselt (HTTPS), Passwörter nur als Argon2-Hash, auf Wunsch Zwei-Faktor-Anmeldung und Passkeys, Schutz gegen
               Passwort-Raten, strenge Sicherheits-Header, getrennte Zugriffsrechte in der Datenbank für private Daten (jede Person sieht nur ihre
               eigenen), Datenbank nicht aus dem Internet erreichbar, verschlüsselt gespeicherte Zugangsschlüssel und Mail-Inhalte, regelmäßige Backups
-              und Updates.
+              und Updates. Bei besonders wichtigen Admin-Aktionen fragt Prepped den zweiten Faktor erneut ab; dass er bestätigt wurde, merkt sich
+              die Sitzung danach 10 Minuten lang.
             </p>
           </section>
 
@@ -1018,7 +1154,11 @@ export default async function DatenschutzSeite() {
             <Titel id="kinder" />
             <p>
               In Österreich darf man ab 14 Jahren selbst in die Datenverarbeitung einwilligen (§ 4 Abs. 4 DSG). Deshalb fragen wir bei der Registrierung
-              (oder spätestens vor der ersten KI-Nutzung), ob du mindestens 14 bist – ein Geburtsdatum speichern wir nicht, nur Ja oder Nein.
+              (oder spätestens, bevor du eine KI-Funktion zum ersten Mal nutzt, dazu gehört auch das Hochladen von Stoff), ob du mindestens 14 bist.
+              Ein Geburtsdatum speichern wir nicht, nur Ja oder Nein. Wer jünger ist, kann KI-Funktionen nur mit Zustimmung der Eltern nutzen.
+              Bei neueren KI-Funktionen („Erklär&apos;s mir zurück“, „Schritt für Schritt lösen“, Probe-Matura, „Ähnliche Aufgaben üben“ im
+              Fehler-Training) gilt das auch, solange du die Frage
+              noch nicht mit „mindestens 14“ beantwortet hast.
             </p>
             <p>
               Bist du jünger, schicken wir auf deinen Wunsch eine E-Mail an einen Elternteil. Erst wenn dort auf „Zustimmen“ getippt wird, kannst du die
@@ -1035,6 +1175,11 @@ export default async function DatenschutzSeite() {
               „Ja, mindestens 14“ geantwortet hast (also auch, wenn du die Frage noch nicht beantwortet hast). Wählst du bei der Registrierung „unter
               14“, wird die Messung sofort beendet und die Kennung in deinem Browser gelöscht. Ohne Konto wissen wir dein Alter nicht: Bist du unter 14,
               wähle im Cookie-Banner bitte „Nur nötige“ – oder frag zuerst deine Eltern.
+            </p>
+            <p>
+              <b>Schulkonten:</b> In Konten mit Schulbezug (Lehrkräfte, Schul-Admins, Mitglieder einer Schule, Schüler:innen in einer Klasse oder einem
+              Kurs) sind die Nutzungsanalyse (PostHog) und die Sitzungsaufzeichnung beim Fehler-Dienst immer aus – unabhängig vom Alter und vom
+              Cookie-Banner. Das Cookie-Banner sagt das dort bei „Statistik“ dazu.
             </p>
             <p>
               Zum Schutz von Kindern zeigen wir bei unter 14-Jährigen auf der öffentlichen Einladungsseite keinen Namen und zeigen niemandem außer dem

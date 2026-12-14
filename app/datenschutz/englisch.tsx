@@ -24,6 +24,7 @@ export default function Englisch({
   transkriptAn,
   spracheAn,
   schule,
+  stripeVerkaeufer,
 }: {
   b: Betreiber;
   /** aus kiAnbieterLesen() (lib/rechtliches.ts) */
@@ -35,6 +36,8 @@ export default function Englisch({
   transkriptAn: boolean;
   spracheAn: boolean;
   schule: boolean;
+  /** Bezahlen für Plus: Stripe verkauft selbst (Managed Payments, STRIPE_MANAGED_PAYMENTS) */
+  stripeVerkaeufer: boolean;
 }) {
   // Übersetzung von kiAnbieterLesen().name (lib/rechtliches.ts) – bei Änderungen dort hier mitziehen
   const kiName = kiUsa ? "Anthropic PBC, San Francisco, USA (AI model “Claude”)" : "Anthropic (Claude) via a cloud provider with processing in the EU";
@@ -57,7 +60,7 @@ export default function Englisch({
           <li>We only store what Prepped needs for learning. No advertising, no selling of data.</li>
           <li>
             Only if you allow <b>“Statistics”</b> in the cookie banner do we measure how Prepped is used (with PostHog, servers in the EU, without
-            your IP address, without names). If you are under 14 or a teacher created your account for your class, this is always off in your account. You can withdraw your consent at any time
+            your IP address, without names). If you are under 14 or your account is linked to a school (teacher, member of a school, in a class or course), this is always off in your account. You can withdraw your consent at any time
             via “Cookies” at the bottom of every page.
           </li>
           <li>
@@ -83,6 +86,10 @@ export default function Englisch({
             through your school”).
           </li>
           <li>Tutor conversations are deleted automatically after {chatTage} days without a new message. You can delete them yourself at any time.</li>
+          <li>
+            If you don’t log in for 24 months, we send you an email; if you then don’t log in for 30 days, we delete your account (see “Account
+            and login”).
+          </li>
           <li>
             Under <Link href="/konto/daten">My account → Data &amp; privacy</Link> (“Mein Konto → Daten &amp; Privatsphäre”) you can download all
             your data and delete your account.
@@ -152,7 +159,21 @@ export default function Englisch({
                 "Username, first and last name (if given), email address and whether it is confirmed, password (only as an Argon2 hash), role, permanent user number and short ID (e.g. P-4K7Q2M), time of registration and of the last login; which introductions, page tips and news you have already seen; your settings (e.g. colour of your profile picture, page builder simple/pro)",
               zweck: "logging in, using Prepped, teachers at your school and your groups can find you",
               grundlage: nutzungErst,
-              dauer: "until you delete the account or it is deleted",
+              dauer: (
+                <>
+                  until you delete the account or it is deleted. <b>Inactive accounts:</b> if you have not logged in for 24 months, you get an email;
+                  if you then do not log in, we delete your account with all its data no earlier than 30 days after that email (as if you deleted it
+                  yourself). Logging in once is enough to keep it. Exceptions: accounts with a running paid subscription, blocked accounts and
+                  accounts <b>without an email address</b> (e.g. created by a teacher without an email) – without an address we cannot warn you, so we
+                  do not delete them automatically; you, your teacher, your school or the admin can do that
+                </>
+              ),
+            },
+            {
+              daten: "Warning about inactivity: when the email was queued and sent",
+              zweck: "only delete if the warning was really sent, and do not email several times",
+              grundlage: interesse,
+              dauer: "until you log in again or the account is deleted",
             },
             {
               daten: "Previous usernames, if you change yours",
@@ -247,10 +268,29 @@ export default function Englisch({
             },
             {
               daten:
-                "Your own exercise sets, results in exam mode and in mock class tests (Probeschularbeiten: tasks, your answers, points, grade, duration), mistake log (tasks answered wrongly with your answer, type of mistake, how many hints you needed)",
-              zweck: "practising, repeating mistakes in a targeted way, “Your typical mistakes”",
+                "Your own exercise sets, results in exam mode, in mock class tests (Probeschularbeiten) and in the mock Matura (Matura subject, tasks, your answers, points, grade, duration, saved progress until you hand it in), mistake log (tasks answered wrongly with your answer, type of mistake, how many hints you needed) and, for mistake training, when a mistake is due again (level, next date, how often right in a row, when last practised)",
+              zweck: "practising, repeating mistakes in a targeted way and at the right intervals, “Your typical mistakes”",
               grundlage: nutzung,
               dauer: "until you delete them or your account",
+            },
+            {
+              daten:
+                "“Explain it back to me” (“Erklär's mir zurück”): topic and subject, your explanation in your own words (and your answer to the follow-up question), the AI’s feedback (what you got right, gaps, mistakes) and how much of the material you covered (0–100%)",
+              zweck: "feedback on your explanation, showing your earlier attempts, your progress on the knowledge map",
+              grundlage: nutzung + "; AI only with consent (point (a))",
+              dauer: "your explanation and the feedback 6 months, then they are deleted. Only the percentage and the date remain, until you delete your account",
+            },
+            {
+              daten: "“Solve step by step” (“Schritt für Schritt lösen”): the task and your working steps",
+              zweck: "the AI checks each step or gives you a hint",
+              grundlage: einwilligung,
+              dauer: "not stored: the task and your working only stay on the open page in your browser. Only the question is counted for the daily limit (see “AI features”)",
+            },
+            {
+              daten: "Knowledge map: your progress per topic (new, viewed, practised, mastered) and which topics come next",
+              zweck: "showing what you already know and what you still need for a topic",
+              grundlage: nutzung,
+              dauer: "only calculated from page views, exercises, mistake log and “Explain it back to me”, not stored separately",
             },
             {
               daten: "Vocabulary and verb lists, your learning progress per word (how often right/wrong, when it is due again)",
@@ -353,6 +393,12 @@ export default function Englisch({
               grundlage: unterricht,
               dauer: "material and pages until deleted; AI jobs 30 days, costs 13 months",
             },
+            {
+              daten: "Teachers: prerequisites between topics on the knowledge map (which topic needs which, set by hand or from an AI suggestion, who created them)",
+              zweck: "drawing the knowledge map for everyone",
+              grundlage: unterricht,
+              dauer: "until they are deleted; if you delete your account, they stay without your name",
+            },
           ]}
         />
 
@@ -377,6 +423,13 @@ export default function Englisch({
               grundlage: nutzung + "; AI only with consent (point (a))",
               dauer:
                 "until you or the admin delete them, at the latest with your account; pages released for your class or for everyone stay (without your name if you delete your account); conversation with the AI 30 days after building",
+            },
+            {
+              daten:
+                "Free images from the internet (in the page builder via “Search image” or when the AI builds a learning page): the search term, a copy of the image on our server and its source, title, author and licence as stated at the source. Before an image is added, an AI model checks it for inappropriate content",
+              zweck: "adding images to learning pages and naming the author and licence correctly next to the image",
+              grundlage: nutzung + "; details about authors: Art. 6(1)(f) GDPR (complying with licence terms)",
+              dauer: "until the image or the learning page is deleted",
             },
             {
               daten:
@@ -466,6 +519,26 @@ export default function Englisch({
               grundlage: nutzung,
               dauer: "until you delete your account",
             },
+            {
+              daten:
+                "Buying Plus (only if payment is enabled for you): status of your subscription (active, cancelled, payment due, ended), until when it is paid, whether it ends at the end of the term, who pays (you or your parents) and the email address of the paying person, the customer, subscription and checkout numbers at Stripe, when you agreed that Plus starts immediately and that your right of withdrawal therefore ends, when it was confirmed that the paying person is an adult, and when the confirmation was sent. We do not receive card details, billing address or bank details (see “Recipients”)",
+              zweck: "unlocking and renewing Plus, managing and cancelling the subscription, proving your consents under the Austrian Distance and Off-Premises Contracts Act (FAGG)",
+              grundlage: "Art. 6(1)(b) GDPR (purchase contract); proof of the consents point (f)",
+              dauer: "ended subscription: 3 years after it ends (proof for questions and complaints), then deleted; if you delete your account, we delete everything immediately and end a running subscription; a checkout that was never completed 2 days, up to 30 days if the payment is still on its way (e.g. direct debit)",
+            },
+            {
+              daten:
+                "“Parents pay”: your parents’ email address, status of the request, the payment link (only as a hash, valid for 14 days) and, after the purchase, the link for managing the subscription (only as a hash)",
+              zweck: "asking your parents to buy Plus for you; letting them manage and cancel it",
+              grundlage: "Art. 6(1)(b) GDPR",
+              dauer: "30 days after the link expires or after payment",
+            },
+            {
+              daten: "Notifications from Stripe about payments (number and type of the notification, subscription number, whether processed)",
+              zweck: "recording payments and cancellations reliably, detecting duplicate notifications",
+              grundlage: "Art. 6(1)(b) GDPR",
+              dauer: "90 days",
+            },
           ]}
         />
 
@@ -492,8 +565,9 @@ export default function Englisch({
                   teacher, admin). Everything runs through our own server, which removes your IP address and cookies, so PostHog does not learn your
                   IP address. Only the <b>country</b> you are in is determined by our own server from the IP address (using a country list on our
                   server, without asking any other service) and passed on – no city, no region; the IP address is neither stored nor passed on for
-                  this. Never for students who have not confirmed that they are at least 14, never in accounts a teacher created for their
-                  class, never in demo accounts (see “Children and young people”)
+                  this. Never for students who have not confirmed that they are at least 14 (see “Children and young people”), never in demo accounts
+                  and <b>never in school accounts</b>: accounts of teachers and school admins, of members of a school and of students in a class or
+                  course (also if they joined themselves or the teacher created the account) – even if “Statistics” is allowed in the cookie banner
                 </>
               ),
               zweck: "understanding how Prepped is used, where things go wrong and where newcomers get stuck, in order to improve it; no advertising, no selling",
@@ -558,8 +632,9 @@ export default function Englisch({
         <Titel id="sichtbar" />
         <ul>
           <li>
-            <b>Only you:</b> your tutor conversations, exercise sets, results, mock class tests, your mistake log, vocabulary progress, grade
-            calculator, daily goal and study plans. Not even the admin.
+            <b>Only you:</b> your tutor conversations, exercise sets, results, mock class tests and mock Maturas, your mistake log, your
+            explanations in “Explain it back to me”, your progress on the knowledge map, vocabulary progress, grade calculator, daily goal and study
+            plans. Not even the admin.
           </li>
           <li>
             <b>Your groups</b> see your name, your profile picture, what you upload or share there, your results in challenges and, only if you
@@ -581,7 +656,7 @@ export default function Englisch({
           </li>
           <li>
             <b>The admin</b> sees usernames, login times, the number of page views and AI questions, topic requests, questions to the teacher,
-            notes, reports (including on people, messages and groups), feedback, plan and invitations, and whether parental consent has been given. To help with problems, the admin can
+            notes, reports (including on people, messages and groups), feedback, plan and invitations, for purchased Plus the status of the subscription (who pays, until when, without payment details), and whether parental consent has been given. To help with problems, the admin can
             briefly “see Prepped as you do” (view only, at most 30 minutes, logged); even then, the admin cannot see private data such as tutor
             conversations and exercises.
           </li>
@@ -642,6 +717,15 @@ export default function Englisch({
           <li>
             <b>“Explain it to me” and “Oral exam practice”</b> are conversations with the tutor like all others: what you explain goes to the AI.
           </li>
+          <li>
+            <b>“Explain it back to me”:</b> your explanation (and your answer to the follow-up question) goes to the AI together with the learning
+            material of the topic, so that it can compare what you got right and what is missing. The explanation and the feedback are stored for
+            6 months, after that only the percentage remains.
+          </li>
+          <li>
+            <b>“Solve step by step”:</b> the task, your previous steps and the new step go to the AI, without names. For tasks from a
+            learning page or an exercise set, the model answer also goes along, which you do not see. The AI checks the step or gives a hint. Prepped stores none of this.
+          </li>
           {spracheAn && (
             <li id="spracheingabe">
               <b>Voice input in the tutor (🎙, “Oral exam practice” with voice):</b> Your browser only records when you tap the microphone (at
@@ -654,13 +738,14 @@ export default function Englisch({
             </li>
           )}
           <li>
-            <b>“In your own words” exercises and open tasks in mock class tests:</b> your answer goes to the AI together with the question and the
-            model answer so that it can assess it.
+            <b>“In your own words” exercises and open tasks in mock class tests and in the mock Matura:</b> your answer goes to the AI together with
+            the question and the model answer so that it can assess it.
           </li>
           <li>
-            <b>Your own exercise sets, mock class tests and vocabulary:</b> the learning material of the topic and, if you enter one, your wish
-            (e.g. “more word problems”) go to the AI, otherwise no data from you. For “Targeted practice” (“Gezielt üben”) and the “Mock class test
-            from your mistakes”, the relevant tasks from your mistake log also go along (task, your answer, correct solution), without names.
+            <b>Your own exercise sets, mock class tests, mock Matura and vocabulary:</b> the learning material of the topic and, if you enter one,
+            your wish (e.g. “more word problems”) go to the AI, otherwise no data from you. For “Targeted practice” (“Gezielt üben”), the “Mock
+            class test from your mistakes” and mistake training (“Practise similar tasks”), the relevant tasks from your mistake log also go along
+            (task, your answer, correct solution), without names. Repeating mistakes in mistake training itself works without AI.
           </li>
           <li>
             <b>Photo of your working:</b> the photo goes to the AI together with the task so that it can find the mistake. It is{" "}
@@ -675,6 +760,15 @@ export default function Englisch({
             files, their title and file name and the conversation with the AI go to the AI so that it can build learning pages from them, without
             your username. Before it builds, for uploads in groups a smaller AI model looks over them (<b>pre-check</b>, see “Automated
             decisions”). Please do not upload photos of people or other people’s names.
+          </li>
+          <li>
+            <b>Knowledge map:</b> teachers can ask the AI to suggest prerequisites between topics. Only the titles and descriptions of the topics go
+            to the AI, no data about students. Prepped calculates your progress on the map itself, without AI.
+          </li>
+          <li>
+            <b>Free images:</b> when the AI looks for an image while building a page, it only suggests the search term. Before an image is added, a
+            smaller AI model looks at it and checks it for inappropriate content. Prepped reads the author and licence from the source itself, not the
+            AI.
           </li>
           <li>
             <b>Page building for teachers:</b> teachers send their material to the AI so that it can build learning pages from it, without
@@ -806,7 +900,8 @@ export default function Englisch({
         <p>
           Also in your browser’s storage (localStorage/sessionStorage), only on your device and without it going to us: progress of the
           checklists for exams and learning pages, saved notes, size of the tutor window, the tutor conversation currently open, a question from
-          the home page until the tutor sends it, and whether you have dismissed the “Prepped as an app” hint.
+          the home page until the tutor sends it, and whether you have dismissed the “Prepped as an app” hint. <b>Simulations</b> (sliders and
+          graphs to try things out) are calculated only in your browser; what you set there does not go to us and is not stored.
         </p>
         <p>
           <b>Prepped as an app:</b> Where it is enabled for you, a service worker stores the “You are offline” page and the learning pages you
@@ -882,7 +977,7 @@ export default function Englisch({
             standard contractual clauses or the EU-US Data Privacy Framework apply.
           </li>
           <li>
-            <b>Usage analytics</b> (only with your “Statistics” consent, never under 14): PostHog Inc., USA, as a processor. The data is stored in the
+            <b>Usage analytics</b> (only with your “Statistics” consent, never under 14, never in school accounts): PostHog Inc., USA, as a processor. The data is stored in the
             EU (Frankfurt). It first goes to our own server and only from there onwards, without IP address and without cookies (only the country, see “Website and operation”; country data:{" "}
             <a href="https://db-ip.com">IP Geolocation by DB-IP</a>, CC BY 4.0). PostHog only
             receives the details from “Website and operation”, no name, no email address and no inputs. Access from the USA (for example by
@@ -894,6 +989,39 @@ export default function Englisch({
             “running”, without any data from you.
           </li>
         </ul>
+        <p id="stripe">
+          <b>Payments (Stripe), only if payment for Plus is enabled:</b> If you (or your parents) buy Plus, the payment is handled by Stripe
+          Payments Europe, Ltd., 1 Grand Canal Street Lower, Dublin 2, Ireland (“Stripe”). You enter your name, email address, billing address and
+          payment details (e.g. card details) <b>directly with Stripe</b> on the payment page; Prepped does not receive the payment details. We
+          only send Stripe an internal ID of your account (no name), the plan, whether you or your parents pay, and the email address of the
+          paying person. From Stripe we receive the customer and subscription numbers, the status of the subscription and the end of the paid
+          term. Cancelling, changing the payment method and viewing invoices is done in Stripe’s customer portal. Stripe is independently
+          responsible for the payment processing itself (e.g. fraud checks, its obligations as a payment service provider); Stripe also processes
+          data in the USA (Stripe, Inc.), safeguarded by the EU-US Data Privacy Framework or EU standard contractual clauses. Stripe’s{" "}
+          <a href="https://stripe.com/at/privacy" target="_blank" rel="noopener noreferrer">
+            privacy policy
+          </a>{" "}
+          applies.{" "}
+          {stripeVerkaeufer ? (
+            <>
+              The seller of Plus is then <b>Stripe</b> (or the company Stripe names for this) as “merchant of record”: Stripe issues the invoice,
+              takes care of VAT and is itself responsible for this data and for keeping it.
+            </>
+          ) : (
+            <>
+              Invoices and payment receipts are kept in our account with Stripe. As accounting records we must keep them for <b>7 years</b>{" "}
+              (Art. 6(1)(c) GDPR in conjunction with § 132 BAO, Austrian Federal Fiscal Code), even if you delete your account. Prepped’s own
+              database does not contain invoices.
+            </>
+          )}{" "}
+          The legal basis for the payment is the purchase contract (Art. 6(1)(b) GDPR).
+        </p>
+        <p>
+          <b>Free images:</b> When someone searches for an image in the page builder or the AI does so while building a page, <b>our server</b>{" "}
+          queries Wikimedia Commons (Wikimedia Foundation, USA), NASA’s image library (USA) and Openverse (WordPress.org). These services only
+          receive the search term, not your IP address and nothing about you. We copy a selected image to our server; anyone viewing the learning
+          page loads it from there, not from the source. Only when you tap the link to the source or the licence do you open their page.
+        </p>
         <p>
           <b>Sacré Coeur:</b> We also run the learning platform of the Sacré Coeur school (sacrecoeur.prepped.at) with its own database. So that
           users from there can also log in on prepped.at, our server asks there during login whether there is an account with the username or
@@ -902,7 +1030,7 @@ export default function Englisch({
         </p>
         <p>
           Independently responsible, and only if you use them yourself: YouTube or Vimeo (when playing a video), linked websites, Microsoft (if
-          you use Teams), Google or Apple (if you log in with them), WhatsApp (if you share through it). If you use Prepped through your school,
+          you use Teams), Google or Apple (if you log in with them), WhatsApp (if you share through it), Stripe (if you buy Plus, see above). If you use Prepped through your school,
           the school receives the data it needs as controller (see “If you use Prepped through your school”). There are no other recipients; we
           do not sell data. Authorities only receive data if a law obliges us to do so, for example if there are indications of a criminal offence that
           threatens the life or safety of persons (Art. 18 Digital Services Act).
@@ -913,7 +1041,7 @@ export default function Englisch({
         <Titel id="pflicht" />
         <p>
           For an account we need a username and an email address; without them, login is not possible. Everything else is voluntary: name,
-          school, profile picture, AI features, photos, uploads, notes, statistics cookies, login with Google or Apple. Anyone who does not use
+          school, profile picture, AI features, photos, uploads, notes, statistics cookies, login with Google or Apple, buying Plus. Anyone who does not use
           them can still use Prepped. If you are under 14 and want to use the AI features, we need the email address of a parent.
         </p>
       </section>
@@ -945,7 +1073,8 @@ export default function Englisch({
         <p>
           Encrypted connections only (HTTPS), passwords only as an Argon2 hash, two-factor login and passkeys if you want, protection against
           password guessing, strict security headers, separate access rights in the database for private data (each person sees only their own),
-          database not reachable from the internet, access keys and email contents stored encrypted, regular backups and updates.
+          database not reachable from the internet, access keys and email contents stored encrypted, regular backups and updates. For especially
+          important admin actions, Prepped asks for the second factor again; the session then remembers for 10 minutes that it was confirmed.
         </p>
       </section>
 
@@ -985,8 +1114,10 @@ export default function Englisch({
         <Titel id="kinder" />
         <p>
           In Austria, you can consent to data processing yourself from the age of 14 (§ 4(4) DSG, Austrian Data Protection Act). That is why we ask
-          when you sign up (or at the latest before you first use the AI) whether you are at least 14. We do not store a date of birth, only yes or
-          no.
+          when you sign up (or at the latest before you first use an AI feature, which includes uploading material) whether you are at least 14.
+          We do not store a date of birth, only yes or no. Anyone younger can only use AI features with their parents’ consent. For newer AI
+          features (“Explain it back to me”, “Solve step by step”, mock Matura, “Practise similar tasks” in mistake training) this also applies as
+          long as you have not answered the question with “at least 14”.
         </p>
         <p>
           If you are younger, we send an email to a parent at your request. Only once “Agree” has been tapped there can you use the AI features – a
@@ -1003,6 +1134,11 @@ export default function Englisch({
           answered “Yes, at least 14” (so also if you have not answered the question yet). If you choose “under 14” when signing up, measurement
           stops immediately and the ID in your browser is deleted. Without an account, we do not know your age: if you are under 14, please choose
           “Only necessary” in the cookie banner, or ask your parents first.
+        </p>
+        <p>
+          <b>School accounts:</b> in accounts linked to a school (teachers, school admins, members of a school, students in a class or course),
+          usage analytics (PostHog) and session recording at the error service are always off – regardless of age and of the cookie banner. The
+          cookie banner says so next to “Statistics”.
         </p>
         <p>
           To protect children, we do not show a name for under-14s on the public invitation page, and we do not show anyone except the admin

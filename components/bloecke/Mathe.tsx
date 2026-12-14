@@ -42,6 +42,7 @@ import {
 } from "@/lib/mathe";
 import Md from "./Md";
 import { useMatheInteraktiv } from "./mathe-kontext";
+import { FeldHinweis, useFeldSofort } from "@/components/ueben/FeldSofort";
 import { useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
 
@@ -139,20 +140,25 @@ function Rechenweg({ b }: { b: B<"rechenweg"> }) {
   const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
   const feld = useId();
   const t = TEXTE[useSprache()].mathe;
+  // Schalter feld_sofort: beim Selbst-Probieren meldet sich das Feld beim Verlassen (die Meldung nach „Prüfen“ ersetzt es)
+  const sofort = useFeldSofort();
   const von = () => {
     setOffen(0);
     setSelbst({});
     setEingabe("");
     setMeldung(null);
+    sofort.leeren();
   };
   const naechster = schritte[offen];
   const aufdecken = (allein: boolean) => {
     if (allein) setSelbst((s) => ({ ...s, [offen]: true }));
     setOffen((n) => n + 1);
     setEingabe("");
+    sofort.leeren();
   };
   const pruefen = () => {
     if (!naechster || !eingabe.trim()) return;
+    sofort.leeren();
     if (antwortGleich(eingabe, naechster.ergebnis)) {
       setMeldung({ ok: true, text: t.richtigIst(naechster.ergebnis) });
       aufdecken(true);
@@ -214,10 +220,14 @@ function Rechenweg({ b }: { b: B<"rechenweg"> }) {
             <div className="reihe" style={{ gap: 8, flexWrap: "wrap" }}>
               <input
                 id={feld}
-                className="eingabe mono mathe-eingabe"
+                className={`eingabe mono mathe-eingabe${sofort.klasse("schritt")}`}
                 value={eingabe}
                 autoComplete="off"
-                onChange={(e) => setEingabe(e.target.value)}
+                onChange={(e) => {
+                  sofort.aendern("schritt");
+                  setEingabe(e.target.value);
+                }}
+                onBlur={sofort.aktiv ? (e) => sofort.verlassen("schritt", eingabe, () => antwortGleich(eingabe, naechster.ergebnis), e) : undefined}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault();
@@ -225,12 +235,13 @@ function Rechenweg({ b }: { b: B<"rechenweg"> }) {
                   }
                 }}
               />
-              <button type="button" className="knopf klein" onClick={pruefen} disabled={!eingabe.trim()}>
+              <button type="button" className="knopf klein" onClick={pruefen} disabled={!eingabe.trim()} data-pruefen>
                 {t.pruefen}
               </button>
               <button
                 type="button"
                 className="knopf geist klein"
+                data-pruefen
                 onClick={() => {
                   setMeldung(null);
                   aufdecken(false);
@@ -238,6 +249,7 @@ function Rechenweg({ b }: { b: B<"rechenweg"> }) {
               >
                 {t.schrittZeigen}
               </button>
+              {sofort.aktiv && <FeldHinweis zustand={sofort.zustand("schritt")} />}
             </div>
           </div>
         ) : (
@@ -277,8 +289,15 @@ function Variante({ b }: { b: B<"variante"> }) {
   const [allein, setAllein] = useState(0);
   const basis = useId();
   const t = TEXTE[useSprache()].mathe;
+  // Schalter feld_sofort: ein Ergebnisfeld passt, wenn es zu irgendeiner Lösung passt (Reihenfolge egal, wie beim Prüfen)
+  const sofort = useFeldSofort();
   const e = (x: string) => vorlageEinsetzen(x, werte, b.stellen);
+  const passt = (wert: string) => {
+    const x = eingabeLesen(wert);
+    return x !== null && loesungen.some((l) => l !== null && stimmt(x, l, b.stellen));
+  };
   const pruefen = () => {
+    sofort.leeren();
     // mehrere Ergebnisse (x₁, x₂) dürfen in beliebiger Reihenfolge stehen
     const frei = loesungen.map((l) => l);
     const ok = b.ergebnisse.map((_, i) => {
@@ -297,6 +316,7 @@ function Variante({ b }: { b: B<"variante"> }) {
     setEingaben([]);
     setGeprueft(null);
     setWegOffen(false);
+    sofort.leeren();
   };
   const alleRichtig = geprueft?.every(Boolean);
   return (
@@ -313,11 +333,13 @@ function Variante({ b }: { b: B<"variante"> }) {
             </label>
             <input
               id={`${basis}-${i}`}
-              className={`eingabe bk-zahl${geprueft ? (geprueft[i] ? " richtig" : " falsch") : ""}`}
+              className={`eingabe bk-zahl${geprueft ? (geprueft[i] ? " richtig" : " falsch") : ""}${sofort.klasse(i, Boolean(geprueft))}`}
               inputMode="decimal"
               autoComplete="off"
               value={eingaben[i] ?? ""}
+              onBlur={sofort.aktiv && !geprueft ? (ev) => sofort.verlassen(i, eingaben[i] ?? "", () => passt(eingaben[i] ?? ""), ev) : undefined}
               onChange={(ev) => {
+                sofort.aendern(i);
                 const n = [...eingaben];
                 n[i] = ev.target.value;
                 setEingaben(n);
@@ -331,6 +353,7 @@ function Variante({ b }: { b: B<"variante"> }) {
               }}
             />
             {b.einheit && <span>{b.einheit}</span>}
+            {sofort.aktiv && !geprueft && <FeldHinweis zustand={sofort.zustand(i)} />}
           </div>
         ))}
         {b.stellen > 0 && <span className="leise klein">{t.genau(b.stellen)}</span>}
@@ -339,7 +362,7 @@ function Variante({ b }: { b: B<"variante"> }) {
         {geprueft && <p className={`meldung ${alleRichtig ? "ok" : "fehler"} klein`}>{alleRichtig ? t.richtig : t.nochNichtGanz}</p>}
       </div>
       <div className="reihe" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-        <button type="button" className="knopf klein" onClick={pruefen}>
+        <button type="button" className="knopf klein" onClick={pruefen} data-pruefen>
           {t.pruefen}
         </button>
         <button type="button" className="knopf geist klein mathe-neu" onClick={neu}>

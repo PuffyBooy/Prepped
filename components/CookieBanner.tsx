@@ -20,8 +20,10 @@ function speichern(w: CookieWahl) {
  * Mit Einwilligung: anonyme Besucherstatistik (eigener Server) und „Schneller laden“.
  * `app` (Etappe 17, Schalter „app_installieren“): Offline-Speicher von „Prepped als App“ – meldet den Service Worker
  * auch ohne „Schneller laden“ an (lib/app-dienst.ts).
+ * `schulkonto`: angemeldet mit Schulbezug (lib/nutzung.ts hatSchulbezug) – dort misst PostHog nie, darum steht bei
+ * „Statistik“ ausdrücklich „bei Schulkonten aus“ und PostHog wird nicht als Teil der Statistik angeboten.
  */
-export default function CookieBanner({ start, app = false, sprache = "de" }: { start: string | null; app?: boolean; sprache?: Sprache }) {
+export default function CookieBanner({ start, app = false, sprache = "de", schulkonto = false }: { start: string | null; app?: boolean; sprache?: Sprache; schulkonto?: boolean }) {
   const t = RAHMEN[sprache].cookies;
   const [wahl, setWahl] = useState<CookieWahl | null>(wahlLesen(start));
   const [offen, setOffen] = useState(!wahlLesen(start));
@@ -76,7 +78,7 @@ export default function CookieBanner({ start, app = false, sprache = "de" }: { s
           </label>
           <label className="haken klein">
             <input type="checkbox" checked={entwurf.statistik} onChange={(e) => setEntwurf({ ...entwurf, statistik: e.target.checked })} />
-            <span>{t.statistik}</span>
+            <span>{schulkonto ? t.statistikSchule : t.statistik}</span>
           </label>
           <label className="haken klein">
             <input type="checkbox" checked={entwurf.cache} onChange={(e) => setEntwurf({ ...entwurf, cache: e.target.checked })} />

@@ -48,7 +48,14 @@ import { fachTypStil } from "@/lib/fach-typ";
 import { MatheInteraktiv } from "@/components/bloecke/mathe-kontext";
 import { FaecherBausteineAn } from "@/components/bloecke/faecher-kontext";
 import { SimulationenAn } from "@/components/bloecke/simulation-kontext";
+import { PhysikAn, PHYSIK_AUS } from "@/components/bloecke/physik-kontext";
+import { physikSchalter } from "@/lib/physik-schalter";
+import { ChemieAn } from "@/components/bloecke/chemie-kontext";
+import { KarteNetzAn } from "@/components/bloecke/karte-netz-kontext";
+import { BilderBausteineAn } from "@/components/bloecke/bilder-kontext";
 import { LernenInteraktiv } from "@/components/bloecke/LernenInteraktiv";
+import { NaechsterSchrittRahmen } from "@/components/ueben/NaechsterSchritt";
+import { naechsterSchrittDaten } from "@/lib/naechster-schritt-server";
 import { kiSperre } from "@/lib/eltern";
 import { kiFuerSchuleErlaubt } from "@/lib/schul-verwaltung";
 import { spracheAktuell } from "@/lib/sprache-server";
@@ -178,6 +185,18 @@ export default async function BereichSeite({ params, searchParams }: Props) {
   ]);
   // Schalter simulationen: Baustein „Simulation“ interaktiv, sonst als Text
   const simulationenAn = seite ? await schalterAn("simulationen", nutzer) : false;
+  // Schalter naechster_schritt: ein Vorschlag unter dem ausgewerteten Quiz (nächstes Thema, Fehler wiederholen, nochmal)
+  const schritt = seite && !challenge ? await naechsterSchrittDaten(nutzer, { fach: fach.slug, themen: [thema.id] }) : null;
+  // Paket C Physik: Bausteine bewegung, kraefte, welle interaktiv, sonst als Text
+  const physikAn = seite ? await physikSchalter(nutzer) : PHYSIK_AUS;
+  // Schalter molekuel / reaktionsgleichung: Chemie-Bausteine interaktiv, sonst als Text
+  const molekuelAn = seite ? await schalterAn("molekuel", nutzer) : false;
+  const reaktionAn = seite ? await schalterAn("reaktionsgleichung", nutzer) : false;
+  // Schalter karte und begriffsnetz (Paket D): Bausteine interaktiv, sonst als Text
+  const karteAn = seite ? await schalterAn("karte", nutzer) : false;
+  const begriffsnetzAn = seite ? await schalterAn("begriffsnetz", nutzer) : false;
+  // Schalter bild_antippen / bilder_quiz: Bilder-Bausteine interaktiv, sonst Bild + Liste bzw. Fragen mit Lösung
+  const [bildAntippenAn, bilderQuizAn] = seite ? await Promise.all([schalterAn("bild_antippen", nutzer), schalterAn("bilder_quiz", nutzer)]) : [false, false];
   // ?chat=12: gespeichertes Gespräch gleich öffnen (von „Meine Tutor-Chats“)
   const startChat = Number.parseInt(sp.chat ?? "", 10) || null;
   const hoerSichtbar = Boolean(hoer?.datei) || (stimmeBereit && lehrkraft);
@@ -223,6 +242,10 @@ export default async function BereichSeite({ params, searchParams }: Props) {
         <MatheInteraktiv an={mathe}>
         <FaecherBausteineAn an={faecherAn}>
         <SimulationenAn an={simulationenAn}>
+        <PhysikAn an={physikAn}>
+        <ChemieAn molekuel={molekuelAn} reaktion={reaktionAn}>
+        <KarteNetzAn karte={karteAn} begriffsnetz={begriffsnetzAn}>
+        <BilderBausteineAn antippen={bildAntippenAn} quiz={bilderQuizAn}>
         <LernenInteraktiv an={lernen.an} tutor={lernen.ki ? { fach: fach.slug, thema: thema.titel } : null}>
         <div className="bk-scroll">
           <div className="lern-seite">
@@ -274,6 +297,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
                     <BloeckeAnzeige bloecke={seite.bloecke} materialien={materialien} />
                   </ChallengeProbetest>
                 ) : (
+                <NaechsterSchrittRahmen daten={schritt}>
                 <ErgebnisSammler
                   quelle={nutzer.rolle === "mitglied" && !nutzer.ansichtVon ? `seite:${seite.id}` : null}
                   kiQuelle={!nutzer.demo && !nutzer.ansichtVon ? `seite:${seite.id}` : null}
@@ -292,6 +316,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
                     <BloeckeAnzeige bloecke={seite.bloecke} materialien={materialien} />
                   )}
                 </ErgebnisSammler>
+                </NaechsterSchrittRahmen>
                 )}
               </div>
               <GleichUeben info={info} tutor={!nutzer.ansichtVon && tutorAn} sprachen={sprachen} />
@@ -299,6 +324,10 @@ export default async function BereichSeite({ params, searchParams }: Props) {
           </div>
         </div>
         </LernenInteraktiv>
+        </BilderBausteineAn>
+        </KarteNetzAn>
+        </ChemieAn>
+        </PhysikAn>
         </SimulationenAn>
         </FaecherBausteineAn>
         </MatheInteraktiv>

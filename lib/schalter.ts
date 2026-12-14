@@ -181,6 +181,12 @@ export const SCHALTER = {
     vorgabe: "fertig",
     gruppe: "neu",
   },
+  erste_seite: {
+    name: "Mitmach-Tutorial „Deine erste Seite“",
+    beschreibung: "Beim ersten Login fragt Prepped statt der Rundgang-Tour, ob es gleich die erste Lernseite mit der Person baut: Schüler:innen aus eigenem Material (Fach, Datei/Foto/Text, optional Prüfung), Lehrkräfte aus Material für einen Kurs inklusive Freigeben. Während die KI baut, zeigt es die wichtigsten Stellen der App. „Kurz umschauen“ startet die bisherige Tour, „Später“ legt eine Karte „Weitermachen“ auf Heute. Wer die KI nicht nutzen darf (unter 14), bekommt die Tour. Aus = die Tour wie bisher.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
   freie_bilder: {
     name: "Freie Bilder aus dem Internet",
     beschreibung: "Baukasten und KI-Seitenbau holen passende Bilder aus freien Quellen (Wikimedia Commons, NASA, Openverse): nur PD/CC0/CC BY/CC BY-SA, Lizenz aus den Metadaten, Prüfung durch die KI, Kopie auf dem eigenen Server. Unter dem Bild steht die Lizenzzeile, dazu „Bild melden“.",
@@ -286,6 +292,115 @@ export const SCHALTER = {
   probe_matura: {
     name: "Probe-Matura",
     beschreibung: "Eine ganze Probe-Matura auf Zeit im Format der SRDP (z. B. Mathematik AHS: Teil 1 und Teil 2, 270 Minuten): Uhr mit Pause, Abgabe, Punkte je Teil, Note nach dem Matura-Beurteilungsschlüssel, offene Antworten bewertet die KI, Falsches ins Fehlerheft. KI-Funktion: unter 14 (oder Alter nicht angegeben) erst mit Zustimmung der Eltern.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  // ---- Ausbau interaktives Lernen (14.12.2026): Baukasten Paket C/D, Bilder-Quiz/Antippstellen, „App arbeitet mit dir“ 3, 5–9, 12–14 ----
+  bewegung: {
+    name: "Bewegung: s-t- und v-t-Diagramm",
+    beschreibung: "Neuer Lernseiten-Baustein: oben fährt ein Auto (oder eine Kugel), darunter wachsen s-t- und v-t-Diagramm (optional a-t) mit. Abspielen, Schritt, Zeitzeiger zum Ziehen, Regler für Startgeschwindigkeit und Beschleunigung, Abschnitte nacheinander (gleichförmig, beschleunigt, bremsen, Stillstand), Ablese-Frage; auch als „Diagramm deuten“ (nur Graph + Frage). Ohne KI. Aus = Baustein steht als kurzer Text da.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  kraefte: {
+    name: "Kräfte und Pfeile",
+    beschreibung: "Neuer Lernseiten-Baustein: Kraftpfeile an einem Körper ziehen (Maus, Finger oder Pfeiltasten), die Summe (resultierende Kraft) erscheint sofort, Kräftegleichgewicht wird erkannt, Zerlegung in x/y zuschaltbar; Vorlagen freier Körper, schiefe Ebene (Hangabtrieb, Normalkraft, Reibung), zwei Seile, Tisch; dazu eine Frage. Ohne KI. Aus = Baustein steht als kurzer Text da.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  welle: {
+    name: "Schwingung und Welle",
+    beschreibung: "Neuer Lernseiten-Baustein: Amplitude, Wellenlänge/Frequenz und Phase mit Reglern, die Welle läuft (bei reduzierter Bewegung nur auf Knopfdruck), zwei Wellen überlagern sich sichtbar (konstruktiv/destruktiv, auch stehende Welle), ein Teilchen geht auf und ab; dazu eine Frage. Ohne KI. Aus = Baustein steht als kurzer Text da.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  karte: {
+    name: "Karte mit Markern",
+    beschreibung: "Neuer Lernseiten-Baustein: Karte mit Orten zum Aufdecken oder „Setz den Pin“, optional mit Zeitregler. Die Karte kommt vom eigenen Server (PMTiles-Datei, ohne Anfragen an fremde Kartendienste); ohne Kartendatei zeichnet Prepped eine einfache Umrisskarte. Ohne KI. Aus = Liste der Orte als Text.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  molekuel: {
+    name: "Molekül",
+    beschreibung: "Neuer Lernseiten-Baustein: Strukturformel und ein drehbares 3D-Modell (selbst gezeichnet, ohne fremde Programme), funktionelle Gruppen zum Antippen mit Erklärung. Ohne KI. Aus = Name und Summenformel als Text.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  reaktionsgleichung: {
+    name: "Reaktionsgleichung ausgleichen",
+    beschreibung: "Neuer Lernseiten-Baustein: Zahlen vor den Stoffen ändern, die Atome links und rechts zählen sich sofort mit, grün wenn ausgeglichen. Prepped prüft selbst (ohne KI). Aus = Gleichung mit Lösung als Text.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  begriffsnetz: {
+    name: "Begriffsnetz",
+    beschreibung: "Neuer Lernseiten-Baustein: Begriffe mit beschrifteten Verbindungen (Concept-Map); zum Üben fehlende Begriffe oder Verbindungen hineinziehen bzw. antippen. Ohne KI. Aus = Liste „A – Verbindung → B“.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  bild_antippen: {
+    name: "Bild mit Antippstellen",
+    beschreibung: "Neuer Lernseiten-Baustein: auf einem echten Bild (Upload oder freies Bild) sitzen Punkte zum Antippen – erst erkunden (Erklärung je Stelle), dann üben („Tipp auf den Zellkern“). Ohne KI. Aus = Bild mit nummerierter Liste.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  bilder_quiz: {
+    name: "Bilder-Quiz",
+    beschreibung: "Neuer Lernseiten-Baustein: Quizfragen mit Bildern als Antworten („Welche Zelle ist pflanzlich?“) oder einem Bild zur Frage. Ohne KI. Aus = Fragen mit Bildern und Lösung als Text.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  feld_sofort: {
+    name: "Feld meldet sich sofort",
+    beschreibung: "Im Übungsmodus färbt sich ein Lücken- oder Zahlenfeld (Lückentext, Rechnen, Mathe-Variante, Rechenweg selbst probieren) beim Verlassen leise grün oder bekommt einen orangen Rand („nochmal schauen“), ohne die Lösung zu verraten. Nie im Prüfungsmodus (Übungsset-Prüfung, Probeschularbeit, Probe-Matura).",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  heute_gestern: {
+    name: "Heute weiß, was gestern war",
+    beschreibung: "Auf „Heute“ eine persönliche Zeile mit Bezug auf das letzte Lernen („Gestern Brüche 6 von 8 – die 2 offenen dauern 3 Minuten“) und einem Knopf genau dorthin. Ohne KI.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  fehler_revanche: {
+    name: "Fehler kommen zurück (Kurz-Revanche)",
+    beschreibung: "Fällige Fehler aus dem Fehlerheft tauchen auf „Heute“ als Kurz-Revanche auf (eine Aufgabe). Richtig = eine Stufe weiter (wie im Fehler-Training nach 1, 3, 7, 14 Tagen), gelernt mit Abhak-Moment. Ohne KI.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  plan_anpassen: {
+    name: "Lernplan passt sich sichtbar an",
+    beschreibung: "Ein Lerntag ausgelassen? Statt rotem Rückstand verteilt Prepped die offenen Themen auf die nächsten Tage vor der Prüfung und sagt es freundlich („Kein Stress, ich hab's auf Mi und Do verteilt“), mit kurzer Animation und Rückgängig.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  naechster_schritt: {
+    name: "Ergebnis mit nächstem Schritt",
+    beschreibung: "Die Ergebniskarte am Ende eines Übungssets, Quiz auf der Lernseite, Fehler-Trainings oder einer Probeschularbeit zeigt genau einen Vorschlag mit Knopf: Fehler wiederholen, nächstes Thema oder nochmal mit neuen Zahlen. Ohne KI.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  selbst_einschaetzen: {
+    name: "Vorher schätzen, nachher staunen",
+    beschreibung: "Vor einem Übungsset optional 😬 / 🙂 / 😎 tippen; am Ende vergleicht Prepped Einschätzung und Ergebnis („Du warst unsicher und hast 7 von 8“). Trainiert die Selbsteinschätzung. Nicht im Prüfungsmodus; gemerkt nur im Browser.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  klassen_puls: {
+    name: "Klassen-Puls (anonym)",
+    beschreibung: "Auf „Heute“ und in Gruppen: „12 aus deiner Klasse haben heute schon für Mathe geübt.“ Nur Zahlen, nie Namen, keine Rangliste, erst ab 5 Personen. Jede Person kann es im Konto ausschalten.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  lehrer_live: {
+    name: "Lehrer-Ansicht lebt",
+    beschreibung: "Unterricht und Einreichungen aktualisieren sich von selbst: neue Einreichungen erscheinen ohne Neuladen, „3 arbeiten gerade an …“ zählt sichtbar mit.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  stolperstellen: {
+    name: "Hinweis auf Stolperstellen",
+    beschreibung: "Für Lehrkräfte im Unterricht und in der Kurs-Übersicht: „Aufgabe 4 haben 70 % falsch, meistens Vorzeichen.“ (erst ab 5 Antworten, ohne Namen), mit Knopf „Kurz erklären lassen“ für die nächste Stunde (KI, nur für die Lehrkraft).",
     vorgabe: "tester",
     gruppe: "neu",
   },
@@ -402,6 +517,13 @@ export const SCHALTER = {
   postfach: {
     name: "Postfach",
     beschreibung: "Postfach und Glocke mit neuen Nachrichten.",
+    vorgabe: "fertig",
+    gruppe: "sonstiges",
+  },
+  inaktive_konten: {
+    name: "Inaktive Konten löschen",
+    beschreibung:
+      "Konten ohne Anmeldung seit 24 Monaten bekommen eine Vorwarnung per Mail; ohne Anmeldung werden sie frühestens 30 Tage nach der verschickten Mail gelöscht (lib/inaktive-konten.ts). „Nur Tester“/„Eine Schule“ = nur diese Konten; „Aus“ = weder Mails noch Löschen. Notbremse am Server: INAKTIV_LOESCHEN=aus bzw. =warnen (nur Vorwarnungen).",
     vorgabe: "fertig",
     gruppe: "sonstiges",
   },

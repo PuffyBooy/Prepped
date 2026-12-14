@@ -1,0 +1,89 @@
+/*
+ * Paket C Physik (components/bloecke/Physik.tsx): Bewegung, Kräfte, Welle. Achsen, Regler und Werte kommen aus
+ * simulation.css (sim-*); hier nur, was dazukommt. Farben aus dem Thema – hell und dunkel.
+ */
+.phy-baustein {
+  --sim-1: var(--diagramm);
+  --sim-2: var(--pi);
+  --sim-3: var(--good);
+  --sim-4: var(--muted);
+  min-width: 0;
+}
+.phy-baustein .md > :first-child { margin-top: 0; }
+.phy-baustein button:focus-visible, .phy-baustein input:focus-visible { outline: 3px solid var(--sim-1); outline-offset: 2px; }
+.phy-k1 { stroke: var(--sim-1); }
+.phy-k2 { stroke: var(--sim-2); }
+.phy-k3 { stroke: var(--ink); }
+.sim-kurve.phy-duenn { stroke-width: 2; opacity: 0.85; }
+.sim-kurve.phy-k3 { stroke-width: 3.5; }
+.phy-grenze { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 4; opacity: 0.7; }
+.phy-zeiger { stroke: var(--sim-2); stroke-width: 2; }
+.phy-ziehbar { cursor: ew-resize; user-select: none; -webkit-user-select: none; }
+.phy-knoten { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
+.phy-teilchen { fill: var(--sim-2); }
+.phy-diagramme { display: grid; gap: 10px; min-width: 0; }
+@media (min-width: 900px) {
+  .phy-diagramme:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .phy-diagramme > :nth-child(3) { grid-column: 1 / -1; }
+}
+.phy-hilfe { margin: 0; }
+.phy-zeitzeiger { grid-template-columns: 1fr auto; }
+.phy-zeitzeiger .sim-zahl { font-family: var(--f-mono); font-weight: 700; }
+.phy-schalter { display: flex; gap: 8px; align-items: center; font-weight: 600; min-height: 36px; cursor: pointer; }
+.phy-schalter input { width: 20px; height: 20px; accent-color: var(--sim-1); }
+.phy-abschnitte { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
+.phy-abschnitte li[data-aktiv] { font-weight: 700; color: var(--sim-1); }
+.meldung.phy-info { background: color-mix(in srgb, var(--sim-1) 12%, transparent); color: var(--ink); }
+.phy-ergebnis, .phy-ueberlagerung { margin: 0; }
+
+/* Strecke mit Auto/Kugel */
+.phy-strecke { max-width: none; max-height: none; justify-self: stretch; }
+.phy-boden { fill: color-mix(in srgb, var(--muted) 18%, transparent); }
+.phy-mittellinie { stroke: var(--paper); stroke-width: 2; stroke-dasharray: 10 8; }
+.phy-auto { fill: var(--sim-1); stroke: var(--ink); stroke-width: 1.2; }
+.phy-fenster { fill: var(--paper); opacity: 0.85; }
+.phy-rad { fill: var(--ink); stroke: var(--paper); stroke-width: 2; }
+.phy-v-pfeil line { stroke: var(--sim-2); stroke-width: 3; }
+.phy-v-pfeil path { fill: var(--sim-2); }
+
+/* Kräfte */
+.phy-kraefte-flaeche { display: grid; justify-items: center; min-width: 0; }
+.phy-kraefte-bild { max-width: 520px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.phy-koerper { fill: color-mix(in srgb, var(--muted) 30%, var(--paper)); stroke: var(--ink); stroke-width: 1.5; }
+.phy-unterlage { fill: color-mix(in srgb, var(--muted) 22%, transparent); stroke: var(--muted); stroke-width: 1; }
+.phy-seil { stroke: var(--muted); stroke-width: 2; stroke-dasharray: 2 3; }
+.phy-pfeil line, .phy-res line, .phy-zerlegung line { stroke: currentColor; stroke-linecap: round; }
+.phy-pfeil path, .phy-res path, .phy-zerlegung path { fill: currentColor; }
+.phy-pfeil { color: var(--sim-1); }
+.phy-pfeil.phy-fest { color: color-mix(in srgb, var(--sim-1) 55%, var(--ink)); }
+.phy-art-gewicht { color: var(--ink); }
+.phy-art-normal { color: var(--sim-3); }
+.phy-art-reibung { color: color-mix(in srgb, var(--diagramm) 50%, var(--pi)); }
+.phy-res { color: var(--sim-2); }
+.phy-zerlegung { opacity: 0.75; }
+.phy-zerlegung line { stroke-dasharray: 5 4; stroke-width: 2 !important; }
+.phy-zerl-g { color: var(--ink); }
+.phy-zerl-res { color: var(--sim-2); }
+.phy-zerl-eigen { color: var(--sim-1); }
+.phy-pfeil-text { fill: currentColor; font: 700 13px var(--f-body); paint-order: stroke; stroke: var(--paper); stroke-width: 3px; }
+.phy-res .phy-pfeil-text { fill: var(--sim-2); }
+.phy-griff { cursor: grab; outline: none; }
+.phy-griff:active { cursor: grabbing; }
+.phy-griff-flaeche { fill: transparent; }
+.phy-griff-punkt { fill: var(--paper); stroke: var(--sim-1); stroke-width: 3; }
+.phy-griff:hover .phy-griff-flaeche { fill: color-mix(in srgb, var(--sim-1) 14%, transparent); }
+.phy-griff:focus-visible .phy-griff-flaeche { fill: color-mix(in srgb, var(--sim-1) 18%, transparent); stroke: var(--sim-1); stroke-width: 2.5; }
+.phy-gg-punkt { fill: var(--good); stroke: var(--paper); stroke-width: 2; }
+.phy-massstab line { stroke: var(--ink); stroke-width: 2; }
+.phy-kraft-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.phy-kraft { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; border-bottom: 1px dashed var(--line); padding: 4px 0; min-width: 0; }
+.phy-kraft[data-aktiv] .phy-kraft-name b { color: var(--sim-1); }
+.phy-kraft-name { min-width: 7em; }
+.phy-kraft-name b { color: currentColor; }
+.phy-kraft.phy-art-eigen { color: var(--ink); }
+.phy-kraft.phy-art-eigen .phy-kraft-name b { color: var(--sim-1); }
+.phy-kraft.phy-art-res .phy-kraft-name b { color: var(--sim-2); }
+.phy-kraft.phy-art-gewicht, .phy-kraft.phy-art-normal, .phy-kraft.phy-art-reibung { color: var(--ink); }
+.phy-kraft-felder { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.phy-kraft-felder .sim-zahl .eingabe { width: 5.5em; }
+.phy-komponenten { flex-basis: 100%; }

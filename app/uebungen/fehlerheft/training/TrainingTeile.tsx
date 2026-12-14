@@ -13,6 +13,10 @@ import { useMeldung, useSprache } from "@/components/SprachKontext";
 import type { Block } from "@/lib/bloecke";
 import { aehnlicheAufgabenAktion, trainingAntwortAktion } from "./aktionen";
 import { TEXTE } from "./texte";
+import { NaechsterSchritt } from "@/components/ueben/NaechsterSchritt";
+import { TEXTE as UEBEN_TEXTE } from "@/components/ueben/texte";
+import { vorschlagWaehlen } from "@/lib/naechster-schritt";
+import type { NaechsterSchrittDaten } from "@/lib/naechster-schritt-server";
 
 export type TrainingKarte = { id: number; block: Block; titel: string; stufe: number };
 type Ausgang = "gelernt" | "weiter" | "morgen" | "uebersprungen";
@@ -21,8 +25,22 @@ type Rueckmeldung = { ausgang: Ausgang; tage: number | null; stufe: number };
 /** Typen, die sich nicht selbst auswerten (KI-Bewertung) – dort schätzt man sich selbst ein */
 const SELBST = ["erklaeren"];
 
-export function TrainingAblauf({ karten: start, seed, maxStufe, fach }: { karten: TrainingKarte[]; seed: string; maxStufe: number; fach: string | null }) {
-  const t = TEXTE[useSprache()];
+export function TrainingAblauf({
+  karten: start,
+  seed,
+  maxStufe,
+  fach,
+  schritt = null,
+}: {
+  karten: TrainingKarte[];
+  seed: string;
+  maxStufe: number;
+  fach: string | null;
+  /** Schalter naechster_schritt: ein Vorschlag am Ende; null = aus */
+  schritt?: NaechsterSchrittDaten | null;
+}) {
+  const sprache = useSprache();
+  const t = TEXTE[sprache];
   // die Liste vom Anfang bleibt fest – auch wenn der Server die Seite neu liefert (dann wären Geübte schon weg)
   const [karten] = useState(start);
   const [i, setI] = useState(0);
@@ -96,6 +114,18 @@ export function TrainingAblauf({ karten: start, seed, maxStufe, fach }: { karten
             {t.zurueck}
           </Link>
         </div>
+        {schritt && (
+          // Fehler kommen morgen wieder → heute im Fehlerheft in Ruhe anschauen; alles richtig → ein neues Übungsset
+          <NaechsterSchritt
+            vorschlag={vorschlagWaehlen({
+              richtig: zahl("gelernt") + zahl("weiter"),
+              gesamt: ergebnisse.filter((x) => x !== "uebersprungen").length,
+              ziel: { titel: UEBEN_TEXTE[sprache].schritt.neuesSet, href: fach ? `/uebungen/neu?fach=${encodeURIComponent(fach)}` : "/uebungen/neu", art: "set" },
+              fehlerHref: fach ? `/uebungen/fehlerheft?fach=${encodeURIComponent(fach)}` : "/uebungen/fehlerheft",
+              training: false,
+            })}
+          />
+        )}
       </section>
     );
   }

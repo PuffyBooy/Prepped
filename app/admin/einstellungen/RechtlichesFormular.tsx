@@ -57,7 +57,21 @@ function Feld({ id, label, hilfe, ...rest }: { id: string; label: string; hilfe?
 }
 
 /** Admin: Angaben für Impressum und Datenschutzerklärung – je nach Betreiber (Privatperson, Verein, Unternehmen, Schule). */
-export default function RechtlichesFormular({ werte, hostingVorschlag, blattlinieVorschlag }: { werte: Werte; hostingVorschlag: string; blattlinieVorschlag: string }) {
+/**
+ * kiEuMoeglich (lib/rechtliches.ts KI_EU_WEG): „KI über einen EU-Anbieter“ ist nur wählbar, wenn der Code wirklich einen
+ * EU-Weg hat. Heute nicht – dann ist die Option gesperrt und die Datenschutzerklärung sagt immer „USA“.
+ */
+export default function RechtlichesFormular({
+  werte,
+  hostingVorschlag,
+  blattlinieVorschlag,
+  kiEuMoeglich = false,
+}: {
+  werte: Werte;
+  hostingVorschlag: string;
+  blattlinieVorschlag: string;
+  kiEuMoeglich?: boolean;
+}) {
   // Kein <form action>: React würde die Felder nach dem Absenden leeren, auch bei einem Fehler.
   const [ergebnis, setErgebnis] = useState<{ ok: boolean; text: string } | null>(null);
   const [laeuft, starten] = useTransition();
@@ -168,11 +182,13 @@ export default function RechtlichesFormular({ werte, hostingVorschlag, blattlini
       <Feld id="hosting" label={t.rHosting} defaultValue={w("hosting") || hostingVorschlag} maxLength={300} hilfe={t.rHostingHilfe} />
       <div className="feld">
         <label htmlFor="r-ki">{t.rKi}</label>
-        <Auswahl className="eingabe" id="r-ki" name="kiRegion" defaultValue={werte.kiRegion === "eu" ? "eu" : ""}>
+        <Auswahl className="eingabe" id="r-ki" name="kiRegion" defaultValue={kiEuMoeglich && werte.kiRegion === "eu" ? "eu" : ""}>
           <option value="">{t.rKiDirekt}</option>
-          <option value="eu">{t.rKiEu}</option>
+          <option value="eu" disabled={!kiEuMoeglich}>
+            {kiEuMoeglich ? t.rKiEu : `${t.rKiEu} – ${t.rKiEuNochNicht}`}
+          </option>
         </Auswahl>
-        <span className="hilfe">{t.rKiHilfe}</span>
+        <span className="hilfe">{kiEuMoeglich ? t.rKiHilfe : t.rKiHilfeNurUsa}</span>
       </div>
 
       <p className="leise klein" style={{ margin: 0 }}>

@@ -1,0 +1,69 @@
+/* Mitmach-Tutorial „Deine erste Seite“ (app/erste-seite, components/ErsteSeiteStart.tsx) */
+
+/* Start-Fenster auf Heute */
+.ers-dimm { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; padding: 16px; background: rgba(17, 17, 17, 0.5); animation: ers-rein 0.2s ease-out; }
+.ers-start { width: min(480px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; gap: 12px; }
+.ers-start h2 { font-family: var(--f-display); font-size: clamp(22px, 4vw, 27px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.12; }
+.ers-zaehler { font-family: var(--f-mono); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; }
+.ers-wahl { display: grid; gap: 8px; }
+.ers-wahl button { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-items: center; text-align: left; padding: 12px 14px; border-radius: 14px; border: 2px solid #111111; background: #ffffff; color: #111111; cursor: pointer; font: inherit; min-height: 56px; }
+.ers-wahl button.haupt { background: #111111; color: #ffffff; }
+.ers-wahl button .ers-sym { grid-row: span 2; }
+.ers-wahl button b { font-family: var(--f-display); font-size: 16px; }
+.ers-wahl button small { font-size: 13px; opacity: 0.78; }
+.ers-wahl button:focus-visible { outline: 3px solid #111111; outline-offset: 3px; }
+.ers-sym { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: var(--lime); color: #111111; border: 1.5px solid #111111; flex: none; }
+.ers-spaeter { background: none; border: 0; padding: 8px; min-height: 40px; color: inherit; text-decoration: underline; font: inherit; font-size: 14px; cursor: pointer; }
+
+/* Karte „Weitermachen“ auf Heute */
+.ers-weiter-karte { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; padding: 14px 16px; border-radius: var(--r-karte); border: 2px solid var(--rand); background: var(--card); box-shadow: var(--schatten-sticker); }
+.ers-weiter-karte > .stapel { flex: 1 1 220px; }
+
+/* Assistent */
+.ers-seite { max-width: 760px; }
+.ers-karte { gap: 16px; }
+.ers-fort { display: flex; align-items: center; gap: 12px; font-family: var(--f-mono); font-size: 12.5px; color: var(--muted); }
+.ers-balken { flex: 1; height: 6px; border-radius: 9px; background: var(--line); overflow: hidden; }
+.ers-balken i { display: block; height: 100%; background: var(--lime-tief, var(--lime)); border-radius: 9px; transition: width 0.4s; }
+.ers-fort .ers-spaeter { color: var(--muted); font-family: var(--f-body); }
+.ers-frage { font-family: var(--f-display); font-size: clamp(26px, 4.4vw, 36px); font-weight: 800; letter-spacing: -0.035em; line-height: 1.08; }
+.ers-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ers-chip { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.ers-chip[aria-pressed="true"] { border-color: #111111; background: var(--lime); color: #111111; box-shadow: 3px 3px 0 #111111; }
+.ers-chip:focus-visible, .ers-kachel:focus-visible, .ers-kachel:focus-within { outline: 3px solid var(--lime-tief, var(--lime)); outline-offset: 2px; }
+.ers-kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.ers-kachel { display: grid; gap: 6px; align-content: start; text-align: left; padding: 14px; border-radius: 16px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); font: inherit; cursor: pointer; min-height: 120px; }
+.ers-kachel b { font-family: var(--f-display); font-size: 16px; }
+.ers-kachel small { color: var(--muted); font-size: 13.5px; line-height: 1.4; }
+.ers-kachel .ers-sym { background: var(--line); border-color: transparent; color: var(--ink); }
+.ers-kachel.an { border-color: var(--rand); box-shadow: 3px 3px 0 var(--rand); }
+.ers-kachel.an .ers-sym { background: var(--lime); color: #111111; border-color: #111111; }
+.ers-kachel.aus, .ers-kachel:disabled { opacity: 0.5; cursor: not-allowed; }
+.ers-ki { display: grid; gap: 6px; border: 1.5px dashed var(--rand); border-radius: 14px; padding: 12px 14px; }
+.ers-knoepfe { margin-top: 4px; }
+
+/* Bauen */
+.ers-stufen { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ers-stufen li { display: flex; gap: 12px; align-items: center; color: var(--muted); }
+.ers-punkt { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; flex: none; }
+.ers-stufen li.fertig { color: var(--ink); }
+.ers-stufen li.fertig .ers-punkt { background: var(--lime); border-color: #111111; color: #111111; }
+.ers-stufen li.laeuft { color: var(--ink); font-weight: 600; }
+.ers-stufen li.laeuft .ers-punkt { border-color: var(--lime-tief, var(--lime)); border-top-color: transparent; animation: ers-dreh 1s linear infinite; }
+.ers-warten { display: grid; gap: 8px; padding: 16px; border-radius: 18px; border: 2px solid var(--rand); background: var(--card); }
+.ers-warten h2 { font-size: 19px; }
+.ers-warten-kopf { display: flex; justify-content: space-between; align-items: center; font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+.ers-punkte { display: flex; gap: 6px; }
+.ers-punkte i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+.ers-punkte i.an { background: var(--ink); }
+.ers-feier { gap: 10px; }
+
+/* der Punkt in der Leiste, von dem der Tipp gerade spricht */
+.ers-leuchtet { position: relative; z-index: 5; outline: 3px solid var(--lime); outline-offset: 3px; border-radius: 10px; animation: ers-puls 1.4s ease-in-out infinite; }
+
+@keyframes ers-rein { from { opacity: 0; } }
+@keyframes ers-dreh { to { transform: rotate(360deg); } }
+@keyframes ers-puls { 50% { outline-color: var(--lime-tief, #a9d915); } }
+@media (prefers-reduced-motion: reduce) {
+  .ers-dimm, .ers-leuchtet, .ers-stufen li.laeuft .ers-punkt, .ers-balken i { animation: none; transition: none; }
+}

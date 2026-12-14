@@ -1,10 +1,10 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { and, desc, eq, inArray, isNull, isNotNull } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, isNotNull, lt, ne, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { planZuweisung, user, zahlungAbo, zahlungElternAnfrage, zahlungEreignis } from "@/lib/db/schema";
 import { mailEinreihen, seitenUrl } from "@/lib/mail";
-import { mailPlusBestaetigung } from "@/lib/mail-vorlagen";
+import { mailPlusBestaetigung, mailPlusDoppelt } from "@/lib/mail-vorlagen";
 import { datumDeutsch } from "@/lib/plaene-katalog";
 import { planNach, zuweisen } from "@/lib/plaene";
 import { protokollieren } from "@/lib/protokoll";
@@ -13,6 +13,7 @@ import type { KasseErgebnis, WebhookErgebnis, ZahlungsAnbieter } from "@/lib/zah
 import {
   aboStandAus,
   ereignisLesen,
+  erstattungsZiele,
   formKodieren,
   PREIS_ERSATZ,
   preisText,
@@ -20,6 +21,7 @@ import {
   STRIPE_VERSION,
   stripeKonfig,
   zuweisungBis,
+  ZAHLUNG_FRISTEN,
   type AboStand,
   type Ereignis,
   type FormWert,
@@ -37,6 +39,11 @@ import {
  *
  * Sicherheit: nur Testschlüssel, außer BEZAHLEN_LIVE=ja (stripeKonfig). Webhooks nur mit gültiger Signatur.
  * Doppelte Meldungen erkennt zahlung_ereignis (Ereignis-ID).
+ *
+ * Doppel-Abos: Vor jeder Kasse schließt lib/zahlung-dienst.ts (unter einer Sperre je Person) andere offene Kassen
+ * derselben Person. Kommt trotzdem ein zweites bezahltes Abo an (Eltern und Kind gleichzeitig, zwei Tabs, alte
+ * Kasse), gewinnt das schon laufende: das neue wird sofort beendet, die Zahlung erstattet und die zahlende Person
+ * bekommt eine Mail (doppeltesAboBeenden). Plus wird dafür nie ein zweites Mal zugewiesen.
  */
 
 export const tokenHash = (token: string) => createHash("sha256").update(token).digest("hex");
@@ -46,6 +53,8 @@ export class StripeFehler extends Error {
   constructor(
     text: string,
     readonly status: number,
+    /** Fehler-Code von Stripe (z. B. „charge_already_refunded“), falls geliefert */
+    readonly code: string | null = null,
   ) {
     super(text);
     this.name = "StripeFehler";
@@ -59,7 +68,7 @@ export async function stripeAnfrage<T = Objekt>(methode: "GET" | "POST" | "DELET
   const k = stripeKonfig();
   if (!k.schluesselOk) throw new StripeFehler(k.sperre || "Stripe ist nicht eingerichtet.", 0);
   const body = daten ? formKodieren(daten) : "";
-  const url = `https://api.stripe.com/v1/${pfad}${methode === "GET" && body ? `?${body}` : ""}`;
+  const url = `${k.apiBasis}/${pfad}${methode === "GET" && body ? `?${body}` : ""}`;
   const kopf: Record<string, string> = { Authorization: `Bearer ${k.schluessel}`, "Stripe-Version": STRIPE_VERSION };
   if (methode !== "GET") kopf["Content-Type"] = "application/x-www-form-urlencoded";
   if (idempotenz) kopf["Idempotency-Key"] = idempotenz;
@@ -67,7 +76,7 @@ export async function stripeAnfrage<T = Objekt>(methode: "GET" | "POST" | "DELET
   const json = (await antwort.json().catch(() => ({}))) as Objekt;
   if (!antwort.ok) {
     const f = (json.error ?? {}) as Objekt;
-    throw new StripeFehler(`Stripe ${antwort.status}: ${typeof f.message === "string" ? f.message : "unbekannter Fehler"}`, antwort.status);
+    throw new StripeFehler(`Stripe ${antwort.status}: ${typeof f.message === "string" ? f.message : "unbekannter Fehler"}`, antwort.status, typeof f.code === "string" ? f.code : null);
   }
   return json as T;
 }
@@ -149,6 +158,15 @@ type AboZeile = typeof zahlungAbo.$inferSelect;
 
 /** Zeile und plan_zuweisung an den Stand bei Stripe anpassen */
 export async function abgleichen(zeile: AboZeile, stand: AboStand): Promise<AboZeile> {
+  // Doppel-Abo: nie Plus zuweisen, nur den Stand von Stripe merken
+  if (zeile.doppeltAm) {
+    const [neu] = await db
+      .update(zahlungAbo)
+      .set({ status: stand.status === "beendet" ? "beendet" : zeile.status, endetAmLaufzeitende: stand.endetAmLaufzeitende, geaendertAm: new Date() })
+      .where(eq(zahlungAbo.id, zeile.id))
+      .returning();
+    return neu;
+  }
   const [z] = zeile.zuweisungId ? await db.select().from(planZuweisung).where(eq(planZuweisung.id, zeile.zuweisungId)) : [];
   const bis = zuweisungBis(stand, z?.bis ?? null);
   let zuweisungId = z?.id ?? null;
@@ -174,26 +192,173 @@ async function aboHolen(aboId: string): Promise<AboStand> {
   return stand;
 }
 
+/* ------------------------------ Doppel-Abos ------------------------------ */
+
+/** Höchstens so lange auf die Sperre einer Person warten */
+const SPERRE_WARTEN_MS = 25_000;
+
+/**
+ * Sperre je Person (Postgres-Advisory-Lock auf Sitzungsebene, eigene Verbindung ohne offene Transaktion – darum kein
+ * Abbruch durch idle_in_transaction_session_timeout, egal wie lange Stripe braucht): Kasse öffnen und „bezahlt“
+ * verarbeiten laufen für dieselbe Person nie gleichzeitig. Wer wartet, hält keine Verbindung fest (try-lock, kurze
+ * Pausen), damit der Pool nicht vollläuft. Die Arbeit selbst nutzt die normalen Verbindungen.
+ */
+export async function mitPersonenSperre<T>(userId: string, fn: () => Promise<T>): Promise<T> {
+  const schluessel = `zahlung:${userId}`;
+  const bis = Date.now() + SPERRE_WARTEN_MS;
+  for (;;) {
+    const c = await db.$client.connect();
+    let kaputt = false;
+    const fehler = (e: Error) => {
+      kaputt = true;
+      console.error("[zahlung] Sperr-Verbindung:", e);
+    };
+    c.on("error", fehler);
+    try {
+      const r = await c.query<{ ok: boolean }>("select pg_try_advisory_lock(hashtext($1)) as ok", [schluessel]);
+      if (r.rows[0]?.ok) {
+        try {
+          return await fn();
+        } finally {
+          await c.query("select pg_advisory_unlock(hashtext($1))", [schluessel]).catch(() => (kaputt = true));
+        }
+      }
+    } finally {
+      c.off("error", fehler);
+      // kaputte Verbindung verwerfen – dann ist auch eine evtl. noch gehaltene Sperre weg
+      c.release(kaputt);
+    }
+    if (Date.now() > bis) throw new Error("Zahlung: Sperre für diese Person ist gerade belegt – bitte gleich nochmal.");
+    await new Promise((r) => setTimeout(r, 150 + Math.random() * 150));
+  }
+}
+
+const LAUFEND = ["aktiv", "gekuendigt", "zahlung_offen"];
+
+/** Hat die Person außer dieser Zeile schon ein laufendes Abo (mit Plus bis in die Zukunft)? */
+async function anderesLaufendesAbo(zeile: AboZeile) {
+  const [z] = await db
+    .select({ id: zahlungAbo.id })
+    .from(zahlungAbo)
+    .where(
+      and(
+        eq(zahlungAbo.userId, zeile.userId),
+        ne(zahlungAbo.id, zeile.id),
+        inArray(zahlungAbo.status, LAUFEND),
+        gt(zahlungAbo.bis, new Date()),
+        isNull(zahlungAbo.doppeltAm),
+        ...(zeile.stripeAbo ? [sql`${zahlungAbo.stripeAbo} is distinct from ${zeile.stripeAbo}`] : []),
+      ),
+    )
+    .limit(1);
+  return z ?? null;
+}
+
+/**
+ * Zweites bezahltes Abo derselben Person: Zeile als „doppelt“ markieren (Plus wird dafür nie zugewiesen), Abo bei
+ * Stripe sofort beenden, die Zahlung ganz erstatten (Grund „duplicate“) und die zahlende Person per Mail informieren.
+ * Wiederholbar: Stripe-Schritte mit Idempotenz-Schlüssel, Mail nur einmal. Scheitert Stripe, wirft die Funktion –
+ * der Webhook antwortet 500 und Stripe schickt die Meldung später nochmal.
+ */
+export async function doppeltesAboBeenden(zeile: AboZeile): Promise<string> {
+  const aboId = zeile.stripeAbo;
+  if (!aboId) throw new Error("Doppel-Abo ohne Abo-Nummer");
+  if (!zeile.doppeltAm) {
+    [zeile] = await db.update(zahlungAbo).set({ doppeltAm: new Date(), status: "beendet", bis: new Date(), geaendertAm: new Date() }).where(eq(zahlungAbo.id, zeile.id)).returning();
+    // falls für dieses Abo doch schon Plus zugewiesen wurde: sofort beenden
+    if (zeile.zuweisungId) await db.update(planZuweisung).set({ bis: new Date() }).where(and(eq(planZuweisung.id, zeile.zuweisungId), gt(planZuweisung.bis, new Date())));
+    await protokollieren("warnung", "plaene", `Doppeltes Plus-Abo erkannt (Stripe ${aboId}) – wird beendet und erstattet`, null, { zielId: zeile.userId });
+  }
+  try {
+    const abo = await stripeAnfrage<Record<string, unknown>>("GET", `subscriptions/${encodeURIComponent(aboId)}`);
+    if (abo.status !== "canceled" && abo.status !== "incomplete_expired") {
+      await stripeAnfrage("DELETE", `subscriptions/${encodeURIComponent(aboId)}`, { prorate: false, invoice_now: false });
+    }
+    const rechnung = typeof abo.latest_invoice === "string" ? abo.latest_invoice : ((abo.latest_invoice as { id?: string } | null)?.id ?? null);
+    let erstattet = 0;
+    if (rechnung) {
+      const ziele = erstattungsZiele(await stripeAnfrage("GET", "invoice_payments", { invoice: rechnung, limit: 10 }));
+      for (const z of ziele) {
+        try {
+          await stripeAnfrage(
+            "POST",
+            "refunds",
+            { ...(z.paymentIntent ? { payment_intent: z.paymentIntent } : { charge: z.charge }), reason: "duplicate", metadata: { aboZeile: String(zeile.id), grund: "doppeltes Plus-Abo" } },
+            `doppelt-${zeile.id}-${z.paymentIntent ?? z.charge}`,
+          );
+        } catch (e) {
+          // schon erstattet (z. B. Wiederholung nach mehr als 24 h, wenn der Idempotenz-Schlüssel abgelaufen ist) = erledigt
+          if (!(e instanceof StripeFehler && e.code === "charge_already_refunded")) throw e;
+        }
+        erstattet++;
+      }
+    }
+    // Mail an die zahlende Person – nur einmal (bestaetigt_am dient hier als „Mail ist raus“)
+    const [frisch] = await db.update(zahlungAbo).set({ bestaetigtAm: new Date() }).where(and(eq(zahlungAbo.id, zeile.id), isNull(zahlungAbo.bestaetigtAm))).returning();
+    if (frisch) await doppeltMailSchicken(frisch, erstattet > 0);
+    await protokollieren("info", "plaene", `Doppeltes Plus-Abo beendet (Stripe ${aboId}), ${erstattet} Zahlung(en) erstattet`, null, { zielId: zeile.userId });
+    return `Doppel-Abo ${aboId} beendet, ${erstattet} erstattet`;
+  } catch (e) {
+    await protokollieren(
+      "fehler",
+      "plaene",
+      `Doppeltes Plus-Abo (Stripe ${aboId}) nicht automatisch beendet/erstattet: ${e instanceof Error ? e.message : String(e)} – Stripe versucht es erneut; sonst im Stripe-Dashboard kündigen und erstatten.`,
+      null,
+      { zielId: zeile.userId },
+    );
+    throw e;
+  }
+}
+
+async function doppeltMailSchicken(zeile: AboZeile, erstattet: boolean) {
+  const [u] = await db.select({ vorname: user.vorname, username: user.displayUsername, name: user.name, email: user.email }).from(user).where(eq(user.id, zeile.userId));
+  if (!u) return;
+  const eigene = u.email && !u.email.endsWith(".invalid") ? u.email : null;
+  const an = zeile.zahler === "eltern" ? zeile.zahlerEmail : (zeile.zahlerEmail ?? eigene);
+  if (!an) return;
+  const vorname = u.vorname?.trim() || u.username || u.name;
+  await mailEinreihen(an, mailPlusDoppelt({ name: vorname, eltern: zeile.zahler === "eltern", kind: vorname, erstattet, testmodus: zeile.testmodus, url: await seitenUrl("/hilfe") }), "zahlung");
+}
+
 /* ------------------------------ Webhook ------------------------------ */
 
 async function kasseFertig(k: KasseFertig): Promise<string> {
-  if (!k.bezahlt) return "Kasse fertig, Zahlung noch offen";
-  if (!k.aboId) throw new Error("Kasse ohne Abo-Nummer");
+  if (!k.aboId) {
+    if (!k.bezahlt) return "Kasse fertig, Zahlung noch offen";
+    throw new Error("Kasse ohne Abo-Nummer");
+  }
+  const aboId = k.aboId;
   let [zeile] = await db.select().from(zahlungAbo).where(eq(zahlungAbo.stripeKasse, k.kasseId));
   if (!zeile && k.aboZeile) [zeile] = await db.select().from(zahlungAbo).where(eq(zahlungAbo.id, k.aboZeile));
-  if (!zeile) [zeile] = await db.select().from(zahlungAbo).where(eq(zahlungAbo.stripeAbo, k.aboId));
+  if (!zeile) [zeile] = await db.select().from(zahlungAbo).where(eq(zahlungAbo.stripeAbo, aboId));
+  if (!k.bezahlt) {
+    // Zahlung läuft noch (z. B. Lastschrift): Abo-Nummer merken – die Zeile bleibt dann beim Aufräumen länger stehen
+    // (samt Zustimmungen), bis checkout.session.async_payment_succeeded kommt
+    if (zeile && !zeile.stripeAbo) await db.update(zahlungAbo).set({ stripeAbo: aboId, geaendertAm: new Date() }).where(eq(zahlungAbo.id, zeile.id));
+    return "Kasse fertig, Zahlung noch offen";
+  }
   if (!zeile) {
     if (!k.userId) return "Kasse ohne Person – übersprungen";
     const [u] = await db.select({ id: user.id }).from(user).where(eq(user.id, k.userId));
     if (!u) return "Person gibt es nicht mehr – übersprungen";
     [zeile] = await db.insert(zahlungAbo).values({ userId: k.userId, zahler: k.zahler, anfrageId: k.anfrageId, testmodus: stripeKonfig().testmodus, stripeKasse: k.kasseId }).returning();
   }
-  [zeile] = await db
-    .update(zahlungAbo)
-    .set({ stripeAbo: k.aboId, stripeKunde: k.kundeId ?? zeile.stripeKunde, zahlerEmail: zeile.zahlerEmail ?? k.email, geaendertAm: new Date() })
-    .where(eq(zahlungAbo.id, zeile.id))
-    .returning();
-  zeile = await abgleichen(zeile, await aboHolen(k.aboId));
+  // Unter der Sperre je Person und mit frisch gelesener Zeile: zwei gleichzeitige Meldungen (auch dieselbe doppelt
+  // zugestellt, oder Abo-/Rechnungsmeldungen dazu) weisen nie zweimal Plus zu. Doppel-Abo? Dann gewinnt das schon
+  // laufende, dieses wird beendet und erstattet.
+  const zeilenId = zeile.id;
+  const ergebnis = await mitPersonenSperre<{ doppelt: string } | { zeile: AboZeile }>(zeile.userId, async () => {
+    const [frisch] = await db
+      .update(zahlungAbo)
+      .set({ stripeAbo: aboId, stripeKunde: sql`coalesce(${k.kundeId}, ${zahlungAbo.stripeKunde})`, zahlerEmail: sql`coalesce(${zahlungAbo.zahlerEmail}, ${k.email})`, geaendertAm: new Date() })
+      .where(eq(zahlungAbo.id, zeilenId))
+      .returning();
+    if (!frisch) throw new Error(`Zeile ${zeilenId} gibt es nicht mehr`);
+    if (frisch.doppeltAm || (await anderesLaufendesAbo(frisch))) return { doppelt: await doppeltesAboBeenden(frisch) };
+    return { zeile: await abgleichen(frisch, await aboHolen(aboId)) };
+  });
+  if ("doppelt" in ergebnis) return ergebnis.doppelt;
+  zeile = ergebnis.zeile;
   if (zeile.zahler === "eltern" && zeile.anfrageId) {
     await db.update(zahlungElternAnfrage).set({ stand: "bezahlt", bezahltAm: new Date() }).where(and(eq(zahlungElternAnfrage.id, zeile.anfrageId), eq(zahlungElternAnfrage.stand, "offen")));
   }
@@ -251,22 +416,36 @@ async function ereignisVerarbeiten(e: Ereignis): Promise<string> {
     case "kasse_fertig":
       return kasseFertig(e.kasse);
     case "abo": {
-      const z = await zeileZumAbo(e.aboId);
-      if (!z) return "Abo noch ohne Zeile (kommt mit checkout.session.completed)";
-      const stand = await aboHolen(e.aboId);
-      const neu = await abgleichen(z, stand);
-      if (e.geloescht || (neu.status === "beendet" && z.status !== "beendet")) await protokollieren("info", "plaene", `Plus-Abo beendet (Stripe ${e.aboId})`, null, { zielId: z.userId });
-      return `Abo ${e.aboId}: ${neu.status}`;
+      const aboId = e.aboId;
+      const z0 = await zeileZumAbo(aboId);
+      if (!z0) return "Abo noch ohne Zeile (kommt mit checkout.session.completed)";
+      // unter der Sperre und frisch gelesen (sonst könnte parallel zu checkout.session.completed zweimal Plus entstehen)
+      return mitPersonenSperre(z0.userId, async () => {
+        const z = await zeileZumAbo(aboId);
+        if (!z) return "Abo-Zeile inzwischen weg";
+        if (z.status === "kasse") return "Abo wartet noch auf die Zahlung (kommt mit checkout.session.completed)";
+        if (z.doppeltAm) return `Doppel-Abo ${aboId}: ${(await abgleichen(z, await aboHolen(aboId))).status}`;
+        const neu = await abgleichen(z, await aboHolen(aboId));
+        if (e.geloescht || (neu.status === "beendet" && z.status !== "beendet")) await protokollieren("info", "plaene", `Plus-Abo beendet (Stripe ${aboId})`, null, { zielId: z.userId });
+        return `Abo ${aboId}: ${neu.status}`;
+      });
     }
     case "rechnung": {
-      const z = await zeileZumAbo(e.aboId);
-      if (!z || !e.aboId) return "Rechnung ohne bekanntes Abo";
-      let stand = await aboHolen(e.aboId);
-      // Abbuchung gescheitert: Plus bleibt bis zum Laufzeitende, Status zeigt „Zahlung offen“
-      if (!e.bezahlt && (stand.status === "aktiv" || stand.status === "gekuendigt")) stand = { ...stand, status: "zahlung_offen" };
-      const neu = await abgleichen(z, stand);
-      if (!e.bezahlt) await protokollieren("warnung", "plaene", `Plus-Abo: Zahlung gescheitert (Stripe ${e.aboId})`, null, { zielId: z.userId });
-      return `Rechnung ${e.bezahlt ? "bezahlt" : "nicht bezahlt"}, Abo ${neu.status}`;
+      const aboId = e.aboId;
+      const z0 = await zeileZumAbo(aboId);
+      if (!z0 || !aboId) return "Rechnung ohne bekanntes Abo";
+      return mitPersonenSperre(z0.userId, async () => {
+        const z = await zeileZumAbo(aboId);
+        if (!z) return "Abo-Zeile inzwischen weg";
+        if (z.status === "kasse") return "Rechnung zu einem Abo, dessen Kasse noch nicht fertig ist – kommt mit checkout.session.completed";
+        if (z.doppeltAm) return "Rechnung zu einem Doppel-Abo – nichts zu tun";
+        let stand = await aboHolen(aboId);
+        // Abbuchung gescheitert: Plus bleibt bis zum Laufzeitende, Status zeigt „Zahlung offen“
+        if (!e.bezahlt && (stand.status === "aktiv" || stand.status === "gekuendigt")) stand = { ...stand, status: "zahlung_offen" };
+        const neu = await abgleichen(z, stand);
+        if (!e.bezahlt) await protokollieren("warnung", "plaene", `Plus-Abo: Zahlung gescheitert (Stripe ${aboId})`, null, { zielId: z.userId });
+        return `Rechnung ${e.bezahlt ? "bezahlt" : "nicht bezahlt"}, Abo ${neu.status}`;
+      });
     }
     default:
       return `nicht gebraucht (${e.typ})`;
@@ -347,16 +526,9 @@ export async function abosVonPersonBeenden(userId: string) {
 export const stripe: ZahlungsAnbieter = {
   name: "stripe",
   kasseMoeglich: true,
-  async kasseStarten(d): Promise<KasseErgebnis> {
-    try {
-      const [z] = await db.insert(zahlungAbo).values({ userId: d.userId, plan: d.planSchluessel, testmodus: stripeKonfig().testmodus }).returning();
-      const s = await kasseAnlegen({ userId: d.userId, plan: d.planSchluessel, zahler: "selbst", aboZeile: z.id, erfolgUrl: d.erfolgUrl, abbruchUrl: d.abbruchUrl });
-      await db.update(zahlungAbo).set({ stripeKasse: s.id }).where(eq(zahlungAbo.id, z.id));
-      return { ok: true, url: s.url };
-    } catch (e) {
-      console.error("[zahlung] Kasse:", e);
-      return { ok: false, fehler: "Die Kasse konnte gerade nicht geöffnet werden. Bitte versuch es später nochmal." };
-    }
+  async kasseStarten(): Promise<KasseErgebnis> {
+    // Absichtlich gesperrt: ohne die Prüfungen aus lib/zahlung-dienst.ts (Häkchen, Minderjährige, Doppel-Abo) keine Kasse
+    return { ok: false, fehler: "Bitte über Konto → Mitgliedschaft bezahlen." };
   },
   async aboBeenden(externId): Promise<WebhookErgebnis> {
     try {
@@ -375,4 +547,25 @@ export const stripe: ZahlungsAnbieter = {
 /** Neueste Zeilen (Admin) */
 export async function letzteAbos(anzahl = 50) {
   return db.select().from(zahlungAbo).where(inArray(zahlungAbo.status, ["aktiv", "gekuendigt", "zahlung_offen", "beendet"])).orderBy(desc(zahlungAbo.erstelltAm)).limit(anzahl);
+}
+
+/* ------------------------------ Löschfristen ------------------------------ */
+
+/**
+ * Zahlungsdaten aufräumen (stündlich aus lib/aufraeumen.ts, Fristen: ZAHLUNG_FRISTEN in lib/zahlung-stripe-rein.ts):
+ * nie bezahlte Kassen nach 2 Tagen, Bitten an die Eltern 30 Tage nach Ablauf bzw. Zahlung, Webhook-Meldungen nach
+ * 90 Tagen, beendete Abos 3 Jahre nach dem Ende. Laufende Abos bleiben, solange sie laufen.
+ */
+export async function zahlungsdatenAufraeumen() {
+  const tage = (n: number) => new Date(Date.now() - n * 86_400_000);
+  await db.delete(zahlungAbo).where(and(eq(zahlungAbo.status, "kasse"), isNull(zahlungAbo.stripeAbo), lt(zahlungAbo.erstelltAm, tage(ZAHLUNG_FRISTEN.kasseTage))));
+  // Kasse fertig, Zahlung (z. B. Lastschrift) noch unterwegs: länger warten
+  await db.delete(zahlungAbo).where(and(eq(zahlungAbo.status, "kasse"), isNotNull(zahlungAbo.stripeAbo), lt(zahlungAbo.erstelltAm, tage(ZAHLUNG_FRISTEN.kasseZahlungLaeuftTage))));
+  await db
+    .delete(zahlungAbo)
+    .where(and(eq(zahlungAbo.status, "beendet"), sql`coalesce(${zahlungAbo.bis}, ${zahlungAbo.geaendertAm}) < now() - make_interval(years => ${ZAHLUNG_FRISTEN.aboJahre})`));
+  await db
+    .delete(zahlungElternAnfrage)
+    .where(sql`coalesce(${zahlungElternAnfrage.bezahltAm}, ${zahlungElternAnfrage.tokenBis}) < now() - make_interval(days => ${ZAHLUNG_FRISTEN.elternAnfrageTage})`);
+  await db.delete(zahlungEreignis).where(lt(zahlungEreignis.am, tage(ZAHLUNG_FRISTEN.ereignisTage)));
 }

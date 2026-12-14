@@ -61,7 +61,23 @@ export function serieRechnen(erreicht: Set<string>, heute: string, maxTage = 400
 }
 
 export type PlanPunkt = { id: string; titel: string; unter: string; href: string };
-export type PlanTag = { datum: string; punkte: PlanPunkt[]; wiederholen: boolean; erledigt: boolean };
+export type PlanTag = {
+  datum: string;
+  punkte: PlanPunkt[];
+  wiederholen: boolean;
+  erledigt: boolean;
+  /** Schalter „plan_anpassen“: ausgelassener Tag – seine Themen liegen jetzt an diesen Tagen */
+  verschobenNach?: string[];
+  /** Schalter „plan_anpassen“: diese Punkte (id) sind von einem ausgelassenen Tag hierher gewandert */
+  dazu?: string[];
+};
+
+/**
+ * Schalter „plan_anpassen“: die letzte automatische Verteilung eines Lernplans (für den Hinweis und „Rückgängig“).
+ * vorher = die Tage vor der Verteilung; eng = es blieben zu wenig Tage (an manchen Tagen 2+ Themen dazu oder der
+ * Wiederholungstag musste herhalten).
+ */
+export type PlanAnpassung = { am: string; von: string[]; nach: string[]; anzahl: number; eng: boolean; wiederholungstag: boolean; vorher: PlanTag[]; gesehen: boolean };
 
 /** Höchstens so viele Lerntage vor der Prüfung plant man (sonst wird der Plan zu lang zum Abhaken) */
 export const MAX_PLAN_TAGE = 42;
@@ -106,4 +122,51 @@ export function planVerteilen(punkte: PlanPunkt[], heute: string, pruefung: stri
 export function zielProzent(art: ZielArt, menge: number, tag: { aufgaben: number; sekunden: number }): number {
   const ist = art === "minuten" ? Math.floor(tag.sekunden / 60) : tag.aufgaben;
   return menge > 0 ? Math.min(100, Math.round((ist / menge) * 100)) : 0;
+}
+
+/**
+ * Schalter „plan_anpassen“: ausgelassene Lerntage (vor heute, nicht abgehakt, mit Themen) verteilen ihre Themen auf die
+ * nächsten Lerntage ab heute (zuerst die mit den wenigsten Themen, bei Gleichstand der frühere). Der letzte Tag vor der
+ * Prüfung bleibt zum Wiederholen, außer es gibt sonst keinen Tag mehr. Idempotent: der ausgelassene Tag ist danach leer
+ * (verschobenNach), ein zweiter Aufruf ändert nichts. `behalten` = Tage, deren Verteilung rückgängig gemacht wurde.
+ * Gibt null zurück, wenn es nichts zu verteilen gibt (oder keinen Tag mehr dafür).
+ */
+export function verpassteVerteilen(tage: PlanTag[], heute: string, behalten: string[] = []): { tage: PlanTag[]; anpassung: PlanAnpassung } | null {
+  const verpasst = tage.filter((t) => t.datum < heute && !t.erledigt && t.punkte.length > 0 && !behalten.includes(t.datum));
+  if (!verpasst.length || !tage.length) return null;
+  const neu: PlanTag[] = tage.map((t) => ({ ...t, punkte: [...t.punkte], ...(t.dazu ? { dazu: [...t.dazu] } : {}) }));
+  const letzter = neu[neu.length - 1];
+  let ziele = neu.filter((t) => t.datum >= heute && t !== letzter && !t.erledigt);
+  const wiederholungstag = !ziele.length;
+  if (wiederholungstag) ziele = letzter.datum >= heute && !letzter.erledigt ? [letzter] : [];
+  if (!ziele.length) return null;
+  const vorher = new Map(ziele.map((t) => [t.datum, t.punkte.length]));
+  const wohin = new Map<string, Set<string>>();
+  for (const v of verpasst) {
+    const tag = neu.find((t) => t.datum === v.datum)!;
+    for (const p of tag.punkte) {
+      // der Tag mit den wenigsten Themen, bei Gleichstand der frühere
+      const ziel = ziele.reduce((a, b) => (b.punkte.length < a.punkte.length ? b : a));
+      ziel.punkte.push(p);
+      ziel.wiederholen = false;
+      ziel.dazu = [...(ziel.dazu ?? []), p.id];
+      wohin.set(v.datum, (wohin.get(v.datum) ?? new Set()).add(ziel.datum));
+    }
+    tag.verschobenNach = [...(wohin.get(v.datum) ?? [])].sort();
+    tag.punkte = [];
+    tag.wiederholen = false;
+  }
+  const nach = [...new Set([...wohin.values()].flatMap((s) => [...s]))].sort();
+  const anzahl = verpasst.reduce((n, t) => n + t.punkte.length, 0);
+  const eng = wiederholungstag || ziele.some((t) => t.punkte.length - (vorher.get(t.datum) ?? 0) >= 2);
+  return { tage: neu, anpassung: { am: heute, von: verpasst.map((t) => t.datum), nach, anzahl, eng, wiederholungstag, vorher: tage, gesehen: false } };
+}
+
+/** Tage als kurze Liste: „heute und morgen“, „Mi und Do“, „Mi, Do und Fr“, ab 4 Tagen „Mi bis Mo“ */
+export function tageListe(tage: string[], heute: string, w: { wochentag: string[]; heute: string; morgen: string; und: string; bis: string }): string {
+  const name = (d: string) => (d === heute ? w.heute : d === tagPlus(heute, 1) ? w.morgen : w.wochentag[new Date(`${d}T00:00:00Z`).getUTCDay()]);
+  const namen = [...tage].sort().map(name);
+  if (namen.length <= 1) return namen[0] ?? "";
+  if (namen.length > 3) return `${namen[0]} ${w.bis} ${namen[namen.length - 1]}`;
+  return `${namen.slice(0, -1).join(", ")} ${w.und} ${namen[namen.length - 1]}`;
 }

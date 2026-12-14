@@ -8,7 +8,10 @@
 import assert from "node:assert/strict";
 import {
   aboStandAus,
+  apiBasisAus,
+  bekanntMinderjaehrig,
   ereignisLesen,
+  erstattungsZiele,
   formKodieren,
   KULANZ_MS,
   periodenEnde,
@@ -19,6 +22,7 @@ import {
   statusAusStripe,
   stripeKonfig,
   zuweisungBis,
+  ZAHLUNG_FRISTEN,
 } from "@/lib/zahlung-stripe-rein";
 
 let fehler = 0;
@@ -221,6 +225,57 @@ pruefe("beendet, schon vorbei: bleibt", () => {
   const frueher = new Date("2026-12-01T00:00:00Z");
   assert.equal(zuweisungBis({ status: "beendet", bis: null }, frueher, j).getTime(), frueher.getTime());
 });
+
+/* ------------------------------ Minderjährige ------------------------------ */
+
+pruefe("Lehrkraft: nie minderjährig", () => assert.equal(bekanntMinderjaehrig({ rolle: "lehrkraft", mind14: null }), false));
+pruefe("Admin: nie minderjährig", () => assert.equal(bekanntMinderjaehrig({ rolle: "admin", mind14: false }), false));
+pruefe("Schüler:in, mind14 nicht beantwortet: minderjährig", () => assert.equal(bekanntMinderjaehrig({ rolle: "mitglied", mind14: null }), true));
+pruefe("Schüler:in unter 14: minderjährig", () => assert.equal(bekanntMinderjaehrig({ rolle: "mitglied", mind14: false }), true));
+pruefe("Schüler:in mind. 14, ohne Eltern-Zustimmung: darf „18+“ bestätigen", () =>
+  assert.equal(bekanntMinderjaehrig({ rolle: "mitglied", mind14: true, elternOkAm: null, elternEmail: null }), false),
+);
+pruefe("Schüler:in mind. 14, aber früher Eltern-Zustimmung: minderjährig", () =>
+  assert.equal(bekanntMinderjaehrig({ rolle: "mitglied", mind14: true, elternOkAm: new Date("2026-12-01") }), true),
+);
+pruefe("Schüler:in mind. 14 mit Eltern-Adresse: minderjährig", () => assert.equal(bekanntMinderjaehrig({ rolle: "mitglied", mind14: true, elternEmail: "mama@beispiel.at" }), true));
+pruefe("leere Eltern-Adresse zählt nicht", () => assert.equal(bekanntMinderjaehrig({ rolle: "mitglied", mind14: true, elternEmail: "  " }), false));
+
+/* ------------------------------ Doppel-Abo: was erstatten ------------------------------ */
+
+pruefe("Erstattung: Payment Intent aus invoice_payments", () =>
+  assert.deepEqual(
+    erstattungsZiele({
+      object: "list",
+      data: [
+        { id: "inpay_1", status: "paid", payment: { type: "payment_intent", payment_intent: "pi_1" } },
+        { id: "inpay_2", status: "open", payment: { type: "payment_intent", payment_intent: "pi_2" } },
+        { id: "inpay_3", status: "paid", payment: { type: "charge", charge: { id: "ch_3" } } },
+      ],
+    }),
+    [{ paymentIntent: "pi_1" }, { charge: "ch_3" }],
+  ),
+);
+pruefe("Erstattung: leere/kaputte Liste", () => {
+  assert.deepEqual(erstattungsZiele(null), []);
+  assert.deepEqual(erstattungsZiele({ data: "x" }), []);
+  assert.deepEqual(erstattungsZiele({ data: [{ status: "paid", payment: {} }] }), []);
+});
+
+/* ------------------------------ Test-Adresse der Schnittstelle ------------------------------ */
+
+pruefe("API-Basis: ohne Angabe echte Adresse", () => assert.equal(apiBasisAus(undefined, true), "https://api.stripe.com/v1"));
+pruefe("API-Basis: Testmodus darf umstellen", () => assert.equal(apiBasisAus("http://127.0.0.1:4010/v1/", true), "http://127.0.0.1:4010/v1"));
+pruefe("API-Basis: echter Schlüssel nie umstellbar", () => assert.equal(apiBasisAus("http://127.0.0.1:4010/v1", false), "https://api.stripe.com/v1"));
+pruefe("API-Basis: Unsinn wird ignoriert", () => assert.equal(apiBasisAus("javascript:alert(1)", true), "https://api.stripe.com/v1"));
+pruefe("stripeKonfig: STRIPE_API_BASIS nur mit Testschlüssel", () => {
+  assert.equal(stripeKonfig({ STRIPE_SECRET_KEY: "sk_test_x", STRIPE_API_BASIS: "http://127.0.0.1:4010/v1" }).apiBasis, "http://127.0.0.1:4010/v1");
+  assert.equal(stripeKonfig({ STRIPE_SECRET_KEY: "sk_live_x", BEZAHLEN_LIVE: "ja", STRIPE_API_BASIS: "http://127.0.0.1:4010/v1" }).apiBasis, "https://api.stripe.com/v1");
+});
+
+/* ------------------------------ Löschfristen ------------------------------ */
+
+pruefe("Fristen wie in docs/bezahlen.md", () => assert.deepEqual({ ...ZAHLUNG_FRISTEN }, { kasseTage: 2, kasseZahlungLaeuftTage: 30, elternAnfrageTage: 30, ereignisTage: 90, aboJahre: 3 }));
 
 if (fehler) {
   console.error(`\n${fehler} von ${anzahl} Prüfung(en) fehlgeschlagen.`);

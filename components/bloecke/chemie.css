@@ -1,0 +1,159 @@
+/*
+ * Chemie-Bausteine (Schalter molekuel / reaktionsgleichung): components/bloecke/Molekuel.tsx und Reaktionsgleichung.tsx.
+ * Elementfarben der Kugeln: CPK (lib/chemie/elemente.ts); Beschriftungen in der Strukturformel mit eigenen, in hell und
+ * dunkel lesbaren Farben. Gruppen-Farben ruhig und halb durchsichtig.
+ */
+.mol-baustein, .rg-baustein {
+  --mol-tinte: var(--ink);
+  --mol-O: #c62828;
+  --mol-N: #1f4fd1;
+  --mol-S: #8a6d00;
+  --mol-P: #b85c00;
+  --mol-hal: #1b7f2a;
+  --mol-stab: #8b8b84;
+  --mol-kontur: rgba(17, 17, 17, 0.45);
+  --mol-wahl: var(--diagramm);
+  --g-hydroxy: #2f62c8;
+  --g-carboxy: #d9431f;
+  --g-carbonyl: #9a6b00;
+  --g-amino: #7b3fc4;
+  --g-ester: #1e7a3c;
+  --g-ether: #0e7c86;
+  --g-amid: #b8336a;
+  --g-halogen: #1b7f2a;
+  min-width: 0;
+}
+:root[data-theme="dark"] :is(.mol-baustein, .rg-baustein) {
+  --mol-O: #ff7b72; --mol-N: #8fb0ff; --mol-S: #f2d14c; --mol-P: #ffb066; --mol-hal: #7ee28e; --mol-stab: #9a9a92; --mol-kontur: rgba(0, 0, 0, 0.6);
+  --g-hydroxy: #5b8ef0; --g-carboxy: #ff8a6b; --g-carbonyl: #f2c94c; --g-amino: #b48cff; --g-ester: #6fd08c; --g-ether: #4fd1d9; --g-amid: #ff7eb3; --g-halogen: #7ee28e;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) :is(.mol-baustein, .rg-baustein) {
+    --mol-O: #ff7b72; --mol-N: #8fb0ff; --mol-S: #f2d14c; --mol-P: #ffb066; --mol-hal: #7ee28e; --mol-stab: #9a9a92; --mol-kontur: rgba(0, 0, 0, 0.6);
+    --g-hydroxy: #5b8ef0; --g-carboxy: #ff8a6b; --g-carbonyl: #f2c94c; --g-amino: #b48cff; --g-ester: #6fd08c; --g-ether: #4fd1d9; --g-amid: #ff7eb3; --g-halogen: #7ee28e;
+  }
+}
+.g-hydroxy { --g: var(--g-hydroxy); }
+.g-carboxy { --g: var(--g-carboxy); }
+.g-carbonyl { --g: var(--g-carbonyl); }
+.g-amino { --g: var(--g-amino); }
+.g-ester { --g: var(--g-ester); }
+.g-ether { --g: var(--g-ether); }
+.g-amid { --g: var(--g-amid); }
+.g-halogen { --g: var(--g-halogen); }
+
+.mol-kopf { display: grid; gap: 2px; }
+.mol-kopf h3 { margin: 0; }
+.mol-art { font: 700 11.5px/1.2 var(--f-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--diagramm); }
+.mol-formel { margin: 2px 0 0; font-size: 15px; }
+.mol-formel b { font-size: 17px; }
+.mol-frage { margin: 0; padding: 8px 12px; border-left: 3px solid var(--diagramm); background: var(--diagramm-soft); border-radius: 0 10px 10px 0; }
+
+.mol-flaechen { display: grid; gap: 12px; min-width: 0; }
+.mol-flaechen > * { min-width: 0; }
+@media (min-width: 760px) { .mol-flaechen.zwei { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
+.mol-feld { margin: 0; display: grid; gap: 6px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-klein, 12px); padding: 10px; min-width: 0; }
+.mol-feld-kopf { display: flex; justify-content: space-between; align-items: center; gap: 6px 10px; flex-wrap: wrap; }
+.mol-feld-kopf figcaption { font: 700 12px var(--f-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.mol-umschalter { display: inline-flex; gap: 4px; }
+.mol-umschalter .knopf { min-height: 34px; }
+.mol-umschalter .knopf[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.mol-platzhalter { height: 300px; border: 1px solid var(--line); border-radius: var(--r-klein, 12px); background: var(--paper); }
+
+/* Strukturformel */
+.mol-struktur { width: 100%; height: auto; display: block; margin: 0 auto; max-height: 340px; }
+.mol-bindung line, .mol-paar line { stroke: var(--mol-tinte); stroke-width: 1.8; stroke-linecap: round; }
+.mol-paar line { stroke-width: 1.6; }
+.mol-el { font: 700 15px var(--f-body); fill: var(--mol-tinte); }
+.mol-el-O { fill: var(--mol-O); }
+.mol-el-N { fill: var(--mol-N); }
+.mol-el-S { fill: var(--mol-S); }
+.mol-el-P { fill: var(--mol-P); }
+.mol-el-F, .mol-el-Cl, .mol-el-Br, .mol-el-I { fill: var(--mol-hal); }
+.mol-tief { font-size: 10.5px; }
+.mol-hoch { font-size: 10.5px; }
+.mol-gruppe-fl { cursor: pointer; }
+.mol-gruppe-fl line { stroke: var(--g); stroke-opacity: 0.22; stroke-width: 26; stroke-linecap: round; }
+.mol-gruppe-fl circle { fill: var(--g); fill-opacity: 0.22; }
+.mol-gruppe-fl.an line { stroke-opacity: 0.42; }
+.mol-gruppe-fl.an circle { fill-opacity: 0.42; }
+.mol-ziel { fill: transparent; cursor: pointer; }
+.mol-ziel:hover { fill: color-mix(in srgb, var(--diagramm) 14%, transparent); }
+.mol-ziel:focus-visible { outline: none; stroke: var(--diagramm); stroke-width: 2.5; }
+
+/* 3D-Modell */
+.mol-modell { display: grid; gap: 6px; min-width: 0; }
+.mol-modell-flaeche { border-radius: 10px; min-width: 0; }
+.mol-modell-flaeche:focus-visible { outline: 3px solid var(--diagramm); outline-offset: 2px; }
+.mol-3d { width: 100%; height: auto; display: block; touch-action: none; cursor: grab; user-select: none; max-height: 320px; }
+.mol-3d:active { cursor: grabbing; }
+.mol-stab line { stroke: var(--mol-stab); stroke-linecap: round; }
+.mol-kugel-kreis { stroke: var(--mol-kontur); stroke-width: 0.8; }
+.mol-kugel-ring { fill: none; stroke: var(--mol-wahl); stroke-width: 3; }
+.mol-kugel-kreis:focus-visible { outline: none; stroke: var(--diagramm); stroke-width: 3; }
+.mol-kugel-text { font: 700 13px var(--f-body); pointer-events: none; }
+.mol-dreh-knoepfe { gap: 6px; flex-wrap: wrap; }
+.mol-dreh-knoepfe .knopf { min-height: 36px; min-width: 40px; }
+.mol-hinweis { margin: 0; font-size: 12.5px; }
+
+.mol-legende { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13.5px; color: var(--muted); }
+.mol-legende li { display: inline-flex; align-items: center; gap: 5px; }
+.mol-legende b { color: var(--ink); }
+.mol-legende-punkt { stroke: var(--mol-kontur); stroke-width: 1; }
+
+.mol-gruppen { display: grid; gap: 6px; }
+.mol-gruppen-titel { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; }
+.mol-gruppen-knoepfe { gap: 6px; flex-wrap: wrap; }
+.mol-gruppe-knopf { font: inherit; font-size: 14px; font-weight: 600; min-height: 36px; padding: 4px 12px; border-radius: 999px; cursor: pointer; color: var(--ink); background: color-mix(in srgb, var(--g) 14%, var(--card)); border: 2px solid color-mix(in srgb, var(--g) 55%, transparent); }
+.mol-gruppe-knopf[aria-pressed="true"] { background: color-mix(in srgb, var(--g) 32%, var(--card)); border-color: var(--g); }
+.mol-gruppe-knopf:focus-visible { outline: 3px solid var(--diagramm); outline-offset: 2px; }
+.mol-live { display: grid; gap: 8px; }
+.mol-live:empty { display: none; }
+.mol-live .meldung { margin: 0; }
+.mol-erklaerung { border-left: 4px solid var(--g); background: color-mix(in srgb, var(--g) 10%, var(--card)); padding: 8px 12px; border-radius: 0 10px 10px 0; }
+.mol-erklaerung p { margin: 4px 0 0; }
+.mol-baustein button:focus-visible { outline: 3px solid var(--diagramm); outline-offset: 2px; }
+
+/* Reaktionsgleichung */
+.rg-gleichung { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 8px; padding: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-klein, 12px); min-width: 0; }
+.rg-teil { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.rg-plus, .rg-pfeil { font: 700 20px var(--f-body); color: var(--muted); }
+.rg-pfeil { font-size: 24px; color: var(--ink); padding: 0 4px; }
+.rg-stoff { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 8px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); }
+.rg-zahl { display: inline-flex; align-items: center; gap: 2px; }
+.rg-knopf { font: 700 18px var(--f-body); width: 34px; height: 34px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--paper); color: var(--ink); cursor: pointer; display: inline-grid; place-items: center; padding: 0; }
+.rg-knopf:disabled { opacity: 0.4; cursor: default; }
+.rg-koeffizient { width: 2.6em; height: 34px; text-align: center; font: 700 18px var(--f-mono); border: 1.5px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); -moz-appearance: textfield; appearance: textfield; }
+.rg-koeffizient::-webkit-inner-spin-button, .rg-koeffizient::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.rg-formel { font: 600 19px var(--f-body); white-space: nowrap; }
+.rg-formel sub, .rg-formel sup { font-size: 0.68em; }
+.rg-zustand { font-size: 0.7em; color: var(--muted); margin-left: 2px; }
+.rg-tabelle { border-collapse: collapse; width: auto; min-width: min(100%, 300px); font-variant-numeric: tabular-nums; }
+.rg-tabelle caption { text-align: left; font: 700 12px var(--f-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding-bottom: 4px; }
+.rg-tabelle th, .rg-tabelle td { padding: 5px 12px; border-bottom: 1px solid var(--line); text-align: center; }
+.rg-tabelle th[scope="row"] { text-align: left; }
+.rg-tabelle tr.ok td, .rg-tabelle tr.ok th[scope="row"] { color: var(--good); background: var(--good-soft); }
+.rg-tabelle tr.nein td, .rg-tabelle tr.nein th[scope="row"] { color: var(--warn); background: var(--warn-soft); }
+.rg-tabelle tr[data-tipp] { outline: 3px solid var(--gold); outline-offset: -3px; }
+.rg-status { display: grid; gap: 8px; }
+.rg-status p { margin: 0; }
+.rg-fertig { display: flex; align-items: center; gap: 10px; }
+.rg-haken { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; background: var(--lime); border: 2px solid #111; flex: none; }
+.rg-haken .wow-haken-zeichen { width: 18px; height: 18px; }
+.rg-haken .wow-haken-strich { fill: none; stroke: #111; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.rg-kuerzen { background: var(--gold-soft); color: var(--ink); }
+.rg-tipp { background: var(--gold-soft); color: var(--ink); font-weight: 600; }
+.rg-loesung { background: var(--diagramm-soft); color: var(--ink); }
+.rg-baustein.fertig .rg-gleichung { border-color: var(--good); background: var(--good-soft); }
+.rg-knoepfe { gap: 8px; flex-wrap: wrap; }
+.rg-knoepfe .knopf { min-height: 36px; }
+.rg-baustein button:focus-visible, .rg-baustein input:focus-visible { outline: 3px solid var(--diagramm); outline-offset: 2px; }
+/* schmale Handys: zwei Stoffe pro Zeile */
+@media (max-width: 480px) {
+  .rg-gleichung { padding: 8px; gap: 8px 4px; }
+  .rg-teil { gap: 4px; }
+  .rg-stoff { padding: 4px 5px; }
+  .rg-knopf { width: 32px; height: 34px; }
+  .rg-koeffizient { width: 2.1em; }
+  .rg-formel { font-size: 17px; }
+}

@@ -12,12 +12,21 @@ import { useBeiAbgabe, useEntwurf, useUebung } from "./uebung-kontext";
 import FaecherBaustein from "./FaecherBausteine";
 import { DiagrammBaustein, GeometrieBaustein } from "./Anschaulich";
 import { SimulationBaustein } from "./Simulation";
+import { PhysikBaustein } from "./Physik";
+import { MolekuelBaustein } from "./Molekuel";
+import { ReaktionBaustein } from "./Reaktionsgleichung";
+import { KarteBaustein } from "./Karte";
+import { BegriffsnetzBaustein } from "./Begriffsnetz";
+import { BildAntippenBaustein } from "./BildAntippen";
+import { BilderQuizBaustein } from "./BilderQuiz";
 import { umfrageAnfragen } from "@/components/umfrage/umfrage-client";
 import { funktionGenutzt, nutzungEreignis } from "@/lib/browser/nutzung";
 import { useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
 import { MitErklaerAnders, Vorhersage } from "./LernenInteraktiv";
 import WebbildZeile, { type WebbildInfo } from "./WebbildZeile";
+import { NaechsterSchritt, useNaechsterSchrittDaten } from "@/components/ueben/NaechsterSchritt";
+import { vorschlagWaehlen } from "@/lib/naechster-schritt";
 
 /** url: nur bei Links (YouTube/Vimeo für Video-Stellen); webbild: Lizenz-Schnappschuss bei Bildern aus freien Quellen */
 export type MaterialInfo = { id: number; titel: string; dateiname: string; typ: string; art: string; groesse: number; url?: string; webbild?: WebbildInfo };
@@ -154,6 +163,26 @@ export function BlockAnzeige({ b, materialien }: { b: Block; materialien: Record
     // Schalter simulationen (sonst als Text)
     case "simulation":
       return <SimulationBaustein b={b} />;
+    // Paket C Physik: Schalter bewegung, kraefte, welle (sonst als Text)
+    case "bewegung":
+    case "kraefte":
+    case "welle":
+      return <PhysikBaustein b={b} />;
+    // Schalter molekuel / reaktionsgleichung (sonst als Text)
+    case "molekuel":
+      return <MolekuelBaustein b={b} />;
+    case "reaktionsgleichung":
+      return <ReaktionBaustein b={b} />;
+    // Schalter karte bzw. begriffsnetz (sonst als Text)
+    case "karte":
+      return <KarteBaustein b={b} />;
+    case "begriffsnetz":
+      return <BegriffsnetzBaustein b={b} />;
+    // Schalter bild_antippen / bilder_quiz (sonst Bild + Liste bzw. Fragen mit Lösung)
+    case "bild_antippen":
+      return <BildAntippenBaustein b={b} materialien={materialien} />;
+    case "bilder_quiz":
+      return <BilderQuizBaustein b={b} materialien={materialien} />;
     case "bild": {
       const m = materialien[b.materialId];
       if (!m) return null;
@@ -305,6 +334,8 @@ function Quiz({ blockId, titel, fragen }: { blockId: string; titel: string; frag
   const t = TEXTE[useSprache()].anzeige;
   const [wahl, setWahl] = useEntwurf<Record<number, number>>(blockId, {});
   const [geprueft, setGeprueft] = useState(false);
+  // Schalter naechster_schritt: nur auf der Lernseite (NaechsterSchrittRahmen), nie im Prüfungsmodus
+  const schritt = useNaechsterSchrittDaten();
   const auswerten = () => {
     setGeprueft(true);
     fragen.forEach((f, i) =>
@@ -314,6 +345,10 @@ function Quiz({ blockId, titel, fragen }: { blockId: string; titel: string; frag
   useBeiAbgabe(auswerten, geprueft);
   if (fragen.length === 0) return null;
   const richtig = fragen.filter((f, i) => wahl[i] === f.richtig).length;
+  const nochmal = () => {
+    setWahl({});
+    setGeprueft(false);
+  };
   return (
     <section className="bk-quiz">
       <h3>{titel || t.quiz}</h3>
@@ -359,10 +394,7 @@ function Quiz({ blockId, titel, fragen }: { blockId: string; titel: string; frag
               <button
                 type="button"
                 className="knopf geist klein"
-                onClick={() => {
-                  setWahl({});
-                  setGeprueft(false);
-                }}
+                onClick={nochmal}
               >
                 {t.nochmal}
               </button>
@@ -376,6 +408,9 @@ function Quiz({ blockId, titel, fragen }: { blockId: string; titel: string; frag
           )
         )}
       </div>
+      {geprueft && !pruefung && schritt && (
+        <NaechsterSchritt vorschlag={vorschlagWaehlen({ richtig, gesamt: fragen.length, ziel: schritt.ziel, fehlerHref: schritt.fehlerHref, training: schritt.training, nochmal: true })} nochmal={nochmal} />
+      )}
     </section>
   );
 }

@@ -15,18 +15,27 @@ import { setLoeschen, setMehrAktion, setStatus, versuchSpeichern } from "../akti
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { funktionGenutzt, nutzungEreignis } from "@/lib/browser/nutzung";
 import { noteText, TEXTE } from "../texte";
+import { erwarteteAufgaben, rundeFertig, vorschlagWaehlen, type Gefuehl, type Ziel } from "@/lib/naechster-schritt";
+import type { NaechsterSchrittDaten } from "@/lib/naechster-schritt-server";
+import { NaechsterSchritt } from "@/components/ueben/NaechsterSchritt";
+import { einschaetzungLesen, einschaetzungMerken, SelbstFrage, SelbstVergleich } from "@/components/ueben/SelbstEinschaetzen";
+import { TEXTE as UEBEN_TEXTE } from "@/components/ueben/texte";
 
 type Props = {
   set: { id: number; status: string; fehler: string | null; bloecke: Block[]; anzahl: number; fokus?: string | null; fach?: string | null };
   versuche: { id: number; richtig: number; gesamt: number; note: number | null; wann: string }[];
   /** Idee 9 (Schalter wow_momente): was die KI beim Bauen tut; null = bisherige Anzeige mit Ladebalken */
   warten?: { titel: string; schritte: string[] } | null;
+  /** Schalter naechster_schritt: Daten für den einen Vorschlag in der Ergebniskarte; null = aus */
+  schritt?: NaechsterSchrittDaten | null;
+  /** Schalter selbst_einschaetzen: vorher 😬/🙂/😎, nachher der Vergleich (nur im Übungsmodus) */
+  einschaetzen?: boolean;
 };
 
 /** Merker: Person war auf der Seite, während das Set gebaut wurde – nur dann einmal feiern, wenn es fertig ist */
 const merker = (id: number) => `wow-set-baut:${id}`;
 
-export default function SetAnsicht({ set, versuche, warten = null }: Props) {
+export default function SetAnsicht({ set, versuche, warten = null, schritt = null, einschaetzen = false }: Props) {
   const sprache = useSprache();
   const t = TEXTE[sprache].ansicht;
   const m = useMeldung();
@@ -42,6 +51,20 @@ export default function SetAnsicht({ set, versuche, warten = null }: Props) {
   const [ergebnis, setErgebnis] = useState<{ richtig: number; gesamt: number; note: number | null } | null>(null);
   const start = useRef(0);
   const ergebnisse = useRef(new Map<string, UebungsErgebnis>());
+  // Schalter naechster_schritt / selbst_einschaetzen: Ergebnis einer Runde im Übungsmodus, sobald alles geprüft ist
+  const uebenKarte = Boolean(schritt) || einschaetzen;
+  const erwartet = useMemo(() => (uebenKarte ? erwarteteAufgaben(set.bloecke) : new Map<string, number>()), [uebenKarte, set.bloecke]);
+  const [uebenErgebnis, setUebenErgebnis] = useState<{ richtig: number; gesamt: number } | null>(null);
+  // „Nochmal mit neuen Zahlen“: andere Zufallszahlen beim Rechnen (nur über diesen Knopf, sonst bleibt alles wie bisher)
+  const [zahlenRunde, setZahlenRunde] = useState<number | undefined>(undefined);
+  // Einschätzung vor dem Start: gewählt (auch aus einer früheren Runde, je Set im Browser gemerkt) oder übersprungen
+  const [gefuehl, setGefuehl] = useState<Gefuehl | null>(null);
+  const [frageWeg, setFrageWeg] = useState(false);
+  const [angefangen, setAngefangen] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- erst im Browser bekannt (localStorage)
+    if (einschaetzen) setGefuehl(einschaetzungLesen(`set:${set.id}`));
+  }, [einschaetzen, set.id]);
   // Nutzungsmessung: Runde angefangen (erste Antwort oder Start-Knopf) / fertig (abgegeben bzw. alle Aufgaben beantwortet)
   const messung = useRef({ gestartet: false, fertig: false, modus: "ueben" as "ueben" | "pruefung" });
   // Die Uhr im Prüfungsmodus rendert jede Sekunde neu – die Aufgaben (Markdown, Formeln) sollen dabei nicht jedes Mal
@@ -86,6 +109,11 @@ export default function SetAnsicht({ set, versuche, warten = null }: Props) {
   const beantwortet = useCallback(
     (e: UebungsErgebnis) => {
       ergebnisse.current.set(`${e.blockId}:${e.nr}`, e);
+      if (uebenKarte && messung.current.modus === "ueben") {
+        setAngefangen(true);
+        const fertig = rundeFertig(erwartet, ergebnisse.current.values());
+        if (fertig) setUebenErgebnis(fertig);
+      }
       const m = messung.current;
       if (!m.gestartet) {
         m.gestartet = true;
@@ -94,7 +122,7 @@ export default function SetAnsicht({ set, versuche, warten = null }: Props) {
       // Übungsmodus: alle Aufgaben beantwortet = fertig (im Prüfungsmodus erst beim Abgeben)
       if (m.modus === "ueben" && set.anzahl > 0 && ergebnisse.current.size >= set.anzahl) erfolgMelden();
     },
-    [set.anzahl, erfolgMelden],
+    [set.anzahl, erfolgMelden, uebenKarte, erwartet],
   );
 
   // angefangen, aber vor dem Ende weg (andere Seite, Tab zu): „uebung_abgebrochen“ – je Runde höchstens einmal
@@ -155,8 +183,14 @@ export default function SetAnsicht({ set, versuche, warten = null }: Props) {
 
   const rest = ende ? Math.max(0, Math.round((ende - jetzt) / 1000)) : 0;
 
-  const neuStarten = (m: "ueben" | "pruefung") => {
+  const neuStarten = (m: "ueben" | "pruefung", neueZahlen = false) => {
     ergebnisse.current = new Map();
+    setUebenErgebnis(null);
+    setAngefangen(false);
+    setFrageWeg(false);
+    // neue Runde: neu einschätzen (die letzte Einschätzung bleibt im Browser, bis eine neue kommt)
+    setGefuehl(null);
+    if (neueZahlen) setZahlenRunde((z) => (z ?? 0) + 1);
     messung.current = { gestartet: true, fertig: false, modus: m };
     funktionGenutzt("uebung");
     setErgebnis(null);
@@ -221,6 +255,12 @@ export default function SetAnsicht({ set, versuche, warten = null }: Props) {
 
   const pruefung = modus === "pruefung";
   const probe = set.fokus === "fehler";
+  const tu = UEBEN_TEXTE[sprache];
+  // genau ein Vorschlag (lib/naechster-schritt.ts): bei 100 % nächstes Thema, sonst ein neues Set; knapp → nochmal
+  const neueZahlen = set.bloecke.some((b) => b.typ === "rechnen");
+  const ersatzZiel: Ziel = { titel: tu.schritt.neuesSet, href: set.fach ? `/uebungen/neu?fach=${encodeURIComponent(set.fach)}` : "/uebungen/neu", art: "set" };
+  const vorschlagFuer = (r: { richtig: number; gesamt: number } | null) =>
+    schritt && r ? vorschlagWaehlen({ richtig: r.richtig, gesamt: r.gesamt, ziel: schritt.ziel ?? ersatzZiel, fehlerHref: schritt.fehlerHref, training: schritt.training, nochmal: true, neueZahlen }) : null;
   // Zusammenfassung (vom Tutor): nur lesen – kein Üben, kein Prüfungsmodus
   const zf = set.fokus === "zusammenfassung";
   return (
@@ -311,6 +351,22 @@ export default function SetAnsicht({ set, versuche, warten = null }: Props) {
               {t.zumFehlerheft}
             </Link>
           </div>
+          {ergebnis && <NaechsterSchritt vorschlag={vorschlagFuer(ergebnis)} nochmal={() => neuStarten("pruefung", neueZahlen)} />}
+        </section>
+      )}
+
+      {/* Übungsmodus (Schalter selbst_einschaetzen): vor dem Start optional die Einschätzung – ein Tipp, überspringbar */}
+      {einschaetzen && !zf && !pruefung && !abgegeben && !uebenErgebnis && !frageWeg && (!angefangen || gefuehl) && set.bloecke.length > 0 && (
+        <section className="panel" style={{ padding: "10px 14px" }}>
+          <SelbstFrage
+            wert={gefuehl}
+            waehlen={(g) => {
+              setGefuehl(g);
+              einschaetzungMerken(`set:${set.id}`, g);
+            }}
+            ueberspringen={() => setFrageWeg(true)}
+            aendern={() => setGefuehl(null)}
+          />
         </section>
       )}
 
@@ -320,9 +376,21 @@ export default function SetAnsicht({ set, versuche, warten = null }: Props) {
         pruefung={pruefung}
         abgegeben={abgegeben}
         weiter={beantwortet}
+        zahlenRunde={zahlenRunde}
       >
         {aufgaben}
       </ErgebnisSammler>
+
+      {/* Übungsmodus: Ergebniskarte, sobald alles geprüft ist (nur mit naechster_schritt oder selbst_einschaetzen) */}
+      {!pruefung && !zf && uebenErgebnis && (
+        <section className="panel uebung-ergebnis ueben-ergebnis" role="status" data-test="ueben-ergebnis">
+          <b>
+            {tu.schritt.fertig} · {tu.schritt.ergebnis(uebenErgebnis.richtig, uebenErgebnis.gesamt)}
+          </b>
+          {einschaetzen && <SelbstVergleich gefuehl={gefuehl} richtig={uebenErgebnis.richtig} gesamt={uebenErgebnis.gesamt} />}
+          <NaechsterSchritt vorschlag={vorschlagFuer(uebenErgebnis)} nochmal={() => neuStarten("ueben", neueZahlen)} />
+        </section>
+      )}
 
       {pruefung && !abgegeben && (
         <div className="reihe" style={{ justifyContent: "center" }}>

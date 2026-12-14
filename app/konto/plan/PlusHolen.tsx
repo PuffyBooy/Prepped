@@ -25,6 +25,8 @@ export function PlusHolenKnopf({ stand }: { stand: BezahlStand }) {
   const dialog = useRef<HTMLDialogElement>(null);
   // erst im Browser (Portal braucht document.body)
   const da = useSyncExternalStore(nichts, () => true, () => false);
+  // Bekannt minderjährig: nur „Eltern zahlen“, keine Auswahl
+  const nurEltern = stand.elternWahl && !stand.selbstMoeglich;
   const [wer, setWer] = useState<Wer>(stand.elternWahl ? "eltern" : "selbst");
   const [volljaehrig, setVolljaehrig] = useState(false);
   const [sofort, setSofort] = useState(false);
@@ -84,7 +86,12 @@ export function PlusHolenKnopf({ stand }: { stand: BezahlStand }) {
         </button>
       </div>
 
-      {stand.elternWahl && (
+      {nurEltern && (
+        <p className="klein leise" data-nur-eltern="">
+          {t.nurEltern}
+        </p>
+      )}
+      {stand.elternWahl && !nurEltern && (
         <fieldset className="ms-wer">
           <legend>{t.werZahlt}</legend>
           {(["eltern", "selbst"] as const).map((w) => (
@@ -99,7 +106,7 @@ export function PlusHolenKnopf({ stand }: { stand: BezahlStand }) {
         </fieldset>
       )}
 
-      {wer === "eltern" ? (
+      {wer === "eltern" || nurEltern ? (
         <form className="stapel" style={{ gap: 10 }} onSubmit={elternSchicken}>
           {offen && (
             <p className="klein ms-offen" data-anfrage-offen="">

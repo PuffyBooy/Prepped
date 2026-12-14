@@ -11,12 +11,24 @@ import "server-only";
 import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { dranbleiben, lernTag } from "@/lib/db/schema";
-import { istZielArt, planVerteilen, serieRechnen, tagPlus, ZIEL_ARTEN, zielProzent, type PlanPunkt, type PlanTag, type ZielArt } from "@/lib/dranbleiben-rechnen";
+import { istZielArt, planVerteilen, serieRechnen, tagPlus, verpassteVerteilen, ZIEL_ARTEN, zielProzent, type PlanAnpassung, type PlanPunkt, type PlanTag, type ZielArt } from "@/lib/dranbleiben-rechnen";
 import { schalterAn } from "@/lib/schalter";
 import { heuteInWien } from "@/lib/zeit";
 
 export type Tagesziel = { art: ZielArt; menge: number };
-export type Lernplan = { pruefungRef: string; titel: string; fach: string; fachName: string; datum: string; tage: PlanTag[]; erstelltAm: string };
+export type Lernplan = {
+  pruefungRef: string;
+  titel: string;
+  fach: string;
+  fachName: string;
+  datum: string;
+  tage: PlanTag[];
+  erstelltAm: string;
+  /** Schalter „plan_anpassen“: die letzte automatische Verteilung ausgelassener Tage */
+  anpassung?: PlanAnpassung;
+  /** Schalter „plan_anpassen“: ausgelassene Tage, deren Verteilung rückgängig gemacht wurde (werden nicht wieder verteilt) */
+  behalten?: string[];
+};
 
 const LUECKE_MS = 5 * 60_000;
 const MAX_SCHRITT_S = 120;
@@ -166,4 +178,56 @@ export async function lernplanLoeschen(userId: string, pruefungRef: string) {
     userId,
     plaene.filter((p) => p.pruefungRef !== pruefungRef),
   );
+}
+
+/* ------------------------------ Plan passt sich an (Schalter „plan_anpassen“) ------------------------------ */
+
+/**
+ * Ausgelassene Lerntage aller Pläne auf die nächsten Tage verteilen (lib/dranbleiben-rechnen.ts verpassteVerteilen).
+ * Läuft beim Anzeigen (Heute, Dranbleiben) am Server; idempotent – was einmal verteilt ist, ist danach leer und wird nicht
+ * wieder geschoben. Gespeichert wird nur, wenn sich die Zeile seither nicht geändert hat (gleichzeitiges Laden/Abhaken).
+ */
+export async function planAnpassen(userId: string): Promise<Lernplan[]> {
+  const z = await zeileLesen(userId);
+  const heute = heuteInWien();
+  const alle = planeLesen(z?.lernplaene);
+  let geaendert = false;
+  const neu = alle.map((p) => {
+    if (p.datum < heute) return p;
+    const r = verpassteVerteilen(p.tage, heute, p.behalten ?? []);
+    if (!r) return p;
+    geaendert = true;
+    return { ...p, tage: r.tage, anpassung: r.anpassung };
+  });
+  if (geaendert && z) {
+    await db
+      .update(dranbleiben)
+      .set({ lernplaene: neu, aktualisiertAm: new Date() })
+      .where(and(eq(dranbleiben.userId, userId), sql`${dranbleiben.lernplaene} = ${JSON.stringify(z.lernplaene)}::jsonb`));
+  }
+  return neu.filter((p) => p.datum >= heute).sort((a, b) => (a.datum < b.datum ? -1 : 1));
+}
+
+/** „Rückgängig“: die Tage wie vor der Verteilung; diese ausgelassenen Tage bleiben, wo sie sind */
+export async function planAnpassungZurueck(userId: string, pruefungRef: string) {
+  const plaene = await lernplaeneLesen(userId);
+  const plan = plaene.find((p) => p.pruefungRef === pruefungRef);
+  if (!plan?.anpassung) return false;
+  // seither abgehakte Tage bleiben abgehakt
+  const erledigt = new Set(plan.tage.filter((t) => t.erledigt).map((t) => t.datum));
+  plan.tage = plan.anpassung.vorher.map((t) => ({ ...t, erledigt: t.erledigt || erledigt.has(t.datum) }));
+  plan.behalten = [...new Set([...(plan.behalten ?? []), ...plan.anpassung.von])];
+  delete plan.anpassung;
+  await planeSpeichern(userId, plaene);
+  return true;
+}
+
+/** Hinweis gelesen („Passt“): die Verteilung bleibt, der Hinweis kommt nicht wieder */
+export async function planAnpassungGesehen(userId: string, pruefungRef: string) {
+  const plaene = await lernplaeneLesen(userId);
+  const plan = plaene.find((p) => p.pruefungRef === pruefungRef);
+  if (!plan?.anpassung) return false;
+  plan.anpassung.gesehen = true;
+  await planeSpeichern(userId, plaene);
+  return true;
 }

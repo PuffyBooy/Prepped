@@ -15,6 +15,7 @@ import { useBeiAbgabe, useEntwurf, useUebung } from "./uebung-kontext";
 import WarumFalsch from "@/components/mitdenken/WarumFalsch";
 import FormelVorschau from "@/components/mitdenken/FormelVorschau";
 import { SchrittLoesenBeiAufgabe } from "@/components/schritt-loesen/SchrittLoesenKnopf";
+import { FeldHinweis, useFeldSofort } from "@/components/ueben/FeldSofort";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
 
@@ -62,7 +63,7 @@ function Rahmen({
             </>
           ) : (
             pruefen && (
-              <button type="button" className="knopf klein" onClick={pruefen} disabled={pruefenAus}>
+              <button type="button" className="knopf klein" onClick={pruefen} disabled={pruefenAus} data-pruefen>
                 {t.pruefen}
               </button>
             )
@@ -82,6 +83,8 @@ export function Lueckentext({ b }: { b: B<"lueckentext"> }) {
   const luecken = teile.filter((t) => t.art === "luecke");
   const [eingaben, setEingaben] = useEntwurf<Record<number, string>>(b.id, {});
   const [geprueft, setGeprueft] = useState(false);
+  // Schalter feld_sofort: Lücke meldet sich beim Verlassen (nur vor „Prüfen“, nie im Prüfungsmodus)
+  const sofort = useFeldSofort();
   const zeigen = geprueft && (!pruefung || abgegeben);
   const pruefen = () => {
     setGeprueft(true);
@@ -102,6 +105,7 @@ export function Lueckentext({ b }: { b: B<"lueckentext"> }) {
       nochmal={() => {
         setEingaben({});
         setGeprueft(false);
+        sofort.leeren();
       }}
     >
       <p className="bk-lueckentext-text">
@@ -112,7 +116,7 @@ export function Lueckentext({ b }: { b: B<"lueckentext"> }) {
           return (
             <span key={i} className="bk-luecke-wrap">
               <input
-                className={`bk-luecke${zeigen ? (ok ? " richtig" : " falsch") : ""}`}
+                className={`bk-luecke${zeigen ? (ok ? " richtig" : " falsch") : ""}${sofort.klasse(t.nr, geprueft)}`}
                 value={wert}
                 readOnly={geprueft}
                 size={Math.max(4, Math.min(24, t.antworten[0].length + 2))}
@@ -120,8 +124,13 @@ export function Lueckentext({ b }: { b: B<"lueckentext"> }) {
                 autoCapitalize="none"
                 autoComplete="off"
                 spellCheck={false}
-                onChange={(e) => setEingaben((x) => ({ ...x, [t.nr]: e.target.value }))}
+                onChange={(e) => {
+                  sofort.aendern(t.nr);
+                  setEingaben((x) => ({ ...x, [t.nr]: e.target.value }));
+                }}
+                onBlur={sofort.aktiv && !geprueft ? (e) => sofort.verlassen(t.nr, wert, () => antwortStimmt(wert, t.antworten), e) : undefined}
               />
+              {sofort.aktiv && !geprueft && <FeldHinweis zustand={sofort.zustand(t.nr)} />}
               {zeigen && !ok && <span className="bk-luecke-loesung">{t.antworten[0]}</span>}
               {zeigen && !ok && !pruefung && <WarumFalsch frage={lueckenSatz(teile, t.nr)} deine={wert} richtig={t.antworten} />}
             </span>
@@ -336,9 +345,10 @@ export function RichtigFalsch({ b }: { b: B<"richtigfalsch"> }) {
 /* ------------------------------ Rechnen mit Zufallszahlen ------------------------------ */
 
 export function Rechnen({ b }: { b: B<"rechnen"> }) {
-  const { melden, pruefung, abgegeben } = useUebung();
+  const { melden, pruefung, abgegeben, zahlenRunde } = useUebung();
   const t = TEXTE[useSprache()].uebungen;
-  const [runde, setRunde] = useState(0);
+  // zahlenRunde: „Nochmal mit neuen Zahlen“ der Ergebniskarte eines Übungssets (Schalter naechster_schritt), sonst 0
+  const [runde, setRunde] = useState(zahlenRunde ?? 0);
   const [eingaben, setEingaben] = useEntwurf<Record<number, string>>(b.id, {});
   const [geprueft, setGeprueft] = useState(false);
   const [tipps, setTipps] = useState<Record<number, number>>({});
@@ -346,6 +356,8 @@ export function Rechnen({ b }: { b: B<"rechnen"> }) {
   const [falschZahl, setFalschZahl] = useState<Record<number, number>>({});
   // „Anpassen“: eine Aufgabe nach der anderen, die Zahlen werden schwerer oder leichter
   const [anpassen, setAnpassen] = useState(false);
+  // Schalter feld_sofort: Ergebnisfeld meldet sich beim Verlassen (nur vor „Prüfen“, nie im Prüfungsmodus)
+  const sofort = useFeldSofort();
   const zeigen = geprueft && (!pruefung || abgegeben);
   // gleiche Zahlen am Server und im Browser (Startwert), neue Zahlen mit „Neue Zahlen“
   const aufgaben = b.aufgaben.map((a, i) => {
@@ -400,6 +412,7 @@ export function Rechnen({ b }: { b: B<"rechnen"> }) {
         setGeprueft(false);
         setTipps({});
         setRunde((r) => r + 1);
+        sofort.leeren();
       }}
     >
       <ol>
@@ -408,16 +421,21 @@ export function Rechnen({ b }: { b: B<"rechnen"> }) {
             <Md text={einsetzen(a.frage, werte, a.stellen)} />
             <div className="reihe" style={{ gap: 8, alignItems: "center" }}>
               <input
-                className={`eingabe bk-zahl${zeigen ? (ok(i) ? " richtig" : " falsch") : ""}`}
+                className={`eingabe bk-zahl${zeigen ? (ok(i) ? " richtig" : " falsch") : ""}${sofort.klasse(i, geprueft)}`}
                 inputMode="decimal"
                 value={eingaben[i] ?? ""}
                 readOnly={geprueft}
-                onChange={(e) => setEingaben((x) => ({ ...x, [i]: e.target.value }))}
+                onChange={(e) => {
+                  sofort.aendern(i);
+                  setEingaben((x) => ({ ...x, [i]: e.target.value }));
+                }}
+                onBlur={sofort.aktiv && !geprueft ? (e) => sofort.verlassen(i, eingaben[i] ?? "", () => ok(i), e) : undefined}
                 aria-label={t.ergebnisAufgabe(i + 1)}
                 placeholder={t.ergebnis}
               />
               {a.einheit && <span>{a.einheit}</span>}
               {a.stellen > 0 && <span className="leise klein">{t.nachkomma(a.stellen)}</span>}
+              {sofort.aktiv && !geprueft && <FeldHinweis zustand={sofort.zustand(i)} />}
             </div>
             {!pruefung && !geprueft && (
               <Tipps
@@ -446,7 +464,10 @@ export function Rechnen({ b }: { b: B<"rechnen"> }) {
       </ol>
       {!pruefung && !geprueft && (
         <div className="reihe" style={{ gap: 8 }}>
-          <button type="button" className="knopf geist klein" onClick={() => setRunde((r) => r + 1)}>
+          <button type="button" className="knopf geist klein" onClick={() => {
+              setRunde((r) => r + 1);
+              sofort.leeren();
+            }}>
             {t.neueZahlen}
           </button>
           <button type="button" className="knopf geist klein" onClick={() => setAnpassen(true)} title={t.anpassenTitel}>

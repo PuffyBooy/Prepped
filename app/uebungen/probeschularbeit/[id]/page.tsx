@@ -15,6 +15,7 @@ import ProbeAnsicht from "./ProbeAnsicht";
 import TutorSeitenchat, { seitenchatKontext } from "@/components/TutorSeitenchat";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { TEXTE } from "../texte";
+import { naechsterSchrittDaten } from "@/lib/naechster-schritt-server";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: TEXTE[await spracheAktuell()].titel, ...kiMeta(true) };
@@ -31,7 +32,14 @@ export default async function ProbeSeite({ params }: Props) {
   if (!p) notFound();
   // Probe-Matura (art „matura“) hat eine eigene Ansicht mit Teilen und Pause
   if (p.probe.art === "matura") redirect(`/uebungen/probe-matura/${p.probe.id}`);
-  const [namen, vorige, rechnerAn] = await Promise.all([fachNamen(), p.probe.status === "abgegeben" ? vorigeProbe(ich.id, p.probe.fach, p.probe.id) : null, funktionAn("notenrechner")]);
+  const abgegeben = p.probe.status === "abgegeben";
+  const [namen, vorige, rechnerAn, schritt] = await Promise.all([
+    fachNamen(),
+    abgegeben ? vorigeProbe(ich.id, p.probe.fach, p.probe.id) : null,
+    funktionAn("notenrechner"),
+    // Schalter naechster_schritt: erst nach der Abgabe (vorher gibt es keine Rückmeldung)
+    abgegeben ? naechsterSchrittDaten(ich, { fach: p.probe.fach, themen: p.set.themen }) : null,
+  ]);
   return (
     <main className="seite" style={{ maxWidth: 820 }} {...KI_ATTR}>
       <div className="reihe" style={{ justifyContent: "space-between", gap: 8 }}>
@@ -67,6 +75,7 @@ export default async function ProbeSeite({ params }: Props) {
         ergebnis={p.ergebnis}
         vorige={vorige && vorige.punkte !== null ? { punkte: vorige.punkte, maxPunkte: vorige.maxPunkte, note: vorige.note } : null}
         rechnerAn={rechnerAn}
+        schritt={schritt}
       />
       {/* Tutor erst beim Ergebnis – nie, solange die Probeschularbeit läuft oder gebaut wird */}
       {p.probe.status === "abgegeben" && (

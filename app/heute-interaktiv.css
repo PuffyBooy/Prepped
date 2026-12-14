@@ -1,0 +1,47 @@
+/*
+ * „Heute“ – Ausbau interaktives Lernen: Zeile „gestern“ (heute_gestern), Kurz-Revanche (fehler_revanche),
+ * Hinweis „Lernplan angepasst“ (plan_anpassen; auch auf /uebungen/dranbleiben). Nur Tokens (hell und dunkel).
+ * Bewegung nur, wenn weder Gerät noch Konto („Bewegung reduzieren“, html[data-bewegung="ruhig"]) Ruhe wollen.
+ */
+
+/* heute_gestern: Zeile unter dem Gruß mit Knopf */
+.hg-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.hg-zeile .lead { margin: 0; }
+.hg-zeile .knopf { flex: none; }
+
+/* fehler_revanche */
+.rv-karte { border-left: 4px solid var(--lime-tief); }
+.rv-unter { margin: 0; }
+.rv-aufgabe { min-width: 0; overflow-wrap: anywhere; }
+.rv-unten { justify-content: space-between; gap: 8px; }
+.rv-rueck { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 12px 14px; border-radius: 12px; border-left: 4px solid var(--ink); background: var(--paper); }
+.rv-rueck .knopf { margin-left: auto; }
+.rv-rueck.richtig, .rv-rueck.gelernt { border-left-color: var(--lime-tief); background: var(--merke-bg); }
+.rv-rueck.falsch { border-left-color: var(--warn); background: var(--warn-soft); }
+
+/* plan_anpassen: Hinweis mit wandernden Pfeilen */
+.pa-hinweis { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 14px; align-items: center; padding: 14px 16px; border: 1px solid var(--line); border-left: 4px solid var(--lime-tief); border-radius: var(--r-kasten, 14px); background: var(--merke-bg); }
+.pa-text { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.pa-knoepfe { grid-column: 1 / -1; gap: 8px; justify-content: flex-end; }
+.pa-pfeile { display: inline-flex; gap: 3px; }
+.pa-pfeile i { width: 10px; height: 10px; border-radius: 3px; background: var(--lime-tief); }
+.pa-pfeile i:nth-child(2) { opacity: 0.7; }
+.pa-pfeile i:nth-child(3) { opacity: 0.4; }
+.lp-tag.pa-verschoben { background: transparent; border-style: dashed; }
+.lp-tag.pa-verschoben .lp-inhalt { color: var(--muted); }
+.pa-dazu { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; font: 600 11px/1.6 var(--f-mono); text-transform: uppercase; letter-spacing: 0.04em; background: var(--merke-bg); color: var(--ink); border: 1px solid var(--lime-tief); }
+@media (max-width: 520px) { .pa-knoepfe { justify-content: flex-start; } }
+
+@keyframes pa-rein { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes pa-wandern { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
+@keyframes pa-ankommen { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-bewegung="ruhig"]) .pa-hinweis { animation: pa-rein 0.35s ease both; }
+  :root:not([data-bewegung="ruhig"]) .pa-pfeile i { animation: pa-wandern 0.9s ease-in-out 2; }
+  :root:not([data-bewegung="ruhig"]) .pa-pfeile i:nth-child(2) { animation-delay: 0.1s; }
+  :root:not([data-bewegung="ruhig"]) .pa-pfeile i:nth-child(3) { animation-delay: 0.2s; }
+  :root:not([data-bewegung="ruhig"]) .pa-neu { animation: pa-ankommen 0.6s ease both; }
+}
+:root[data-bewegung="voll"] .pa-hinweis { animation: pa-rein 0.35s ease both; }
+:root[data-bewegung="voll"] .pa-pfeile i { animation: pa-wandern 0.9s ease-in-out 2; }
+:root[data-bewegung="voll"] .pa-neu { animation: pa-ankommen 0.6s ease both; }

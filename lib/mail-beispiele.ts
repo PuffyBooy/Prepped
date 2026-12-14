@@ -11,9 +11,11 @@ import {
   mailEinladung,
   mailEmailBestaetigen,
   mailEmailGeaendert,
+  mailKontoInaktiv,
   mailElternZustimmung,
   mailElternPlusAnfrage,
   mailPlusBestaetigung,
+  mailPlusDoppelt,
   mailLehrkraftPruefung,
   mailPasswortGeaendert,
   mailPasswortVergessen,
@@ -42,6 +44,7 @@ export function mailBeispiele(seite: string): { schluessel: string; name: string
     ["passwort", "Passwort vergessen", mailPasswortVergessen("lena.huber", `${s}/passwort-neu?token=beispiel`)],
     ["passwort-geaendert", "Passwort geändert", mailPasswortGeaendert("lena.huber", `${s}/passwort-vergessen`)],
     ["email-geaendert", "E-Mail-Adresse geändert", mailEmailGeaendert("lena.huber", "lena.alt@example.at", "lena@example.at")],
+    ["konto-inaktiv", "Inaktives Konto: Vorwarnung vor dem Löschen", mailKontoInaktiv({ name: "Lena", benutzername: "lena.huber", tage: 30, datumText: "13.1.2027", datumTextEn: "13 Jan 2027", url: `${s}/login` })],
     ["zugang", "Zugang angelegt", mailZugangAngelegt("ben.gruber", "m.berger", "6B", `${s}/passwort-neu?token=beispiel&neu=1`, "mitglied")],
     [
       "eltern",
@@ -62,6 +65,11 @@ export function mailBeispiele(seite: string): { schluessel: string; name: string
       "plus-bestaetigung-eltern",
       "Plus: Kaufbestätigung (Eltern)",
       mailPlusBestaetigung({ name: "", eltern: true, kind: "Lena", preis: "6,99 €", intervall: "pro Monat", beginnText: "13.12.2026", bisText: "13.1.2027", zustimmungText: "13. Dez. 2026, 14:05", url: `${s}/eltern/plus/verwalten?t=beispiel`, testmodus: true, managedPayments: false }),
+    ],
+    [
+      "plus-doppelt",
+      "Plus: doppelt bezahlt, Geld zurück",
+      mailPlusDoppelt({ name: "", eltern: true, kind: "Lena", erstattet: true, testmodus: true, url: `${s}/hilfe` }),
     ],
     ["klasse", "In Klasse aufgenommen", mailBauen({
       betreff: "Du bist jetzt in der 6B",

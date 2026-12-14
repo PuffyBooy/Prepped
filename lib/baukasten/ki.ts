@@ -2,11 +2,11 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
-import { bloeckeFlach, bloeckeZuText, kiBlockSchema, kiBloeckeUebernehmen, MATHE_TYPEN, type Block, type BlockTyp, type SeitenBlock } from "@/lib/bloecke";
+import { bloeckeFlach, bloeckeZuText, kiBlockSchema, istPhysikTyp, kiBloeckeUebernehmen, MATHE_TYPEN, type Block, type BlockTyp, type SeitenBlock } from "@/lib/bloecke";
 import { db } from "@/lib/db";
 import { kiNutzung } from "@/lib/db/schema";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
-import { BAUSTEINE_TEXT, kostenMikro, MATHE_BAUSTEINE_TEXT, materialTeile, SIMULATION_TEXT, URHEBER_REGEL } from "@/lib/ki-bau";
+import { BAUSTEINE_TEXT, kostenMikro, MATHE_BAUSTEINE_TEXT, materialTeile, MOLEKUEL_TEXT, physikKiText, REAKTION_TEXT, SIMULATION_TEXT, URHEBER_REGEL, BEGRIFFSNETZ_TEXT, KARTE_TEXT } from "@/lib/ki-bau";
 import { DATEN_REGEL, datenText } from "@/lib/ki-sicher";
 import { protokollieren } from "@/lib/protokoll";
 import type { AktuellerNutzer } from "@/lib/session";
@@ -41,7 +41,8 @@ export type KiAktion = keyof typeof KI_AKTIONEN;
 const UEBUNGEN: BlockTyp[] = ["quiz", "aufgaben", "lueckentext", "richtigfalsch", "zuordnen"];
 const ERGAENZEN: BlockTyp[] = ["ueberschrift", "text", "kasten", "quiz", "aufgaben"];
 /** Block-Typen, die die KI überhaupt schreiben kann (kiBlockSchema ohne „behalten“, „video-stelle“) */
-const KI_TYPEN = new Set<string>(kiBlockSchema.options.map((o) => o.shape.typ.value).filter((t) => t !== "behalten" && t !== "video-stelle"));
+// Bilder-Bausteine nicht: ihre Bilder kämen hier nicht zurück (Bild-Wünsche löst nur der Seitenbau auf)
+const KI_TYPEN = new Set<string>(kiBlockSchema.options.map((o) => o.shape.typ.value).filter((t) => t !== "behalten" && t !== "video-stelle" && t !== "bild_antippen" && t !== "bilder_quiz"));
 /** „Eigener Wunsch“: die häufigsten Inhalts- und Übungsarten; dazu kommen die Typen des gewählten Blocks */
 /** „Mach daraus eine Lernseite“: die Bausteine des Einfach-Modus (ohne Bild – das schreibt die KI nicht) */
 const LERNSEITE: BlockTyp[] = ["ueberschrift", "text", "kasten", "lernkarten", "quiz"];
@@ -125,6 +126,14 @@ export async function kiBaustein(
     ...(typen.some((t) => (MATHE_TYPEN as string[]).includes(t)) ? [{ type: "text" as const, text: MATHE_BAUSTEINE_TEXT }] : []),
     // Schalter simulationen: nur, wenn eine Simulation bearbeitet wird (ohne Schalter gibt es sie nicht in der Palette)
     ...(typen.includes("simulation") ? [{ type: "text" as const, text: SIMULATION_TEXT }] : []),
+    // Paket C Physik: nur die Physik-Bausteine, die gerade bearbeitet werden (ohne Schalter gibt es sie nicht in der Palette)
+    ...(typen.some(istPhysikTyp) ? [{ type: "text" as const, text: physikKiText({ bewegung: typen.includes("bewegung"), kraefte: typen.includes("kraefte"), welle: typen.includes("welle") }, false) }] : []),
+    // Schalter molekuel / reaktionsgleichung: nur, wenn ein solcher Baustein bearbeitet wird
+    ...(typen.includes("molekuel") ? [{ type: "text" as const, text: MOLEKUEL_TEXT }] : []),
+    ...(typen.includes("reaktionsgleichung") ? [{ type: "text" as const, text: REAKTION_TEXT }] : []),
+    // Schalter karte bzw. begriffsnetz: nur, wenn so ein Baustein bearbeitet wird (ohne Schalter nicht in der Palette)
+    ...(typen.includes("karte") ? [{ type: "text" as const, text: KARTE_TEXT }] : []),
+    ...(typen.includes("begriffsnetz") ? [{ type: "text" as const, text: BEGRIFFSNETZ_TEXT }] : []),
     { type: "text", text: `Aufgabe: ${KI_AKTIONEN[d.aktion].auftrag}` },
     ...(d.aktion === "wunsch"
       ? [

@@ -30,6 +30,7 @@ import {
   meldungAntwortEn,
   passwortGeaendertEn,
   passwortVergessenEn,
+  kontoInaktivEn,
   pruefungBaldEn,
   startphaseEndetEn,
   willkommenEn,
@@ -591,6 +592,30 @@ export function mailPasswortGeaendert(name: string, url: string): MailInhalt {
   );
 }
 
+/**
+ * Vorwarnung vor dem Löschen eines inaktiven Kontos (lib/inaktive-konten.ts): seit 24 Monaten nicht angemeldet,
+ * in `tage` Tagen wird gelöscht – außer die Person meldet sich vorher an.
+ */
+export function mailKontoInaktiv(d: { name: string; benutzername: string; tage: number; datumText: string; datumTextEn: string; url: string }): MailInhalt {
+  return mitEn(
+    mailBauen({
+      betreff: `Dein Prepped-Konto wird in ${d.tage} Tagen gelöscht`,
+      vorschau: "Melde dich einfach an, dann bleibt es.",
+      ueberzeile: "Dein Konto",
+      titel: `In ${d.tage} Tagen löschen wir dein Konto.`,
+      unterzeile: `Frühestens am ${d.datumText}`,
+      absaetze: [
+        `Hallo ${d.name}, du hast dich seit über zwei Jahren nicht mehr bei Prepped angemeldet. Damit wir keine Daten aufheben, die niemand mehr braucht, löschen wir dein Konto (Benutzername: ${d.benutzername}) samt allen Daten in ${d.tage} Tagen.`,
+        "Willst du es behalten? Dann melde dich einfach einmal an – mehr musst du nicht tun.",
+      ],
+      knopf: ["Anmelden und Konto behalten", d.url],
+      linkZeigen: false,
+      grund: "Du bekommst diese Mail einmal, weil dein Konto seit 24 Monaten nicht benutzt wurde.",
+    }),
+    kontoInaktivEn(d),
+  );
+}
+
 export function mailEmailGeaendert(name: string, alt: string, neu: string): MailInhalt {
   return mitEn(
     mailBauen({
@@ -1125,6 +1150,35 @@ export function mailPlusBestaetigung(d: PlusBestaetigungDaten): MailInhalt {
     grund: sie ? "Sie bekommen diese Mail, weil Sie bei Prepped Plus für Ihr Kind gekauft haben." : "Du bekommst diese Mail, weil du bei Prepped Plus gekauft hast.",
   });
   return sie ? de : mitEn(de, plusBestaetigungEn(d));
+}
+
+/**
+ * Doppelt bezahlt (lib/zahlung-stripe.ts → doppeltesAboBeenden): Die Person hatte schon ein laufendes Plus-Abo, das
+ * zweite wurde sofort beendet und die Zahlung erstattet. Geht an die Person, die das zweite Abo bezahlt hat.
+ */
+export function mailPlusDoppelt(d: { name: string; eltern: boolean; kind?: string; erstattet: boolean; testmodus: boolean; url: string }): MailInhalt {
+  const sie = d.eltern;
+  const kind = roh(d.kind ?? "Ihr Kind");
+  const geld = d.erstattet
+    ? sie
+      ? "Den Betrag haben wir Ihnen vollständig zurückerstattet. Je nach Bank dauert es ein paar Tage, bis er wieder auf Ihrem Konto ist."
+      : "Den Betrag haben wir dir vollständig zurückerstattet. Je nach Bank dauert es ein paar Tage, bis er wieder da ist."
+    : "Es wurde nichts abgebucht.";
+  return mailBauen({
+    betreff: sie ? `Plus für ${kind} war schon bezahlt – Geld zurück` : "Plus war schon bezahlt – Geld zurück",
+    vorschau: sie ? "Das zweite Abo ist beendet, Plus läuft über das erste weiter." : "Das zweite Abo ist beendet, dein Plus läuft weiter.",
+    ueberzeile: d.testmodus ? "Plus · Testmodus" : "Plus",
+    titel: sie ? `${kind} hatte Plus schon.` : "Du hattest Plus schon.",
+    absaetze: [
+      sie
+        ? `Guten Tag! Für ${kind} lief bereits ein Plus-Abo, als Sie bezahlt haben. Damit nichts doppelt abgebucht wird, haben wir Ihr neues Abo sofort beendet. ${geld} Plus bleibt über das bestehende Abo aktiv.`
+        : `Hallo ${roh(d.name)}, für dein Konto lief schon ein Plus-Abo, als du bezahlt hast. Damit nichts doppelt abgebucht wird, haben wir das neue Abo sofort beendet. ${geld} Dein Plus läuft über das bestehende Abo weiter.`,
+    ],
+    hinweis: d.testmodus ? [TESTMODUS_TEXT, "info"] : undefined,
+    knopf: ["Fragen? Zur Hilfe", d.url],
+    linkZeigen: false,
+    grund: sie ? "Sie bekommen diese Mail, weil Sie bei Prepped Plus für Ihr Kind bezahlt haben." : "Du bekommst diese Mail, weil du bei Prepped Plus bezahlt hast.",
+  });
 }
 
 /**

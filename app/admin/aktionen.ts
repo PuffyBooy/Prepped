@@ -16,7 +16,7 @@ import { db } from "@/lib/db";
 import { einladung, klasse, material, pruefung, themaSichtbarkeit, user, wunsch, session } from "@/lib/db/schema";
 import { ANFRAGE_STATUS, anfrageLoeschen, anfrageStatusSetzen } from "@/lib/anfragen";
 import { datenAufraeumen } from "@/lib/aufraeumen";
-import { betreiberSpeichern, type Betreiber } from "@/lib/rechtliches";
+import { betreiberSpeichern, KI_EU_WEG, type Betreiber } from "@/lib/rechtliches";
 import { DATEI_MB, MAX_SEITEN, materialEinstellungenSpeichern, STT_MODELLE, STT_SPRACHEN, VERKLEINERN_VIDEO, VIDEO_MB } from "@/lib/material-einstellungen";
 import { allesVerkleinern } from "@/lib/verkleinern";
 import { EINGEFUEGT_MAX, EINGEFUEGT_MIN, materialAusText } from "@/lib/material";
@@ -460,7 +460,8 @@ export async function rechtlichesSpeichern(_vorher: Ergebnis | null, formular: F
     };
     return { ok: false, text: `Bitte prüfe ${namen[String(feld)] ?? "die Angaben"}.` };
   }
-  const d = geprueft.data;
+  // „KI über einen EU-Anbieter“ nur, wenn der Code wirklich einen EU-Weg hat (lib/rechtliches.ts KI_EU_WEG) – sonst nie „EU“ speichern
+  const d = { ...geprueft.data, kiRegion: KI_EU_WEG ? geprueft.data.kiRegion : "" };
   await protokollieren("info", "einstellungen", "Impressum/Datenschutz-Angaben geändert", wer(ich));
   await betreiberSpeichern(Object.fromEntries(felder.map((f) => [f, d[f] || null])) as Betreiber);
   revalidatePath("/admin", "layout");

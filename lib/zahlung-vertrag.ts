@@ -43,6 +43,11 @@ export type BezahlStand = {
   abo: AboAnzeige | null;
   /** Schüler:in (Rolle „mitglied“): Auswahl „selbst (volljährig)“ oder „Eltern zahlen“ zeigen */
   elternWahl: boolean;
+  /**
+   * Darf die Person selbst zahlen? false = bekannt minderjährig (Schüler:in ohne „mindestens 14“ oder mit
+   * Eltern-Zustimmung) – dann nur „Eltern zahlen“. Lehrkräfte immer true.
+   */
+  selbstMoeglich: boolean;
   /** bekannte Eltern-Adresse (aus der Zustimmung unter 14) zum Vorausfüllen, sonst null */
   elternEmail: string | null;
   /** offene Anfrage an die Eltern (Mail verschickt, noch nicht bezahlt) */

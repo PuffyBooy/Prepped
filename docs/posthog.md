@@ -4,7 +4,9 @@ Prepped misst mit [PostHog](https://posthog.com) (EU-Cloud, Frankfurt), wie die 
 den Weg von der Startseite bis zur fertigen Registrierung und maskierte Sitzungsaufzeichnungen.
 
 **Nur mit Einwilligung „Statistik“** im Cookie-Banner. Nie für Schüler:innen, die nicht „mindestens 14“ angegeben haben,
-nie für Konten, die eine Lehrkraft für ihre Klasse angelegt hat (`klassen_mitglied.von_lehrkraft_angelegt`), nie in
+nie für Konten mit Schulbezug (`hatSchulbezug` in `lib/nutzung.ts`: Rolle Lehrkraft, `schul_mitglied` jeder Rolle,
+`user.haupt_schule_id`, Mitglied einer offiziellen Klasse oder einer Klasse/Gruppe mit Schule, von der Lehrkraft angelegt,
+Lehrkraft eines Kurses – gilt für Browser und Server-Ereignisse; das Cookie-Banner sagt bei „Statistik“ „bei Schulkonten aus“), nie in
 Demo-Konten oder beim „Als Nutzer ansehen“. Autocapture schickt Klicks **ohne** den sichtbaren Text der Elemente
 (`mask_all_text: true`), Eingaben nie. Nie auf `test.`/`test-sc.`/`staging.`-Adressen. Auf
 Schul-Installationen (`SCHUL_INSTALLATION`, z. B. sacrecoeur.prepped.at) nur mit zusätzlich `POSTHOG_SCHULE=ja` (siehe unten).
