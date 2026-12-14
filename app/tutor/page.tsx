@@ -8,7 +8,10 @@ import FrageEinsetzen from "@/components/mitdenken/FrageEinsetzen";
 
 export const metadata: Metadata = { title: "Tutor" };
 
-/** frage: von der Sofort-Suche („Frag den Tutor“) – steht dann im Eingabefeld, nicht abgeschickt (Schalter „mitdenken“) */
+/**
+ * frage: von der Sofort-Suche („Frag den Tutor“, Schalter „mitdenken“) oder von „Mit dem Tutor klären“ bei einer Lücke
+ * (Schalter „erklaer_zurueck“) – steht dann im Eingabefeld, nicht abgeschickt
+ */
 type Props = { searchParams: Promise<TutorParams & { frage?: string | string[] }> };
 
 /** Der große Tutor: Fragen zum ganzen eigenen Stoff, mit den bisherigen Gesprächen links. */
@@ -19,7 +22,7 @@ export default async function TutorSeite({ searchParams }: Props) {
   return (
     <>
       <TutorAnsicht ich={ich} sp={sp} />
-      {frage && !ich.ansichtVon && (await schalterAn("mitdenken", ich)) && <FrageEinsetzen frage={frage} />}
+      {frage && !ich.ansichtVon && ((await schalterAn("mitdenken", ich)) || (await schalterAn("erklaer_zurueck", ich))) && <FrageEinsetzen frage={frage} />}
       {(await hinweisOffen(ich, "tutor")) && <SeitenTour id="tutor" />}
     </>
   );

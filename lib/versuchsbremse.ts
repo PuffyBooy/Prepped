@@ -68,6 +68,8 @@ export const GRENZEN = {
   uebungBewerten: { max: 10, minuten: 1 },
   // „Warum falsch?“ mit KI (app/uebungen/warum-falsch.ts) – nur wenn keine Regel passt
   warumFalsch: { max: 10, minuten: 1 },
+  // „Erklär's mir zurück“ (lib/erklaer-zurueck.ts): eine Bewertung braucht viel Lernstoff
+  erklaerZurueck: { max: 6, minuten: 5 },
   rechnungFoto: { max: 6, minuten: 10 },
   textKorrektur: { max: 5, minuten: 10 },
   fehlerSet: { max: 4, minuten: 60 },

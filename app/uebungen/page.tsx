@@ -18,6 +18,7 @@ import SeitenHinweis from "@/components/SeitenHinweis";
 import TutorSeitenchat, { seitenchatKontext } from "@/components/TutorSeitenchat";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { datumMitZeitIn, TEXTE } from "./texte";
+import { TEXTE as ERKLAER_TEXTE } from "./erklaeren/texte";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: TEXTE[await spracheAktuell()].uebersicht.titel };
@@ -40,7 +41,7 @@ export default async function UebungenSeite() {
   const fachName = (slug: string) => faecher.find((f) => f.slug === slug)?.name ?? slug;
   const zuletzt = await zuletztGelernt(ich.id, await faecherLesen(await inhaltOptionen(ich)), 6);
   // Etappe 14: Probeschularbeit, Notenrechner, Dranbleiben – nur mit Schalter (lib/schalter.ts)
-  const [probeAn, rechnerAn, zielAn] = await Promise.all([funktionAn("probeschularbeit"), funktionAn("notenrechner"), funktionAn("tagesziel")]);
+  const [probeAn, rechnerAn, zielAn, erklaerAn] = await Promise.all([funktionAn("probeschularbeit"), funktionAn("notenrechner"), funktionAn("tagesziel"), funktionAn("erklaer_zurueck")]);
   const stand = zielAn ? await dranbleibenStand(ich.id) : null;
 
   return (
@@ -86,6 +87,17 @@ export default async function UebungenSeite() {
               {t.probeTitel} {plus.plus.probetest && <PlusAbzeichen titel={plus.titel} />} <BetaAbzeichen />
             </b>
             <span>{t.probeText}</span>
+          </Link>
+        )}
+        {erklaerAn && (
+          <Link href="/uebungen/erklaeren" className="uebung-kachel" data-test="einstieg-erklaer-zurueck">
+            <span className="uebung-kachel-symbol" aria-hidden>
+              <Ikon name="mikrofon" />
+            </span>
+            <b>
+              {ERKLAER_TEXTE[sprache].titel} <BetaAbzeichen />
+            </b>
+            <span>{ERKLAER_TEXTE[sprache].kachelText}</span>
           </Link>
         )}
         {rechnerAn && (

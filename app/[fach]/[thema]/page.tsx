@@ -26,9 +26,11 @@ import { darfThemaBearbeiten } from "@/lib/stoff";
 import { inhaltOptionen } from "@/lib/zugang";
 import { fachTypLesen } from "@/lib/fach-typ-speicher";
 import SprachEinstieg from "@/components/sprachen/SprachEinstieg";
+import SchalterBeta from "@/components/SchalterBeta";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { meldung } from "@/lib/texte/meldungen";
 import { datumIn, TEXTE } from "../texte";
+import { TEXTE as ERKLAER_TEXTE } from "@/app/uebungen/erklaeren/texte";
 
 type Props = { params: Promise<{ fach: string; thema: string }> };
 
@@ -113,6 +115,12 @@ export default async function ThemaSeite({ params }: Props) {
             </Link>
           )}
           {!nutzer.ansichtVon && an.has("ki_tutor") && <ErklaerKnopf fach={fach.slug} thema={thema.titel} />}
+          {/* „Erklär's mir zurück“ (Schalter erklaer_zurueck, /uebungen/erklaeren) */}
+          {!nutzer.ansichtVon && an.has("uebungen") && an.has("erklaer_zurueck") && (
+            <Link href={`/uebungen/erklaeren?thema=${encodeURIComponent(thema.id)}`} className="knopf geist klein" title={ERKLAER_TEXTE[sprache].knopfTitel} data-test="einstieg-erklaer-zurueck">
+              <Ikon name="mikrofon" groesse={16} /> {ERKLAER_TEXTE[sprache].titel} <SchalterBeta schalter="erklaer_zurueck" />
+            </Link>
+          )}
         </div>
       </header>
 
