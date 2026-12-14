@@ -376,9 +376,18 @@ span.haken-box.leer { background: var(--card); }
 .leer-zustand.tutor-leer p { font-size: 14px; }
 .tutor-leer-chips { display: grid; gap: 6px; justify-items: start; }
 
-/* ---------- Hochladen: „Bist du mindestens 14?“ vor dem KI-Bau (components/AlterFenster.tsx) ---------- */
-.alter-fenster { gap: 10px; border: 2px solid var(--rand); background: var(--accent-soft); box-shadow: var(--schatten-sticker); }
-.alter-fenster h2 { margin: 0; font-size: 20px; }
-.alter-fenster > p { margin: 0; max-width: 62ch; }
-.alter-fenster .eltern-bereich .reihe { flex-wrap: wrap; }
-.alter-fenster .eltern-bereich .eingabe { flex: 1 1 220px; min-width: 0; }
+/* ---------- „Bist du mindestens 14?“ für ältere Schüler-Konten ohne Antwort (components/AlterFrageFenster.tsx) ---------- */
+.alter-dialog { width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; border: 2px solid var(--rand); }
+.alter-dialog::backdrop { background: rgba(17, 17, 17, 0.55); }
+.alter-dialog-innen { gap: 12px; padding: 26px 26px 22px; }
+.alter-dialog-innen h2 { font-size: 24px; line-height: 1.2; }
+.alter-dialog-innen > p { margin: 0; }
+.alter-dialog-bild { font-size: 40px; line-height: 1; }
+.alter-dialog-knoepfe { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.alter-dialog-knoepfe .knopf { flex: 1 1 180px; justify-content: center; }
+.alter-dialog .eltern-bereich .reihe { flex-wrap: wrap; }
+.alter-dialog .eltern-bereich .eingabe { flex: 1 1 220px; min-width: 0; max-width: none !important; }
+@media (max-width: 480px) {
+  .alter-dialog-innen { padding: 20px 18px 18px; }
+  .alter-dialog-innen h2 { font-size: 21px; }
+}

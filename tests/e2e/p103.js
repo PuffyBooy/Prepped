@@ -104,7 +104,7 @@ function aufraeumen() {
     await r.click('#weiter');
     await r.locator('#klassenCode').waitFor({ state: 'visible', timeout: 8000 });
     await r.fill('#klassenCode', CODE);
-    await r.locator('input[name=hinweisGelesen]').check();
+    await r.locator('input[name=mind14][value=ja]').check(); await r.locator('input[name=hinweisGelesen]').check();
     await r.getByRole('button', { name: 'Account anlegen' }).click();
     await r.waitForURL(/\/registrieren\/bestaetigen/, { timeout: 20000 }).catch(() => {});
     pruef(sql(`select coalesce(benutzername_schluessel, '-') from "user" where username = 'p103.mia'`) === 'p103mia', 'Registrieren setzt benutzername_schluessel = p103mia');

@@ -60,7 +60,7 @@ const C = "(select id from \"user\" where username='schueler.c')";
   await r.locator('#klassenCode').waitFor({ state: 'visible', timeout: 5000 });
   pruef((await text(r, 'h1')) === 'Schule und Klasse' && !(await r.locator('#vorname').isVisible()), 'Schritt 2: Schule und Klasse (Schritt 1 ausgeblendet)');
   await r.fill('#klassenCode', 'Mathe 9a');
-  await r.locator('input[name=hinweisGelesen]').check();
+  await r.locator('input[name=mind14][value=ja]').check(); await r.locator('input[name=hinweisGelesen]').check();
   const mv = mails().length;
   await r.getByRole('button', { name: /Account anlegen/ }).click();
   await r.waitForURL(/\/registrieren\/bestaetigen\?weiter=%2Fabgaben$/, { timeout: 15000 });

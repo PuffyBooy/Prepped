@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import AlterFenster from "@/components/AlterFenster";
 import SchalterBeta from "@/components/SchalterBeta";
 import StoffBauKarten from "@/components/StoffBauKarten";
 import { HochladenFormular } from "@/components/StoffHochladen";
 import { schuelerKiEinwilligungGrund } from "@/lib/einwilligung";
-import { elternAnzeige, kiSperreStreng } from "@/lib/eltern";
+import { kiSperreStreng } from "@/lib/eltern";
 import { gruppeAusLink } from "@/lib/gruppen-link";
 import { gruppenPfad } from "@/lib/kurz-id";
 import { uploadSperre } from "@/lib/kostenbremse";
@@ -46,17 +45,15 @@ export default async function GruppeHochladenSeite({ params }: Props) {
     stoffBauListe(ich.id, { klasseId: g.id }),
     stapelAnzeige(ich),
     maxDateiMb(ich.rolle),
-    kiSperreStreng(ich),
+    // Kinderschutz streng (wie die Upload-Adressen, lib/selbst-bauen.ts / lib/schueler-upload.ts): ohne „mindestens 14“ wie unter 14
+    kiSperreStreng(ich).then((s) => s?.text ?? null),
     schuelerKiEinwilligungGrund(ich),
     uploadSperre(ich),
   ]);
   // Eltern-Zustimmung fehlt (lib/eltern.ts), KI-Einwilligung fehlt (lib/einwilligung.ts – die Dateien gehen an die KI)
   // oder Kostenbremse: gar nicht erst hochladen lassen, den Grund zeigen. Die Upload-Adressen prüfen dasselbe.
   // Stapel pro Monat voll: das Formular zeigt die freundliche Meldung selbst (grenzen).
-  // Alter/Eltern (streng: ohne „mindestens 14“ wie unter 14, lib/eltern.ts kiSperreStreng): statt einer roten Meldung
-  // gleich zu Beginn das Fenster mit der Frage bzw. dem Eltern-Schritt (components/AlterFenster.tsx). Lehrkräfte: nie.
-  const alterStart = eltern && !ich.ansichtVon ? await elternAnzeige(ich.id) : null;
-  const gesperrt = (alterStart ? null : (eltern?.text ?? null)) ?? einwilligung ?? sperre;
+  const gesperrt = eltern ?? einwilligung ?? sperre;
   const sprache = await spracheAktuell();
   const t = TEXTE[sprache].hochladen;
 
@@ -74,40 +71,43 @@ export default async function GruppeHochladenSeite({ params }: Props) {
         <p className="lead">{t.lead}</p>
       </header>
 
-      {/* „Bist du mindestens 14?“ bzw. Eltern-Zustimmung vor allem anderen – erst danach Hinweise und Formular */}
-      <AlterFenster start={alterStart}>
-        <section className="panel stapel klein" id="hinweis-upload" style={{ gap: 6 }}>
-          <b>{t.bevor}</b>
-          <ul className="einfach-liste">
-            {t.regeln.map((regel) => (
-              <li key={regel}>{regel}</li>
-            ))}
-          </ul>
-        </section>
+      <section className="panel stapel klein" id="hinweis-upload" style={{ gap: 6 }}>
+        <b>{t.bevor}</b>
+        <ul className="einfach-liste">
+          {t.regeln.map((regel) => (
+            <li key={regel}>{regel}</li>
+          ))}
+        </ul>
+      </section>
 
-        {gesperrt && (
-          <p className="meldung fehler" data-test="upload-gesperrt">
-            {meldung(gesperrt, sprache)}
-            {gesperrt === einwilligung && (
-              <>
-                {" "}
-                <Link href="/tutor">{t.zumTutor}</Link>
-              </>
-            )}
-          </p>
-        )}
+      {gesperrt && (
+        <p className="meldung fehler" data-test="upload-gesperrt">
+          {meldung(gesperrt, sprache)}
+          {eltern && gesperrt === eltern && (
+            <>
+              {" "}
+              <Link href="/konto/daten#eltern">{t.zumKonto}</Link>
+            </>
+          )}
+          {!eltern && einwilligung && (
+            <>
+              {" "}
+              <Link href="/tutor">{t.zumTutor}</Link>
+            </>
+          )}
+        </p>
+      )}
 
-        <HochladenFormular
-          faecher={[]}
-          pruefungen={[]}
-          accept={ACCEPT}
-          maxMb={maxMb}
-          aus={Boolean(gesperrt)}
-          starten={gruppeStapelStartenAktion.bind(null, g.id)}
-          grenzen={grenzen}
-          gruppeId={g.id}
-        />
-      </AlterFenster>
+      <HochladenFormular
+        faecher={[]}
+        pruefungen={[]}
+        accept={ACCEPT}
+        maxMb={maxMb}
+        aus={Boolean(gesperrt)}
+        starten={gruppeStapelStartenAktion.bind(null, g.id)}
+        grenzen={grenzen}
+        gruppeId={g.id}
+      />
       <StoffBauKarten
         gruppe
         seitenLink={`${gruppenPfad(g)}/hochladen/vorschau/`}

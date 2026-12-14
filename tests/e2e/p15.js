@@ -42,7 +42,7 @@ const C = "(select id from \"user\" where username='schueler.c')";
   await r.fill('#benutzername', 'lia.link'); await r.fill('#email', 'lia@x.at');
   await r.fill('#passwort', 'liapasswort1');
   await r.click('#weiter');
-  await r.locator('input[name=hinweisGelesen]').check();
+  await r.locator('input[name=mind14][value=ja]').check(); await r.locator('input[name=hinweisGelesen]').check();
   await r.locator('button[type=submit]').click();
   await r.waitForURL(/\/registrieren\/bestaetigen/, { timeout: 15000 });
   await r.click('#spaeter');

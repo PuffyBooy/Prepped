@@ -1,28 +1,39 @@
-// „Bist du mindestens 14?“ beim Hochladen, BEVOR die KI baut (components/AlterFenster.tsx, components/ElternBereich.tsx,
-//   lib/eltern.ts kiSperreStreng/elternPflichtAn, lib/selbst-bauen.ts, lib/schueler-upload.ts, app/hochladen,
-//   app/gruppen/[id]/hochladen). Regel: Schüler:innen ohne mind14 = true zählen wie unter 14 (auch mind14 = null), außer
-//   die Eltern haben zugestimmt (eltern_ok_am) – unabhängig vom Schalter „eltern_zustimmung“ (hier für schueler.a aus:
-//   kein Tester, Stufe „tester“).
-// 1 mind14 = null: Fenster mit der Frage auf /hochladen und /gruppen/…/hochladen statt Hinweisen und Formular;
-//   Upload am Server abgelehnt (403, selbst=1 und gruppe=…)
-// 2 „Ja“ → Fenster weg, Formular sofort da (ohne Neuladen), mind14 = true; Upload am Server erlaubt
-// 3 mind14 = false (Antwort „Nein“): Eltern-Schritt (Adresse, Hinweis „bis deine Eltern zugestimmt haben …“), Mail an die
-//   Eltern; Upload am Server abgelehnt; nach Neuladen weiter der Eltern-Schritt, kein Formular
-// 4 eltern_ok_am gesetzt → kein Fenster, Formular, Upload erlaubt
-// 5 Lehrkraft (lehrer.b, Mitglied der Gruppe): kein Fenster
-// Screenshots nach tests/e2e/shots/p167-*.png (deviceScaleFactor 2; Desktop, Handy 390 px, dunkel).
-// Am Ende: Gruppe, Material, Mails-Felder, mind14, Tester, KI-Einwilligung und Schalter wie vorher.
+// „Bist du mindestens 14?“ ist Pflicht – fast alles in Prepped ist KI (app/registrieren, app/fast-fertig,
+//   components/AlterFrageFenster.tsx in app/layout.tsx, components/ElternBereich.tsx, lib/eltern.ts, app/konto/eltern-aktionen.ts).
+//   Regel: Schüler:innen ohne mind14 = true zählen für die KI wie unter 14 (kiSperreStreng), außer die Eltern haben zugestimmt.
+// 1 Registrieren als Schüler:in: Frage im Schritt „Schule und Klasse“, ohne „optional“; ohne Antwort (Browser-Prüfung
+//   umgangen) lehnt der Server ab – Fehler im Schritt 2, kein Konto; „Ja“ → mind14 = true
+// 2 Registrieren mit „Nein“ + E-Mail der Eltern → mind14 = false, Mail mit Zustimmungs-Link geht gleich (Schalter
+//   „eltern_zustimmung“ steht auf „tester“, die neue Person ist keiner)
+// 3 Einladungslink als Lehrkraft: keine Frage, Konto ohne Antwort, danach kein Fenster
+// 4 Älteres Konto ohne Antwort (schueler.a, mind14 = null): nach dem Anmelden Fenster über der Seite; Escape schließt
+//   nicht; nicht auf /datenschutz, /impressum, /nutzungsbedingungen; „Ja“ → zu, mind14 = true, nach Neuladen nichts mehr
+// 5 „Nein“ → mind14 = false, Eltern-Schritt im Fenster (Adresse → Mail an die Eltern), „Später“ schließt; danach kein Fenster
+// 6 Handy 390 px und dunkel
+// 7 Hochladen ohne Antwort: Upload am Server 403 (selbst und Gruppe), Seite zeigt die Sperre mit Link ins Konto
+// 8 Lehrkraft (lehrer.b, mind14 null): kein Fenster
+// Screenshots nach tests/e2e/shots/p167-*.png (deviceScaleFactor 2). Am Ende: neue Konten, Einladung, Gruppe, Material weg;
+// schueler.a (mind14, Eltern-Felder, Tester), KI-Einwilligung und Schalter wie vorher.
 const DB = process.env.TEST_DATABASE_URL || 'postgres://sl:sl@localhost:5432/sl';
 const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
+const crypto = require('crypto');
 const fs = require('fs');
 const B = process.env.E2E_BASIS || 'http://localhost:3000';
 let ok = 0, fail = 0;
 const pruef = (c, t) => { c ? ok++ : fail++; console.log(c ? '  ✓' : '  ✗', t); };
 const sql = (q) => execFileSync('psql', [DB, '-At', '-v', 'ON_ERROR_STOP=1'], { input: q + ';' }).toString().trim();
+const warteMs = (ms) => new Promise((r) => setTimeout(r, ms));
+const qp = (s) => s.replace(/=\r?\n/g, '').replace(/=([0-9A-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+const mails = () => { try { return fs.readFileSync(__dirname + '/mails.log', 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse).map((m) => ({ ...m, msg: qp(m.msg) })); } catch { return []; } };
+async function mailAn(adresse, ab) {
+  for (let i = 0; i < 40; i++) { const m = mails().slice(ab).find((x) => x.to.includes(adresse)); if (m) return m; await warteMs(250); }
+  return null;
+}
 async function neu(b, opt = {}) {
-  const ctx = await b.newContext({ viewport: { width: 1360, height: 900 }, deviceScaleFactor: 2, ...opt });
-  await ctx.addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: B }]);
+  const { dunkel, ...rest } = opt;
+  const ctx = await b.newContext({ viewport: { width: 1360, height: 900 }, deviceScaleFactor: 2, ...(dunkel ? { colorScheme: 'dark' } : {}), ...rest });
+  await ctx.addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: B }, ...(dunkel ? [{ name: 'farbmodus', value: 'dark', url: B }] : [])]);
   const p = await ctx.newPage();
   p.__fehler = [];
   p.on('pageerror', (e) => p.__fehler.push(String(e) + ' @ ' + p.url()));
@@ -35,134 +46,222 @@ async function login(b, n, pw, opt) {
   await p.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 15000 }); await p.waitForTimeout(300);
   return p;
 }
-const warte = async (f, ms = 15000) => { const ende = Date.now() + ms; while (Date.now() < ende) { if (await f()) return true; await new Promise((r) => setTimeout(r, 500)); } return false; };
 const text = async (l) => ((await l.count()) ? (await l.first().innerText()).replace(/\s+/g, ' ').trim() : '');
 const SHOTS = __dirname + '/shots';
-const shot = async (p, name, voll = true) => { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: `${SHOTS}/p167-${name}.png`, fullPage: voll }); };
+const shot = async (p, name, voll = false) => { fs.mkdirSync(SHOTS, { recursive: true }); await p.waitForTimeout(300); await p.screenshot({ path: `${SHOTS}/p167-${name}.png`, fullPage: voll }); };
 const ohneQuerScrollen = (p) => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+const fenster = (p) => p.locator('dialog[data-test="alter-frage"]');
+/** ist das Fenster offen (als Modal im Top-Layer)? */
+const offen = (p) => p.evaluate(() => Boolean(document.querySelector('dialog[data-test="alter-frage"]')?.open));
 
 const A = sql(`select id from "user" where username = 'schueler.a'`);
 const LB = sql(`select id from "user" where username = 'lehrer.b'`);
+const ADMIN = sql(`select id from "user" where username = 'admin'`);
 const SCHALTER = ['selbst_bauen', 'schueler_upload', 'eltern_zustimmung'];
 const SCHALTER_VORHER = Object.fromEntries(SCHALTER.map((k) => [k, sql(`select coalesce((select stufe || '|' || coalesce(schule_id::text, '') from funktion_schalter where schluessel = '${k}'), '')`)]));
 const SPALTEN = ['tester', 'mind14', 'eltern_email', 'eltern_token_hash', 'eltern_token_bis', 'eltern_angefragt_am', 'eltern_ok_am', 'eltern_widerruf_hash'];
 const NUTZER_VORHER = sql(`select ${SPALTEN.map((s) => `quote_nullable(${s})`).join(" || '§' || ")} from "user" where id = '${A}'`).split('§');
+const LB_MIND14 = sql(`select coalesce(mind14::text, 'null') from "user" where id = '${LB}'`);
 const EINWILLIGUNG_VORHER = sql(`select coalesce((select version from ki_einwilligung where user_id = '${A}'), '')`);
 const ELTERN = 'p167.eltern@example.org';
+const ELTERN2 = 'p167.eltern2@example.org';
+const LK_TOKEN = 'p167LehrkraftEinladung0123456789';
 const HEFT = fs.readFileSync(__dirname + '/heft.png');
 
 function aufraeumen() {
   sql(`delete from material where besitzer_id = '${A}' and titel like 'p167-%';
     delete from klasse where name like 'p167-%';
+    delete from "user" where username like 'p167.%';
+    delete from einladung where notiz = 'p167';
     delete from rate_limit; delete from login_fehlversuch`);
 }
 
 /** Upload am Server (dieselbe Adresse wie das Formular): Status */
 const upload = async (p, extra) => (await p.request.put(`${B}/api/material/hochladen?name=p167-heft.png&titel=p167-heft&urheberrecht=1&${extra}`, { data: HEFT, headers: { 'content-type': 'application/octet-stream' } })).status();
 
+/** Schritt 1 des Registrierens ausfüllen und zu Schritt 2 */
+async function schritt1(p, name) {
+  await p.fill('#vorname', 'Pia'); await p.fill('#nachname', 'Test');
+  await p.fill('#benutzername', name); await p.fill('#email', `${name}@example.org`);
+  await p.fill('#passwort', 'p167passwort1');
+  await p.click('#weiter');
+  await p.locator('[data-schritt="2"]').waitFor({ state: 'visible', timeout: 8000 });
+}
+
 (async () => {
   aufraeumen();
+  const klassenCode = sql(`select code from klasse where code is not null and demo_welt is null order by id limit 1`);
   const b = await chromium.launch();
   const seiten = [];
   try {
-    // Schalter: Hochladen für alle, Eltern-Zustimmung nur für Tester – schueler.a ist kein Tester, also gilt für sie
-    // nur die strenge Regel (früher wäre mind14 = null hier durchgegangen)
     sql(`insert into funktion_schalter (schluessel, stufe) values ('selbst_bauen', 'alle'), ('schueler_upload', 'alle'), ('eltern_zustimmung', 'tester')
       on conflict (schluessel) do update set stufe = excluded.stufe, schule_id = null`);
+
+    console.log('1 Registrieren: Frage ist Pflicht');
+    const r = await neu(b);
+    seiten.push(r);
+    await r.goto(B + '/registrieren');
+    await schritt1(r, 'p167.ja');
+    if (klassenCode) await r.fill('#klassenCode', klassenCode);
+    const frage = r.locator('[data-test="reg-alter"]');
+    const frageText = await text(frage);
+    pruef(frageText.includes('Bist du mindestens 14 Jahre alt?') && frageText.includes('fast überall KI') && !/optional|für Schüler/.test(frageText), `Frage mit Erklärung, nicht „optional“ („${frageText.slice(0, 120)}“)`);
+    pruef((await r.locator('input[name=mind14][required]').count()) === 2, 'Ja/Nein sind Pflichtfelder im Browser');
+    await r.locator('input[name=hinweisGelesen]').check();
+    await shot(r, 'registrieren', true);
+    // Browser-Prüfung umgehen: der Server lehnt trotzdem ab
+    await r.evaluate(() => document.querySelectorAll('input[name=mind14]').forEach((e) => e.removeAttribute('required')));
+    await r.getByRole('button', { name: /Account anlegen/ }).click();
+    const fehler1 = r.locator('[data-schritt="2"] .meldung.fehler');
+    await fehler1.waitFor({ timeout: 15000 }).catch(() => {});
+    pruef((await text(fehler1)).includes('ob du mindestens 14'), `ohne Antwort: Fehler im Schritt 2 („${await text(fehler1)}“)`);
+    pruef(sql(`select count(*) from "user" where username = 'p167.ja'`) === '0', 'kein Konto angelegt');
+    await r.locator('input[name=mind14][value=ja]').check();
+    await r.getByRole('button', { name: /Account anlegen/ }).click();
+    await r.waitForURL(/\/registrieren\/bestaetigen/, { timeout: 15000 });
+    pruef(sql(`select coalesce(mind14::text, 'null') from "user" where username = 'p167.ja'`) === 'true', '„Ja“ → mind14 = true');
+    await r.click('#spaeter');
+    await r.waitForURL((u) => !u.pathname.startsWith('/registrieren'), { timeout: 15000 });
+    await r.waitForTimeout(800);
+    pruef((await fenster(r).count()) === 0, 'neues Konto mit Antwort: kein Fenster');
+    await r.context().close();
+
+    console.log('2 Registrieren mit „Nein“ und E-Mail der Eltern');
+    const n = await neu(b);
+    seiten.push(n);
+    await n.goto(B + '/registrieren');
+    await schritt1(n, 'p167.nein');
+    if (klassenCode) await n.fill('#klassenCode', klassenCode);
+    await n.locator('input[name=mind14][value=nein]').check();
+    await n.locator('#elternEmail').waitFor({ timeout: 4000 });
+    pruef((await text(n.locator('label[for=elternEmail]'))).includes('optional'), 'E-Mail der Eltern bleibt optional');
+    await n.fill('#elternEmail', ELTERN);
+    await n.locator('input[name=hinweisGelesen]').check();
+    const mv = mails().length;
+    await n.getByRole('button', { name: /Account anlegen/ }).click();
+    await n.waitForURL(/\/registrieren\/bestaetigen/, { timeout: 15000 });
+    const [m14, el, angefragt] = sql(`select coalesce(mind14::text, 'null'), coalesce(eltern_email, ''), coalesce(eltern_angefragt_am::text, '') from "user" where username = 'p167.nein'`).split('|');
+    pruef(m14 === 'false' && el === ELTERN && angefragt !== '', `mind14 = ${m14}, Eltern-Adresse ${el}, angefragt`);
+    const mail = await mailAn(ELTERN, mv);
+    pruef(Boolean(mail) && /eltern\/bestaetigen\?token=/.test(mail.msg), 'Mail an die Eltern mit Zustimmungs-Link (Schalter für die Person aus)');
+    await n.context().close();
+
+    console.log('3 Einladungslink als Lehrkraft: keine Frage');
+    const hash = crypto.createHash('sha256').update(LK_TOKEN, 'utf8').digest('hex');
+    sql(`insert into einladung (token, token_hash, rolle, notiz, max_nutzungen, gueltig_bis, erstellt_von) values ('x', '${hash}', 'lehrkraft', 'p167', 1, now() + interval '1 day', '${ADMIN}')`);
+    const lk = await neu(b);
+    seiten.push(lk);
+    await lk.goto(B + '/einladung/' + LK_TOKEN);
+    await schritt1(lk, 'p167.lena');
+    pruef((await lk.locator('[data-test="reg-alter"]').count()) === 0 && (await lk.locator('input[name=mind14]').count()) === 0, 'Lehrkraft-Einladung: keine Altersfrage');
+    await lk.locator('input[name=hinweisGelesen]').check();
+    await lk.getByRole('button', { name: /Account anlegen/ }).click();
+    await lk.waitForURL(/\/registrieren\/bestaetigen/, { timeout: 15000 });
+    pruef(sql(`select role || '|' || coalesce(mind14::text, 'null') from "user" where username = 'p167.lena'`) === 'lehrkraft|null', 'Konto als Lehrkraft, ohne Altersangabe');
+    await lk.click('#spaeter');
+    await lk.waitForURL((u) => !u.pathname.startsWith('/registrieren'), { timeout: 15000 });
+    await lk.waitForTimeout(800);
+    pruef((await fenster(lk).count()) === 0, 'Lehrkraft: kein Fenster');
+    await lk.context().close();
+
+    console.log('4 Älteres Konto ohne Antwort: Fenster nach dem Anmelden, „Ja“');
     sql(`update "user" set tester = false, mind14 = null, eltern_ok_am = null, eltern_email = null, eltern_token_hash = null, eltern_token_bis = null, eltern_angefragt_am = null where id = '${A}'`);
     sql(`insert into ki_einwilligung (user_id, version) values ('${A}', '2026-12-03') on conflict (user_id) do update set version = excluded.version`);
-    const G = Number(sql(`insert into klasse (name, schuljahr, code, art, besitzer_id) values ('p167-Lerngruppe', '2026/27', 'P167-TSTG', 'gruppe', '${A}') returning id`).split('\n')[0]);
-    sql(`insert into klassen_mitglied (klasse_id, user_id, rolle) values (${G}, '${A}', 'gruppen_admin'), (${G}, '${LB}', 'gruppen_admin')`);
-    const GH = `/gruppen/${G}/hochladen`;
-
-    console.log('1 mind14 = null: Fenster mit der Frage, KI am Server gesperrt');
     const a = await login(b, 'schueler.a', 'schueler.apass1');
     seiten.push(a);
-    // der Server merkt sich die Schalter bis zu 30 Sekunden
-    pruef(await warte(async () => (await a.goto(B + '/hochladen')).status() === 200, 40000), '/hochladen erreichbar');
-    const fenster = a.locator('[data-test="alter-fenster"]');
-    await fenster.waitFor({ timeout: 10000 });
-    pruef((await fenster.getAttribute('data-alter')) === 'frage' && (await text(fenster)).includes('Bist du mindestens 14 Jahre alt?'), 'Fenster fragt „Bist du mindestens 14 Jahre alt?“');
-    pruef((await a.locator('#alter-ja').count()) === 1 && (await a.locator('#alter-nein').count()) === 1, 'Knöpfe Ja / Nein');
-    pruef((await a.locator('#h-dateien').count()) === 0 && (await a.locator('#hinweis-upload').count()) === 0, 'noch kein Formular (keine Dateiauswahl)');
-    pruef((await a.locator('[data-test="upload-gesperrt"]').count()) === 0, 'keine rote Sperr-Meldung, sondern das Fenster');
-    pruef((await upload(a, 'selbst=1')) === 403, 'Upload für /hochladen am Server abgelehnt (403)');
-    pruef((await upload(a, `gruppe=${G}`)) === 403, 'Upload in die Gruppe am Server abgelehnt (403)');
-    await shot(a, 'frage-desktop');
-
-    await a.goto(B + GH);
-    await a.locator('[data-test="alter-fenster"]').waitFor({ timeout: 10000 });
-    pruef((await a.locator('[data-test="alter-fenster"]').getAttribute('data-alter')) === 'frage' && (await a.locator('#h-dateien').count()) === 0, 'Gruppen-Upload: dasselbe Fenster, kein Formular');
-
-    // Handy (390 px) und dunkel
-    const h = await login(b, 'schueler.a', 'schueler.apass1', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-    seiten.push(h);
-    await h.goto(B + GH);
-    await h.locator('[data-test="alter-fenster"]').waitFor({ timeout: 10000 });
-    pruef(await ohneQuerScrollen(h), 'Handy (390 px): nichts ragt raus');
-    await shot(h, 'frage-handy');
-    const d = await login(b, 'schueler.a', 'schueler.apass1', { colorScheme: 'dark' });
-    seiten.push(d);
-    await d.goto(B + '/hochladen');
-    await d.locator('[data-test="alter-fenster"]').waitFor({ timeout: 10000 });
-    await shot(d, 'frage-dunkel');
-
-    console.log('2 „Ja“ → Formular sofort da');
-    await a.goto(B + '/hochladen');
-    await a.click('#alter-ja');
-    pruef(await warte(async () => (await a.locator('#h-dateien').count()) === 1), 'Formular erscheint gleich (ohne Neuladen)');
-    pruef((await a.locator('[data-test="alter-fenster"]').count()) === 0 && (await a.locator('#hinweis-upload').count()) === 1, 'Fenster weg, Hinweise da');
-    pruef(sql(`select coalesce(mind14::text, 'null') from "user" where id = '${A}'`) === 'true', 'mind14 = true gespeichert');
-    pruef((await a.locator('[data-test="upload-gesperrt"]').count()) === 0, 'keine Sperr-Meldung');
-    pruef((await upload(a, 'selbst=1')) === 200, 'Upload für /hochladen am Server erlaubt');
-    pruef((await upload(a, `gruppe=${G}`)) === 200, 'Upload in die Gruppe am Server erlaubt');
-    await a.reload();
-    pruef((await a.locator('[data-test="alter-fenster"]').count()) === 0 && (await a.locator('#h-dateien').count()) === 1, 'nach Neuladen: kein Fenster');
-    await shot(a, 'ja-formular');
-
-    console.log('3 „Nein“ → Eltern-Schritt, KI gesperrt');
-    sql(`update "user" set mind14 = null where id = '${A}'`);
-    await a.goto(B + GH);
-    await a.click('#alter-nein');
-    const f3 = a.locator('[data-test="alter-fenster"]');
-    pruef(await warte(async () => (await f3.getAttribute('data-alter').catch(() => null)) === 'eltern'), 'Fenster wechselt zum Eltern-Schritt');
-    const t3 = await text(f3);
-    pruef(t3.includes('Eltern müssen noch zustimmen') && t3.includes('keine Lernseiten bauen') && t3.includes('Lernkarten'), 'Hinweis: bis die Eltern zustimmen keine Lernseiten, anderes geht');
-    pruef((await a.locator('#eltern-email').count()) === 1 && (await a.locator('#h-dateien').count()) === 0, 'Eltern-Adresse statt Formular');
-    pruef(sql(`select coalesce(mind14::text, 'null') from "user" where id = '${A}'`) === 'false', 'mind14 = false gespeichert');
-    await a.fill('#eltern-email', ELTERN);
-    await a.click('#eltern-senden');
-    await a.locator('[data-test="alter-fenster"] .meldung').waitFor({ timeout: 10000 });
-    pruef(sql(`select coalesce(eltern_email, '') from "user" where id = '${A}'`) === ELTERN, `Eltern-Adresse gespeichert (${await text(a.locator('[data-test="alter-fenster"] .meldung'))})`);
-    pruef((await upload(a, 'selbst=1')) === 403 && (await upload(a, `gruppe=${G}`)) === 403, 'Upload am Server weiter abgelehnt');
-    await a.reload();
-    await a.locator('[data-test="alter-fenster"]').waitFor({ timeout: 10000 });
-    pruef((await a.locator('[data-test="alter-fenster"]').getAttribute('data-alter')) === 'eltern' && (await a.locator('#alter-ja').count()) === 0, 'nach Neuladen: Warten auf die Eltern, kein „Ja“ zum Umgehen');
-    pruef((await a.locator('#h-dateien').count()) === 0, 'kein Formular');
-    await shot(a, 'eltern-desktop');
-    await h.goto(B + '/hochladen');
-    await h.locator('[data-test="alter-fenster"][data-alter="eltern"]').waitFor({ timeout: 10000 });
-    pruef(await ohneQuerScrollen(h), 'Handy: Eltern-Schritt ohne waagrechtes Scrollen');
-    await shot(h, 'eltern-handy');
-    await d.goto(B + GH);
-    await d.locator('[data-test="alter-fenster"][data-alter="eltern"]').waitFor({ timeout: 10000 });
-    await shot(d, 'eltern-dunkel');
-
-    console.log('4 Eltern haben zugestimmt');
-    sql(`update "user" set eltern_ok_am = now() where id = '${A}'`);
-    for (const url of ['/hochladen', GH]) {
-      await a.goto(B + url);
-      await a.locator('#h-dateien').waitFor({ timeout: 10000 });
-      pruef((await a.locator('[data-test="alter-fenster"]').count()) === 0, `${url}: kein Fenster, Formular da`);
+    await fenster(a).waitFor({ timeout: 10000 });
+    pruef(await offen(a), 'Fenster ist offen (Modal)');
+    const ft = await text(fenster(a));
+    pruef(ft.includes('mindestens 14') && ft.includes('fast überall KI') && (await a.locator('#alterfrage-ja').count()) === 1 && (await a.locator('#alterfrage-nein').count()) === 1, `Frage, kurze Erklärung, Ja/Nein („${ft.slice(0, 100)}“)`);
+    pruef((await fenster(a).locator('#alterfrage-spaeter').count()) === 0, 'vor der Antwort kein „Später“/Schließen');
+    await shot(a, 'fenster');
+    await a.keyboard.press('Escape');
+    await a.waitForTimeout(400);
+    await a.keyboard.press('Escape');
+    await a.waitForTimeout(400);
+    pruef(await offen(a), 'Escape schließt nicht');
+    for (const u of ['/datenschutz', '/impressum', '/nutzungsbedingungen']) {
+      await a.goto(B + u);
+      await a.waitForTimeout(500);
+      pruef((await fenster(a).count()) === 0, `${u}: kein Fenster`);
     }
-    pruef((await upload(a, 'selbst=1')) === 200 && (await upload(a, `gruppe=${G}`)) === 200, 'Upload am Server erlaubt');
+    await a.goto(B + '/uebungen');
+    await fenster(a).waitFor({ timeout: 10000 });
+    pruef(await offen(a), 'zurück in der App: Fenster wieder da');
+    await a.click('#alterfrage-ja');
+    await fenster(a).waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});
+    pruef((await fenster(a).count()) === 0, '„Ja“ → Fenster zu');
+    pruef(sql(`select coalesce(mind14::text, 'null') from "user" where id = '${A}'`) === 'true', 'mind14 = true gespeichert');
+    await a.reload();
+    await a.waitForTimeout(800);
+    pruef((await fenster(a).count()) === 0, 'nach Neuladen: kein Fenster mehr');
 
-    console.log('5 Lehrkraft: nie ein Fenster');
+    console.log('5 „Nein“ → Eltern-Schritt, „Später“');
+    sql(`update "user" set mind14 = null where id = '${A}'`);
+    await a.goto(B + '/uebungen');
+    await fenster(a).waitFor({ timeout: 10000 });
+    await a.click('#alterfrage-nein');
+    await fenster(a).locator('[data-schritt="eltern"], [data-eltern]').first().waitFor({ timeout: 10000 });
+    await a.waitForFunction(() => document.querySelector('dialog[data-test="alter-frage"]')?.dataset.schritt === 'eltern', null, { timeout: 10000 });
+    pruef(sql(`select coalesce(mind14::text, 'null') from "user" where id = '${A}'`) === 'false', 'mind14 = false gespeichert');
+    pruef((await fenster(a).locator('#eltern-email').count()) === 1 && (await fenster(a).locator('#alterfrage-ja').count()) === 0, 'Eltern-Schritt: Adresse eintragen, kein „Ja“ mehr');
+    pruef((await fenster(a).locator('#alterfrage-spaeter').count()) === 1, 'Knopf „Später“');
+    await fenster(a).locator('#eltern-email').fill(ELTERN2);
+    const mv2 = mails().length;
+    await fenster(a).locator('#eltern-senden').click();
+    await fenster(a).locator('.meldung').first().waitFor({ timeout: 10000 });
+    pruef((await text(fenster(a).locator('.meldung'))).includes('unterwegs'), `Meldung: ${await text(fenster(a).locator('.meldung'))}`);
+    pruef(Boolean(await mailAn(ELTERN2, mv2)), 'Mail an die Eltern aus dem Fenster');
+    await shot(a, 'fenster-eltern');
+    await a.click('#alterfrage-spaeter');
+    await fenster(a).waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});
+    pruef((await fenster(a).count()) === 0, '„Später“ schließt');
+    await a.reload();
+    await a.waitForTimeout(800);
+    pruef((await fenster(a).count()) === 0, 'mind14 = false: kein Fenster mehr (Eltern-Weg im Konto)');
+
+    console.log('6 Handy 390 px und dunkel');
+    sql(`update "user" set mind14 = null, eltern_email = null, eltern_token_hash = null, eltern_token_bis = null, eltern_angefragt_am = null where id = '${A}'`);
+    const h = await login(b, 'schueler.a', 'schueler.apass1', { viewport: { width: 390, height: 844 } });
+    seiten.push(h);
+    await fenster(h).waitFor({ timeout: 10000 });
+    const box = await fenster(h).boundingBox();
+    pruef(box && box.x >= 0 && box.x + box.width <= 390 && box.height <= 844, `Fenster passt aufs Handy (${box && Math.round(box.width)}×${box && Math.round(box.height)})`);
+    pruef(await ohneQuerScrollen(h), 'Handy: kein seitliches Scrollen');
+    await shot(h, 'fenster-handy');
+    await h.click('#alterfrage-nein');
+    await h.waitForFunction(() => document.querySelector('dialog[data-test="alter-frage"]')?.dataset.schritt === 'eltern', null, { timeout: 10000 });
+    const box2 = await fenster(h).boundingBox();
+    pruef(box2 && box2.x + box2.width <= 390, 'Eltern-Schritt passt aufs Handy');
+    await shot(h, 'fenster-handy-eltern');
+    sql(`update "user" set mind14 = null where id = '${A}'`);
+    const d = await login(b, 'schueler.a', 'schueler.apass1', { dunkel: true });
+    seiten.push(d);
+    await fenster(d).waitFor({ timeout: 10000 });
+    const farben = await fenster(d).evaluate((e) => { const s = getComputedStyle(e); return [s.backgroundColor, s.color]; });
+    const hell = (c) => { const z = (c.match(/[\d.]+/g) || []).map(Number); return (z[0] + z[1] + z[2]) / 3; };
+    pruef(hell(farben[0]) < 90 && hell(farben[1]) > 160, `dunkel: dunkler Grund, heller Text (${farben.join(' / ')})`);
+    await shot(d, 'fenster-dunkel');
+
+    console.log('7 Hochladen ohne Antwort: Server sperrt, Seite zeigt die Sperre');
+    const G = Number(sql(`insert into klasse (name, schuljahr, code, art, besitzer_id) values ('p167-Lerngruppe', '2026/27', 'P167-TSTG', 'gruppe', '${A}') returning id`).split('\n')[0]);
+    sql(`insert into klassen_mitglied (klasse_id, user_id, rolle) values (${G}, '${A}', 'gruppen_admin'), (${G}, '${LB}', 'gruppen_admin')`);
+    // die Schalter-Stufen merkt sich der Server bis zu 30 s – so lange warten, bis die Seite da ist
+    const sperre = d.locator('[data-test="upload-gesperrt"]');
+    for (let i = 0; i < 12 && !(await sperre.count()); i++) { await d.goto(B + '/hochladen'); if (!(await sperre.count())) await d.waitForTimeout(3000); }
+    await sperre.waitFor({ timeout: 10000 });
+    pruef((await upload(d, 'selbst=1')) === 403 && (await upload(d, `gruppe=${G}`)) === 403, 'mind14 = null: Upload am Server abgelehnt (403)');
+    pruef((await text(sperre)).includes('ab 14') && (await sperre.locator('a[href="/konto/daten#eltern"]').count()) === 1, `Sperre mit Link ins Konto („${(await text(sperre)).slice(0, 80)}…“)`);
+    pruef((await d.locator('[data-test="alter-fenster"]').count()) === 0, 'kein altes Fenster auf der Upload-Seite');
+    sql(`update "user" set mind14 = true where id = '${A}'`);
+    pruef((await upload(d, 'selbst=1')) === 200, 'mind14 = true: Upload erlaubt');
+
+    console.log('8 Lehrkraft: nie ein Fenster');
+    sql(`update "user" set mind14 = null where id = '${LB}'`);
     const l = await login(b, 'lehrer.b', 'lehrer.bpass1');
     seiten.push(l);
-    const r = await l.goto(B + GH);
-    pruef(r.status() === 200, `Lehrkraft öffnet den Gruppen-Upload (${r.status()})`);
-    pruef((await l.locator('[data-test="alter-fenster"]').count()) === 0 && (await l.locator('#h-dateien').count()) === 1, 'Lehrkraft: kein Fenster, Formular da');
+    await l.waitForTimeout(800);
+    pruef((await fenster(l).count()) === 0, 'Lehrkraft (mind14 null): kein Fenster');
 
     const fehler = seiten.flatMap((p) => p.__fehler);
     pruef(fehler.length === 0, `keine Fehler im Browser${fehler.length ? ': ' + fehler.join(' | ') : ''}`);
@@ -172,6 +271,7 @@ const upload = async (p, extra) => (await p.request.put(`${B}/api/material/hochl
   } finally {
     aufraeumen();
     sql(`update "user" set ${SPALTEN.map((s, i) => `${s} = ${NUTZER_VORHER[i] === 'NULL' ? 'null' : NUTZER_VORHER[i]}`).join(', ')} where id = '${A}'`);
+    sql(`update "user" set mind14 = ${LB_MIND14} where id = '${LB}'`);
     if (EINWILLIGUNG_VORHER) sql(`update ki_einwilligung set version = '${EINWILLIGUNG_VORHER}' where user_id = '${A}'`);
     else sql(`delete from ki_einwilligung where user_id = '${A}'`);
     for (const k of SCHALTER) {
