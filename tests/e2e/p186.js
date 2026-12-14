@@ -85,8 +85,9 @@ function anlegen() {
   sql(`insert into kurs_klasse (kurs_id, klasse_id) values (${k}, ${kl})`);
   sql(`insert into kurs_thema (kurs_id, thema_id) values (${k}, 'mathematik/integralrechnung')`);
   // Antworten der 6: 5 falsch (4× Vorzeichen, 1× ohne Art), 1 richtig → 83 %
-  const zeilen = FAKE.map((f, i) => `('${f}', '${QUELLE}', 'p186-r', 0, 'mathematik/integralrechnung', 'mathematik', ${i === 5}, ${i < 4 ? "'vorzeichen'" : 'null'})`);
-  sql(`insert into aufgabe_antwort (user_id, quelle, block_id, nr, thema_id, fach, richtig, fehlerart) values ${zeilen.join(',')}`);
+  //   (vor 2 Tagen – sonst zählten alle 6 als „arbeiten gerade“ und beim Klassen-Puls als „heute geübt“)
+  const zeilen = FAKE.map((f, i) => `('${f}', '${QUELLE}', 'p186-r', 0, 'mathematik/integralrechnung', 'mathematik', ${i === 5}, ${i < 4 ? "'vorzeichen'" : 'null'}, now() - interval '2 days', now() - interval '2 days')`);
+  sql(`insert into aufgabe_antwort (user_id, quelle, block_id, nr, thema_id, fach, richtig, fehlerart, erstellt_am, zuletzt_am) values ${zeilen.join(',')}`);
   // heute (gerade eben) Lernseite geöffnet: 4 der 6
   sql(`insert into seitenaufruf (user_id, thema_id) values ${FAKE.slice(0, 4).map((f) => `('${f}', 'mathematik/integralrechnung/lineare-funktionen')`).join(',')}`);
   return { kl, k };

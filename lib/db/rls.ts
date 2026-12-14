@@ -53,7 +53,13 @@ export const betrifftRls = (text: string) => MUSTER.test(text);
 
 export type RlsKontext = { art: "system" } | { art: "nutzer"; id: string | null; rolle: string };
 
-const speicher = new AsyncLocalStorage<RlsKontext>();
+/**
+ * Der Speicher hängt an globalThis: Next.js lädt diese Datei je nach Bündel (Seite, Server-Aktion, Route) mehrmals.
+ * Mit einem Speicher je Kopie lief alsSystem() aus einer anderen Kopie ins Leere und lib/db/index.ts fragte dann doch
+ * als Person (gefunden beim Teil „lehrer“: die Stolperstellen sahen keine Antworten). Darum ein Speicher für alle Kopien.
+ */
+const ablage = globalThis as { __preppedRlsSpeicher?: AsyncLocalStorage<RlsKontext> };
+const speicher = (ablage.__preppedRlsSpeicher ??= new AsyncLocalStorage<RlsKontext>());
 
 /** Arbeit des Systems (nicht einer Person): läuft als Besitzer, ohne RLS. Nur für Jobs und Token-Nachschlagen. */
 export function alsSystem<T>(fn: () => Promise<T>): Promise<T> {
