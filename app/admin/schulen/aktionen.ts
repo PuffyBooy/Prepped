@@ -13,6 +13,7 @@ import { SCHUL_STATUS, schuleZuId, schwelleSetzen } from "@/lib/schulen";
 import { personFinden, schulAdminSetzen, schuleNeuAnlegen, schuleSpeichern } from "@/lib/schulen-admin";
 import { schulKiBudgetSetzen } from "@/lib/plaene-admin";
 import { adminPflicht } from "@/lib/session";
+import { grosseAktionFehlt } from "@/lib/grosse-aktion";
 import { Client } from "pg";
 import { QUELLE_NAME, quelleHolen, standAusEbene, verzeichnisImportieren } from "@/lib/schulverzeichnis";
 import { adressenImportieren, bevZipHolen, zipWeg } from "@/lib/schul-adressen";
@@ -128,6 +129,9 @@ export async function anfrageSchuleUebernehmen(anfrageId: number, schuleId: numb
 export async function schulAdminEinladen(schuleId: number, _v: SchulErgebnis | null, formular: FormData): Promise<SchulErgebnis> {
   schuleId = pruefeZahl(schuleId, "id");
   pruefeFormular(formular);
+  // Schul-Admin machen / als Lehrkraft einladen = große Aktion: Pflicht-2FA (lib/grosse-aktion.ts)
+  const fehlt = await grosseAktionFehlt();
+  if (fehlt) return { ok: false, text: fehlt };
   const ich = await adminPflicht();
   const s = await schuleZuId(schuleId);
   if (!s) return { ok: false, text: "Diese Schule gibt es nicht." };

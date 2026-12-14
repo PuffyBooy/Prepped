@@ -195,6 +195,10 @@ export const session = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     impersonatedBy: text("impersonated_by"),
+    // Pflicht-2FA für große Admin-Aktionen (lib/grosse-aktion.ts): wann zuletzt frisch bestätigt (App-Code/Passkey),
+    // und die offene Passkey-Aufgabe (Challenge) dafür
+    bestaetigtAm: zeit("bestaetigt_am"),
+    bestaetigungChallenge: text("bestaetigung_challenge"),
   },
   (t) => [index("session_user_id_idx").on(t.userId)],
 );

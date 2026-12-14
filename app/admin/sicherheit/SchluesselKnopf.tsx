@@ -1,12 +1,15 @@
 "use client";
 import { useState, useTransition } from "react";
 import { schluesselWechselnAktion } from "./aktionen";
+import { useGrosseAktion } from "@/components/GrosseAktion";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
 
 export default function SchluesselKnopf({ angefordert }: { angefordert: boolean }) {
   const [e, setE] = useState<{ ok: boolean; text: string } | null>(null);
   const [laeuft, starten] = useTransition();
+  // große Aktion: Pflicht-2FA (lib/grosse-aktion.ts)
+  const bestaetigt = useGrosseAktion();
   const t = TEXTE[useSprache()];
   const m = useMeldung();
   if (angefordert) return <p className="meldung klein">{t.angefordert}</p>;
@@ -17,7 +20,10 @@ export default function SchluesselKnopf({ angefordert }: { angefordert: boolean 
       onSubmit={(ev) => {
         ev.preventDefault();
         const wort = String(new FormData(ev.currentTarget).get("bestaetigung") ?? "");
-        starten(async () => setE(await schluesselWechselnAktion(wort)));
+        starten(async () => {
+          const r = await bestaetigt(() => schluesselWechselnAktion(wort));
+          if (r) setE(r);
+        });
       }}
     >
       <div className="reihe" style={{ alignItems: "end" }}>

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { pruefeFormular, pruefeText } from "@/lib/eingaben";
 import { protokollieren } from "@/lib/protokoll";
+import { grosseAktionFehlt } from "@/lib/grosse-aktion";
 import { adminPflicht } from "@/lib/session";
 import { resticJetzt, wienerZeitLesen, zurueckAbbrechen, zurueckAnfordern } from "@/lib/sicherung";
 import { serverStatusLesen } from "@/lib/system";
@@ -13,6 +14,9 @@ type Ergebnis = { ok: boolean; text: string };
 /** Admin → Zustand & Backup: Datenbank auf einen Zeitpunkt zurücksetzen (Auftrag an den Server) */
 export async function zurueckAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
   pruefeFormular(f);
+  // große Aktion: Pflicht-2FA (lib/grosse-aktion.ts)
+  const fehlt = await grosseAktionFehlt();
+  if (fehlt) return { ok: false, text: fehlt };
   const ich = await adminPflicht();
   const zeit = wienerZeitLesen(String(f.get("zeitpunkt") ?? ""));
   if (!zeit) return { ok: false, text: "Bitte Datum und Uhrzeit wählen." };
@@ -48,6 +52,9 @@ export async function resticJetztAktion(): Promise<Ergebnis> {
 /** Passwort der verschlüsselten Sicherung zeigen (wird protokolliert) */
 export async function resticPasswortAktion(grund: string): Promise<Ergebnis> {
   grund = pruefeText(grund, "grund", 40);
+  // große Aktion: Pflicht-2FA (lib/grosse-aktion.ts)
+  const fehlt = await grosseAktionFehlt();
+  if (fehlt) return { ok: false, text: fehlt };
   const ich = await adminPflicht();
   const pw = (await serverStatusLesen())?.resticPasswort;
   if (!pw) return { ok: false, text: "Noch kein Passwort – es entsteht beim ersten Lauf der verschlüsselten Sicherung." };

@@ -3,7 +3,7 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { fachInfo, klasse, klassenMitglied, pruefung, stoffSeite, stoffThema, themaInfo } from "@/lib/db/schema";
 import { schuelerKiEinwilligungGrund } from "@/lib/einwilligung";
-import { kiSperrGrund } from "@/lib/eltern";
+import { kiSperreStreng } from "@/lib/eltern";
 import { gruppeMitRechten } from "@/lib/gruppen";
 import { faecherLesen } from "@/lib/inhalte";
 import { uploadSperre } from "@/lib/kostenbremse";
@@ -25,7 +25,8 @@ import { inhaltOptionen } from "@/lib/zugang";
  *   - Lerngruppe (klasse.art „gruppe“, Recht „beitragen“): wie der Gruppen-Upload, nur gleich für die Gruppe freigegeben.
  * Freiwillig: „Wofür?“ als Text und eine eigene Prüfung (pruefung.nur_fuer = die Person), die gleich mit angelegt und mit
  * den gebauten Themen verknüpft wird. Dieselben Sperren wie beim Gruppen-Upload: Eltern-OK unter 14, KI-Einwilligung,
- * Kostenbremse, Stapel pro Monat laut Plan.
+ * Kostenbremse, Stapel pro Monat laut Plan. Eltern-OK streng (kiSperreStreng): ohne ausdrückliches „mindestens 14“
+ * zählt die Person wie unter 14.
  */
 
 /** Darf die Person „Selbst bauen“ sehen? Nur Schüler:innen, Schalter an, nicht in der Demo */
@@ -51,7 +52,9 @@ export async function selbstUploadGrund(ich: AktuellerNutzer, opt: { klasseId?: 
   const sperre = await uploadSperre(ich);
   if (sperre) return sperre;
   if (opt.ki) {
-    const eltern = await kiSperrGrund(ich);
+    // Kinderschutz streng: ohne ausdrückliches „mindestens 14“ (mind14 null oder false) zählt die Person wie unter 14 –
+    // die KI baut erst mit Zustimmung der Eltern (lib/eltern.ts kiSperreStreng, unabhängig vom Schalter eltern_zustimmung)
+    const eltern = (await kiSperreStreng(ich))?.text ?? null;
     if (eltern) return eltern;
     const einwilligung = await schuelerKiEinwilligungGrund(ich);
     if (einwilligung) return einwilligung;

@@ -1,6 +1,7 @@
 "use client";
 import { useActionState, useState, useTransition } from "react";
 import KopierKnopf from "../einladungen/KopierKnopf";
+import { useGrosseAktion } from "@/components/GrosseAktion";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
 import { resticJetztAktion, resticPasswortAktion, zurueckAbbrechenAktion, zurueckAktion } from "./sicherung-aktionen";
@@ -9,7 +10,9 @@ type Ergebnis = { ok: boolean; text: string };
 
 /** Datenbank auf einen Zeitpunkt zurücksetzen – mit Bestätigung, weil alles danach verloren geht */
 export function ZurueckFormular({ frueheste, angefordert }: { frueheste: string | null; angefordert: { zeit: string } | null }) {
-  const [e, aktion, laeuft] = useActionState(zurueckAktion, null);
+  // große Aktion: Pflicht-2FA (lib/grosse-aktion.ts)
+  const bestaetigt = useGrosseAktion();
+  const [e, aktion, laeuft] = useActionState<Ergebnis | null, FormData>(async (v, f) => (await bestaetigt(() => zurueckAktion(v, f))) ?? v, null);
   const [abbrechen, setAbbrechen] = useState<Ergebnis | null>(null);
   const [laeuft2, starten] = useTransition();
   const t = TEXTE[useSprache()];
@@ -55,6 +58,8 @@ export function ResticKnoepfe({ angefordert }: { angefordert: boolean }) {
   const [e, setE] = useState<Ergebnis | null>(null);
   const [pw, setPw] = useState<Ergebnis | null>(null);
   const [laeuft, starten] = useTransition();
+  // Passwort zeigen = große Aktion: Pflicht-2FA (lib/grosse-aktion.ts)
+  const bestaetigt = useGrosseAktion();
   const t = TEXTE[useSprache()];
   const m = useMeldung();
   return (
@@ -63,7 +68,10 @@ export function ResticKnoepfe({ angefordert }: { angefordert: boolean }) {
         <button type="button" className="knopf geist" disabled={laeuft || angefordert} onClick={() => starten(async () => setE(await resticJetztAktion()))}>
           {angefordert ? t.istAngefordert : t.jetztSichern}
         </button>
-        <button type="button" className="knopf geist" disabled={laeuft} onClick={() => starten(async () => setPw(await resticPasswortAktion("Admin-Panel")))}>
+        <button type="button" className="knopf geist" disabled={laeuft} onClick={() => starten(async () => {
+              const r = await bestaetigt(() => resticPasswortAktion("Admin-Panel"));
+              if (r) setPw(r);
+            })}>
           {t.passwortAnzeigen}
         </button>
       </div>

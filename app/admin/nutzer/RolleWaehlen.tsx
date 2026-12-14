@@ -3,6 +3,7 @@ import Auswahl from "@/components/Auswahl";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { rolleSetzen } from "../aktionen";
+import { useGrosseAktion } from "@/components/GrosseAktion";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
 
@@ -15,6 +16,8 @@ export default function RolleWaehlen({ userId, rolle, istIch }: { userId: string
   const m = useMeldung();
   const [laeuft, starten] = useTransition();
   const [fehler, setFehler] = useState<string | null>(null);
+  // Rolle ändern = große Aktion (Pflicht-2FA, lib/grosse-aktion.ts)
+  const bestaetigt = useGrosseAktion();
   if (istIch) return <span>{t.rolleWahl[rolle] ?? rolle}</span>;
   return (
     <span className="stapel" style={{ gap: 4 }}>
@@ -28,7 +31,8 @@ export default function RolleWaehlen({ userId, rolle, istIch }: { userId: string
           const neu = e.target.value;
           if (neu === "admin" && !window.confirm(t.zumAdmin)) return;
           starten(async () => {
-            const r = await rolleSetzen(userId, neu);
+            const r = await bestaetigt(() => rolleSetzen(userId, neu));
+            if (!r) return; // abgebrochen – Rolle bleibt
             setFehler(r.ok ? null : r.text);
             router.refresh();
           });

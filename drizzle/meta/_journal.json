@@ -523,7 +523,14 @@
     {
       "idx": 74,
       "version": "7",
-      "when": 1797269106949,
+      "when": 1797248950236,
+      "tag": "0074_zwei_faktor_pflicht",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1797270663991,
       "tag": "0076_interaktiv_ausbau",
       "breakpoints": true
     }

@@ -1,6 +1,7 @@
 import Auswahl from "@/components/Auswahl";
 import Link from "next/link";
 import AutoFilter from "@/components/AutoFilter";
+import { GrosserDownload } from "@/components/GrosseAktion";
 import BezugWahl from "./BezugWahl";
 import ProtokollListe, { personPfad } from "./Liste";
 import { idAusText } from "@/lib/eingaben";
@@ -154,9 +155,9 @@ export default async function ProtokollSeite({ searchParams }: Props) {
           </Link>
         )}
         {eintraege.length > 0 && (
-          <a href={exportLink} className="knopf geist klein" download>
+          <GrosserDownload href={exportLink} className="knopf geist klein">
             {tx.csv}
-          </a>
+          </GrosserDownload>
         )}
       </div>
     </section>

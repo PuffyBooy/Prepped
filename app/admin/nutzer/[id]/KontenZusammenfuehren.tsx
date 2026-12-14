@@ -1,4 +1,5 @@
 "use client";
+import { useGrosseAktion } from "@/components/GrosseAktion";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { kurzIdAnzeigen } from "@/lib/kurz-id";
@@ -57,6 +58,8 @@ export default function KontenZusammenfuehren({ hierId }: { hierId: string }) {
   const [paar, setPaar] = useState<{ a: KontoKurz; b: KontoKurz } | null>(null);
   const [bestaetigung, setBestaetigung] = useState("");
   const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
+  // Konten zusammenführen = große Aktion: Pflicht-2FA (lib/grosse-aktion.ts)
+  const bestaetigt = useGrosseAktion();
 
   function vergleichen(e: React.FormEvent) {
     e.preventDefault();
@@ -73,7 +76,8 @@ export default function KontenZusammenfuehren({ hierId }: { hierId: string }) {
   function zusammenfuehren() {
     if (!paar) return;
     starten(async () => {
-      const r = await kontenZusammenfuehrenAktion(paar.a.id, paar.b.id, bestaetigung);
+      const r = await bestaetigt(() => kontenZusammenfuehrenAktion(paar.a.id, paar.b.id, bestaetigung));
+      if (!r) return;
       setMeldung({ ok: r.ok, text: r.text });
       if (r.ok) {
         setPaar(null);

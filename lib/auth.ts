@@ -13,14 +13,14 @@
 import "server-only";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
+import { APIError, createAuthMiddleware, getSessionFromCtx, isAPIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { admin, emailOTP, twoFactor, username } from "better-auth/plugins";
 import { passkey } from "@better-auth/passkey";
 import { adminAc, userAc } from "better-auth/plugins/admin/access";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { authSchema, loginFehlversuch, user } from "@/lib/db/schema";
+import { authSchema, loginFehlversuch, passkey as passkeyTabelle, session as sitzungTabelle, user } from "@/lib/db/schema";
 import { anmeldeCodeMail, bestaetigungsMail, passwortGeaendertMail, passwortVergessenMail } from "@/lib/konto-mails";
 import { BENUTZERNAME_MUSTER, benutzernameSchluessel, CODE_MINUTEN, MIN_PASSWORT_LAENGE, passwortHashen, passwortPruefen } from "@/lib/passwort";
 import { protokollieren } from "@/lib/protokoll";
@@ -38,7 +38,7 @@ export { BENUTZERNAME_MUSTER, CODE_MINUTEN, MIN_PASSWORT_LAENGE, platzhalterEmai
 const MAX_FEHLVERSUCHE = 5;
 const SPERRZEIT_MINUTEN = 15;
 
-const basisUrl = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
+export const basisUrl = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
 
 /** Ist das Anmelden mit diesem Namen (Benutzername oder E-Mail, klein geschrieben) gerade gesperrt? Gilt für Passwort UND Code. */
 export async function anmeldenGesperrt(name: string): Promise<boolean> {
@@ -115,6 +115,27 @@ function zweiFaktorAuchNachCode<T extends ReturnType<typeof twoFactor>>(plugin: 
   const wege = new Set(["/sign-in/email", "/sign-in/username", "/sign-in/phone-number", "/sign-in/email-otp"]);
   for (const h of plugin.hooks?.after ?? []) h.matcher = (c: { path?: string }) => wege.has(c.path ?? "");
   return plugin;
+}
+
+/** Gleiche Minuten wie BESTAETIGT_MINUTEN in lib/grosse-aktion.ts (hier ohne Import, sonst Kreis) */
+const BESTAETIGT_MS = 10 * 60_000;
+
+/**
+ * Admin legt einen Passkey an: Hat er noch gar keinen zweiten Faktor, immer (erstes Einrichten). Sonst nur, wenn diese
+ * Sitzung gerade frisch bestätigt ist (lib/grosse-aktion.ts). Notfall-Aus ADMIN_2FA_PFLICHT=aus gilt auch hier.
+ */
+async function passkeyAnlegenErlaubt(userId: string, sitzungId: string) {
+  if ((process.env.ADMIN_2FA_PFLICHT ?? "").trim().toLowerCase() === "aus") return true;
+  const [u] = await db
+    .select({ totp: user.twoFactorEnabled, pk: sql<number>`(select count(*)::int from ${passkeyTabelle} where ${passkeyTabelle.userId} = ${user.id})` })
+    .from(user)
+    .where(eq(user.id, userId));
+  if (!u?.totp && !Number(u?.pk ?? 0)) return true;
+  const [z] = await db
+    .select({ id: sitzungTabelle.id })
+    .from(sitzungTabelle)
+    .where(and(eq(sitzungTabelle.id, sitzungId), gt(sitzungTabelle.bestaetigtAm, new Date(Date.now() - BESTAETIGT_MS))));
+  return Boolean(z);
 }
 
 /** Die Token-Felder, die in den Daten vorkommen, auf null (siehe databaseHooks.account) */
@@ -273,6 +294,21 @@ export const auth = betterAuth({
         const a = ctx.body?.provider;
         if (!istSozialAnbieter(a) || !(await anbieterErlaubt(a))) throw new APIError("FORBIDDEN", { message: "Diese Anmeldung ist gerade nicht möglich.", code: "ANBIETER_AUS" });
         return;
+      }
+      // Pflicht-2FA (lib/grosse-aktion.ts): Die Admin-Wege von Better Auth (Rolle, Sperren, Löschen, Passwort setzen,
+      // Als Nutzer ansehen …) gehen nur über unsere Server-Funktionen, die vorher die frische Bestätigung prüfen – nie
+      // direkt aus dem Browser. Ausnahme: „Ansicht beenden“.
+      if (ctx.request && ctx.path.startsWith("/admin/") && ctx.path !== "/admin/stop-impersonating") {
+        throw new APIError("FORBIDDEN", { message: "Das geht nur über den Admin-Bereich.", code: "NUR_UEBER_ADMIN" });
+      }
+      // Admins mit Zwei-Faktor: einen weiteren Passkey anlegen nur frisch bestätigt – sonst könnte, wer nur die Sitzung
+      // (das Cookie) hat, sich selbst einen Passkey anlegen und damit die Pflicht-Bestätigung umgehen.
+      if (ctx.request && ctx.path === "/passkey/generate-register-options") {
+        const s = await getSessionFromCtx(ctx).catch(() => null);
+        const ich = s?.user as { id: string; role?: string | null } | undefined;
+        if (s && ich?.role === "admin" && !(await passkeyAnlegenErlaubt(ich.id, s.session.id))) {
+          throw new APIError("FORBIDDEN", { message: "Bitte bestätige zuerst im Admin mit deinem Zwei-Faktor-Code (gilt 10 Minuten).", code: "BESTAETIGUNG_FEHLT" });
+        }
       }
       if (ctx.path !== "/sign-in/username" && ctx.path !== "/sign-in/email") return;
       // Bot-Schutz für Logins über das Internet (lib/botschutz.ts). Interne Aufrufe am Server (z. B. Demo) haben keinen ctx.request.

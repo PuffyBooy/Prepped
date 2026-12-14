@@ -2,6 +2,8 @@
 /**
  * Server-Funktionen für den Admin-Bereich.
  * JEDE Funktion prüft zuerst mit adminPflicht(), dass wirklich der Admin sie aufruft.
+ * Große Aktionen (Personen sperren/löschen/Rolle, Passwort, Als Nutzer ansehen, Zugangsdaten, Rechtliches, Backups …)
+ * prüfen stattdessen grosseAktionPflicht() bzw. grosseAktionFehlt() – Pflicht-2FA, lib/grosse-aktion.ts.
  */
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -44,6 +46,7 @@ import { vorschlagAblehnen, vorschlagAnnehmen } from "@/lib/vorschlaege";
 import { stapelGrenzen, stapelStartGrund, stoffBauAbbrechen, stoffBauAntworten, stoffBauBauen, stoffBauStarten, stoffBauThemaFreigeben, stoffBauThemaNochmal, stoffBauThemaVerwerfen, stoffBauUebernehmen, stoffBauVerwerfen } from "@/lib/stoff-bau";
 import { istPlatzhalterEmail, lesbaresPasswort } from "@/lib/passwort";
 import { adminPflicht, lehrkraftPflicht } from "@/lib/session";
+import { grosseAktionFehlt, grosseAktionPflicht } from "@/lib/grosse-aktion";
 import { jobAbbrechen, jobNochmal } from "@/lib/jobs";
 import { zweiFaktorZuruecksetzen } from "@/lib/zwei-faktor";
 import { passkeysEntfernen } from "@/lib/passkeys";
@@ -70,8 +73,9 @@ import { nutzungDatenLoeschen } from "@/lib/nutzung-loeschen";
 
 export type Ergebnis = { ok: boolean; text: string; passwort?: string; link?: string };
 
+/** Große Aktion an einer anderen Person (Pflicht-2FA, lib/grosse-aktion.ts) – nie am eigenen Account */
 async function nichtIchSelbst(userId: string) {
-  const ich = await adminPflicht();
+  const ich = await grosseAktionPflicht();
   if (ich.id === userId) throw new NutzerFehler("Das geht nicht mit deinem eigenen Account.");
   return ich;
 }
@@ -109,7 +113,7 @@ export async function nutzerEntsperren(userId: string): Promise<Ergebnis> {
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   userId = pruefeText(userId, "userId");
   try {
-    const ich = await adminPflicht();
+    const ich = await grosseAktionPflicht();
     await protokollieren("info", "konten", `${await nameVon(userId)} entsperrt`, wer(ich), { zielId: userId });
     await auth.api.unbanUser({ body: { userId }, headers: await headers() });
     revalidatePath("/admin/nutzer");
@@ -157,7 +161,7 @@ export async function passwortZuruecksetzen(userId: string): Promise<Ergebnis> {
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   userId = pruefeText(userId, "userId");
   try {
-    const ich = await adminPflicht();
+    const ich = await grosseAktionPflicht();
     const passwort = lesbaresPasswort();
     const h = await headers();
     await auth.api.setUserPassword({ body: { userId, newPassword: passwort }, headers: h });
@@ -175,7 +179,7 @@ export async function resetLinkSchicken(userId: string): Promise<Ergebnis> {
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   userId = pruefeText(userId, "userId");
   try {
-    const ich = await adminPflicht();
+    const ich = await grosseAktionPflicht();
     const warten = bremse("passwortLink", ich.id);
     if (warten) return { ok: false, text: warteText(warten) };
     const [u] = await db.select({ email: user.email, n: user.username }).from(user).where(eq(user.id, userId));
@@ -439,6 +443,8 @@ const rechtlichesSchema = z.object({
 export async function rechtlichesSpeichern(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   pruefeFormular(formular);
+  const fehlt = await grosseAktionFehlt();
+  if (fehlt) return { ok: false, text: fehlt };
   const ich = await adminPflicht();
   const felder = Object.keys(rechtlichesSchema.shape) as (keyof typeof rechtlichesSchema.shape)[];
   const geprueft = rechtlichesSchema.safeParse(Object.fromEntries(felder.map((f) => [f, String(formular.get(f) ?? (f === "art" ? "privat" : "")).trim()])));
@@ -492,6 +498,11 @@ export async function einladungErstellen(_vorher: EinladungErgebnis | null, form
   });
   if (!g.success) return { ok: false, text: g.error.issues[0].message };
   const d = g.data;
+  // Einladung als Lehrkraft = große Aktion (Pflicht-2FA, lib/grosse-aktion.ts); als Schüler:in nicht
+  if (d.rolle === "lehrkraft") {
+    const fehlt = await grosseAktionFehlt();
+    if (fehlt) return { ok: false, text: fehlt };
+  }
   const [k] = d.klasseId ? await db.select({ name: klasse.name }).from(klasse).where(eq(klasse.id, d.klasseId)) : [];
   const e = await einladungMitMail(ich, { ...d, klasseId: d.klasseId || null, klasseName: k?.name ?? null });
   revalidatePath("/admin/einladungen");
@@ -539,6 +550,8 @@ const mailZugangSchema = z.object({
 export async function mailZugangSpeichern(_vorher: Ergebnis | null, formular: FormData): Promise<Ergebnis> {
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   pruefeFormular(formular);
+  const fehlt = await grosseAktionFehlt();
+  if (fehlt) return { ok: false, text: fehlt };
   const ich = await adminPflicht();
   const g = mailZugangSchema.safeParse({
     aktiv: formular.get("aktiv") === "ja",
@@ -651,6 +664,11 @@ export async function kiSpeichern(_vorher: Ergebnis | null, formular: FormData):
   const key = String(formular.get("apiKey") ?? "").trim();
   if (key && !/^sk-ant-[A-Za-z0-9_\-]{10,}$/.test(key)) return { ok: false, text: "Das sieht nicht wie ein Anthropic-API-Key aus (beginnt mit sk-ant-)." };
   const loeschen = formular.get("keyLoeschen") === "ja";
+  // neuer oder gelöschter API-Key = große Aktion (Pflicht-2FA, lib/grosse-aktion.ts); Modell & Co. speichern sich ohne
+  if (key || loeschen) {
+    const fehlt = await grosseAktionFehlt();
+    if (fehlt) return { ok: false, text: fehlt };
+  }
   await kiEinstellungenSpeichern(g.data, loeschen ? "" : key ? key : null);
   await protokollieren("info", "ki", `KI-Einstellungen gespeichert (Tutor ${g.data.modell}, ${g.data.maxTokens} Tokens, ${g.data.effort}; Seitenbau ${g.data.modellSeiten}, ${g.data.budgetLehrkraft} $/Monat, Schüler ${g.data.budgetSchueler} $/Monat${key ? ", neuer API-Key" : ""}${loeschen ? ", Key gelöscht" : ""})`, wer(ich));
   revalidatePath("/admin", "layout");
@@ -699,6 +717,8 @@ export async function stoffFuerAlleSetzen(themaId: string, fuerAlle: boolean): P
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   themaId = pruefeText(themaId, "themaId");
   fuerAlle = pruefeWahr(fuerAlle, "fuerAlle");
+  const fehlt = await grosseAktionFehlt();
+  if (fehlt) return { ok: false, text: fehlt };
   const ich = await adminPflicht();
   if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(themaId)) return { ok: false, text: "Unbekannter Stoff." };
   await themaInfoSetzen(themaId, { fuerAlle });
@@ -1005,6 +1025,8 @@ export async function monatsberichtVorschauAktion(): Promise<Ergebnis> {
 export async function alsNutzerAnsehen(userId: string): Promise<Ergebnis> {
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   userId = pruefeText(userId, "userId");
+  const fehlt = await grosseAktionFehlt();
+  if (fehlt) return { ok: false, text: fehlt };
   const ich = await adminPflicht();
   const [u] = await db.select({ name: user.username, rolle: user.role }).from(user).where(eq(user.id, userId));
   if (!u) return { ok: false, text: "Diese Person gibt es nicht." };
@@ -1068,6 +1090,8 @@ const DATEIEN_TEXT = { auto: "automatisch", "0": "keine Kopie", "1": "eine Kopie
 export async function backupAufhebenAktion(_v: Ergebnis | null, fd: FormData): Promise<Ergebnis> {
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   pruefeFormular(fd);
+  const fehlt = await grosseAktionFehlt();
+  if (fehlt) return { ok: false, text: fehlt };
   const ich = await adminPflicht();
   const p = aufhebenSchema.safeParse(Object.fromEntries(fd));
   if (!p.success) return { ok: false, text: p.error.issues[0].message };
@@ -1105,6 +1129,8 @@ export async function emailAlsBestaetigt(userId: string): Promise<Ergebnis> {
 }
 
 export async function backupDownloadAktion(): Promise<Ergebnis> {
+  const fehlt = await grosseAktionFehlt();
+  if (fehlt) return { ok: false, text: fehlt };
   const ich = await adminPflicht();
   await backupDownloadAnfordern();
   await protokollieren("info", "system", "Datenbank-Sicherung zum Herunterladen angefordert", wer(ich));
@@ -1133,6 +1159,8 @@ const zielSchema = z.object({
 export async function backupZielSpeichernAktion(_v: Ergebnis | null, fd: FormData): Promise<Ergebnis> {
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   pruefeFormular(fd);
+  const fehlt = await grosseAktionFehlt();
+  if (fehlt) return { ok: false, text: fehlt };
   const ich = await adminPflicht();
   const p = zielSchema.safeParse(Object.fromEntries(fd));
   if (!p.success) return { ok: false, text: p.error.issues[0].message };
@@ -1155,6 +1183,11 @@ export async function backupZielSpeichernAktion(_v: Ergebnis | null, fd: FormDat
 export async function backupZielTestAktion(neuKennenlernen: boolean): Promise<Ergebnis> {
   // Eingaben am Server prüfen (Typ, Länge) – lib/eingaben.ts
   neuKennenlernen = pruefeWahr(neuKennenlernen, "neuKennenlernen");
+  // einen neuen Zielserver „kennenlernen“ (Schlüssel vertrauen) ist eine große Aktion (lib/grosse-aktion.ts)
+  if (neuKennenlernen) {
+    const fehlt = await grosseAktionFehlt();
+    if (fehlt) return { ok: false, text: fehlt };
+  }
   const ich = await adminPflicht();
   const z = await backupZielLesen();
   if (!z.aktiv) return { ok: false, text: "Erst einschalten und speichern." };
@@ -1197,6 +1230,11 @@ export async function stimmeSpeichern(_vorher: Ergebnis | null, formular: FormDa
   const key = String(formular.get("apiKey") ?? "").trim();
   if (key && !/^[A-Za-z0-9_\-]{20,120}$/.test(key)) return { ok: false, text: "Das sieht nicht wie ein ElevenLabs-API-Key aus." };
   const loeschen = formular.get("keyLoeschen") === "ja";
+  // neuer oder gelöschter API-Key = große Aktion (Pflicht-2FA, lib/grosse-aktion.ts)
+  if (key || loeschen) {
+    const fehlt = await grosseAktionFehlt();
+    if (fehlt) return { ok: false, text: fehlt };
+  }
   if (g.data.aktiv && (!g.data.stimmeA || !g.data.stimmeB)) return { ok: false, text: "Zum Einschalten bitte beide Stimmen auswählen." };
   await stimmEinstellungenSpeichern(g.data, loeschen ? "" : key ? key : null);
   await protokollieren("info", "ki", `Podcast-Einstellungen gespeichert (${g.data.aktiv ? "an" : "aus"}, ${g.data.modell}${key ? ", neuer Key" : ""}${loeschen ? ", Key gelöscht" : ""})`, wer(ich));

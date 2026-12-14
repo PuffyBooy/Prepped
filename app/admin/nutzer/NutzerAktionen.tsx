@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import Ikon from "@/components/Ikon";
+import { useGrosseAktion } from "@/components/GrosseAktion";
 import { alsNutzerAnsehen, bestaetigungSchicken, emailAlsBestaetigt, nutzerEntsperren, nutzerLoeschen, nutzerSperren, passkeysEntfernenAktion, passwortZuruecksetzen, resetLinkSchicken, zweiFaktorZuruecksetzenAktion, type Ergebnis } from "../aktionen";
 import { testerSchalten } from "../tester/aktionen";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
@@ -37,11 +38,15 @@ export default function NutzerAktionen({ userId, name, gesperrt, istIch, hatEmai
   const [laeuft, starten] = useTransition();
   const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null);
   const ref = useRef<HTMLDetailsElement>(null);
+  // Pflicht-2FA (lib/grosse-aktion.ts): große Aktionen fragen vorher nach dem Zwei-Faktor-Code
+  const grossBestaetigen = useGrosseAktion();
 
   useEffect(() => {
     const weg = (e: Event) => {
       const d = ref.current;
       if (!d?.open) return;
+      // Klicks und Escape im Bestätigen-Dialog (components/GrosseAktion.tsx) schließen das Menü nicht
+      if (e.target instanceof Element && e.target.closest("[data-grosse-aktion]")) return;
       if (e instanceof KeyboardEvent ? e.key === "Escape" : !d.contains(e.target as Node)) {
         d.open = false;
         if (e instanceof KeyboardEvent) d.querySelector("summary")?.focus();
@@ -55,14 +60,18 @@ export default function NutzerAktionen({ userId, name, gesperrt, istIch, hatEmai
     };
   }, []);
 
-  function ausfuehren(aktion: () => Promise<Ergebnis>, frage?: string) {
+  function ausfuehren(aktion: () => Promise<Ergebnis>, frage?: string, mitBestaetigung = false) {
     if (frage && !window.confirm(frage)) return;
     starten(async () => {
-      const e = await aktion();
+      const e = mitBestaetigung ? await grossBestaetigen(aktion) : await aktion();
+      if (!e) return; // Bestätigen abgebrochen – nichts passiert
       setErgebnis(e);
       router.refresh();
     });
   }
+
+  /** große Aktion: erst Rückfrage (falls da), dann Zwei-Faktor-Bestätigung, dann die Aktion */
+  const gross = (aktion: () => Promise<Ergebnis>, frage?: string) => ausfuehren(aktion, frage, true);
 
   return (
     <details className="la-menue" ref={ref}>
@@ -83,7 +92,7 @@ export default function NutzerAktionen({ userId, name, gesperrt, istIch, hatEmai
             type="button"
             disabled={laeuft}
             title={t.ansehenTitel}
-            onClick={() => ausfuehren(() => alsNutzerAnsehen(userId), t.ansehenFrage(name))}
+            onClick={() => gross(() => alsNutzerAnsehen(userId), t.ansehenFrage(name))}
           >
             <Ikon name="konto" />
             {t.ansehen}
@@ -103,12 +112,12 @@ export default function NutzerAktionen({ userId, name, gesperrt, istIch, hatEmai
         )}
         <hr />
         {hatEmail && (
-          <button type="button" disabled={laeuft} onClick={() => ausfuehren(() => resetLinkSchicken(userId), t.resetFrage(name))}>
+          <button type="button" disabled={laeuft} onClick={() => gross(() => resetLinkSchicken(userId), t.resetFrage(name))}>
             <Ikon name="postfach" />
             {t.resetLink}
           </button>
         )}
-        <button type="button" disabled={laeuft} onClick={() => ausfuehren(() => passwortZuruecksetzen(userId), t.passwortFrage(name))}>
+        <button type="button" disabled={laeuft} onClick={() => gross(() => passwortZuruecksetzen(userId), t.passwortFrage(name))}>
           <Ikon name="stift" />
           {t.passwort}
         </button>
@@ -117,7 +126,7 @@ export default function NutzerAktionen({ userId, name, gesperrt, istIch, hatEmai
             type="button"
             disabled={laeuft}
             title={t.zweiFaktorTitel}
-            onClick={() => ausfuehren(() => zweiFaktorZuruecksetzenAktion(userId), t.zweiFaktorFrage(name))}
+            onClick={() => gross(() => zweiFaktorZuruecksetzenAktion(userId), t.zweiFaktorFrage(name))}
           >
             <Ikon name="einstellungen" />
             {t.zweiFaktor}
@@ -128,7 +137,7 @@ export default function NutzerAktionen({ userId, name, gesperrt, istIch, hatEmai
             type="button"
             disabled={laeuft}
             title={t.passkeysTitel}
-            onClick={() => ausfuehren(() => passkeysEntfernenAktion(userId), t.passkeysFrage(name, passkeys))}
+            onClick={() => gross(() => passkeysEntfernenAktion(userId), t.passkeysFrage(name, passkeys))}
           >
             <Ikon name="einstellungen" />
             {t.passkeys}
@@ -139,7 +148,7 @@ export default function NutzerAktionen({ userId, name, gesperrt, istIch, hatEmai
           disabled={laeuft}
           aria-pressed={tester}
           title={tester ? t.testerAn : t.testerAus}
-          onClick={() => ausfuehren(() => testerSchalten(userId, !tester))}
+          onClick={() => gross(() => testerSchalten(userId, !tester))}
         >
           <Ikon name="funken" />
           {t.testerKnopf}
@@ -154,17 +163,17 @@ export default function NutzerAktionen({ userId, name, gesperrt, istIch, hatEmai
           <>
             <hr />
             {gesperrt ? (
-              <button type="button" disabled={laeuft} onClick={() => ausfuehren(() => nutzerEntsperren(userId))}>
+              <button type="button" disabled={laeuft} onClick={() => gross(() => nutzerEntsperren(userId))}>
                 <Ikon name="haken" />
                 {t.entsperren}
               </button>
             ) : (
-              <button type="button" className="warn" disabled={laeuft} onClick={() => ausfuehren(() => nutzerSperren(userId), t.sperrenFrage(name))}>
+              <button type="button" className="warn" disabled={laeuft} onClick={() => gross(() => nutzerSperren(userId), t.sperrenFrage(name))}>
                 <Ikon name="warnung" />
                 {t.sperren}
               </button>
             )}
-            <button type="button" className="warn" disabled={laeuft} onClick={() => ausfuehren(() => nutzerLoeschen(userId), t.loeschenFrage(name))}>
+            <button type="button" className="warn" disabled={laeuft} onClick={() => gross(() => nutzerLoeschen(userId), t.loeschenFrage(name))}>
               <Ikon name="warnung" />
               {t.loeschen}
             </button>

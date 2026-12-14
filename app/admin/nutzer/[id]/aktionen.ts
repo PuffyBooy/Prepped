@@ -11,6 +11,7 @@ import { kurzIdAnzeigen } from "@/lib/kurz-id";
 import { personenkarte, personZuKennung, type Personenkarte } from "@/lib/personenkarte";
 import { protokollieren } from "@/lib/protokoll";
 import { adminPflicht } from "@/lib/session";
+import { grosseAktionPflicht } from "@/lib/grosse-aktion";
 
 /** Was der Vergleich nebeneinander zeigt */
 export type KontoKurz = {
@@ -75,7 +76,8 @@ export async function kontenZusammenfuehrenAktion(behaltenId: string, aufloesenI
   aufloesenId = pruefeText(aufloesenId, "aufloesenId", 100);
   bestaetigung = pruefeText(bestaetigung, "bestaetigung", 20);
   try {
-    const ich = await adminPflicht();
+    // große Aktion: Pflicht-2FA (lib/grosse-aktion.ts)
+    const ich = await grosseAktionPflicht();
     if (behaltenId === aufloesenId) throw new NutzerFehler("Zwei verschiedene Konten nötig.");
     if (aufloesenId === ich.id) throw new NutzerFehler("Dein eigenes Konto kann nicht aufgelöst werden – tausch die Seiten.");
     const [a, b] = await Promise.all([personenkarte(behaltenId), personenkarte(aufloesenId)]);

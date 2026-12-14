@@ -1,6 +1,7 @@
-/** GET /admin/protokoll/export?… – die gefilterten Protokoll-Einträge als CSV für Excel (nur Admin, höchstens 10 000). */
+/** GET /admin/protokoll/export?… – die gefilterten Protokoll-Einträge als CSV für Excel (nur Admin, frisch mit Zwei-Faktor bestätigt, höchstens 10 000). */
 import { idAusText } from "@/lib/eingaben";
 import { BEREICHE, bezugNamen, PROTOKOLL_ARTEN, protokollLesen } from "@/lib/protokoll";
+import { grosseAktionErlaubt } from "@/lib/grosse-aktion";
 import { adminPflicht } from "@/lib/session";
 import { datumMitZeit, heuteInWien } from "@/lib/zeit";
 
@@ -16,7 +17,9 @@ function feld(w: string | number | null | undefined): string {
 }
 
 export async function GET(anfrage: Request) {
-  await adminPflicht();
+  const ich = await adminPflicht();
+  // Export mit Namen und IP-Adressen = große Aktion: Pflicht-2FA (lib/grosse-aktion.ts). Der Knopf fragt vorher.
+  if (!(await grosseAktionErlaubt(ich))) return new Response("Bitte bestätige den Export zuerst mit deinem Zwei-Faktor-Code (Admin → Protokoll).", { status: 403 });
   const p = new URL(anfrage.url).searchParams;
   const person = p.get("person") ?? "";
   const art = p.get("art") ?? "";

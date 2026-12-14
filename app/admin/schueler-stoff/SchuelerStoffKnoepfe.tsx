@@ -3,6 +3,7 @@ import Auswahl from "@/components/Auswahl";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { fuerAlleAktion, fuerKlasseAktion, loeschenAktion, type Ergebnis } from "./aktionen";
+import { useGrosseAktion } from "@/components/GrosseAktion";
 
 type Klasse = { id: number; name: string; stufe: number | null; mitFach: boolean };
 
@@ -13,6 +14,8 @@ type Klasse = { id: number; name: string; stufe: number | null; mitFach: boolean
 export default function SchuelerStoffKnoepfe({ themaIds, klassen, mitPruefung }: { themaIds: string[]; klassen: Klasse[]; mitPruefung: boolean }) {
   const router = useRouter();
   const [laeuft, starten] = useTransition();
+  // freigeben und löschen = große Aktionen: Pflicht-2FA (lib/grosse-aktion.ts)
+  const bestaetigt = useGrosseAktion();
   const [klasseId, setKlasseId] = useState(klassen[0]?.id ?? 0);
   const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null);
   const wahlId = useId();
@@ -20,7 +23,8 @@ export default function SchuelerStoffKnoepfe({ themaIds, klassen, mitPruefung }:
 
   const los = (f: () => Promise<Ergebnis>) =>
     starten(async () => {
-      const e = await f();
+      const e = await bestaetigt(f);
+      if (!e) return;
       setErgebnis(e);
       if (e.ok) router.refresh();
     });

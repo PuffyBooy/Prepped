@@ -104,7 +104,7 @@ function aufraeumen() {
     await r.click('#weiter');
     await r.locator('#klassenCode').waitFor({ state: 'visible', timeout: 8000 });
     await r.fill('#klassenCode', CODE);
-    await r.locator('input[name=hinweisGelesen]').check();
+    await r.locator('input[name=mind14][value=ja]').check(); await r.locator('input[name=hinweisGelesen]').check();
     await r.getByRole('button', { name: 'Account anlegen' }).click();
     await r.waitForURL(/\/registrieren\/bestaetigen/, { timeout: 20000 }).catch(() => {});
     pruef(sql(`select coalesce(benutzername_schluessel, '-') from "user" where username = 'p103.mia'`) === 'p103mia', 'Registrieren setzt benutzername_schluessel = p103mia');
@@ -220,10 +220,10 @@ function aufraeumen() {
     pruef((await text(g, 'h1')) === 'Willkommen zurück, Lena', 'Login-Seite: ' + (await text(g, 'h1')));
     pruef((await g.locator('[data-test="gemerkt"] svg[data-avatar^="sticker.rosa"]').count()) === 1, 'mit Avatar');
     pruef((await g.inputValue('#benutzername')) === 'p103.lena2', 'Benutzername vorausgefüllt');
-    // Karte antippen = als diese Person weiter (Code per Mail), auch wenn im Feld was anderes steht
+    // Karte antippen = als diese Person weiter (Passwort), auch wenn im Feld was anderes steht
     await g.fill('#benutzername', 'jemand.anderer');
     await g.click('#als-gemerkt-weiter');
-    pruef(await g.waitForSelector('#code', { timeout: 10000 }).then(() => true, () => false), 'Karte „Willkommen zurück“ anklickbar → Code-Schritt');
+    pruef(await g.waitForSelector('#passwort', { timeout: 10000 }).then(() => true, () => false), 'Karte „Willkommen zurück“ anklickbar → Passwort-Schritt (Hauptweg)');
     await g.goto(B + '/login');
     await g.click('#mit-passwort'); await g.fill('#passwort', PW); await g.click('button[type=submit]');
     pruef(await g.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 15000 }).then(() => true, () => false), 'mit vorausgefülltem Namen angemeldet');

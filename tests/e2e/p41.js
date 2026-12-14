@@ -194,7 +194,8 @@ async function markiert(p, sel) {
     fail++;
   } finally {
     sql(`update "user" set tour_gesehen_am = now() where username in ('schueler.a','schueler.c','lehrerin','admin')`);
-    sql(`update "user" set mind14 = null where username = 'schueler.c'`);
+    // Grunddaten: mind14 = true (sonst käme nach dem Anmelden das Fenster „Bist du mindestens 14?“)
+    sql(`update "user" set mind14 = true where username = 'schueler.c'`);
     // zurück auf „tester“ wie in den Grunddaten (tests/e2e/basis/daten.sql; Vorgabe ist „fertig“)
     neueFunktionen('tester');
   }
