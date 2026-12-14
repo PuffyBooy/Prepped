@@ -35,7 +35,7 @@ export async function GET(anfrage: Request, { params }: { params: Promise<{ id: 
   const download = new URL(anfrage.url).searchParams.has("download");
   // Nur Bilder, PDF, Videos und Audio im Browser anzeigen; alles andere immer herunterladen
   const anzeigbar = /^(image\/(jpeg|png|webp|gif)|application\/pdf|video\/|audio\/)/.test(m.typ);
-  // Text- und Code-Dateien (.txt, .md, .py, .html …): immer text/plain zum Herunterladen – nie als HTML/Skript (nosniff)
+  // Text- und Code-Dateien (.txt, .md, .py, .sql …): immer text/plain zum Herunterladen – nie als HTML/Skript (nosniff)
   const text = !anzeigbar && /^text\/plain\b/.test(m.typ);
   const ascii = m.dateiname.replace(/[^\x20-\x7e]/g, "_").replace(/"/g, "");
   const kopf: Record<string, string> = {
