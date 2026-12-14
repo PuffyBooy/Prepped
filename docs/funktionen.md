@@ -417,6 +417,28 @@ einen Link zum Passwort-Festlegen.
   Lernkarten, Übungen, Hörfassung, Podcast fürs Thema. Danach läuft alles automatisch nacheinander, aus demselben Material
   und mit Bezug zur neuen Seite. Vor jedem Schritt wird das KI-Budget geprüft, und alle neuen Seiten bleiben Entwürfe.
 
+## Wissenslandkarte (Schalter `wissenslandkarte`)
+
+- **Was:** Die Themen eines Fachs als Netz (`/wissenslandkarte`, `/wissenslandkarte/<fach>`). Pfeile zeigen, was vorher
+  sitzen sollte; jedes Thema färbt sich nach dem eigenen Stand: neu (grau), angeschaut (blau), geübt (gold), sitzt (grün),
+  dazu ein oranger Punkt bei offenen Fehlern im Fehlerheft. Oben steht „Als Nächstes sinnvoll“: das erste Thema, dessen
+  Voraussetzungen sitzen und das selbst noch nicht sitzt (angefangene vor ganz neuen).
+- **Einstieg:** Link auf der Fachseite (neben dem Tutor) und Kachel unter *Üben*. Es zählen nur Themen, die man sehen darf
+  (wie auf der Fachseite, ohne Nachschlage-Seiten), und nur Pfeile zwischen solchen Themen.
+- **Stand 0–100** (`lib/wissenslandkarte.ts`, nur aus vorhandenen Daten, alle mit RLS): Seitenaufrufe (höchstens 20),
+  Üben (beste Quote im Prüfungsmodus × 55, oder aus dem Fehlerheft: 10 + 25 × Anteil erledigter Einträge), „Erklär's mir
+  zurück“ (beste Abdeckung × 0,35), minus 5 je offenem Fehler (höchstens 15). „Sitzt“ ab 70 ohne offene Fehler.
+  Richtige Antworten auf Lernseiten werden nicht gespeichert – dort zählt nur, was im Fehlerheft war.
+- **Darstellung:** SVG, Schichten nach Voraussetzungen (längster Weg; `lib/wissenslandkarte-netz.ts`), am Desktop links → rechts,
+  am Handy oben → unten. Antippen öffnet das Seitenblatt (am Handy von unten): Stand, „Das brauchst du vorher“, „Baut darauf auf“,
+  Links zum Thema, Üben, „Erklär's mir zurück“ (nur mit Schalter `erklaer_zurueck`) und Fehlerheft. Ohne Voraussetzungen:
+  ruhiges Raster mit Hinweis.
+- **Bearbeiten** (Admin und Lehrkräfte; je Pfeil gilt dieselbe Rechteprüfung wie im Baukasten: wer das Thema bearbeiten darf,
+  legt fest, was es braucht): Voraussetzung hinzufügen/entfernen, Kreise werden abgelehnt. **KI-Vorschlag** (nur Lehrkräfte/Admin):
+  die KI liest Titel und Beschreibungen und schlägt Pfeile vor (gestrichelt), einzeln oder alle übernehmen (`herkunft = "ki"`).
+  Kosten wie beim Seitenbau (`ki_nutzung`, Zweck `wissenslandkarte`, Monatsbudget). Änderungen stehen im Protokoll (Bereich Stoff).
+- Tabelle `thema_voraussetzung` (Migration 0073). Test: `tests/e2e/p164.js`.
+
 ## System (Kommandozentrale)
 
 *Admin → Einstellungen → Zustand & Backup* (`/admin/system`):

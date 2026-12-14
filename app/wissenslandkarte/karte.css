@@ -1,0 +1,130 @@
+/*
+ * Wissenslandkarte (Schalter „wissenslandkarte“, app/wissenslandkarte/). Nur vorhandene Design-Variablen
+ * (lib/stile/checkliste.css), damit hell und dunkel von selbst passen.
+ * Stufen: neu (grau) · angeschaut (blau) · geübt (gold) · sitzt (grün) · Fehler offen (oranger Punkt).
+ */
+.karte-seite,
+.karte-uebersicht,
+.karte {
+  --k-neu: var(--linie2);
+  --k-neu-flaeche: var(--card);
+  --k-angeschaut: var(--diagramm);
+  --k-angeschaut-flaeche: color-mix(in srgb, var(--diagramm) 14%, var(--card));
+  --k-geuebt: var(--gold);
+  --k-geuebt-flaeche: color-mix(in srgb, var(--gold) 18%, var(--card));
+  --k-sitzt: var(--good);
+  --k-sitzt-flaeche: color-mix(in srgb, var(--good) 20%, var(--card));
+  --k-fehler: var(--pi);
+  --k-ki: var(--diagramm);
+}
+:is(.karte, .karte-uebersicht) .stufe-neu { --k-farbe: var(--k-neu); --k-flaeche: var(--k-neu-flaeche); }
+:is(.karte, .karte-uebersicht) .stufe-angeschaut { --k-farbe: var(--k-angeschaut); --k-flaeche: var(--k-angeschaut-flaeche); }
+:is(.karte, .karte-uebersicht) .stufe-geuebt { --k-farbe: var(--k-geuebt); --k-flaeche: var(--k-geuebt-flaeche); }
+:is(.karte, .karte-uebersicht) .stufe-sitzt { --k-farbe: var(--k-sitzt); --k-flaeche: var(--k-sitzt-flaeche); }
+
+/* Übersicht: kleiner Fortschritt je Fach */
+.karte-mini { display: flex; height: 10px; border-radius: 999px; overflow: hidden; border: 1px solid var(--line); background: var(--paper-2); }
+.karte-mini i { display: block; height: 100%; background: var(--k-farbe); }
+.karte-mini i.stufe-neu { background: var(--paper-2); }
+
+/* „Als Nächstes sinnvoll“ */
+.karte-naechstes { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; border-color: var(--ink); }
+.karte-link-knopf { all: unset; cursor: pointer; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--lime-tief); }
+.karte-link-knopf:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; border-radius: 4px; }
+
+/* Fläche: Karte links, Seitenblatt rechts (Desktop) */
+.karte-flaeche { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (min-width: 901px) {
+  .karte-flaeche.mit-blatt { grid-template-columns: minmax(0, 1fr) 330px; }
+  .karte-blatt { position: sticky; top: calc(var(--kopf-hoehe) + 16px); max-height: calc(100dvh - var(--kopf-hoehe) - 32px); overflow: auto; }
+}
+.karte-buehne { display: grid; gap: 14px; min-width: 0; }
+.karte-scroll { overflow-x: auto; padding-bottom: 4px; }
+.karte-svg { display: block; height: auto; overflow: visible; }
+/* die Karte darf breiter sein als andere Seiten (lange Ketten von Themen) */
+.seite.karte-seite { max-width: min(1560px, 100%); }
+.karte-hoch { display: none; width: 100%; height: auto; }
+@media (max-width: 700px) {
+  .karte-scroll { display: none; }
+  .karte-hoch { display: block; }
+}
+
+/* Knoten */
+.karte-knoten { cursor: pointer; outline: none; }
+.karte-flaeche-knoten { fill: var(--k-flaeche); stroke: var(--k-farbe); stroke-width: 1.5; }
+.karte-knoten.stufe-neu .karte-flaeche-knoten { stroke-dasharray: none; }
+.karte-knoten:hover .karte-flaeche-knoten { stroke-width: 2.5; }
+.karte-knoten:focus-visible .karte-flaeche-knoten { stroke: var(--lime-tief); stroke-width: 3.5; }
+.karte-knoten.aktiv .karte-flaeche-knoten { stroke: var(--ink); stroke-width: 3; }
+.karte-knoten.naechstes .karte-flaeche-knoten { stroke-width: 2.5; }
+.karte-ring-grund { fill: var(--card); stroke: var(--line); stroke-width: 4; }
+.karte-ring { fill: none; stroke: var(--k-farbe); stroke-width: 4; stroke-linecap: round; }
+.karte-haken { fill: none; stroke: var(--k-farbe); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.karte-titel { fill: var(--ink); font-family: var(--f-body); font-size: 14px; font-weight: 600; }
+.karte-fehlerpunkt { fill: var(--k-fehler); stroke: var(--card); stroke-width: 2; }
+.karte-kante { fill: none; stroke: var(--linie2); stroke-width: 2; }
+.karte-kante.hervor { stroke: var(--ink); stroke-width: 2.5; }
+.karte-kante.ki { stroke: var(--k-ki); stroke-dasharray: 6 5; stroke-width: 2; }
+.karte-spitze { fill: var(--linie2); }
+.karte-spitze.ki { fill: var(--k-ki); }
+:root:not([data-bewegung="ruhig"]) .karte-flaeche-knoten,
+:root:not([data-bewegung="ruhig"]) .karte-kante { transition: stroke 0.15s, stroke-width 0.15s; }
+@media (prefers-reduced-motion: reduce) {
+  .karte-flaeche-knoten, .karte-kante { transition: none !important; }
+}
+
+/* ohne Voraussetzungen: ruhiges Raster */
+.karte-raster { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.karte-kachel {
+  all: unset; box-sizing: border-box; cursor: pointer; position: relative; width: 100%; height: 100%;
+  display: grid; gap: 4px; padding: 14px 16px; border-radius: var(--r-kasten);
+  background: var(--k-flaeche); border: 1.5px solid var(--k-farbe); color: var(--ink);
+}
+.karte-kachel:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.karte-kachel.aktiv { border-color: var(--ink); border-width: 2.5px; }
+.karte-kachel .karte-fehlerpunkt-html { position: absolute; top: 10px; right: 10px; }
+
+/* Legende */
+.karte-legende { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13.5px; color: var(--muted); }
+.karte-legende li { display: inline-flex; align-items: center; gap: 6px; }
+.karte-punkt { display: inline-block; flex: none; width: 13px; height: 13px; border-radius: 50%; background: var(--k-flaeche); border: 2px solid var(--k-farbe); }
+.karte-fehlerpunkt-html { display: inline-block; flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--k-fehler); }
+.karte-strich-ki { display: inline-block; width: 22px; border-top: 2px dashed var(--k-ki); }
+
+/* Seitenblatt */
+.karte-blatt { gap: 14px; align-content: start; }
+.karte-blatt h2 { font-size: 22px; }
+.karte-blatt h3 { font-size: 15px; }
+.karte-blatt-kopf { display: flex; justify-content: space-between; align-items: start; gap: 10px; }
+.karte-stufe { justify-self: start; font: 700 12px/1 var(--f-mono); padding: 5px 9px; border-radius: 999px; background: var(--k-flaeche); border: 1.5px solid var(--k-farbe); color: var(--ink); }
+.karte-balken { display: block; height: 10px; border-radius: 999px; background: var(--paper-2); overflow: hidden; }
+.karte-balken i { display: block; height: 100%; background: var(--k-farbe); border-radius: 999px; }
+.karte-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.karte-zeile { display: flex; align-items: center; gap: 6px; }
+.karte-zeile-knopf {
+  all: unset; box-sizing: border-box; cursor: pointer; flex: 1; min-width: 0;
+  display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center;
+  padding: 7px 10px; border-radius: var(--r-mini); border: 1px solid var(--line); background: var(--card);
+}
+.karte-zeile-knopf .mono { grid-column: 2; }
+.karte-zeile-knopf:hover { border-color: var(--ink); }
+.karte-zeile-knopf:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.karte-zeile-titel { font-weight: 600; overflow-wrap: anywhere; }
+.karte-dazu select { flex: 1; min-width: 0; max-width: 100%; padding: 6px 8px; border-radius: var(--r-mini); border: 1.5px solid var(--linie2); background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.karte-links { padding-top: 4px; border-top: 1px solid var(--line); }
+
+/* KI-Vorschläge */
+.karte-vorschlaege { border-style: dashed; border-color: var(--k-ki); }
+.karte-vorschlag { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.karte-vorschlag:last-child { border-bottom: 0; }
+
+/* Handy: Seitenblatt als Blatt von unten */
+@media (max-width: 900px) {
+  .karte-blatt {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+    max-height: 72dvh; overflow: auto; border-radius: var(--r-karte) var(--r-karte) 0 0;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    box-shadow: var(--shadow); border-color: var(--rand);
+  }
+  .karte-flaeche.mit-blatt { padding-bottom: 50dvh; }
+}

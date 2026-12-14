@@ -335,6 +335,19 @@ function seiteJson(j, kopf) {
     fs.writeFileSync(__dirname + '/mock-warum.json', JSON.stringify({ texte: texte.slice(0, 20000), model: j.model, hatFormat: !!j.output_config?.format }));
     return { erklaerung: 'P137 KI: Du hast dich wohl bei einem Rechenschritt vertan. Schau nochmal, was zuerst gerechnet wird.' };
   }
+  // P164: Wissenslandkarte – KI schlägt Voraussetzungen vor (app/wissenslandkarte/aktionen.ts). Prompt → mock-karte.json.
+  // Vorschläge nur zu den Test-Themen, dazu ein Kreis und eine erfundene id (beide muss der Server aussortieren).
+  if (texte.includes('Du ordnest die Themen eines Schulfachs nach Voraussetzungen')) {
+    fs.writeFileSync(__dirname + '/mock-karte.json', JSON.stringify({ texte: texte.slice(0, 40000), hatFormat: !!j.output_config?.format }));
+    const m = 'mathematik/';
+    return { kanten: [
+      { thema: m + 'p164-ableitung', braucht: m + 'p164-quadratisch', grund: 'Ableiten übt man zuerst an Parabeln.' },
+      { thema: m + 'p164-exponential', braucht: m + 'lineare-funktionen', grund: 'Erst der Funktionsbegriff, dann Wachstum.' },
+      { thema: m + 'integralrechnung', braucht: m + 'p164-ableitung', grund: 'Integrieren ist die Umkehrung des Ableitens.' },
+      { thema: m + 'p164-zahlen', braucht: m + 'p164-ableitung', grund: 'P164 Kreis' },
+      { thema: m + 'p164-gibtsnicht', braucht: m + 'p164-zahlen', grund: 'P164 erfunden' },
+    ] };
+  }
   if (texte.includes('bewertest die Antwort')) return { punkte: 2, rueckmeldung: 'Gut, die Membran stimmt. Es fehlt noch, wohin das Wasser wandert.' };
   const h = /Heute ist (\d{4}-\d{2}-\d{2})/.exec(texte);
   if (h) {

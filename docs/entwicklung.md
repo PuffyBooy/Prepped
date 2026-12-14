@@ -83,6 +83,7 @@ Prepped/
 | `uebungsset`, `uebungs_versuch` | Eigene Übungssets der Schüler:innen (Themen, Übungsarten, Aufgaben als Bausteine) und Ergebnisse im Prüfungsmodus. Nur die Person selbst (Row Level Security). |
 | `fehlerheft` | Falsch beantwortete Aufgaben (aus Sets und Lernseiten) mit der eigenen Antwort, zum gezielten Wiederholen; Wiederholungs-Stufe und nächster Termin fürs Fehler-Training (`lib/fehler-training.ts`). Nur die Person selbst. |
 | `erklaer_versuch` | „Erklär's mir zurück“ (`lib/erklaer-zurueck.ts`): eigene Erklärung eines Themas, Abdeckung 0–100 und Rückmeldung der KI (sitzt, Lücken, Fehler, Nachfrage; 2. Runde in derselben Zeile). Nur die Person selbst (RLS). Text und Rückmeldung nach 6 Monaten geleert, Abdeckung und Datum bleiben (Verlauf, Wissenslandkarte über `besteAbdeckung`). |
+| `thema_voraussetzung` | Wissenslandkarte: welches Thema welches andere vorher braucht (`thema_id`, `braucht_id`, Herkunft „hand“/„ki“, wer, wann) |
 | `podcast` | Ein Podcast pro Thema: Skript mit Zeitmarken, MP3 unter `uploads/podcasts`, Status, wer ihn erstellt hat |
 
 ---

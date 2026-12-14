@@ -20,6 +20,7 @@ import { spracheAktuell } from "@/lib/sprache-server";
 import { datumMitZeitIn, TEXTE } from "./texte";
 import { TEXTE as SCHRITTE_TEXTE } from "./schritte/texte";
 import { TEXTE as ERKLAER_TEXTE } from "./erklaeren/texte";
+import { TEXTE as KARTE_TEXTE } from "@/app/wissenslandkarte/texte";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: TEXTE[await spracheAktuell()].uebersicht.titel };
@@ -50,6 +51,7 @@ export default async function UebungenSeite() {
   // „Schritt für Schritt lösen“ (Schalter schritt_loesen)
   const schrittAn = await funktionAn("schritt_loesen");
   const ts = SCHRITTE_TEXTE[sprache];
+  const karteAn = await funktionAn("wissenslandkarte");
 
   return (
     <main className="seite">
@@ -149,6 +151,17 @@ export default async function UebungenSeite() {
               {ts.titel} <BetaAbzeichen />
             </b>
             <span>{ts.kachelText}</span>
+          </Link>
+        )}
+        {karteAn && (
+          <Link href="/wissenslandkarte" className="uebung-kachel" data-test="einstieg-wissenslandkarte">
+            <span className="uebung-kachel-symbol" aria-hidden>
+              <Ikon name="uebersicht" />
+            </span>
+            <b>
+              {KARTE_TEXTE[sprache].titel} <BetaAbzeichen />
+            </b>
+            <span>{KARTE_TEXTE[sprache].kachelText}</span>
           </Link>
         )}
       </div>
