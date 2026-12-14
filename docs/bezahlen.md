@@ -13,6 +13,29 @@ Plus kann man über die Stripe-Kasse als Monatsabo kaufen – alles hinter dem F
   Zustimmung zum sofortigen Beginn und dem Verlust des Rücktrittsrechts, FAGG § 18 Abs 1 Z 11) an die zahlende
   Person; Eltern bekommen darin den Link `/eltern/plus/verwalten?t=…` zum Stripe-Kundenportal.
 
+## Schutz (seit 14.12.2026)
+
+- **Minderjährige zahlen nie selbst.** Schüler:innen ohne ausdrückliches „mindestens 14“ (`user.mind14` nicht `true`)
+  und alle, für die es schon eine Eltern-Zustimmung oder Eltern-Adresse gibt, sehen im Dialog nur „Eltern zahlen“;
+  der Server lehnt „selbst zahlen“ für sie ab (`bekanntMinderjaehrig` in `lib/zahlung-stripe-rein.ts`). Wer
+  „ich bin mindestens 18“ bestätigt, bekommt den Zeitpunkt in `zahlung_abo.volljaehrig_am` (Migration
+  `0075_bezahlen_schutz`).
+- **Keine Doppel-Abos.** Eine Kasse geht nur ohne laufendes Abo auf. Unter einer Sperre je Person
+  (`mitPersonenSperre`, Postgres-Advisory-Lock) werden vorher andere offene Kassen derselben Person bei Stripe
+  geschlossen (`checkout/sessions/…/expire`). Kommt trotzdem ein zweites bezahltes Abo an (Eltern und Kind
+  gleichzeitig, zwei Tabs), gewinnt das schon laufende: das neue wird sofort gekündigt, die Zahlung ganz erstattet
+  (`reason=duplicate`), die zahlende Person bekommt die Mail „Plus war schon bezahlt – Geld zurück“, und Plus wird
+  dafür nie zugewiesen (`zahlung_abo.doppelt_am`). Klappt das nicht, steht ein Fehler im Protokoll – dann im
+  Stripe-Dashboard kündigen und erstatten.
+- **Datenexport** (Mein Konto → Meine Daten): Abschnitt `zahlungen` mit Abos (Stand, Zahler, Stripe-Nummern,
+  Zeitpunkte der Zustimmungen) und Bitten an die Eltern – ohne Link-Tokens.
+- **Löschfristen** (`zahlungsdatenAufraeumen`, stündlich): nie bezahlte Kassen nach 2 Tagen (Kasse fertig, Zahlung
+  wie Lastschrift noch unterwegs: 30 Tage), Bitten an die Eltern 30 Tage nach Ablauf bzw. Zahlung,
+  Stripe-Meldungen nach 90 Tagen, beendete Abos 3 Jahre nach dem Ende. Konto löschen: laufende Abos werden bei
+  Stripe sofort beendet, alle Zeilen gehen mit. Rechnungen liegen bei Stripe.
+- **Tests:** `tests/einheit/zahlung.ts` und der Browser-Test `p168` mit einer Stripe-Attrappe in `tests/e2e/mock.js`
+  (`STRIPE_API_BASIS`, wirkt nur mit Testschlüssel).
+
 ## Sicherheit: nur Testmodus
 
 Echte Schlüssel (`sk_live_…`, `rk_live_…`) werden **ignoriert**, solange nicht `BEZAHLEN_LIVE=ja` in der `.env`
@@ -28,7 +51,7 @@ Testmodus ebenfalls ignoriert.
    ändern, Rechnungen erlauben). Ohne gespeicherte Portal-Einstellung lehnt Stripe „Abo verwalten“ ab.
 4. **Webhook**: Entwickler → Webhooks → Endpunkt hinzufügen:
    - Adresse `https://prepped.at/api/zahlung/stripe` (bzw. die Test-Domain)
-   - Ereignisse: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`,
+   - Ereignisse: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.created`, `customer.subscription.updated`,
      `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`
    - API-Version am besten `2026-11-18.endive` (die App versteht auch ältere Formen)
    - Signatur-Geheimnis (`whsec_…`) notieren.
@@ -54,7 +77,7 @@ Mit der [Stripe CLI](https://docs.stripe.com/stripe-cli):
 ```
 stripe login
 stripe listen --forward-to localhost:3000/api/zahlung/stripe \
-  --events checkout.session.completed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,invoice.paid,invoice.payment_failed
+  --events checkout.session.completed,checkout.session.async_payment_succeeded,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,invoice.paid,invoice.payment_failed
 ```
 
 `stripe listen` zeigt ein eigenes `whsec_…` – das als `STRIPE_WEBHOOK_SECRET` in die lokale `.env`.

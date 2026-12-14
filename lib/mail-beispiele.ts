@@ -15,6 +15,7 @@ import {
   mailElternZustimmung,
   mailElternPlusAnfrage,
   mailPlusBestaetigung,
+  mailPlusDoppelt,
   mailLehrkraftPruefung,
   mailPasswortGeaendert,
   mailPasswortVergessen,
@@ -64,6 +65,11 @@ export function mailBeispiele(seite: string): { schluessel: string; name: string
       "plus-bestaetigung-eltern",
       "Plus: Kaufbestätigung (Eltern)",
       mailPlusBestaetigung({ name: "", eltern: true, kind: "Lena", preis: "6,99 €", intervall: "pro Monat", beginnText: "13.12.2026", bisText: "13.1.2027", zustimmungText: "13. Dez. 2026, 14:05", url: `${s}/eltern/plus/verwalten?t=beispiel`, testmodus: true, managedPayments: false }),
+    ],
+    [
+      "plus-doppelt",
+      "Plus: doppelt bezahlt, Geld zurück",
+      mailPlusDoppelt({ name: "", eltern: true, kind: "Lena", erstattet: true, testmodus: true, url: `${s}/hilfe` }),
     ],
     ["klasse", "In Klasse aufgenommen", mailBauen({
       betreff: "Du bist jetzt in der 6B",

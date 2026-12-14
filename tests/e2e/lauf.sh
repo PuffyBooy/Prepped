@@ -58,6 +58,12 @@ export ELEVENLABS_BASE_URL=http://127.0.0.1:4011
 export FREIE_BILDER_COMMONS_API=http://127.0.0.1:4010/commons/w/api.php
 export FREIE_BILDER_NASA_API=http://127.0.0.1:4010/nasa
 export FREIE_BILDER_OPENVERSE_API=http://127.0.0.1:4010/openverse
+# Bezahlen für Plus (lib/zahlung-stripe.ts): Stripe antwortet mock.js unter /stripe/v1 (p168). STRIPE_API_BASIS wirkt nur
+# mit einem Testschlüssel (sk_test_…). Der Schalter „bezahlen“ bleibt per Vorgabe aus – sichtbar wird nichts (p150).
+export STRIPE_SECRET_KEY=sk_test_nur_e2e
+export STRIPE_PREIS_PLUS=price_test_plus
+export STRIPE_WEBHOOK_SECRET=whsec_nur_e2e
+export STRIPE_API_BASIS=http://127.0.0.1:4010/stripe/v1
 export UPLOAD_ORDNER=$REPO/uploads
 # eigene kleine Test-Inhalte statt des Ordners inhalte/ (tests/e2e/basis/inhalte/README.md)
 export INHALTE_ORDNER=$HIER/basis/inhalte

@@ -2282,6 +2282,13 @@ export const zahlungAbo = pgTable(
     testmodus: boolean("testmodus").notNull().default(true),
     sofortZustimmungAm: zeit("sofort_zustimmung_am"),
     widerrufVerzichtAm: zeit("widerruf_verzicht_am"),
+    /** Schüler:in zahlt selbst: wann „ich bin mindestens 18“ bestätigt wurde (Nachweis; Lehrkräfte und Eltern: null) */
+    volljaehrigAm: zeit("volljaehrig_am"),
+    /**
+     * Doppel-Abo: Die Person hatte beim Bezahlen schon ein laufendes Plus-Abo (z. B. Eltern und Kind zahlen gleichzeitig).
+     * Dieses Abo wurde sofort beendet und die Zahlung erstattet (lib/zahlung-stripe.ts → doppeltesAboBeenden).
+     */
+    doppeltAm: zeit("doppelt_am"),
     bestaetigtAm: zeit("bestaetigt_am"),
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
     geaendertAm: zeit("geaendert_am").notNull().defaultNow(),

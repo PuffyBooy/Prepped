@@ -52,6 +52,7 @@ import { alsSystem } from "@/lib/db/rls";
 import { monatsberichtWennFaellig } from "@/lib/monatsbericht";
 import { startphaseMailsWennFaellig } from "@/lib/plaene-mail";
 import { inaktiveKontenWennFaellig } from "@/lib/inaktive-konten";
+import { zahlungsdatenAufraeumen } from "@/lib/zahlung-stripe";
 
 /**
  * Datensparsamkeit: löscht bzw. anonymisiert alte Daten.
@@ -70,9 +71,8 @@ import { inaktiveKontenWennFaellig } from "@/lib/inaktive-konten";
  * - „Stoff hochladen“: Gespräch, Vorschlag und Vorprüfung 30 Tage nach dem Ende des Stapels leeren (der Stapel selbst bleibt)
  * - Lerntage (Dranbleiben) nach 14 Monaten
  * - „Erklär's mir zurück“: eigener Text und Rückmeldung der KI nach 6 Monaten leeren (Abdeckung und Datum bleiben)
- * - Bezahlen für Plus: nie abgeschlossene Kassen nach 7 Tagen, unbezahlte Eltern-Anfragen (mit der Eltern-Adresse)
- *   30 Tage nach Ablauf des Links, verarbeitete Stripe-Meldungen nach 90 Tagen. Abos selbst (mit den Zustimmungen
- *   zum Widerrufsrecht als Nachweis) bleiben, bis das Konto gelöscht wird
+ * - Bezahlen für Plus (lib/zahlung-stripe.ts → zahlungsdatenAufraeumen): nie bezahlte Kassen nach 2 Tagen, Bitten an die
+ *   Eltern 30 Tage nach Ablauf bzw. Zahlung, Stripe-Meldungen nach 90 Tagen, beendete Abos 3 Jahre nach dem Ende
  * - Antworten auf die kurzen Fragen (Aktives Feedback) nach 24 Monaten, ihr freiwilliger Text schon nach 12 Monaten
  *   (wie das Feedback, in das er auch geht); „wann zuletzt gefragt“ (umfrage_gezeigt) 13 Monate nach dem letzten Fragen
  *   (außer „zweimal weggeklickt = dort aus“, das bleibt, bis das Konto gelöscht wird)
@@ -219,6 +219,7 @@ async function loeschfristenAnwenden() {
       sql`${stoffBau.status} in ('fertig', 'erledigt', 'uebernommen', 'verworfen', 'fehler') and coalesce(${stoffBau.fertigAm}, ${stoffBau.erstelltAm}) < now() - interval '30 days' and ${stoffBau.vorpruefung} is not null and not exists (select 1 from ${meldung} m where m.stoff_bau_id = ${stoffBau.id})`,
     );
   await db.delete(lernTag).where(sql`${lernTag.tag} < current_date - make_interval(months => ${LERNTAG_AUFBEWAHRUNG_MONATE})`);
+  await zahlungsdatenAufraeumen();
 }
 
 let mailZuletzt = 0;

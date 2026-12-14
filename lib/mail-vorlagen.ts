@@ -1153,6 +1153,35 @@ export function mailPlusBestaetigung(d: PlusBestaetigungDaten): MailInhalt {
 }
 
 /**
+ * Doppelt bezahlt (lib/zahlung-stripe.ts → doppeltesAboBeenden): Die Person hatte schon ein laufendes Plus-Abo, das
+ * zweite wurde sofort beendet und die Zahlung erstattet. Geht an die Person, die das zweite Abo bezahlt hat.
+ */
+export function mailPlusDoppelt(d: { name: string; eltern: boolean; kind?: string; erstattet: boolean; testmodus: boolean; url: string }): MailInhalt {
+  const sie = d.eltern;
+  const kind = roh(d.kind ?? "Ihr Kind");
+  const geld = d.erstattet
+    ? sie
+      ? "Den Betrag haben wir Ihnen vollständig zurückerstattet. Je nach Bank dauert es ein paar Tage, bis er wieder auf Ihrem Konto ist."
+      : "Den Betrag haben wir dir vollständig zurückerstattet. Je nach Bank dauert es ein paar Tage, bis er wieder da ist."
+    : "Es wurde nichts abgebucht.";
+  return mailBauen({
+    betreff: sie ? `Plus für ${kind} war schon bezahlt – Geld zurück` : "Plus war schon bezahlt – Geld zurück",
+    vorschau: sie ? "Das zweite Abo ist beendet, Plus läuft über das erste weiter." : "Das zweite Abo ist beendet, dein Plus läuft weiter.",
+    ueberzeile: d.testmodus ? "Plus · Testmodus" : "Plus",
+    titel: sie ? `${kind} hatte Plus schon.` : "Du hattest Plus schon.",
+    absaetze: [
+      sie
+        ? `Guten Tag! Für ${kind} lief bereits ein Plus-Abo, als Sie bezahlt haben. Damit nichts doppelt abgebucht wird, haben wir Ihr neues Abo sofort beendet. ${geld} Plus bleibt über das bestehende Abo aktiv.`
+        : `Hallo ${roh(d.name)}, für dein Konto lief schon ein Plus-Abo, als du bezahlt hast. Damit nichts doppelt abgebucht wird, haben wir das neue Abo sofort beendet. ${geld} Dein Plus läuft über das bestehende Abo weiter.`,
+    ],
+    hinweis: d.testmodus ? [TESTMODUS_TEXT, "info"] : undefined,
+    knopf: ["Fragen? Zur Hilfe", d.url],
+    linkZeigen: false,
+    grund: sie ? "Sie bekommen diese Mail, weil Sie bei Prepped Plus für Ihr Kind bezahlt haben." : "Du bekommst diese Mail, weil du bei Prepped Plus bezahlt hast.",
+  });
+}
+
+/**
  * Bitte an die Eltern, Plus für ihr Kind zu bezahlen (lib/zahlung-dienst.ts → elternZahlungAnfragen). Der Knopf führt
  * zur Seite /eltern/plus – bezahlt wird erst dort (Häkchen, dann Stripe-Kasse), nicht schon beim Öffnen des Links.
  */

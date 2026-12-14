@@ -8,8 +8,16 @@ import "server-only";
  * (sofort beginnen, Widerrufsrecht erlischt) gesetzt – die Zeitpunkte stehen in zahlung_abo. Schüler:innen zahlen
  * selbst nur mit „ich bin volljährig“, sonst über die Eltern (Mail mit Link, Token nur als sha256-Hash gespeichert,
  * Kasse erst per Knopf auf /eltern/plus, nicht beim Öffnen – Mail-Scanner öffnen Links von selbst).
+ *
+ * Schutz (14.12.2026):
+ *   - Minderjährige: Wer bekannt minderjährig ist (Schüler:in ohne mind14 = true oder mit Eltern-Zustimmung), kann nie
+ *     selbst zahlen – nur über die Eltern (bekanntMinderjaehrig in lib/zahlung-stripe-rein.ts). „Ich bin mindestens 18“
+ *     wird mit Zeitpunkt gespeichert (zahlung_abo.volljaehrig_am).
+ *   - Doppel-Abos: Kasse nur ohne laufendes Abo; unter einer Sperre je Person werden andere offene Kassen derselben
+ *     Person bei Stripe geschlossen, bevor eine neue aufgeht. Kommt trotzdem ein zweites Abo durch, beendet und
+ *     erstattet es der Webhook (lib/zahlung-stripe.ts → doppeltesAboBeenden).
  */
-import { and, desc, eq, gt, inArray, isNotNull, lt, ne } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import { headers } from "next/headers";
 import { db } from "@/lib/db";
 import { user, zahlungAbo, zahlungElternAnfrage, zahlungEreignis } from "@/lib/db/schema";
@@ -23,8 +31,8 @@ import { schalterAn, schalterStufe } from "@/lib/schalter";
 import type { AktuellerNutzer } from "@/lib/session";
 import { ipAusHeadern, versuchErlaubt } from "@/lib/versuchsbremse";
 import { heuteInWien } from "@/lib/zeit";
-import { kasseAnlegen, kundenportalAnlegen, neuesToken, preisAnzeige, tokenHash } from "@/lib/zahlung-stripe";
-import { PREIS_ERSATZ, stripeKonfig } from "@/lib/zahlung-stripe-rein";
+import { kasseAnlegen, kundenportalAnlegen, mitPersonenSperre, neuesToken, preisAnzeige, StripeFehler, stripeAnfrage, tokenHash } from "@/lib/zahlung-stripe";
+import { bekanntMinderjaehrig, PREIS_ERSATZ, stripeKonfig } from "@/lib/zahlung-stripe-rein";
 import type {
   AboAnzeige,
   AboStatus,
@@ -46,12 +54,13 @@ export const ELTERN_PLUS_TAGE = 14;
 const ELTERN_MAIL_ABSTAND_MINUTEN = 10;
 /** … und höchstens so viele pro Tag */
 const ELTERN_MAIL_PRO_TAG = 5;
-/** Zeilen „Kasse begonnen, nie bezahlt“ werden nach so vielen Tagen weggeräumt (Stripe-Kassen laufen nach 24 h ab) */
-const KASSE_AUFRAEUMEN_TAGE = 2;
 
 const LAUFEND: AboStatus[] = ["aktiv", "gekuendigt", "zahlung_offen"];
 const NICHT_EINGERICHTET = "Bezahlen ist gerade nicht möglich. Plus gibt es weiter über einen Einlösecode.";
 const FEHLER_KASSE = "Die Kasse konnte gerade nicht geöffnet werden. Bitte versuch es später nochmal.";
+const MINDERJAEHRIG = "Unter 18 zahlen deine Eltern. Schick ihnen einfach die Mail – sie zahlen dann auf ihrer eigenen Seite.";
+const ZAHLUNG_LAEUFT = "Eine Zahlung wird gerade abgeschlossen. Bitte warte ein paar Minuten und lade die Seite neu.";
+const ZAHLUNG_LAEUFT_SIE = "Eine Zahlung für Ihr Kind wird gerade abgeschlossen. Bitte warten Sie ein paar Minuten.";
 
 /* ------------------------------ Hilfen ------------------------------ */
 
@@ -59,12 +68,12 @@ function istPlan(p: unknown): p is BezahlPlan {
   return p === "plus";
 }
 
-/** Laufendes Abo (aktiv, gekündigt aber noch gültig, Zahlung offen) dieser Person, neuestes zuerst */
+/** Laufendes Abo (aktiv, gekündigt aber noch gültig, Zahlung offen) dieser Person, neuestes zuerst (ohne Doppel-Abos) */
 async function laufendesAbo(userId: string) {
   const [z] = await db
     .select()
     .from(zahlungAbo)
-    .where(and(eq(zahlungAbo.userId, userId), inArray(zahlungAbo.status, LAUFEND), gt(zahlungAbo.bis, new Date())))
+    .where(and(eq(zahlungAbo.userId, userId), inArray(zahlungAbo.status, LAUFEND), gt(zahlungAbo.bis, new Date()), isNull(zahlungAbo.doppeltAm)))
     .orderBy(desc(zahlungAbo.erstelltAm))
     .limit(1);
   return z ?? null;
@@ -87,11 +96,41 @@ function hatHaekchen(e: { sofortBeginnen?: unknown; widerrufVerzicht?: unknown }
 const HAEKCHEN_FEHLT = "Bitte setz beide Häkchen: sofort beginnen und Kenntnis, dass das Widerrufsrecht damit erlischt.";
 const HAEKCHEN_FEHLT_SIE = "Bitte setzen Sie beide Häkchen: sofort beginnen und Kenntnis, dass das Widerrufsrecht damit erlischt.";
 
-/** alte, nie bezahlte Kassen-Zeilen wegräumen */
-async function alteKassenWeg(userId: string) {
-  await db
-    .delete(zahlungAbo)
-    .where(and(eq(zahlungAbo.userId, userId), eq(zahlungAbo.status, "kasse"), lt(zahlungAbo.erstelltAm, new Date(Date.now() - KASSE_AUFRAEUMEN_TAGE * 86_400_000))));
+/** Ist die Person bekannt minderjährig? (dann nie selbst zahlen) */
+async function minderjaehrig(userId: string, rolle: string) {
+  if (rolle !== "mitglied") return false;
+  const [u] = await db.select({ mind14: user.mind14, elternOkAm: user.elternOkAm, elternEmail: user.elternEmail }).from(user).where(eq(user.id, userId));
+  return bekanntMinderjaehrig({ rolle, mind14: u?.mind14 ?? null, elternOkAm: u?.elternOkAm ?? null, elternEmail: u?.elternEmail ?? null });
+}
+
+/**
+ * Andere offene Kassen der Person schließen (Stripe: Checkout Session „expire“) und ihre Zeilen löschen – damit nie
+ * zwei Kassen gleichzeitig bezahlt werden können. „laeuft“: eine davon ist schon bezahlt, die Meldung von Stripe
+ * steht aber noch aus → keine neue Kasse.
+ */
+async function offeneKassenSchliessen(userId: string): Promise<"ok" | "laeuft"> {
+  const offen = await db.select({ id: zahlungAbo.id, kasse: zahlungAbo.stripeKasse }).from(zahlungAbo).where(and(eq(zahlungAbo.userId, userId), eq(zahlungAbo.status, "kasse")));
+  for (const z of offen) {
+    if (z.kasse) {
+      try {
+        await stripeAnfrage("POST", `checkout/sessions/${encodeURIComponent(z.kasse)}/expire`);
+      } catch (e) {
+        // schon abgelaufen oder schon bezahlt? Nachsehen.
+        let stand = "";
+        try {
+          stand = String((await stripeAnfrage<{ status?: string }>("GET", `checkout/sessions/${encodeURIComponent(z.kasse)}`)).status ?? "");
+        } catch {}
+        if (stand === "complete") return "laeuft";
+        if (stand !== "expired") {
+          if (e instanceof StripeFehler && e.status === 404) {
+            // gibt es bei Stripe nicht (mehr) – Zeile einfach weg
+          } else throw e;
+        }
+      }
+    }
+    await db.delete(zahlungAbo).where(and(eq(zahlungAbo.id, z.id), eq(zahlungAbo.status, "kasse")));
+  }
+  return "ok";
 }
 
 async function ipBremse(art: string, max: number, minuten: number) {
@@ -116,10 +155,27 @@ async function kasseMitZeile(d: {
   zahler: "selbst" | "eltern";
   email: string | null;
   anfrageId?: number | null;
+  /** Schüler:in zahlt selbst und hat „mindestens 18“ bestätigt */
+  volljaehrig?: boolean;
   erfolgPfad: string;
   abbruchPfad: string;
 }): Promise<UrlErgebnis> {
-  await alteKassenWeg(d.userId);
+  const sie = d.zahler === "eltern";
+  try {
+    // Sperre je Person: nie zwei Kassen gleichzeitig (Doppelklick, zwei Tabs, Eltern und Kind zugleich)
+    return await mitPersonenSperre(d.userId, async () => {
+      if (await laufendesAbo(d.userId)) return { ok: false, fehler: sie ? "Ihr Kind hat Plus schon." : "Du hast Plus schon." };
+      if ((await offeneKassenSchliessen(d.userId)) === "laeuft") return { ok: false, fehler: sie ? ZAHLUNG_LAEUFT_SIE : ZAHLUNG_LAEUFT };
+      return kasseOeffnen(d);
+    });
+  } catch (e) {
+    console.error("[zahlung] Kasse (Vorprüfung):", e);
+    await protokollieren("fehler", "plaene", `Stripe-Kasse nicht geöffnet (Vorprüfung): ${e instanceof Error ? e.message : String(e)}`, null, { zielId: d.userId });
+    return { ok: false, fehler: FEHLER_KASSE };
+  }
+}
+
+async function kasseOeffnen(d: Parameters<typeof kasseMitZeile>[0]): Promise<UrlErgebnis> {
   // Bekannten Stripe-Kunden wiederverwenden (selbst: derselbe Zahler; Eltern: dieselbe Adresse)
   const [kunde] = await db
     .select({ id: zahlungAbo.stripeKunde })
@@ -147,6 +203,7 @@ async function kasseMitZeile(d: {
       testmodus: stripeKonfig().testmodus,
       sofortZustimmungAm: jetzt,
       widerrufVerzichtAm: jetzt,
+      volljaehrigAm: d.volljaehrig ? jetzt : null,
     })
     .returning();
   try {
@@ -179,7 +236,7 @@ export async function bezahlStand(ich: Ich): Promise<BezahlStand> {
   const [an, abo, [u], [anfrage]] = await Promise.all([
     k.bereit ? schalterAn("bezahlen", ich) : Promise.resolve(false),
     laufendesAbo(ich.id),
-    db.select({ elternEmail: user.elternEmail }).from(user).where(eq(user.id, ich.id)),
+    db.select({ elternEmail: user.elternEmail, mind14: user.mind14, elternOkAm: user.elternOkAm }).from(user).where(eq(user.id, ich.id)),
     db
       .select({ id: zahlungElternAnfrage.id })
       .from(zahlungElternAnfrage)
@@ -192,6 +249,7 @@ export async function bezahlStand(ich: Ich): Promise<BezahlStand> {
     preis: an || abo ? await preisAnzeige() : null,
     abo: abo ? aboAnzeige(abo) : null,
     elternWahl: ich.rolle === "mitglied",
+    selbstMoeglich: !bekanntMinderjaehrig({ rolle: ich.rolle, mind14: u?.mind14 ?? null, elternOkAm: u?.elternOkAm ?? null, elternEmail: u?.elternEmail ?? null }),
     elternEmail: u?.elternEmail ?? null,
     elternAnfrageOffen: Boolean(anfrage),
   };
@@ -203,6 +261,10 @@ export async function kasseFuerMich(ich: Ich, e: KasseEingabe): Promise<UrlErgeb
   if (!stripeKonfig().bereit || !(await schalterAn("bezahlen", ich))) return { ok: false, fehler: NICHT_EINGERICHTET };
   if (!versuchErlaubt(`kasse:${ich.id}`, 10, 15)) return { ok: false, fehler: "Zu viele Versuche. Bitte in ein paar Minuten nochmal." };
   if (!hatHaekchen(e)) return { ok: false, fehler: HAEKCHEN_FEHLT };
+  if (await minderjaehrig(ich.id, ich.rolle)) {
+    await protokollieren("info", "plaene", `${ich.benutzername}: selbst zahlen gesperrt (minderjährig) – nur über die Eltern`, { id: ich.id, name: ich.benutzername });
+    return { ok: false, fehler: MINDERJAEHRIG };
+  }
   if (ich.rolle === "mitglied" && e.volljaehrig !== true) {
     return { ok: false, fehler: "Selbst zahlen geht erst ab 18. Bitte bestätige, dass du volljährig bist – oder lass deine Eltern zahlen." };
   }
@@ -210,7 +272,7 @@ export async function kasseFuerMich(ich: Ich, e: KasseEingabe): Promise<UrlErgeb
   if (!u || u.demo !== null) return { ok: false, fehler: "In der Demo kann man nichts kaufen." };
   const abo = await laufendesAbo(ich.id);
   if (abo) return { ok: false, fehler: abo.zahler === "eltern" ? "Deine Eltern zahlen schon Plus für dich." : "Du hast Plus schon. Verwalten kannst du das Abo über „Abo verwalten“." };
-  return kasseMitZeile({ userId: ich.id, zahler: "selbst", email: ich.email, erfolgPfad: "/konto/plan?bezahlt=1", abbruchPfad: "/konto/plan?abbruch=1" });
+  return kasseMitZeile({ userId: ich.id, zahler: "selbst", email: ich.email, volljaehrig: ich.rolle === "mitglied", erfolgPfad: "/konto/plan?bezahlt=1", abbruchPfad: "/konto/plan?abbruch=1" });
 }
 
 /** Schüler:in bittet die Eltern ums Bezahlen: Mail mit Link /eltern/plus?t=… (Versuchsbremse, Protokoll) */
