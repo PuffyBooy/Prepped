@@ -100,7 +100,8 @@ export default function NutzerSuche({ suchen, art, ohne = [], platzhalter, knopf
                 e.preventDefault();
                 waehle(t);
               }}
-              onMouseEnter={() => setMarkiert(i)}
+              // nur echte Mausbewegung markiert – eine Liste, die unter einer ruhenden Maus aufgeht, darf die Tastaturwahl nicht verstellen
+              onMouseMove={() => setMarkiert(i)}
             >
               <span>
                 <b>{t.name}</b> <span className="mono leise">#{t.nummer}</span>
