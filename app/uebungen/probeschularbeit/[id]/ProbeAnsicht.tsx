@@ -13,6 +13,9 @@ import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { noteName, noteText } from "../../texte";
 import { TEXTE } from "../texte";
 import type { ProbeAufgabe, ProbeErgebnis } from "@/lib/probeschularbeit";
+import { NaechsterSchritt } from "@/components/ueben/NaechsterSchritt";
+import { vorschlagWaehlen } from "@/lib/naechster-schritt";
+import type { NaechsterSchrittDaten } from "@/lib/naechster-schritt-server";
 import { probeAbgebenAktion, probeLoeschenAktion, probeNochmalAktion, probeStartenAktion, probeStatusAktion } from "../aktionen";
 
 type Props = {
@@ -22,12 +25,14 @@ type Props = {
   ergebnis: ProbeErgebnis | null;
   vorige: { punkte: number; maxPunkte: number; note: number | null } | null;
   rechnerAn: boolean;
+  /** Schalter naechster_schritt: ein Vorschlag auf der Ergebniskarte; null = aus */
+  schritt?: NaechsterSchrittDaten | null;
 };
 
 const uhr = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 /** Probeschularbeit: bauen lassen → Start mit Uhr → Abgabe → Ergebnis mit Punkten je Aufgabe und Note */
-export default function ProbeAnsicht({ probe, set, aufgaben, ergebnis, vorige, rechnerAn }: Props) {
+export default function ProbeAnsicht({ probe, set, aufgaben, ergebnis, vorige, rechnerAn, schritt = null }: Props) {
   const sprache = useSprache();
   const t = TEXTE[sprache];
   const m = useMeldung();
@@ -106,7 +111,7 @@ export default function ProbeAnsicht({ probe, set, aufgaben, ergebnis, vorige, r
   }, [ende, abgegeben, abgeben, probe.status]);
 
   if (probe.status === "abgegeben" && ergebnis) {
-    return <Ergebnis probe={probe} set={set} ergebnis={ergebnis} vorige={vorige} rechnerAn={rechnerAn} />;
+    return <Ergebnis probe={probe} set={set} ergebnis={ergebnis} vorige={vorige} rechnerAn={rechnerAn} schritt={schritt} />;
   }
 
   if (baut) {
@@ -250,7 +255,7 @@ export default function ProbeAnsicht({ probe, set, aufgaben, ergebnis, vorige, r
 }
 
 /** Ergebnis: Noten-Sticker, Punkte je Aufgabe, „Hier hast du Punkte verloren“, Bewertung offener Antworten */
-function Ergebnis({ probe, set, ergebnis, vorige, rechnerAn }: Pick<Props, "probe" | "set" | "ergebnis" | "vorige" | "rechnerAn"> & { ergebnis: ProbeErgebnis }) {
+function Ergebnis({ probe, set, ergebnis, vorige, rechnerAn, schritt }: Pick<Props, "probe" | "set" | "ergebnis" | "vorige" | "rechnerAn" | "schritt"> & { ergebnis: ProbeErgebnis }) {
   const sprache = useSprache();
   const t = TEXTE[sprache];
   const m = useMeldung();
@@ -263,6 +268,7 @@ function Ergebnis({ probe, set, ergebnis, vorige, rechnerAn }: Pick<Props, "prob
   const schwach = [...ergebnis.aufgaben].filter((a) => a.punkte < a.max).sort((a, b) => a.punkte / a.max - b.punkte / b.max)[0];
   const verloren = ergebnis.aufgaben.filter((a) => a.punkte < a.max).sort((a, b) => b.max - b.punkte - (a.max - a.punkte));
   const offene = ergebnis.aufgaben.filter((a) => a.bewertungen?.length);
+  const neueProbe = `/uebungen/probeschularbeit?fach=${probe.fach}${probe.pruefungRef ? `&pruefung=${encodeURIComponent(probe.pruefungRef)}` : ""}`;
   const vergleich = vorige && vorige.maxPunkte > 0 ? (vorige.maxPunkte === max ? t.vergleichPunkte(punkte - vorige.punkte >= 0 ? "+" : "−", Math.abs(punkte - vorige.punkte)) : t.vergleichProzent(ergebnis.prozent - Math.round((vorige.punkte / vorige.maxPunkte) * 100) >= 0 ? "+" : "−", Math.abs(ergebnis.prozent - Math.round((vorige.punkte / vorige.maxPunkte) * 100)))) : null;
   return (
     <>
@@ -310,10 +316,25 @@ function Ergebnis({ probe, set, ergebnis, vorige, rechnerAn }: Pick<Props, "prob
               {t.zumRechner}
             </Link>
           )}
-          <Link href={`/uebungen/probeschularbeit?fach=${probe.fach}${probe.pruefungRef ? `&pruefung=${encodeURIComponent(probe.pruefungRef)}` : ""}`} className="knopf geist klein">
+          <Link href={neueProbe} className="knopf geist klein">
             {t.neue}
           </Link>
         </div>
+        {schritt && (
+          // gezählt in Aufgaben: „Fehler“ = Aufgaben mit verlorenen Punkten; knapp → eine neue Probeschularbeit (neue Zahlen)
+          <NaechsterSchritt
+            vorschlag={vorschlagWaehlen({
+              richtig: ergebnis.aufgaben.filter((a) => a.punkte >= a.max).length,
+              gesamt: ergebnis.aufgaben.length,
+              ziel: schritt.ziel,
+              fehlerHref: schritt.fehlerHref,
+              training: schritt.training,
+              nochmal: true,
+              neueZahlen: true,
+            })}
+            nochmal={neueProbe}
+          />
+        )}
       </section>
 
       {verloren.length > 0 && (

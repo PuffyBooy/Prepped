@@ -14,6 +14,7 @@ export default function ErgebnisSammler({
   pruefung,
   abgegeben,
   entwurf,
+  zahlenRunde,
   children,
 }: {
   quelle: string | null;
@@ -24,6 +25,8 @@ export default function ErgebnisSammler({
   abgegeben?: boolean;
   /** Eingaben bis zur Abgabe merken (Probe-Matura); fehlt es, merkt sich jede Übung ihre Eingaben selbst */
   entwurf?: Entwurf;
+  /** „Nochmal mit neuen Zahlen“ (Schalter naechster_schritt): andere Zufallszahlen beim Rechnen; fehlt = wie bisher */
+  zahlenRunde?: number;
   children: React.ReactNode;
 }) {
   const puffer = useRef<UebungsErgebnis[]>([]);
@@ -71,6 +74,6 @@ export default function ErgebnisSammler({
   );
 
   const kq = kiQuelle ?? quelle;
-  const wert = useMemo(() => ({ melden, pruefung, abgegeben, quelle: kq, entwurf }), [melden, pruefung, abgegeben, kq, entwurf]);
+  const wert = useMemo(() => ({ melden, pruefung, abgegeben, quelle: kq, entwurf, zahlenRunde }), [melden, pruefung, abgegeben, kq, entwurf, zahlenRunde]);
   return <UebungsKontext.Provider value={wert}>{children}</UebungsKontext.Provider>;
 }

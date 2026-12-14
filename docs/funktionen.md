@@ -418,6 +418,26 @@ einen Link zum Passwort-Festlegen.
     danach leer, „verschoben auf Mi“). Hinweis „Kein Stress, ich hab's auf Mi und Do verteilt“ (knapp: ehrlicher Satz
     mit Vorschlag) mit kurzer Animation (nicht bei reduzierter Bewegung), „Rückgängig“ (Tage wie vorher, werden nicht
     wieder verteilt) und „Passt“. Gespeichert in `dranbleiben.lernplaene` (`anpassung`, `behalten`), keine neue Tabelle.
+
+- **Prepped arbeitet mit dir beim Üben** (drei Schalter, Beta; `components/ueben/`, Regeln ohne KI in
+  `lib/naechster-schritt.ts`, Daten in `lib/naechster-schritt-server.ts`). Nie im Prüfungsmodus (Übungsset-Prüfung,
+  Probeschularbeit, Probe-Matura). Jeder Schalter aus = wie vorher.
+  - **Feld meldet sich sofort** (`feld_sofort`): Lücken (Lückentext), Ergebnisfelder (Rechnen, Mathe-Variante) und das
+    Feld beim „Selbst probieren“ im Rechenweg färben sich beim Verlassen leise grün oder bekommen einen orangen Rand mit
+    „nochmal schauen“ – nur wenn etwas drinsteht, ohne die Lösung zu zeigen. Geprüft wird mit derselben Logik wie beim
+    „Prüfen“. Weitertippen nimmt die Markierung weg; nach „Prüfen“ zählt nur noch die normale Auswertung mit
+    „Warum falsch?“ (kein doppelter Hinweis). `app/layout.tsx` setzt dafür `<html data-feld-sofort>`.
+  - **Ergebnis mit nächstem Schritt** (`naechster_schritt`): Ergebniskarten zeigen genau einen Vorschlag mit Knopf –
+    Übungsset (Übungs- und Prüfungsmodus), Quiz auf der Lernseite, Fehler-Training, Probeschularbeit. Alles richtig →
+    „Nächstes Thema: …“ (zuerst ein Thema, das laut Wissenslandkarte darauf aufbaut, sonst das nächste in der
+    Reihenfolge des Fachs; im Fehler-Training: ein neues Übungsset). Knapp (1 Fehler oder ab 85 %) → „Nochmal mit neuen
+    Zahlen“ (Übungsset: andere Zufallszahlen beim Rechnen; Probeschularbeit: eine neue). Sonst → „2 Fehler sind im
+    Fehlerheft – in 5 Min. wiederholen“ (Fehler-Training, wenn an; sonst Fehlerheft; 2,5 Minuten je Fehler, 5–20).
+    Im Übungsmodus eines Sets erscheint dafür eine kleine Ergebniskarte, sobald alle auswertbaren Bausteine geprüft sind.
+  - **Vorher schätzen, nachher staunen** (`selbst_einschaetzen`): Vor einem Übungsset (Übungsmodus) optional
+    😬 / 🙂 / 😎 – ein Tipp, „Überspringen“ geht immer. Die Ergebniskarte vergleicht („Du warst unsicher und hast 7 von 8 –
+    du kannst mehr, als du denkst“ / „…, aber 3 von 8 – schau dir die Fehler an“). Gemerkt wird je Set nur im Browser
+    (`localStorage`), nichts am Server.
 - **Budget:** *Admin → KI → Monatsbudget pro Schüler:in* (Standard 1 $, 0 = aus) gilt für Übungssets und Podcasts.
 - **Podcasts:** Auf jeder Themenseite „🎧 Podcast erstellen“: Die KI schreibt ein Gespräch (Lehrerin und Schüler) aus dem
   Stoff, ElevenLabs spricht es. Einmal pro Thema, dann für alle mit Zugang. Player mit Tempo, Kapiteln, ±15 s, Mitlesen und

@@ -17,6 +17,7 @@ import TutorSeitenchat, { seitenchatKontext } from "@/components/TutorSeitenchat
 import { spracheAktuell } from "@/lib/sprache-server";
 import type { Sprache } from "@/lib/sprache";
 import { artName, datumMitZeitIn, TEXTE } from "../texte";
+import { naechsterSchrittDaten } from "@/lib/naechster-schritt-server";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: TEXTE[await spracheAktuell()].set.titel, ...kiMeta(true) };
@@ -80,6 +81,8 @@ export default async function SetSeite({ params }: Props) {
   const mathe = istMathe(set.fach) || istMathe(matura ? maturaFach(matura.fach)?.fach : null);
   // Seitenchat zum Fach des Sets (ohne Fach: ganzer Stoff); im Prüfungsmodus blendet SetAnsicht ihn aus (data-tutor-pause)
   const fachName = set.fach ? (await fachNamen()).get(set.fach) : undefined;
+  // Schalter naechster_schritt / selbst_einschaetzen: ein Vorschlag in der Ergebniskarte, Einschätzung vor dem Start
+  const [schritt, einschaetzen] = baut ? [null, false] : await Promise.all([naechsterSchrittDaten(ich, { fach: set.fach ?? null, themen: set.themen }), schalterAn("selbst_einschaetzen", ich)]);
   return (
     <main className="seite" style={{ maxWidth: 820 }} {...KI_ATTR}>
       <div className="reihe" style={{ justifyContent: "space-between", gap: 8 }}>
@@ -97,6 +100,8 @@ export default async function SetSeite({ params }: Props) {
       <SetAnsicht
         set={{ id: set.id, status: set.status, fehler: set.fehler, bloecke: set.bloecke, anzahl: set.anzahl, fokus: set.fokus, fach: set.fach ?? null }}
         warten={warten}
+        schritt={schritt}
+        einschaetzen={einschaetzen}
         versuche={versuche.map((v) => ({ id: v.id, richtig: v.richtig, gesamt: v.gesamt, note: v.note, wann: datumMitZeitIn(v.erstelltAm, sprache) }))}
       />
       <TutorSeitenchat nutzer={ich} {...seitenchatKontext(set.fach && fachName ? { slug: set.fach, name: fachName } : null)} />
