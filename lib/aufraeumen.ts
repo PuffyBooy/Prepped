@@ -68,6 +68,10 @@ import { startphaseMailsWennFaellig } from "@/lib/plaene-mail";
  * - beantwortete Gruppen-Einladungen und eingelöste/abgelaufene Weitergabe-Links 30 Tage danach
  * - „Stoff hochladen“: Gespräch, Vorschlag und Vorprüfung 30 Tage nach dem Ende des Stapels leeren (der Stapel selbst bleibt)
  * - Lerntage (Dranbleiben) nach 14 Monaten
+ * - „Erklär's mir zurück“: eigener Text und Rückmeldung der KI nach 6 Monaten leeren (Abdeckung und Datum bleiben)
+ * - Bezahlen für Plus: nie abgeschlossene Kassen nach 7 Tagen, unbezahlte Eltern-Anfragen (mit der Eltern-Adresse)
+ *   30 Tage nach Ablauf des Links, verarbeitete Stripe-Meldungen nach 90 Tagen. Abos selbst (mit den Zustimmungen
+ *   zum Widerrufsrecht als Nachweis) bleiben, bis das Konto gelöscht wird
  * - Antworten auf die kurzen Fragen (Aktives Feedback) nach 24 Monaten, ihr freiwilliger Text schon nach 12 Monaten
  *   (wie das Feedback, in das er auch geht); „wann zuletzt gefragt“ (umfrage_gezeigt) 13 Monate nach dem letzten Fragen
  *   (außer „zweimal weggeklickt = dort aus“, das bleibt, bis das Konto gelöscht wird)

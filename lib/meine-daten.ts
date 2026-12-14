@@ -74,6 +74,7 @@ import {
   umfrageAntwort,
   umfrageGezeigt,
   blockierung,
+  themaVoraussetzung,
 } from "@/lib/db/schema";
 import { meineBlockierten } from "@/lib/blockieren";
 import { UPLOAD_ORDNER } from "@/lib/mitschriften";
@@ -173,7 +174,23 @@ export async function meineDatenSammeln(userId: string) {
       bloecke: u.bloecke,
     })),
     uebungsVersuche: (await db.select().from(uebungsVersuch).where(eq(uebungsVersuch.userId, userId))).map((v) => ({ set: v.setId, richtig: v.richtig, gesamt: v.gesamt, note: v.note, wann: v.erstelltAm })),
-    fehlerheft: (await db.select().from(fehlerheft).where(eq(fehlerheft.userId, userId))).map((f) => ({ titel: f.titel, frage: f.frage, deine: f.deine, loesung: f.loesung, wieOft: f.wieOft, erledigt: f.erledigt, wann: f.aktualisiertAm })),
+    // Fehler-Training (lib/fehler-training.ts): Wiederholungsstufe, wann wieder fällig, richtig in Folge, zuletzt geübt
+    fehlerheft: (await db.select().from(fehlerheft).where(eq(fehlerheft.userId, userId))).map((f) => ({
+      titel: f.titel,
+      frage: f.frage,
+      deine: f.deine,
+      loesung: f.loesung,
+      fehlerart: f.fehlerart,
+      tipps: f.tipps,
+      wieOft: f.wieOft,
+      erledigt: f.erledigt,
+      stufe: f.stufe,
+      faellig: f.faelligAm,
+      richtigInFolge: f.richtigSerie,
+      zuletztGeuebt: f.geuebtAm,
+      erstellt: f.erstelltAm,
+      wann: f.aktualisiertAm,
+    })),
     wuensche: await db.select().from(wunsch).where(eq(wunsch.userId, userId)),
     feedback: (await db.select().from(feedback).where(eq(feedback.userId, userId))).map((f) => ({
       text: f.text,
@@ -269,6 +286,9 @@ export async function meineDatenSammeln(userId: string) {
       .where(eq(schulMitglied.userId, userId)),
     // Etappe 14: Probeschularbeit, Notenrechner, Dranbleiben
     probeschularbeiten: (await db.select().from(probeschularbeit).where(eq(probeschularbeit.userId, userId))).map((p) => ({
+      // „schularbeit“ oder „matura“ (Probe-Matura, lib/probe-matura.ts)
+      art: p.art,
+      maturaFach: p.maturaFach,
       fach: p.fach,
       minuten: p.minuten,
       notenschluessel: p.schluessel,
@@ -367,6 +387,8 @@ export async function meineDatenSammeln(userId: string) {
       .innerJoin(kurs, eq(kurs.id, kursLehrkraft.kursId))
       .where(eq(kursLehrkraft.userId, userId)),
     kursMitteilungen: (await db.select().from(kursMitteilung).where(eq(kursMitteilung.vonId, userId))).map((m) => ({ text: m.text, perMail: m.perMail, wann: m.erstelltAm })),
+    // Wissenslandkarte: Voraussetzungen, die ich (als Lehrkraft) angelegt habe
+    voraussetzungenAngelegt: (await db.select().from(themaVoraussetzung).where(eq(themaVoraussetzung.erstelltVon, userId))).map((v) => ({ thema: v.themaId, braucht: v.brauchtId, herkunft: v.herkunft, erstellt: v.erstelltAm })),
     material: await db.select({ titel: material.titel, art: material.art, thema: material.themaId, dateiname: material.dateiname, url: material.url, groesse: material.groesse, hochgeladen: material.erstelltAm }).from(material).where(eq(material.besitzerId, userId)),
     einladungslinks: (await db.select().from(einladung).where(eq(einladung.erstelltVon, userId))).map((e) => ({ rolle: e.rolle, email: e.email, notiz: e.notiz, nutzungen: e.nutzungen, maxNutzungen: e.maxNutzungen, gueltigBis: e.gueltigBis, widerrufen: e.widerrufen, erstellt: e.erstelltAm })),
     mitschriften: (await db.select().from(mitschrift).where(eq(mitschrift.userId, userId))).map((m) => ({
