@@ -143,7 +143,7 @@ const palette = (p) => p.locator('.bkx-palette .bkx-pal:not([hidden])').evaluate
     pruef(!basisDa && (await pin.getAttribute('data-karte')) === 'svg', 'ohne Kartendatei: Umrisskarte (SVG)');
     pruef(await warte(async () => (await pin.locator('path.kt-land').count()) > 20, 8000), `Umrisse geladen (${await pin.locator('path.kt-land').count()} Länder)`);
     pruef((await pin.locator('path.kt-bl').count()) === 9, 'Österreich: 9 Bundesländer');
-    pruef((await pin.locator('path.kt-land.at').count()) === 1, 'Österreich hervorgehoben');
+    pruef((await pin.locator('path.kt-land.at').count()) === 9, 'Österreich hervorgehoben (aus den Bundesländern)');
     pruef((await pin.locator('.kt-quelle').innerText()).includes('Natural Earth'), 'Quelle: Natural Earth');
     pruef((await pin.locator('[data-gesucht]').innerText()).includes('Wo liegt Wien?'), 'Aufgabe: Wo liegt Wien?');
     pruef(await pin.locator('[data-knopf="pruefen"]').isDisabled(), 'Prüfen erst nach dem Pin');

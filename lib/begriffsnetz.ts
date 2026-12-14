@@ -200,7 +200,7 @@ export function netzInFlaeche(plaetze: Map<string, Platz>, art: NetzArt): { p: M
     }),
   );
   // Abstand so groß, dass eine Pfeil-Beschriftung zwischen zwei Nachbarn Platz hat
-  const abstandX = kb + 36, abstandY = kh + 24;
+  const abstandX = kb + 36, abstandY = kh + (art === "hoch" ? 56 : 36);
   // der Reihe nach (oben → unten) einsetzen: jeder Knoten bekommt den nächsten freien Platz um seinen Wunschplatz
   // (Suche in wachsenden Ringen; nach unten darf die Fläche wachsen) – endet immer und lässt keine Überlappung übrig
   const reihe = [...ids].sort((x, y) => p.get(x)!.y - p.get(y)!.y || p.get(x)!.x - p.get(y)!.x || (x < y ? -1 : 1));

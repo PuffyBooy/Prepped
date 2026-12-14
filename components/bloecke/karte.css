@@ -21,7 +21,7 @@
 .kt-meer { fill: color-mix(in srgb, var(--diagramm, #3b6fd8) 16%, var(--paper)); }
 .kt-land { fill: var(--card); stroke: color-mix(in srgb, var(--muted) 55%, var(--card)); stroke-width: 0.7; vector-effect: non-scaling-stroke; }
 .kt-land.at { fill: color-mix(in srgb, var(--lime, #c8f169) 14%, var(--card)); }
-.kt-bl { fill: none; stroke: var(--muted); stroke-width: 0.6; stroke-dasharray: 3 2; vector-effect: non-scaling-stroke; }
+.kt-land.kt-bl { stroke: var(--muted); stroke-width: 0.6; stroke-dasharray: 3 2; vector-effect: non-scaling-stroke; }
 .kt-linie { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
 .kt-kreuz line { stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .kt-kreuz circle { fill: none; stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }

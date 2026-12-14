@@ -379,13 +379,14 @@ function SvgKarte({ bereich, marker, beschriftet, pin, loesung, onPin, label, te
       >
         <svg className="kt-svg" viewBox={`0 0 ${proj.breite} ${proj.hoehe}`} role="img" aria-label={`${label} (${t.umriss})`} preserveAspectRatio="none">
           <rect className="kt-meer" x={0} y={0} width={proj.breite} height={proj.hoehe} />
-          {laender.map((l) => (
+          {/* Nah an Österreich: Österreich aus den (feineren) Bundesländern statt aus dem groben Welt-Umriss */}
+          {laender.filter((l) => !(mitBl && l.k === "AUT")).map((l) => (
             <path key={l.k + l.n} className={`kt-land${l.k === "AUT" ? " at" : ""}`} d={l.d}>
               <title>{l.n}</title>
             </path>
           ))}
           {laenderAt.map((l) => (
-            <path key={l.n} className="kt-bl" d={l.d}>
+            <path key={l.n} className="kt-land at kt-bl" d={l.d}>
               <title>{l.n}</title>
             </path>
           ))}
