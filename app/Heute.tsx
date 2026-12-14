@@ -38,6 +38,10 @@ import { TEXTE as TRAINING_TEXTE } from "./uebungen/fehlerheft/training/texte";
 import { datumKurzIn, HEUTE_TEXTE } from "./heute-texte";
 import KlassenPuls from "@/components/lehrer/KlassenPuls";
 import { pulsAnzeige } from "@/lib/klassen-puls";
+import "./heute-interaktiv.css";
+import "./uebungen/fehlerheft/fehler-training.css";
+import { heuteInteraktivLaden } from "./heute-interaktiv-laden";
+import type { GesternZeile } from "@/lib/heute-gestern";
 
 const TAG = (sprache: Sprache) => new Intl.DateTimeFormat(SPRACHEN[sprache].intl, { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Vienna" });
 const KURZ = (sprache: Sprache) => new Intl.DateTimeFormat(SPRACHEN[sprache].intl, { weekday: "short", day: "numeric", month: "numeric", timeZone: "Europe/Vienna" });
@@ -68,13 +72,13 @@ function fristText(d: Date, jetzt: number, sprache: Sprache) {
   return d.getTime() < jetzt ? f.vorbei : tage < 1 ? f.heute : tage < 2 ? f.morgen : KURZ(sprache).format(d);
 }
 
-function Kopf({ ich, unter, rechts, sprache }: { ich: AktuellerNutzer; unter: string; rechts?: React.ReactNode; sprache: Sprache }) {
+function Kopf({ ich, unter, rechts, sprache, gestern = null }: { ich: AktuellerNutzer; unter: string; rechts?: React.ReactNode; sprache: Sprache; gestern?: GesternZeile | null }) {
   const jetzt = new Date();
   const text = (
     <>
       <span className="leise">{TAG(sprache).format(jetzt)}</span>
       <h1>
-        {grussIn(jetzt, sprache)}
+        {gestern?.gruss ?? grussIn(jetzt, sprache)}
         {ich.vorname ? (
           <>
             , <span className="mark">{ich.vorname}.</span>
@@ -83,7 +87,19 @@ function Kopf({ ich, unter, rechts, sprache }: { ich: AktuellerNutzer; unter: st
           "."
         )}
       </h1>
-      <p className="lead">{unter}</p>
+      {/* Schalter „heute_gestern“: Zeile mit Bezug aufs letzte Lernen und Knopf dorthin statt der festen Zeile */}
+      {gestern ? (
+        <div className="hg-zeile" data-test="heute-gestern" data-art={gestern.art}>
+          <p className="lead">{gestern.text}</p>
+          {gestern.knopf && (
+            <Link href={gestern.knopf.href} className="knopf klein" data-test="heute-gestern-knopf">
+              {gestern.knopf.text}
+            </Link>
+          )}
+        </div>
+      ) : (
+        <p className="lead">{unter}</p>
+      )}
       {!ich.demo && <StartphaseHinweis ich={ich} />}
     </>
   );
@@ -146,7 +162,7 @@ export default async function Heute({ ich, tourZeigen = false }: { ich: Aktuelle
   const sprache = await spracheAktuell();
   return (
     <>
-      {ich.rolle === "mitglied" ? <FuerSchueler ich={ich} oben={oben} app={app} sprache={sprache} /> : <FuerLehrkraft ich={ich} oben={oben} app={app} sprache={sprache} />}
+      {ich.rolle === "mitglied" ? <FuerSchueler ich={ich} oben={oben} app={app} sprache={sprache} tour={tour} /> : <FuerLehrkraft ich={ich} oben={oben} app={app} sprache={sprache} />}
       {tour && <Tour rolle={ich.rolle} vorname={ich.vorname ?? ""} erzwungen={tourZeigen} wissen={await tourWissen(ich)} />}
     </>
   );
@@ -158,7 +174,7 @@ async function tourWissen(ich: AktuellerNutzer) {
   return { funktionen: [...an], mitLehrkraft };
 }
 
-async function FuerSchueler({ ich, oben, app, sprache }: { ich: AktuellerNutzer; oben: React.ReactNode; app: React.ReactNode; sprache: Sprache }) {
+async function FuerSchueler({ ich, oben, app, sprache, tour }: { ich: AktuellerNutzer; oben: React.ReactNode; app: React.ReactNode; sprache: Sprache; tour: boolean }) {
   const t = HEUTE_TEXTE[sprache];
   // alles gleichzeitig; was voneinander abhängt, hängt mit .then direkt dran
   const faecherUndPruefungen = inhaltOptionen(ich).then((optionen) => Promise.all([faecherLesen(optionen), pruefungenLesen(optionen)]));
@@ -176,6 +192,8 @@ async function FuerSchueler({ ich, oben, app, sprache }: { ich: AktuellerNutzer;
     // Fehler-Training (Schalter „fehler_training“): wie viele Fehler heute wieder dran sind
     ich.ansichtVon ? 0 : schalterAn("fehler_training", ich).then((an) => (an ? faelligZahl(ich.id) : 0)),
   ]);
+  // Ausbau interaktives Lernen (heute_gestern, plan_anpassen, fehler_revanche): app/heute-interaktiv-laden.tsx
+  const interaktiv = await heuteInteraktivLaden(ich, { zuletzt, fehlerDran, tour, sprache });
   const jetzt = jetztMs();
   // Ausbau interaktiv (Schalter „klassen_puls“): „12 aus deiner Klasse haben heute schon für Mathe geübt.“
   const puls = await pulsAnzeige(ich, (await faecherUndPruefungen)[0]);
@@ -206,9 +224,10 @@ async function FuerSchueler({ ich, oben, app, sprache }: { ich: AktuellerNutzer;
 
   return (
     <main className="seite seite-breit heute heute-schueler">
-      <Kopf ich={ich} unter={unter} rechts={naechste ? <Countdown p={naechste} sprache={sprache} /> : null} sprache={sprache} />
+      <Kopf ich={ich} unter={unter} rechts={naechste ? <Countdown p={naechste} sprache={sprache} /> : null} sprache={sprache} gestern={interaktiv.gestern} />
       {puls && <KlassenPuls {...puls} tag={heuteInWien()} />}
       {app}
+      {interaktiv.hinweis}
       {/* auch bei 0 offenen Schritten: die Karte zeigt sich dann nur einmal, wenn der letzte Schritt gerade erst erledigt wurde (Idee 2) */}
       {schritte && !schritte.ausgeblendet && <ErsteSchritte erledigt={schritte} nutzer={ich.id} />}
       {!ich.ansichtVon && (
@@ -329,7 +348,7 @@ async function FuerSchueler({ ich, oben, app, sprache }: { ich: AktuellerNutzer;
               </span>
               <Ikon name="weiter" className="heute-pfeil" />
             </Link>
-            {fehlerDran > 0 && (
+            {fehlerDran > 0 && !interaktiv.revanche && (
               <Link href="/uebungen/fehlerheft/training" className="heute-zeile" data-test="heute-fehler-training">
                 <span className="heute-wann lime">{TRAINING_TEXTE[sprache].startKarteTitel}</span>
                 <span className="heute-was">

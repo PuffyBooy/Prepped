@@ -12,6 +12,8 @@ import Gespeichert, { useGespeichert } from "@/components/mitdenken/Gespeichert"
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { datumKurzIn } from "../texte";
 import { TEXTE } from "./texte";
+import { tageListe } from "@/lib/dranbleiben-rechnen";
+import { HEUTE_INTERAKTIV } from "../../heute-interaktiv-texte";
 
 /** Tagesziel einstellen: Minuten oder Aufgaben, und wie viele */
 export function ZielWahl({ art, menge }: { art: ZielArt; menge: number }) {
@@ -113,9 +115,12 @@ export function LernplanAnlegen({ pruefungen }: { pruefungen: { id: string; text
 }
 
 /** Ein Lernplan: Tage mit Themen, abhakbar */
-export function LernplanAnsicht({ plan, heute }: { plan: Lernplan; heute: string }) {
+export function LernplanAnsicht({ plan, heute, anpassen = false }: { plan: Lernplan; heute: string; anpassen?: boolean }) {
   const sprache = useSprache();
   const tx = TEXTE[sprache];
+  // Schalter „plan_anpassen“: ausgelassene Tage zeigen, wohin ihre Themen gewandert sind; neue Themen kurz einfliegen lassen
+  const pa = HEUTE_INTERAKTIV[sprache].plan;
+  const frisch = anpassen && plan.anpassung && !plan.anpassung.gesehen;
   const datumKurz = (d: string) => datumKurzIn(d, sprache);
   const router = useRouter();
   const [laeuft, starten] = useTransition();
@@ -135,7 +140,7 @@ export function LernplanAnsicht({ plan, heute }: { plan: Lernplan; heute: string
         {plan.tage.map((t) => {
           const an = erledigt.has(t.datum);
           return (
-            <li key={t.datum} className={`lp-tag${t.datum === heute ? " heute" : ""}${an ? " erledigt" : ""}`} data-datum={t.datum}>
+            <li key={t.datum} className={`lp-tag${t.datum === heute ? " heute" : ""}${an ? " erledigt" : ""}${anpassen && t.verschobenNach?.length ? " pa-verschoben" : ""}`} data-datum={t.datum}>
               <HakenFeld
                 checked={an}
                 disabled={laeuft}
@@ -161,12 +166,18 @@ export function LernplanAnsicht({ plan, heute }: { plan: Lernplan; heute: string
               />
               <span className="lp-datum">{t.datum === heute ? tx.heute : datumKurz(t.datum)}</span>
               <span className="lp-inhalt">
-                {t.punkte.length > 0 ? (
-                  t.punkte.map((p) => (
-                    <span key={p.id}>
-                      <Link href={p.href}>{p.titel}</Link> <span className="leise klein">({p.unter})</span>
-                    </span>
-                  ))
+                {anpassen && t.verschobenNach?.length ? (
+                  <span data-test="plan-verschoben">{pa.verschoben(tageListe(t.verschobenNach, heute, pa.liste))}</span>
+                ) : t.punkte.length > 0 ? (
+                  t.punkte.map((p) => {
+                    const dazu = anpassen && t.dazu?.includes(p.id);
+                    return (
+                      <span key={p.id} className={dazu && frisch ? "pa-neu" : undefined} data-dazu={dazu ? "" : undefined}>
+                        <Link href={p.href}>{p.titel}</Link> <span className="leise klein">({p.unter})</span>
+                        {dazu && <span className="pa-dazu">{pa.dazu}</span>}
+                      </span>
+                    );
+                  })
                 ) : (
                   <span>
                     {tx.wiederholen}<Link href="/uebungen/fehlerheft">{tx.fehlerheft}</Link>{tx.oder}<Link href="/uebungen/probeschularbeit">{tx.probe}</Link>
