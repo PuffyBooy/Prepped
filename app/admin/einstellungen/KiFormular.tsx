@@ -4,6 +4,7 @@ import Auswahl from "@/components/Auswahl";
 import { AUTO_SPEICHERN } from "@/lib/browser/auto-speichern";
 import { useState, useTransition } from "react";
 import { kiSpeichern, kiTesten, type Ergebnis } from "../aktionen";
+import { useGrosseAktion } from "@/components/GrosseAktion";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
 
@@ -36,6 +37,8 @@ export default function KiFormular({ werte, modelle, elevenKey = false }: Props)
   const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null);
   const [test, setTest] = useState<Ergebnis | null>(null);
   const [laeuft, starten] = useTransition();
+  // Pflicht-2FA (lib/grosse-aktion.ts): nur ein neuer oder gelöschter API-Key braucht die Bestätigung
+  const bestaetigt = useGrosseAktion();
   const t = TEXTE[useSprache()];
   const m = useMeldung();
   const eigenesModell = !modelle.some((m) => m.id === werte.modell);
@@ -46,7 +49,11 @@ export default function KiFormular({ werte, modelle, elevenKey = false }: Props)
       onSubmit={(e) => {
         e.preventDefault();
         const daten = new FormData(e.currentTarget);
-        starten(async () => setErgebnis(await kiSpeichern(null, daten)));
+        const keyAenderung = String(daten.get("apiKey") ?? "").trim() !== "" || daten.get("keyLoeschen") === "ja";
+        starten(async () => {
+          const r = keyAenderung ? await bestaetigt(() => kiSpeichern(null, daten)) : await kiSpeichern(null, daten);
+          if (r) setErgebnis(r);
+        });
       }}
     >
       <h3>{t.kiTitel}</h3>

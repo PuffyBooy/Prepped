@@ -61,7 +61,7 @@ async function registrieren(b, d) {
   if (d.code) await p.fill('#klassenCode', d.code);
   if (d.schule) await schuleWaehlen(p, '#schulSuche', d.suche, d.schule, d.tastatur);
   if (d.schulCode) await p.fill('#schulCode', d.schulCode);
-  await p.locator('input[name=hinweisGelesen]').check();
+  await p.locator('input[name=mind14][value=ja]').check(); await p.locator('input[name=hinweisGelesen]').check();
   await p.getByRole('button', { name: 'Account anlegen' }).click();
   return p;
 }
@@ -196,7 +196,7 @@ const UID = (name) => `(select id from "user" where username='${name}')`;
     // die Browser-Prüfung umgehen: der Server lehnt trotzdem ab
     await zu.evaluate(() => document.querySelector('#klassenCode').removeAttribute('required'));
     await schritt1(zu, { vorname: 'Zoe', benutzername: 'p74.zu', email: 'p74.zu@example.org' });
-    await zu.locator('input[name=hinweisGelesen]').check();
+    await zu.locator('input[name=mind14][value=ja]').check(); await zu.locator('input[name=hinweisGelesen]').check();
     await zu.getByRole('button', { name: 'Account anlegen' }).click();
     pruef((await fehlerText(zu)).includes('Code'), 'ohne Code abgelehnt');
     pruef(sql(`select count(*) from "user" where username='p74.zu'`) === '0', 'kein Account');

@@ -10,6 +10,8 @@ import { ipAusHeadern } from "@/lib/versuchsbremse";
 import EmailFormular from "@/app/konto/EmailFormular";
 import NameFormular from "@/app/konto/NameFormular";
 import FastFertig from "@/app/fast-fertig/FastFertig";
+import AlterFrageFenster from "@/components/AlterFrageFenster";
+import { elternAnzeige } from "@/lib/eltern";
 import Fusszeile from "@/components/Fusszeile";
 import Kopfzeile from "@/components/Kopfzeile";
 import FeedbackKnopf from "@/components/FeedbackKnopf";
@@ -138,6 +140,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // Sentry-Session-Replay nie für unter 14 (und „noch nicht beantwortet“), Demo und „Als Nutzer ansehen“
   const fehlerSammler = fehlerKonfig && !replayErlaubt ? { ...fehlerKonfig, replay: 0, replayFehler: 0 } : fehlerKonfig;
   // Aktives Feedback (lib/umfragen.ts): die Karte „Wie war das?“ – nur, wenn der Schalter „umfragen“ an ist
+  // „Bist du mindestens 14?“ als Fenster für ältere Schüler-Konten ohne Antwort (components/AlterFrageFenster.tsx) –
+  // nicht in der Demo, nicht beim „Als Nutzer ansehen“ und erst, wenn die Pflicht-Formulare unten erledigt sind
+  // (für Schüler:innen immer eingebaut, damit das Fenster nach „Nein“ stehen bleibt, wenn die Antwort das Layout neu lädt)
+  const alterFrageDa = Boolean(
+    nutzer && nutzer.rolle === "mitglied" && !nutzer.demo && !nutzer.ansichtVon && !nutzer.ohneBenutzername && nutzer.email && nutzer.vorname && nutzer.nachname,
+  );
+  const alterFrage = alterFrageDa && nutzer ? await elternAnzeige(nutzer.id).then((s) => (s.mind14 === null ? s : null)).catch(() => null) : null;
   const umfragenAn = Boolean(nutzer && !nutzer.demo && !nutzer.ansichtVon && !nutzer.ohneBenutzername && (await schalterAn("umfragen", nutzer)));
   const alleKommend = aufteilen(pruefungen).kommend;
   const kommend = alleKommend.slice(0, 6);
@@ -223,7 +232,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {nutzer && nutzer.ohneBenutzername && !nutzer.ansichtVon ? (
           // Etappe 9: neues Konto über Google/Apple – zuerst Benutzername, Alter und Hinweis („Fast fertig“)
           <main className="seite" style={{ maxWidth: 620 }}>
-            <FastFertig vorname={nutzer.vorname} nachname={nutzer.nachname} email={nutzer.email} />
+            <FastFertig vorname={nutzer.vorname} nachname={nutzer.nachname} email={nutzer.email} schueler={nutzer.rolle === "mitglied"} />
           </main>
         ) : nutzer && !nutzer.email ? (
           // Ältere Accounts ohne E-Mail-Adresse: zuerst nachtragen, dann geht es weiter
@@ -238,6 +247,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         ) : (
           children
         )}
+        {alterFrageDa && <AlterFrageFenster start={alterFrage} />}
         {feedbackKnopf && <FeedbackKnopf bild={feedbackBild} />}
         {umfragenAn && <UmfrageHost />}
         <Fusszeile feedback={Boolean(feedbackKnopf)} sprache={sprache} />

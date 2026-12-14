@@ -40,7 +40,8 @@ const uid = (n) => sql(`select id from "user" where username = '${n}'`);
 const BILD = path.join(__dirname, 'dateien', 'tafelbild.png');
 
 function aufraeumen() {
-  sql(`update "user" set tester = false, mind14 = null where username in ('schueler.a', 'schueler.c')`);
+  // mind14 = true wie in den Grunddaten (ohne Antwort käme nach dem Anmelden das Fenster „Bist du mindestens 14?“)
+  sql(`update "user" set tester = false, mind14 = true where username in ('schueler.a', 'schueler.c')`);
   sql(`insert into funktion_schalter (schluessel, stufe) values ('feedback_knopf', 'tester') on conflict (schluessel) do update set stufe = 'tester', schule_id = null`);
   sql(`delete from feedback where text like 'P84%'`);
 }
@@ -106,7 +107,8 @@ async function stufe(admin, wert) {
     pruef((await zeileA.locator('button[aria-pressed="true"]', { hasText: 'Tester' }).count()) === 1, 'Alle Personen: Knopf „Tester“ ist an');
 
     console.log('3 schueler.a: Beta-Abzeichen und Feedback mit Bild');
-    // Bild anhängen nur mit „mindestens 14“ (Kinderschutz) – vorher prüfen, dass es ohne Angabe fehlt
+    // Bild anhängen nur mit „mindestens 14“ (Kinderschutz) – vorher prüfen, dass es mit „unter 14“ fehlt
+    sql(`update "user" set mind14 = false where id = '${sa}'`);
     await a.reload();
     await a.locator('.feedback-knopf').click();
     pruef((await a.locator('.feedback-fenster input[type=file]').count()) === 0, 'ohne „mindestens 14“: kein Bild anhängen');

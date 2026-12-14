@@ -19,8 +19,15 @@ const SCHRITT1 = ["vorname", "nachname", "benutzername", "email", "passwort"];
  * `codeNoetig`: offene Registrierung aus (Admin-Schalter) – dann muss ein Code angegeben werden.
  * `festeSchule`: Schul-Installation (lib/schul-installation.ts) – keine Schulwahl, man kommt gleich zu dieser Schule
  * (Name der Schule; leer, wenn sie noch nicht angelegt ist).
+ * `lehrkraft`: der Einladungslink macht die Person zur Lehrkraft – dann ohne „Bist du mindestens 14?“ (sonst Pflicht,
+ * der Server prüft es auch: app/registrieren/aktionen.ts).
  */
-export default function RegistrierenFormular({ einladung, codeNoetig = true, festeSchule }: { einladung?: string; codeNoetig?: boolean; festeSchule?: string } = {}) {
+export default function RegistrierenFormular({
+  einladung,
+  codeNoetig = true,
+  festeSchule,
+  lehrkraft = false,
+}: { einladung?: string; codeNoetig?: boolean; festeSchule?: string; lehrkraft?: boolean } = {}) {
   const t = TEXTE[useSprache()];
   const m = useMeldung();
   const botLoesung = useBotSchutz();
@@ -30,7 +37,7 @@ export default function RegistrierenFormular({ einladung, codeNoetig = true, fes
   // Ergebnis der Prüfung „Benutzername frei?“ – gilt nur, solange der Name im Feld gleich ist
   const [nameStand, setNameStand] = useState<({ name: string } & NamePruefungLive) | null>(null);
   const [nameFeld, setNameFeld] = useState("");
-  // Etappe 4: „Bist du mindestens 14?“ (freiwillig – ohne Antwort fragt Prepped vor der ersten KI-Nutzung)
+  // Etappe 4: „Bist du mindestens 14?“ – Pflicht (fast alles in Prepped ist KI; unter 14 braucht sie das OK der Eltern)
   const [mind14, setMind14] = useState<"" | "ja" | "nein">("");
   const uhr = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -174,7 +181,7 @@ export default function RegistrierenFormular({ einladung, codeNoetig = true, fes
           ) : codeNoetig && !einladung ? (
             t.codeHinweis
           ) : (
-            t.freiwillig
+            lehrkraft ? t.freiwilligLehrkraft : t.freiwillig
           )}
         </p>
       </div>
@@ -293,21 +300,21 @@ export default function RegistrierenFormular({ einladung, codeNoetig = true, fes
             </div>
           </>
         )}
-        <fieldset className="feld reg-alter" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
-          <legend style={{ padding: 0, fontWeight: 700, marginBottom: 6 }}>
-            {t.alterFrage} <span className="leise klein">{t.fuerSchueler}</span>
-          </legend>
-          <div className="reihe" style={{ gap: 16 }}>
-            <label className="reihe" style={{ gap: 6, fontWeight: 500, justifyContent: "flex-start" }}>
-              <input type="radio" name="mind14" value="ja" checked={mind14 === "ja"} onChange={() => setMind14("ja")} /> {t.ja}
-            </label>
-            <label className="reihe" style={{ gap: 6, fontWeight: 500, justifyContent: "flex-start" }}>
-              <input type="radio" name="mind14" value="nein" checked={mind14 === "nein"} onChange={() => (setMind14("nein"), nutzungStoppen())} /> {t.nein}
-            </label>
-          </div>
-          <span className="hilfe">{t.alterHilfe}</span>
-        </fieldset>
-        {mind14 === "nein" && (
+        {!lehrkraft && (
+          <fieldset className="feld reg-alter" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }} data-test="reg-alter">
+            <legend style={{ padding: 0, fontWeight: 700, marginBottom: 6 }}>{t.alterFrage}</legend>
+            <div className="reihe" style={{ gap: 16, justifyContent: "flex-start" }}>
+              <label className="reihe" style={{ gap: 6, fontWeight: 500, justifyContent: "flex-start" }}>
+                <input type="radio" name="mind14" value="ja" required checked={mind14 === "ja"} onChange={() => setMind14("ja")} /> {t.ja}
+              </label>
+              <label className="reihe" style={{ gap: 6, fontWeight: 500, justifyContent: "flex-start" }}>
+                <input type="radio" name="mind14" value="nein" required checked={mind14 === "nein"} onChange={() => (setMind14("nein"), nutzungStoppen())} /> {t.nein}
+              </label>
+            </div>
+            <span className="hilfe">{t.alterHilfe}</span>
+          </fieldset>
+        )}
+        {!lehrkraft && mind14 === "nein" && (
           <div className="feld">
             <label htmlFor="elternEmail">
               {t.elternEmail} <span className="leise klein">{t.optional}</span>

@@ -1,6 +1,6 @@
 import "server-only";
 import { schuelerKiEinwilligungGrund } from "@/lib/einwilligung";
-import { kiSperrGrund } from "@/lib/eltern";
+import { kiSperreStreng } from "@/lib/eltern";
 import { gruppeMitRechten } from "@/lib/gruppen";
 import { uploadSperre } from "@/lib/kostenbremse";
 import { MATERIAL_TYPEN } from "@/lib/material";
@@ -23,7 +23,7 @@ export async function schuelerUploadAn(ich: AktuellerNutzer) {
 /**
  * Darf diese Person in dieser Gruppe hochladen bzw. Stapel bearbeiten? null = ja, sonst ein freundlicher Text.
  * Prüft Schalter, Gruppe (nur art „gruppe“, Recht „beitragen“), „Als Nutzer ansehen“ und die Kostenbremse.
- * Mit ki = true zusätzlich die Eltern-Zustimmung (lib/eltern.ts kiSperrGrund) und die KI-Einwilligung (Schüler:innen,
+ * Mit ki = true zusätzlich die Eltern-Zustimmung (lib/eltern.ts kiSperreStreng: ohne „mindestens 14“ wie unter 14) und die KI-Einwilligung (Schüler:innen,
  * lib/einwilligung.ts) – vor allem, was die KI startet, und schon beim Hochladen selbst: die Dateien sind nur für die KI
  * da (Vorprüfung, Seitenbau), große PDFs gehen gleich danach an die KI (lib/material-nachher.ts → lib/pdf-auszug.ts).
  */
@@ -37,7 +37,9 @@ export async function gruppenUploadGrund(ich: AktuellerNutzer, klasseId: number,
   const sperre = await uploadSperre(ich);
   if (sperre) return sperre;
   if (opt.ki) {
-    const eltern = await kiSperrGrund(ich);
+    // Kinderschutz streng: ohne ausdrückliches „mindestens 14“ (mind14 null oder false) zählt die Person wie unter 14 –
+    // die KI baut erst mit Zustimmung der Eltern (lib/eltern.ts kiSperreStreng, unabhängig vom Schalter eltern_zustimmung)
+    const eltern = (await kiSperreStreng(ich))?.text ?? null;
     if (eltern) return eltern;
     const einwilligung = await schuelerKiEinwilligungGrund(ich);
     if (einwilligung) return einwilligung;

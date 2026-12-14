@@ -1,4 +1,5 @@
 "use client";
+import { useGrosseAktion } from "@/components/GrosseAktion";
 import Auswahl from "@/components/Auswahl";
 import { useActionState, useState } from "react";
 import KopierKnopf from "../einladungen/KopierKnopf";
@@ -175,7 +176,9 @@ export function SchuleFormular({ id, w, status }: { id: number; w: Bearbeiten; s
 
 export function SchulAdminFormular({ id }: { id: number }) {
   const t = TEXTE[useSprache()];
-  const [e, aktion, laeuft] = useActionState<SchulErgebnis | null, FormData>(schulAdminEinladen.bind(null, id) as Aktion, null);
+  // Schul-Admin machen = große Aktion (Pflicht-2FA, lib/grosse-aktion.ts)
+  const bestaetigt = useGrosseAktion();
+  const [e, aktion, laeuft] = useActionState<SchulErgebnis | null, FormData>(async (v, f) => (await bestaetigt(() => schulAdminEinladen(id, v, f))) ?? v, null);
   return (
     <form action={aktion} className="stapel" style={{ gap: 8 }} id="schul-admin">
       <div className="reihe" style={{ gap: 8, alignItems: "end" }}>

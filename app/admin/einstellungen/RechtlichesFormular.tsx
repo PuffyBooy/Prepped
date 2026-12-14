@@ -3,6 +3,7 @@ import Auswahl from "@/components/Auswahl";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { rechtlichesSpeichern } from "../aktionen";
+import { useGrosseAktion } from "@/components/GrosseAktion";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
 
@@ -60,6 +61,8 @@ export default function RechtlichesFormular({ werte, hostingVorschlag, blattlini
   // Kein <form action>: React würde die Felder nach dem Absenden leeren, auch bei einem Fehler.
   const [ergebnis, setErgebnis] = useState<{ ok: boolean; text: string } | null>(null);
   const [laeuft, starten] = useTransition();
+  // Pflicht-2FA (lib/grosse-aktion.ts): erst bestätigen, dann speichern
+  const bestaetigt = useGrosseAktion();
   const [art, setArt] = useState<Art>((["privat", "verein", "unternehmen", "schule"] as const).find((a) => a === werte.art) ?? "privat");
   const w = (k: keyof Werte) => werte[k] ?? "";
   const t = TEXTE[useSprache()];
@@ -73,7 +76,10 @@ export default function RechtlichesFormular({ werte, hostingVorschlag, blattlini
       onSubmit={(e) => {
         e.preventDefault();
         const daten = new FormData(e.currentTarget);
-        starten(async () => setErgebnis(await rechtlichesSpeichern(null, daten)));
+        starten(async () => {
+          const r = await bestaetigt(() => rechtlichesSpeichern(null, daten));
+          if (r) setErgebnis(r);
+        });
       }}
     >
       <h2>{t.rTitel}</h2>

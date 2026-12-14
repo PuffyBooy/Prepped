@@ -1,6 +1,6 @@
 {
-  "id": "18871b0f-cc59-4474-a3e9-00583494da55",
-  "prevId": "8a5b7cd8-8a6a-49ab-ac5c-851840a19abe",
+  "id": "676863e2-48cb-4c2e-b1b6-f3609fc15df9",
+  "prevId": "5d77fae6-264e-4afe-a26d-f5474ec030d4",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -7760,6 +7760,18 @@
         },
         "impersonated_by": {
           "name": "impersonated_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bestaetigt_am": {
+          "name": "bestaetigt_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bestaetigung_challenge": {
+          "name": "bestaetigung_challenge",
           "type": "text",
           "primaryKey": false,
           "notNull": false

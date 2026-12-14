@@ -6,6 +6,7 @@ import { alsSystem } from "@/lib/db/rls";
 import { pruefeFormular } from "@/lib/eingaben";
 import { abfragenZuruecksetzen } from "@/lib/messung";
 import { protokollieren } from "@/lib/protokoll";
+import { grosseAktionFehlt } from "@/lib/grosse-aktion";
 import { adminPflicht } from "@/lib/session";
 import { herzschlagSenden, herzschlagUrlSpeichern } from "@/lib/herzschlag";
 import { dsnSpeichern, fehlerMelden, ratenSpeichern } from "@/lib/fehler-sammler";
@@ -70,6 +71,9 @@ export async function herzschlagSpeichernAktion(_v: Ergebnis | null, f: FormData
 /** Fehler-Sammler (Sentry/GlitchTip): DSN speichern und einen Testfehler schicken */
 export async function sammlerSpeichernAktion(_v: Ergebnis | null, f: FormData): Promise<Ergebnis> {
   pruefeFormular(f);
+  // Ziel für Fehler und Session-Replays = große Aktion (Pflicht-2FA, lib/grosse-aktion.ts)
+  const fehlt = await grosseAktionFehlt();
+  if (fehlt) return { ok: false, text: fehlt };
   const ich = await adminPflicht();
   const dsn = String(f.get("dsn") ?? "");
   const fehler = await dsnSpeichern(dsn);

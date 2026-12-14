@@ -170,6 +170,8 @@ const de = {
   metaTitel: "Admin",
   workerStill: (text: string) => `Hintergrund-Arbeit steht: ${text} Transkripte, PDFs, KI-Seitenbau und der Zeitplan bleiben liegen.`,
   zumHintergrund: "Zum Hintergrund",
+  zweiFaktorFehlt: "Du hast noch keine Zwei-Faktor-Anmeldung. Große Aktionen (Personen löschen, Rollen ändern, Schalter umstellen, Exporte, Server …) sind gesperrt, bis du eine Authenticator-App oder einen Passkey einrichtest.",
+  zweiFaktorEinrichten: "Jetzt einrichten",
   // Navigation und Kopf (AdminNavigation.tsx)
   menue: "Admin-Menü",
   admin: "Admin",
@@ -361,6 +363,8 @@ export const TEXTE: Sprachdatei<typeof de> = {
     metaTitel: "Admin",
     workerStill: (text) => `Background work has stopped: ${text} Transcripts, PDFs, AI page building and the schedule are on hold.`,
     zumHintergrund: "Go to background jobs",
+    zweiFaktorFehlt: "You don't have two-factor sign-in yet. Big actions (deleting people, changing roles, switching features, exports, server …) are locked until you set up an authenticator app or a passkey.",
+    zweiFaktorEinrichten: "Set it up now",
     menue: "Admin menu",
     admin: "Admin",
     kiAn: "AI is on",

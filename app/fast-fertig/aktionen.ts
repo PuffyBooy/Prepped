@@ -5,11 +5,10 @@ import { db } from "@/lib/db";
 import { user } from "@/lib/db/schema";
 import { benutzernamePruefen, benutzernameSchluessel, VERGEBEN_TEXT } from "@/lib/benutzername";
 import { klarnameFehler } from "@/lib/namenspruefung";
-import { elternEmailMerken, elternEmailPruefen, elternMailAnfordern } from "@/lib/eltern";
+import { ALTER_FEHLT, elternEmailMerken, elternEmailPruefen, elternMailAnfordern } from "@/lib/eltern";
 import { einladungZuordnen } from "@/lib/einladungslinks";
 import { BENUTZERNAME_MUSTER } from "@/lib/passwort";
 import { protokollieren } from "@/lib/protokoll";
-import { schalterAn } from "@/lib/schalter";
 import { nutzerLesen } from "@/lib/session";
 
 export type FastFertigStatus = { fehler?: string; vorschlaege?: string[]; ok?: boolean; /** über einen Einladungslink gekommen (nur für die Nutzungsmessung) */ eingeladen?: boolean };
@@ -43,6 +42,8 @@ export async function fastFertig(_vorher: FastFertigStatus, formular: FormData):
   const elternRoh = mind14 === false ? String(formular.get("elternEmail") ?? "").trim() : "";
   const eltern = elternRoh ? elternEmailPruefen(elternRoh, ich.email) : null;
   if (eltern && "fehler" in eltern) return { fehler: `E-Mail deiner Eltern: ${eltern.fehler}` };
+  // Pflicht für Schüler:innen (fast alles in Prepped ist KI; unter 14 braucht sie das OK der Eltern, lib/eltern.ts)
+  if (mind14 === null && ich.rolle === "mitglied") return { fehler: ALTER_FEHLT };
 
   const klarFehler = klarnameFehler(d.vorname, d.nachname);
   if (klarFehler) return { fehler: klarFehler };
@@ -69,13 +70,12 @@ export async function fastFertig(_vorher: FastFertigStatus, formular: FormData):
     return { fehler: "Das hat nicht geklappt. Versuch es bitte nochmal." };
   }
 
-  if (eltern && "email" in eltern) {
+  // Unter 14 mit Adresse der Eltern: Mail mit dem Zustimmungs-Link gleich schicken (unabhängig vom Schalter
+  // „eltern_zustimmung“, wie beim Registrieren); klappt das nicht, die Adresse wenigstens merken
+  if (eltern && "email" in eltern && ich.rolle === "mitglied") {
     try {
-      if (await schalterAn("eltern_zustimmung", { id: ich.id, rolle: "mitglied" })) {
-        await elternMailAnfordern({ id: ich.id, benutzername: d.benutzername, vorname: d.vorname, email: ich.email }, eltern.email);
-      } else {
-        await elternEmailMerken(ich.id, eltern.email);
-      }
+      const r = await elternMailAnfordern({ id: ich.id, benutzername: d.benutzername, vorname: d.vorname, email: ich.email }, eltern.email);
+      if (!r.ok) await elternEmailMerken(ich.id, eltern.email);
     } catch (e) {
       console.error("[fast-fertig] Eltern:", e);
     }

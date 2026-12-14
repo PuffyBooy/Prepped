@@ -5,7 +5,7 @@ import SchalterBeta from "@/components/SchalterBeta";
 import StoffBauKarten from "@/components/StoffBauKarten";
 import { HochladenFormular } from "@/components/StoffHochladen";
 import { schuelerKiEinwilligungGrund } from "@/lib/einwilligung";
-import { kiSperrGrund } from "@/lib/eltern";
+import { kiSperreStreng } from "@/lib/eltern";
 import { uploadSperre } from "@/lib/kostenbremse";
 import { MATERIAL_TYPEN, maxDateiMb } from "@/lib/material";
 import { schalterAn } from "@/lib/schalter";
@@ -43,7 +43,8 @@ export default async function SelbstHochladenSeite({ searchParams }: { searchPar
     stoffBauListe(ich.id, { selbst: true }),
     stapelAnzeige(ich),
     maxDateiMb(ich.rolle),
-    kiSperrGrund(ich),
+    // Kinderschutz streng (wie die Upload-Adressen, lib/selbst-bauen.ts / lib/schueler-upload.ts): ohne „mindestens 14“ wie unter 14
+    kiSperreStreng(ich).then((s) => s?.text ?? null),
     schuelerKiEinwilligungGrund(ich),
     uploadSperre(ich),
     schalterAn("mitschriften", ich),
@@ -87,6 +88,12 @@ export default async function SelbstHochladenSeite({ searchParams }: { searchPar
       {gesperrt && (
         <p className="meldung fehler" data-test="upload-gesperrt">
           {meldung(gesperrt, sprache)}
+          {eltern && gesperrt === eltern && (
+            <>
+              {" "}
+              <Link href="/konto/daten#eltern">{t.zumKonto}</Link>
+            </>
+          )}
           {!eltern && einwilligung && (
             <>
               {" "}

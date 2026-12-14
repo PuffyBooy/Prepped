@@ -51,6 +51,14 @@ const de = {
     emailLabel: "E-Mail deiner Eltern",
     erneut: "Erneut senden",
     mail: "Mail an meine Eltern",
+    // components/AlterFrageFenster.tsx: einmal nach dem Anmelden, wenn ein älteres Schüler-Konto die Frage noch nicht beantwortet hat
+    fensterTitel: "Kurze Frage: Bist du mindestens 14?",
+    fensterText: "Prepped nutzt fast überall KI. Unter 14 brauchst du dafür das OK deiner Eltern. Wir speichern kein Geburtsdatum, nur deine Antwort.",
+    fensterElternTitel: "Dann fragen wir deine Eltern",
+    fensterElternText:
+      "Trag die E-Mail-Adresse deiner Eltern ein. Sie bekommen eine Mail und können mit einem Klick zustimmen. Lernseiten lesen, Lernkarten und Gruppen gehen schon jetzt.",
+    fensterKonto: "Das geht auch später unter Mein Konto → Alter und Eltern.",
+    spaeter: "Später",
   },
   abgeschaltet: { titel: "Gerade abgeschaltet", startseite: "Zur Startseite" },
   abmelden: { vergessen: "Auf diesem Gerät vergessen", abmelden: "Abmelden" },
@@ -105,6 +113,13 @@ export const TEXTE: Sprachdatei<typeof de> = {
       emailLabel: "Your parents' email",
       erneut: "Send again",
       mail: "Email my parents",
+      fensterTitel: "Quick question: are you at least 14?",
+      fensterText: "Prepped uses AI almost everywhere. If you're under 14, you need your parents' OK for that. We don't save your date of birth, only your answer.",
+      fensterElternTitel: "Then we'll ask your parents",
+      fensterElternText:
+        "Enter your parents' email address. They'll get an email and can give consent with one click. You can already read study pages and use flashcards and groups.",
+      fensterKonto: "You can also do this later under My account → Age and parents.",
+      spaeter: "Later",
     },
     abgeschaltet: { titel: "Switched off right now", startseite: "To the home page" },
     abmelden: { vergessen: "Forget me on this device", abmelden: "Sign out" },

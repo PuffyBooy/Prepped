@@ -3,6 +3,7 @@ import Auswahl from "@/components/Auswahl";
 import { useActionState, useState, useTransition } from "react";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { stimmeProbe, stimmeSpeichern, stimmenAbrufen, type Ergebnis } from "../aktionen";
+import { useGrosseAktion } from "@/components/GrosseAktion";
 import { TEXTE } from "./texte";
 
 type Werte = { aktiv: boolean; keyVorhanden: boolean; modell: string; stimmeA: string; stimmeAName: string; stimmeB: string; stimmeBName: string; preisProTausend: number; ausdruck: string };
@@ -12,7 +13,13 @@ type Stimme = { id: string; name: string; info: string };
 export default function StimmeFormular({ werte, modelle, ausdruecke }: { werte: Werte; modelle: { id: string; name: string }[]; ausdruecke: { id: string; name: string }[] }) {
   const t = TEXTE[useSprache()];
   const m = useMeldung();
-  const [ergebnis, aktion, speichert] = useActionState<Ergebnis | null, FormData>(stimmeSpeichern, null);
+  // Pflicht-2FA (lib/grosse-aktion.ts): nur ein neuer oder gelöschter API-Key braucht die Bestätigung
+  const bestaetigt = useGrosseAktion();
+  const [ergebnis, aktion, speichert] = useActionState<Ergebnis | null, FormData>(
+    async (v, f) =>
+      String(f.get("apiKey") ?? "").trim() !== "" || f.get("keyLoeschen") === "ja" ? ((await bestaetigt(() => stimmeSpeichern(v, f))) ?? v) : stimmeSpeichern(v, f),
+    null,
+  );
   const [key, setKey] = useState("");
   const [stimmen, setStimmen] = useState<Stimme[]>([]);
   const [laden, setLaden] = useState<string | null>(null);

@@ -79,7 +79,7 @@ export default async function EinladungSeite({ params }: Props) {
               </section>
             ) : (
               <>
-                <RegistrierenFormular einladung={token} festeSchule={istSchulInstallation() ? ((await installationsSchule())?.name ?? "") : undefined} />
+                <RegistrierenFormular einladung={token} lehrkraft={z.e.rolle === "lehrkraft"} festeSchule={istSchulInstallation() ? ((await installationsSchule())?.name ?? "") : undefined} />
                 <p className="leise klein">
                   {t.schonAccount} <Link href="/login">{t.erstAnmelden}</Link> {t.danachNochmal}
                 </p>

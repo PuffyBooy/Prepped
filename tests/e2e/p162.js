@@ -9,7 +9,7 @@
 // 6 Verlauf mit Prozent und Datum, zweiter Versuch, „Ansehen“, Löschen (eigene Versuche)
 // 7 Handy (390 px) und dunkel; Screenshots: Schreiben, Ergebnis, Verlauf, Handy, dunkel
 // 8 Schalter aus: kein Knopf, keine Kachel, Seite abgeschaltet – wie vorher
-// Am Ende: eigene Versuche weg, mind14 zurück auf null, Schalter wie vorher.
+// Am Ende: eigene Versuche weg, mind14 wie vorher, Schalter wie vorher.
 const DB = process.env.TEST_DATABASE_URL || 'postgres://sl:sl@localhost:5432/sl';
 const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
@@ -43,6 +43,7 @@ const warte = async (f, ms = 15000) => { const ende = Date.now() + ms; while (Da
 const K = 'erklaer_zurueck';
 const STUFE_VORHER = sql(`select coalesce((select stufe from funktion_schalter where schluessel = '${K}'), '')`);
 const A = sql(`select id from "user" where username = 'schueler.a'`);
+const MIND14_VORHER = sql(`select coalesce(mind14::text, 'null') from "user" where id = '${A}'`);
 const THEMA = 'mathematik/integralrechnung';
 const SEITE = '/uebungen/erklaeren?thema=' + encodeURIComponent(THEMA);
 const MOCK = __dirname + '/mock-erklaer.json';
@@ -80,7 +81,6 @@ async function abschicken(p) {
 (async () => {
   sql(`delete from rate_limit; delete from login_fehlversuch`);
   versucheWeg();
-  sql(`update "user" set mind14 = null where id = '${A}'`);
   try { fs.unlinkSync(MOCK); } catch {}
   const b = await chromium.launch();
   const seiten = [];
@@ -113,6 +113,8 @@ async function abschicken(p) {
     pruef((await s.locator('.meldung.fehler').innerText()).includes('gibt es nicht'), 'unbekanntes Thema: freundlicher Hinweis und Auswahl');
 
     console.log('2 mind14 = null: KI gesperrt');
+    // erst jetzt ohne Antwort (dann liegt das Fenster „Bist du mindestens 14?“ über der Seite – hier wird nur gelesen)
+    sql(`update "user" set mind14 = null where id = '${A}'`);
     await s.goto(B + SEITE);
     const sperre = s.locator('[data-test="erklaer-sperre"]');
     await sperre.waitFor({ timeout: 10000 });
@@ -251,7 +253,7 @@ async function abschicken(p) {
     fail++;
   } finally {
     versucheWeg();
-    sql(`update "user" set mind14 = null where id = '${A}'`);
+    sql(`update "user" set mind14 = ${MIND14_VORHER} where id = '${A}'`);
     try { fs.unlinkSync(MOCK); } catch {}
     if (STUFE_VORHER) sql(`update funktion_schalter set stufe = '${STUFE_VORHER}' where schluessel = '${K}'`);
     else sql(`insert into funktion_schalter (schluessel, stufe) values ('${K}', 'tester') on conflict (schluessel) do update set stufe = 'tester', schule_id = null`);
