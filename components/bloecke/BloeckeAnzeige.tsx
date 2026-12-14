@@ -15,6 +15,8 @@ import { SimulationBaustein } from "./Simulation";
 import { PhysikBaustein } from "./Physik";
 import { MolekuelBaustein } from "./Molekuel";
 import { ReaktionBaustein } from "./Reaktionsgleichung";
+import { KarteBaustein } from "./Karte";
+import { BegriffsnetzBaustein } from "./Begriffsnetz";
 import { umfrageAnfragen } from "@/components/umfrage/umfrage-client";
 import { funktionGenutzt, nutzungEreignis } from "@/lib/browser/nutzung";
 import { useSprache } from "@/components/SprachKontext";
@@ -169,6 +171,11 @@ export function BlockAnzeige({ b, materialien }: { b: Block; materialien: Record
       return <MolekuelBaustein b={b} />;
     case "reaktionsgleichung":
       return <ReaktionBaustein b={b} />;
+    // Schalter karte bzw. begriffsnetz (sonst als Text)
+    case "karte":
+      return <KarteBaustein b={b} />;
+    case "begriffsnetz":
+      return <BegriffsnetzBaustein b={b} />;
     case "bild": {
       const m = materialien[b.materialId];
       if (!m) return null;

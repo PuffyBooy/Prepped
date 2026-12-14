@@ -29,6 +29,8 @@ import {
   wertText,
 } from "./physik";
 import { leererMolekuel, leereReaktion, molekuelAusKi, molekuelBlockSchema, molekuelKiSchema, molekuelSaeubern, molekuelText, reaktionAusKi, reaktionBlockSchema, reaktionKiSchema, reaktionSaeubern, reaktionText } from "./chemie/bausteine";
+import { gueltigeOrte, karteAlsText, KARTEN_AUSSCHNITTE, KARTEN_MODI, toleranzVorschlag } from "./karte";
+import { netzAlsText, netzSaeubern, NETZ_MODI } from "./begriffsnetz";
 
 /**
  * Bausteine einer Lernseite (Baukasten). Eine Seite ist eine Liste von Blöcken.
@@ -326,6 +328,51 @@ export const blockSchema = z.discriminatedUnion("typ", [
   /** Chemie (Schalter molekuel / reaktionsgleichung, lib/chemie/bausteine.ts): ohne Schalter als kurzer Text */
   molekuelBlockSchema,
   reaktionBlockSchema,
+  /**
+   * Karte mit Markern (Schalter karte, lib/karte.ts, components/bloecke/Karte.tsx): Orte mit Koordinaten, Titel,
+   * Erklärung und optional Jahr. Modus erkunden / aufdecken / pin („Setz den Pin“, Abstand in km mit Toleranz),
+   * optional Zeitregler (Orte nach Jahr). Ohne Schalter: Liste der Orte als Text (karteAlsText).
+   */
+  z.object({
+    id,
+    typ: z.literal("karte"),
+    titel: kurz,
+    text: md,
+    modus: z.enum(KARTEN_MODI),
+    ausschnitt: z.enum(KARTEN_AUSSCHNITTE),
+    orte: z
+      .array(
+        z.object({
+          ort: z.string().max(120),
+          lat: z.preprocess((v) => (typeof v === "number" && Number.isFinite(v) ? v : 0), z.number().min(-85).max(85)),
+          lon: z.preprocess((v) => (typeof v === "number" && Number.isFinite(v) ? v : 0), z.number().min(-180).max(180)),
+          titel: z.string().max(200),
+          text: z.string().max(4000),
+          /** leer/0 = kein Jahr; negativ = v. Chr. */
+          jahr: z.preprocess((v) => (typeof v === "number" && Number.isFinite(v) && v !== 0 ? Math.round(v) : null), z.number().int().min(-10000).max(3000).nullable()).optional(),
+        }),
+      )
+      .max(40),
+    toleranzKm: z.preprocess((v) => (typeof v === "number" && Number.isFinite(v) ? v : 50), z.number().min(1).max(5000)),
+    zeitregler: z.boolean(),
+  }),
+  /**
+   * Begriffsnetz / Concept-Map (Schalter begriffsnetz, lib/begriffsnetz.ts, components/bloecke/Begriffsnetz.tsx):
+   * Begriffe (Knoten) und beschriftete Pfeile (von/nach = Begriff). Positionen in Prozent aus dem Baukasten (leer =
+   * automatisches Layout). Modus ansehen / begriffe (Lücken-Begriffe einsetzen) / verbindungen (Beschriftung wählen);
+   * `ablenker` = zusätzliche falsche Begriffe bzw. Beschriftungen. Ohne Schalter: „A – Verbindung → B“ als Text.
+   */
+  z.object({
+    id,
+    typ: z.literal("begriffsnetz"),
+    titel: kurz,
+    text: md,
+    modus: z.enum(NETZ_MODI),
+    knoten: z.array(z.object({ begriff: z.string().max(80), luecke: z.boolean().optional() })).max(30),
+    kanten: z.array(z.object({ von: z.string().max(80), nach: z.string().max(80), text: z.string().max(80), luecke: z.boolean().optional() })).max(60),
+    positionen: z.array(z.object({ begriff: z.string().max(80), x: z.number().finite().min(0).max(100), y: z.number().finite().min(0).max(100) })).max(30).optional(),
+    ablenker: z.array(z.string().max(80)).max(8).optional(),
+  }),
 ]);
 
 export type Block = z.infer<typeof blockSchema>;
@@ -502,6 +549,9 @@ export const BLOCK_TYPEN: { typ: BlockTyp; name: string; hilfe: string }[] = [
   // Schalter molekuel / reaktionsgleichung
   { typ: "molekuel", name: "Molekül (Struktur und 3D)", hilfe: "Strukturformel und drehbares 3D-Modell, funktionelle Gruppen zum Antippen – Vorlagen wie Wasser, Ethanol, Glucose" },
   { typ: "reaktionsgleichung", name: "Reaktionsgleichung ausgleichen", hilfe: "Zahlen vor den Stoffen ändern, die Atome zählen sich mit – grün, wenn ausgeglichen" },
+  // Schalter karte und begriffsnetz (Paket D)
+  { typ: "karte", name: "Karte mit Orten", hilfe: "Orte auf einer Karte: erkunden, nacheinander aufdecken oder „Setz den Pin“ – optional mit Zeitregler" },
+  { typ: "begriffsnetz", name: "Begriffsnetz", hilfe: "Begriffe mit beschrifteten Pfeilen (Concept-Map) – zum Üben Begriffe oder Verbindungen einsetzen" },
 ];
 
 /** Etappe 12: die Mathe-Bausteine (Schalter mathe_interaktiv) */
@@ -519,6 +569,9 @@ export function istPhysikTyp(typ: string): typ is PhysikTyp {
 /** Schalter molekuel bzw. reaktionsgleichung: je ein Baustein in der Palette (vorhandene bleiben bearbeitbar) */
 export const MOLEKUEL_TYPEN: BlockTyp[] = ["molekuel"];
 export const REAKTION_TYPEN: BlockTyp[] = ["reaktionsgleichung"];
+/** Schalter karte bzw. begriffsnetz: nur dann steht der Baustein in der Palette (vorhandene bleiben bearbeitbar) */
+export const KARTE_TYPEN: BlockTyp[] = ["karte"];
+export const BEGRIFFSNETZ_TYPEN: BlockTyp[] = ["begriffsnetz"];
 export function istFaecherTyp(typ: string): boolean {
   return (FAECHER_TYPEN as string[]).includes(typ);
 }
@@ -747,6 +800,39 @@ export function leererBlock(typ: BlockTyp, materialId?: number): Block {
       return leererMolekuel(b.id);
     case "reaktionsgleichung":
       return leereReaktion(b.id);
+    case "karte":
+      return {
+        ...b,
+        typ,
+        titel: "Landeshauptstädte",
+        text: "Wo liegen die Landeshauptstädte? Setz den Pin so genau wie möglich.",
+        modus: "pin",
+        ausschnitt: "oesterreich",
+        orte: [
+          { ort: "Wien", lat: 48.21, lon: 16.37, titel: "Bundeshauptstadt", text: "Wien ist Bundesland und Bundeshauptstadt zugleich.", jahr: null },
+          { ort: "Graz", lat: 47.07, lon: 15.44, titel: "Landeshauptstadt der Steiermark", text: "Graz ist die zweitgrößte Stadt Österreichs.", jahr: null },
+          { ort: "Innsbruck", lat: 47.27, lon: 11.39, titel: "Landeshauptstadt von Tirol", text: "Innsbruck liegt im Inntal.", jahr: null },
+        ],
+        toleranzKm: toleranzVorschlag("oesterreich"),
+        zeitregler: false,
+      };
+    case "begriffsnetz":
+      return {
+        ...b,
+        typ,
+        titel: "Die Zelle",
+        text: "Setz die fehlenden Begriffe ein.",
+        modus: "begriffe",
+        knoten: [{ begriff: "Zelle" }, { begriff: "Zellkern", luecke: true }, { begriff: "Erbinformation" }, { begriff: "Zellmembran", luecke: true }, { begriff: "Stoffaustausch" }],
+        kanten: [
+          { von: "Zelle", nach: "Zellkern", text: "enthält" },
+          { von: "Zellkern", nach: "Erbinformation", text: "speichert" },
+          { von: "Zelle", nach: "Zellmembran", text: "ist umgeben von" },
+          { von: "Zellmembran", nach: "Stoffaustausch", text: "regelt" },
+        ],
+        positionen: [],
+        ablenker: ["Zellwand"],
+      };
   }
 }
 
@@ -834,6 +920,12 @@ export function bloeckeZuText(bloecke: Block[]): string {
         break;
       case "reaktionsgleichung":
         teile.push(reaktionText(b));
+        break;
+      case "karte":
+        teile.push(karteAlsText(b));
+        break;
+      case "begriffsnetz":
+        teile.push(netzAlsText(b));
         break;
       case "vokabeln":
         teile.push(`Vokabeln${b.titel ? `: ${b.titel}` : ""} (${b.links} – ${b.rechts})\n` + b.paare.map((x) => `- ${x.wort} = ${x.bedeutung}`).join("\n"));
@@ -1195,6 +1287,27 @@ export const kiBlockSchema = z.discriminatedUnion("typ", [
   // Schalter molekuel / reaktionsgleichung (lib/ki-bau.ts CHEMIE_TEXT): Prepped prüft Summenformel bzw. Ausgleichbarkeit selbst
   molekuelKiSchema,
   reaktionKiSchema,
+  // Schalter karte (lib/ki-bau.ts KARTE_TEXT): Orte mit Koordinaten; jahr 0 = kein Jahr
+  z.object({
+    typ: z.literal("karte"),
+    titel: z.string(),
+    text: z.string(),
+    modus: z.enum(KARTEN_MODI),
+    ausschnitt: z.enum(KARTEN_AUSSCHNITTE),
+    orte: z.array(z.object({ ort: z.string(), lat: z.number(), lon: z.number(), titel: z.string(), text: z.string(), jahr: z.number() })),
+    toleranzKm: z.number(),
+    zeitregler: z.boolean(),
+  }),
+  // Schalter begriffsnetz (lib/ki-bau.ts BEGRIFFSNETZ_TEXT): Positionen macht der Browser selbst
+  z.object({
+    typ: z.literal("begriffsnetz"),
+    titel: z.string(),
+    text: z.string(),
+    modus: z.enum(NETZ_MODI),
+    knoten: z.array(z.object({ begriff: z.string(), luecke: z.boolean() })),
+    kanten: z.array(z.object({ von: z.string(), nach: z.string(), text: z.string(), luecke: z.boolean() })),
+    ablenker: z.array(z.string()),
+  }),
 ]);
 
 export const kiSeiteSchema = z.object({
@@ -1465,6 +1578,10 @@ export function kiBlockSaeubern(b: Block): Block | null {
       return molekuelSaeubern(b);
     case "reaktionsgleichung":
       return reaktionSaeubern(b);
+    case "karte":
+      return karteSaeubern(b);
+    case "begriffsnetz":
+      return begriffsnetzSaeubern(b);
     default:
       return b;
   }
@@ -1871,4 +1988,29 @@ export function physikText(b: PhysikBlock): string {
     }
   }
   return [...zeilen, ...frage].filter((z, i, l) => z.trim() || (i > 0 && l[i - 1].trim())).join("\n").trim();
+}
+
+/* ------------------------------------------------------------------ */
+/* Karte und Begriffsnetz (Schalter karte bzw. begriffsnetz, Paket D)   */
+/* ------------------------------------------------------------------ */
+
+export type KarteBlock = Extract<Block, { typ: "karte" }>;
+export type BegriffsnetzBlock = Extract<Block, { typ: "begriffsnetz" }>;
+
+/** Nur Orte mit Namen und gültigen Koordinaten (höchstens 40); ohne Ort bleibt nichts übrig */
+export function karteSaeubern(b: KarteBlock): KarteBlock | null {
+  const orte = gueltigeOrte(b.orte)
+    .slice(0, 40)
+    .map((o) => ({ ort: o.ort.trim().slice(0, 120), lat: Math.round(o.lat * 1e4) / 1e4, lon: Math.round(o.lon * 1e4) / 1e4, titel: o.titel.trim().slice(0, 200), text: o.text.trim().slice(0, 4000), jahr: typeof o.jahr === "number" && Number.isFinite(o.jahr) && o.jahr !== 0 ? Math.round(o.jahr) : null }));
+  if (!orte.length) return null;
+  const toleranzKm = Number.isFinite(b.toleranzKm) && b.toleranzKm >= 1 ? Math.min(5000, b.toleranzKm) : toleranzVorschlag(b.ausschnitt);
+  return { ...b, titel: b.titel.trim().slice(0, 300), orte, toleranzKm, zeitregler: b.zeitregler && orte.some((o) => o.jahr !== null) };
+}
+
+/** Eindeutige Begriffe, Pfeile nur zwischen vorhandenen Begriffen; weniger als 2 Begriffe = nichts */
+export function begriffsnetzSaeubern(b: BegriffsnetzBlock): BegriffsnetzBlock | null {
+  const s = netzSaeubern(b);
+  if (s.knoten.length < 2) return null;
+  const ablenker = [...new Set((b.ablenker ?? []).map((a) => a.replace(/\s+/g, " ").trim()).filter(Boolean))].slice(0, 8);
+  return { ...s, titel: b.titel.trim().slice(0, 300), knoten: s.knoten.slice(0, 30), kanten: s.kanten.slice(0, 60), ablenker };
 }

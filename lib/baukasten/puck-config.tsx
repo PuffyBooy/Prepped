@@ -6,12 +6,15 @@ import TextEditor from "@/components/baukasten/TextEditor";
 import BildSuche from "@/components/baukasten/BildSuche";
 import { BlockAnzeige, type MaterialInfo } from "@/components/bloecke/BloeckeAnzeige";
 import { LayoutAbschnitt, LayoutAufklappen, LayoutRaster, LayoutSpalten, LayoutTabs } from "@/components/bloecke/Layouts";
-import { BLOCK_TYPEN, FAECHER_TYPEN, PHYSIK_TYPEN, SIMULATION_TYPEN, KASTEN_ARTEN, KASTEN_NAME, KETTEN_ARTEN, KETTEN_NAME, LAYOUT_TYPEN, leererBlock, MATHE_TYPEN, SCHEMA_FORMEN, SCHEMA_NAME, type Block, type BlockTyp, MOLEKUEL_TYPEN, REAKTION_TYPEN } from "@/lib/bloecke";
+import { BLOCK_TYPEN, FAECHER_TYPEN, PHYSIK_TYPEN, SIMULATION_TYPEN, KASTEN_ARTEN, KASTEN_NAME, KETTEN_ARTEN, KETTEN_NAME, LAYOUT_TYPEN, leererBlock, MATHE_TYPEN, SCHEMA_FORMEN, SCHEMA_NAME, type Block, type BlockTyp, MOLEKUEL_TYPEN, REAKTION_TYPEN, BEGRIFFSNETZ_TYPEN, KARTE_TYPEN } from "@/lib/bloecke";
 import { LAYOUT_KOMPONENTEN } from "./umwandler";
 import { Vorhersage } from "@/components/bloecke/LernenInteraktiv";
 import { SIM_FACH_NAME, SIM_MODELLE, simModell, simStartwerte, type SimModell } from "@/lib/simulationen";
 import { ABSCHNITT_ARTEN, ABSCHNITT_NAME, BEWEGUNG_GRAPHEN, BEWEGUNG_GRAPHEN_NAME, KRAEFTE_VORLAGE_NAME, KRAEFTE_VORLAGEN } from "@/lib/physik";
 import { MOLEKUEL_FELDER, molekuelDaten, molekuelFelderAufloesen, REAKTION_FELDER } from "./chemie-felder";
+import { KARTEN_AUSSCHNITT_NAME, KARTEN_AUSSCHNITTE, KARTEN_MODI, KARTEN_MODUS_NAME } from "@/lib/karte";
+import { NETZ_MODI, NETZ_MODUS_NAME, type NetzKante, type NetzKnoten, type NetzPosition } from "@/lib/begriffsnetz";
+import NetzAnordnung from "@/components/baukasten/NetzAnordnung";
 
 /**
  * Puck-Konfiguration des Baukastens: alle Inhalts-Blöcke (lib/bloecke.ts) und die Layout-Blöcke.
@@ -452,6 +455,37 @@ const FELDER: Record<BlockTyp, Fields> = {
   // Schalter molekuel / reaktionsgleichung (lib/baukasten/chemie-felder.tsx)
   molekuel: MOLEKUEL_FELDER,
   reaktionsgleichung: REAKTION_FELDER,
+  // Schalter karte: Orte mit Koordinaten (Dezimalgrad, z. B. Wien 48,21 / 16,37)
+  karte: {
+    titel: text("Titel"),
+    text: lang("Arbeitsauftrag (Markdown)"),
+    modus: { type: "select", label: "Start-Modus (die Schüler:innen können wechseln)", options: KARTEN_MODI.map((m) => ({ label: KARTEN_MODUS_NAME[m], value: m })) },
+    ausschnitt: { type: "select", label: "Kartenausschnitt", options: KARTEN_AUSSCHNITTE.map((a) => ({ label: KARTEN_AUSSCHNITT_NAME[a], value: a })) },
+    toleranzKm: zahl("„Setz den Pin“: richtig bis … km Abstand (Österreich ~25, Europa ~150, Welt ~500)", 1, 5000, 1),
+    zeitregler: janein("Zeitregler (Orte nach Jahr einblenden, z. B. Geschichte)?"),
+    orte: liste(
+      "Orte (höchstens 40)",
+      {
+        ort: text("Ort (z. B. Wien)"),
+        lat: zahl("Breite in Grad (Nord +, z. B. 48.21)", -85, 85, 0.0001),
+        lon: zahl("Länge in Grad (Ost +, z. B. 16.37)", -180, 180, 0.0001),
+        titel: text("Titel (z. B. Wiener Kongress)"),
+        text: lang("Erklärung"),
+        jahr: zahl("Jahr (optional; v. Chr. negativ)", -10000, 3000, 1),
+      },
+      { ort: "", lat: 48.21, lon: 16.37, titel: "", text: "", jahr: null },
+      (x) => x.ort,
+    ),
+  },
+  // Schalter begriffsnetz: Verbindungen und Anordnung hängen von den Begriffen ab (begriffsnetzFelder)
+  begriffsnetz: {
+    titel: text("Titel"),
+    text: lang("Arbeitsauftrag (Markdown)"),
+    modus: { type: "select", label: "Modus", options: NETZ_MODI.map((m) => ({ label: NETZ_MODUS_NAME[m], value: m })) },
+    knoten: liste("Begriffe (höchstens 30, jeder nur einmal)", { begriff: text("Begriff"), luecke: janein("Lücke bei „Lücken-Begriffe“?") }, { begriff: "", luecke: false }, (x) => `${x.begriff}${x.luecke ? " (Lücke)" : ""}`),
+    kanten: kantenFeld([]),
+    ablenker: textListe("Ablenker: zusätzliche falsche Begriffe bzw. Beschriftungen (höchstens 8)", 8),
+  },
   kreislauf: {
     titel: text("Titel"),
     kreis: janein("Kreislauf (nach dem letzten Schritt geht es von vorne los)?"),
@@ -557,6 +591,34 @@ function physikFelder(typ: BlockTyp, fields: Fields, p: Props): Fields {
   return Object.fromEntries(Object.entries(fields).filter(([k]) => !weg.has(k)));
 }
 
+/* ------------------------------ Begriffsnetz ------------------------------ */
+
+/** Verbindungen: von/nach als Auswahl aus den Begriffen */
+function kantenFeld(begriffe: string[]): Field {
+  const wahl = { type: "select" as const, options: [{ label: "– Begriff wählen –", value: "" }, ...begriffe.map((b) => ({ label: b, value: b }))] };
+  return liste(
+    "Verbindungen (Pfeile)",
+    { von: { ...wahl, label: "Von" }, text: text("Beschriftung (z. B. besteht aus, führt zu)"), nach: { ...wahl, label: "Nach" }, luecke: janein("Lücke bei „Verbindung beschriften“?") },
+    { von: "", nach: "", text: "", luecke: false },
+    (x) => `${x.von || "?"} – ${x.text || "…"} → ${x.nach || "?"}`,
+  );
+}
+
+function anordnungFeld(knoten: NetzKnoten[], kanten: NetzKante[]): CustomField<NetzPosition[] | undefined> {
+  return {
+    type: "custom",
+    label: "Anordnung",
+    render: ({ value, onChange, readOnly }): ReactElement => <NetzAnordnung knoten={knoten} kanten={kanten} value={value ?? []} onChange={onChange} readOnly={readOnly} />,
+  };
+}
+
+function begriffsnetzFelder(fields: Fields, props: Props): Fields {
+  const knoten = (Array.isArray(props.knoten) ? props.knoten : []) as NetzKnoten[];
+  const kanten = (Array.isArray(props.kanten) ? props.kanten : []) as NetzKante[];
+  const begriffe = [...new Set(knoten.map((k) => String(k.begriff ?? "").trim()).filter(Boolean))];
+  return { ...fields, kanten: kantenFeld(begriffe), positionen: anordnungFeld(knoten, kanten) as Field };
+}
+
 function simulationFelder(fields: Fields, modell: string): Fields {
   const m = simModell(modell) ?? SIM_MODELLE[0];
   return { ...fields, start: startFeld(m) as Field, frage: simFrageFeld(m) as Field };
@@ -629,6 +691,8 @@ function inhaltsKomponente(typ: BlockTyp, materialien: Record<number, MaterialIn
     ...(typ === "bewegung" || typ === "kraefte" || typ === "welle" ? { resolveFields: (data: { props: Props }) => physikFelder(typ, fields, data.props) } : {}),
     // Chemie: Prüfung der Summenformel mit dem aktuellen Stand; Vorlage füllt das Molekül (Gleichung: Prüfung im Feld selbst)
     ...(typ === "molekuel" ? { resolveFields: molekuelFelderAufloesen(fields), resolveData: molekuelDaten } : {}),
+    // Begriffsnetz: von/nach als Auswahl der aktuellen Begriffe, Anordnung zum Ziehen
+    ...(typ === "begriffsnetz" ? { resolveFields: (data: { props: Props }) => begriffsnetzFelder(fields, data.props) } : {}),
     render: (props) => <BlockAnzeige b={alsBlock(typ, props)} materialien={materialien} />,
   };
 }
@@ -745,6 +809,8 @@ export function baukastenConfig(
     physik,
     molekuel = false,
     reaktion = false,
+    karte = false,
+    begriffsnetz = false,
     bildSuche,
   }: {
     mathe?: boolean;
@@ -754,6 +820,9 @@ export function baukastenConfig(
     /** Paket C Physik: Schalter bewegung, kraefte, welle – Gruppe „Physik“ mit den eingeschalteten Bausteinen */ physik?: Partial<Record<(typeof PHYSIK_TYPEN)[number], boolean>>;
     /** Schalter molekuel / reaktionsgleichung: Gruppe „Chemie“ mit dem jeweiligen Baustein */ molekuel?: boolean;
     reaktion?: boolean;
+    /** Schalter karte bzw. begriffsnetz: Gruppe „Karte & Netz“ */
+    karte?: boolean;
+    begriffsnetz?: boolean;
     bildSuche?: BildSucheOption;
   } = {},
 ): Config {
@@ -773,6 +842,7 @@ export function baukastenConfig(
       simulation: { title: "Simulation", components: SIMULATION_TYPEN, visible: simulationen },
       physik: { title: "Physik", components: physikPalette, visible: physikPalette.length > 0 },
       chemie: { title: "Chemie", components: [...(molekuel ? MOLEKUEL_TYPEN : []), ...(reaktion ? REAKTION_TYPEN : [])], visible: molekuel || reaktion },
+      kartenetz: { title: "Karte & Netz", components: [...(karte ? KARTE_TYPEN : []), ...(begriffsnetz ? BEGRIFFSNETZ_TYPEN : [])], visible: karte || begriffsnetz },
       // ohne Schalter: die Mathe-Bausteine in keiner Gruppe – Puck sammelt sie unter „Weitere“, die bleibt verborgen
       other: { visible: false },
     },

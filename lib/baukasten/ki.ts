@@ -6,7 +6,7 @@ import { bloeckeFlach, bloeckeZuText, kiBlockSchema, istPhysikTyp, kiBloeckeUebe
 import { db } from "@/lib/db";
 import { kiNutzung } from "@/lib/db/schema";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
-import { BAUSTEINE_TEXT, kostenMikro, MATHE_BAUSTEINE_TEXT, materialTeile, MOLEKUEL_TEXT, physikKiText, REAKTION_TEXT, SIMULATION_TEXT, URHEBER_REGEL } from "@/lib/ki-bau";
+import { BAUSTEINE_TEXT, kostenMikro, MATHE_BAUSTEINE_TEXT, materialTeile, MOLEKUEL_TEXT, physikKiText, REAKTION_TEXT, SIMULATION_TEXT, URHEBER_REGEL, BEGRIFFSNETZ_TEXT, KARTE_TEXT } from "@/lib/ki-bau";
 import { DATEN_REGEL, datenText } from "@/lib/ki-sicher";
 import { protokollieren } from "@/lib/protokoll";
 import type { AktuellerNutzer } from "@/lib/session";
@@ -130,6 +130,9 @@ export async function kiBaustein(
     // Schalter molekuel / reaktionsgleichung: nur, wenn ein solcher Baustein bearbeitet wird
     ...(typen.includes("molekuel") ? [{ type: "text" as const, text: MOLEKUEL_TEXT }] : []),
     ...(typen.includes("reaktionsgleichung") ? [{ type: "text" as const, text: REAKTION_TEXT }] : []),
+    // Schalter karte bzw. begriffsnetz: nur, wenn so ein Baustein bearbeitet wird (ohne Schalter nicht in der Palette)
+    ...(typen.includes("karte") ? [{ type: "text" as const, text: KARTE_TEXT }] : []),
+    ...(typen.includes("begriffsnetz") ? [{ type: "text" as const, text: BEGRIFFSNETZ_TEXT }] : []),
     { type: "text", text: `Aufgabe: ${KI_AKTIONEN[d.aktion].auftrag}` },
     ...(d.aktion === "wunsch"
       ? [

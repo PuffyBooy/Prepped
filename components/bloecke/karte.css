@@ -1,0 +1,68 @@
+/*
+ * Baustein „Karte mit Orten“ (Schalter karte): components/bloecke/Karte.tsx und KarteMaplibre.tsx.
+ * Gleiche Klassen für die Umrisskarte (SVG) und die PMTiles-Karte (maplibre-gl); Marker sind HTML-Knöpfe.
+ */
+.kt-baustein { min-width: 0; display: grid; gap: 10px; }
+.kt-kopf { display: grid; gap: 2px; }
+.kt-kopf h3 { margin: 0; }
+.kt-art { font: 700 11.5px/1.2 var(--f-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--diagramm, var(--accent)); }
+.kt-modi { display: flex; flex-wrap: wrap; gap: 6px; }
+.kt-modi .knopf { min-height: 36px; }
+.kt-zeit { display: grid; gap: 4px; font-size: 14px; }
+.kt-zeit input[type="range"] { width: 100%; min-height: 32px; accent-color: var(--diagramm, var(--accent)); }
+.kt-aufgabe { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.kt-aufgabe b { font-size: 17px; }
+
+.kt-karte-rahmen { display: grid; gap: 6px; min-width: 0; }
+.kt-flaeche { position: relative; width: 100%; border: 1px solid var(--line); border-radius: var(--r-klein, 12px); overflow: hidden; background: var(--paper); touch-action: pan-y pinch-zoom; }
+.kt-flaeche.pin-modus { cursor: crosshair; }
+.kt-flaeche:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.kt-svg { display: block; width: 100%; height: 100%; }
+.kt-meer { fill: color-mix(in srgb, var(--diagramm, #3b6fd8) 16%, var(--paper)); }
+.kt-land { fill: var(--card); stroke: color-mix(in srgb, var(--muted) 55%, var(--card)); stroke-width: 0.7; vector-effect: non-scaling-stroke; }
+.kt-land.at { fill: color-mix(in srgb, var(--lime, #c8f169) 14%, var(--card)); }
+.kt-land.kt-bl { stroke: var(--muted); stroke-width: 0.6; stroke-dasharray: 3 2; vector-effect: non-scaling-stroke; }
+.kt-linie { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+.kt-kreuz line { stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.kt-kreuz circle { fill: none; stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.kt-flaeche:not(:focus-visible) .kt-kreuz { opacity: 0.35; }
+.kt-ueber { position: absolute; inset: 0; pointer-events: none; }
+
+/* Marker: Knopf (≥ 32 px Trefferfläche), Punkt in der Mitte, Name daneben */
+.kt-marker, .kt-pin, .kt-ziel { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; }
+.kt-marker { width: 32px; height: 32px; padding: 0; border: 0; background: transparent; cursor: pointer; display: grid; place-items: center; }
+.kt-gl .kt-marker, .kt-gl .kt-pin, .kt-gl .kt-ziel { position: relative; transform: none; }
+.kt-punkt { width: 16px; height: 16px; border-radius: 50%; background: var(--diagramm, var(--accent)); border: 2.5px solid var(--card); box-shadow: 0 0 0 1.5px var(--ink); display: block; }
+.kt-marker.aktiv .kt-punkt { background: var(--warn); width: 20px; height: 20px; }
+.kt-marker.neu .kt-punkt { animation: kt-auftauchen 0.35s ease-out; }
+@media (prefers-reduced-motion: reduce) { .kt-marker.neu .kt-punkt { animation: none; } }
+:root[data-bewegung="ruhig"] .kt-marker.neu .kt-punkt { animation: none; }
+@keyframes kt-auftauchen { from { transform: scale(0.2); } to { transform: scale(1); } }
+.kt-marker:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 0; border-radius: 50%; }
+.kt-name { position: absolute; left: calc(50% + 12px); top: 50%; transform: translateY(-50%); white-space: nowrap; font: 600 12.5px/1.2 var(--f-body); color: var(--ink); background: color-mix(in srgb, var(--card) 82%, transparent); padding: 1px 5px; border-radius: 6px; pointer-events: none; }
+.kt-pin { width: 0; height: 0; }
+.kt-pin span { position: absolute; left: -9px; top: -26px; width: 18px; height: 18px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--ink); border: 2px solid var(--card); }
+.kt-ziel { width: 0; height: 0; }
+.kt-ziel .kt-punkt { position: absolute; left: -10px; top: -10px; width: 20px; height: 20px; background: var(--good); }
+.kt-ziel .kt-name { left: 14px; top: 0; }
+.kt-kreuz-knopf { justify-self: start; }
+
+/* maplibre-gl */
+.kt-gl { aspect-ratio: 16 / 10; }
+@media (max-width: 560px) { .kt-gl { aspect-ratio: 4 / 5; } }
+.kt-gl-box { position: absolute; inset: 0; }
+.kt-gl-kreuz { position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; transform: translate(-50%, -50%); pointer-events: none; background: linear-gradient(var(--ink), var(--ink)) center / 2px 100% no-repeat, linear-gradient(var(--ink), var(--ink)) center / 100% 2px no-repeat; opacity: 0.55; }
+.kt-laedt { position: absolute; inset: auto 0 8px 0; text-align: center; color: var(--muted); }
+
+.kt-info { display: grid; gap: 4px; padding: 10px 12px; border: 1.5px solid var(--line); border-left: 4px solid var(--diagramm, var(--accent)); border-radius: var(--r-klein, 12px); background: var(--card); }
+.kt-info-kopf { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.kt-info .klein { color: var(--muted); }
+.kt-hinweis { margin: 0; color: var(--muted); }
+.kt-knoepfe { gap: 10px; align-items: center; flex-wrap: wrap; }
+.kt-pin-unten { display: grid; gap: 8px; justify-items: start; }
+.kt-ergebnis { margin: 0; padding: 8px 12px; border-radius: var(--r-klein, 12px); border: 1.5px solid var(--line); }
+.kt-ergebnis.richtig { border-color: var(--good); background: var(--good-soft); }
+.kt-ergebnis.knapp { border-color: var(--gold, var(--warn)); background: color-mix(in srgb, var(--gold, #d9a400) 14%, var(--card)); }
+.kt-ergebnis.daneben { border-color: var(--warn); background: var(--warn-soft); }
+.kt-quelle { margin: 0; font-size: 11.5px; color: var(--muted); text-align: right; }
+.kt-quelle a { color: inherit; }

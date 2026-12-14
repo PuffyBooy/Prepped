@@ -68,6 +68,9 @@ export default async function BaukastenSeite({ params }: Props) {
   // Schalter molekuel / reaktionsgleichung: Chemie-Bausteine in der Palette
   const molekuel = await schalterAn("molekuel", ich);
   const reaktion = await schalterAn("reaktionsgleichung", ich);
+  // Schalter karte und begriffsnetz (Paket D): Bausteine in der Palette
+  const karte = await schalterAn("karte", ich);
+  const begriffsnetz = await schalterAn("begriffsnetz", ich);
   const beta = zugang.art === "gruppe" ? await istBeta("baukasten_schueler") : false;
   const gruppenLink = zugang.art === "gruppe" && zugang.klasseId ? await gruppenPfadVon(zugang.klasseId) : null;
   // Etappe 15 (Schalter baukasten_modi): Einfach/Profi, KI-Zähler (zählt nur auf dem Gruppen-Weg), Plus-Abzeichen
@@ -106,6 +109,8 @@ export default async function BaukastenSeite({ params }: Props) {
       physik={physik}
       molekuel={molekuel}
       reaktion={reaktion}
+      karte={karte}
+      begriffsnetz={begriffsnetz}
       freieBilder={freieBilder}
       modi={modi}
     />

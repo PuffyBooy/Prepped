@@ -247,6 +247,9 @@ const beispiele: Record<Block["typ"], Block> = {
   // Schalter molekuel / reaktionsgleichung
   molekuel: { ...(leererBlock("molekuel") as Extract<Block, { typ: "molekuel" }>), id: "mo", atome: [{ el: "O", x: 0, y: 0, z: 0 }, { el: "N", ladung: 1 }], finde: "hydroxy" },
   reaktionsgleichung: { id: "rg", typ: "reaktionsgleichung", titel: "", text: "", links: ["H2", "O2"], rechts: ["H2O(l)"], zustaende: true },
+  // Schalter karte und begriffsnetz (Paket D)
+  karte: { ...(leererBlock("karte") as Extract<Block, { typ: "karte" }>), id: "ka" },
+  begriffsnetz: { ...(leererBlock("begriffsnetz") as Extract<Block, { typ: "begriffsnetz" }>), id: "bn", positionen: [{ begriff: "Zelle", x: 10, y: 50 }] },
 };
 
 for (const { typ } of BLOCK_TYPEN) {

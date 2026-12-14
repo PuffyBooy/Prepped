@@ -51,6 +51,7 @@ import { SimulationenAn } from "@/components/bloecke/simulation-kontext";
 import { PhysikAn, PHYSIK_AUS } from "@/components/bloecke/physik-kontext";
 import { physikSchalter } from "@/lib/physik-schalter";
 import { ChemieAn } from "@/components/bloecke/chemie-kontext";
+import { KarteNetzAn } from "@/components/bloecke/karte-netz-kontext";
 import { LernenInteraktiv } from "@/components/bloecke/LernenInteraktiv";
 import { NaechsterSchrittRahmen } from "@/components/ueben/NaechsterSchritt";
 import { naechsterSchrittDaten } from "@/lib/naechster-schritt-server";
@@ -190,6 +191,9 @@ export default async function BereichSeite({ params, searchParams }: Props) {
   // Schalter molekuel / reaktionsgleichung: Chemie-Bausteine interaktiv, sonst als Text
   const molekuelAn = seite ? await schalterAn("molekuel", nutzer) : false;
   const reaktionAn = seite ? await schalterAn("reaktionsgleichung", nutzer) : false;
+  // Schalter karte und begriffsnetz (Paket D): Bausteine interaktiv, sonst als Text
+  const karteAn = seite ? await schalterAn("karte", nutzer) : false;
+  const begriffsnetzAn = seite ? await schalterAn("begriffsnetz", nutzer) : false;
   // ?chat=12: gespeichertes Gespräch gleich öffnen (von „Meine Tutor-Chats“)
   const startChat = Number.parseInt(sp.chat ?? "", 10) || null;
   const hoerSichtbar = Boolean(hoer?.datei) || (stimmeBereit && lehrkraft);
@@ -237,6 +241,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
         <SimulationenAn an={simulationenAn}>
         <PhysikAn an={physikAn}>
         <ChemieAn molekuel={molekuelAn} reaktion={reaktionAn}>
+        <KarteNetzAn karte={karteAn} begriffsnetz={begriffsnetzAn}>
         <LernenInteraktiv an={lernen.an} tutor={lernen.ki ? { fach: fach.slug, thema: thema.titel } : null}>
         <div className="bk-scroll">
           <div className="lern-seite">
@@ -315,6 +320,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
           </div>
         </div>
         </LernenInteraktiv>
+        </KarteNetzAn>
         </ChemieAn>
         </PhysikAn>
         </SimulationenAn>
