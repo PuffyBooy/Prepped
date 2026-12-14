@@ -36,21 +36,21 @@ export function ErsteSeiteStart({ rolle, vorname, wissen }: { rolle: "mitglied" 
       router.refresh();
     });
   return (
-    <div className="es-dimm" role="dialog" aria-modal="true" aria-labelledby="es-start-titel" data-test="es-start" onKeyDown={(e) => e.key === "Escape" && spaeter()}>
-      <div className="sticker lime gerade es-start">
-        <span className="es-zaehler">{t.zaehler}</span>
+    <div className="ers-dimm" role="dialog" aria-modal="true" aria-labelledby="es-start-titel" data-test="es-start" onKeyDown={(e) => e.key === "Escape" && spaeter()}>
+      <div className="sticker lime gerade ers-start">
+        <span className="ers-zaehler">{t.zaehler}</span>
         <h2 id="es-start-titel">{sie ? t.titelLehrkraft(vorname) : t.titelSchueler(vorname)}</h2>
         <p>{sie ? t.textLehrkraft : t.textSchueler}</p>
-        <div className="es-wahl">
+        <div className="ers-wahl">
           <button ref={erster} type="button" className="haupt" data-test="es-start-bauen" onClick={() => router.push("/erste-seite")}>
-            <span className="es-sym">
+            <span className="ers-sym">
               <Ikon name="plus" />
             </span>
             <b>{t.bauen}</b>
             <small>{sie ? t.bauenKleinSie : t.bauenKlein}</small>
           </button>
           <button type="button" data-test="es-start-tour" onClick={() => setWas("tour")}>
-            <span className="es-sym">
+            <span className="ers-sym">
               <Ikon name="pfeil" />
             </span>
             <b>{t.umschauen}</b>
@@ -58,7 +58,7 @@ export function ErsteSeiteStart({ rolle, vorname, wissen }: { rolle: "mitglied" 
           </button>
         </div>
         <div className="reihe" style={{ justifyContent: "flex-end" }}>
-          <button type="button" className="es-spaeter" data-test="es-start-spaeter" onClick={spaeter}>
+          <button type="button" className="ers-spaeter" data-test="es-start-spaeter" onClick={spaeter}>
             {t.spaeter}
           </button>
         </div>
@@ -74,8 +74,8 @@ export function ErsteSeiteKarte({ lehrkraft, laeuft }: { lehrkraft: boolean; lae
   const [, starten] = useTransition();
   if (weg) return null;
   return (
-    <section className="es-weiter-karte" data-test="es-karte" aria-label={lehrkraft ? t.titelSie : t.titel}>
-      <span className="es-sym">
+    <section className="ers-weiter-karte" data-test="es-karte" aria-label={lehrkraft ? t.titelSie : t.titel}>
+      <span className="ers-sym">
         <Ikon name={laeuft ? "sanduhr" : "funken"} />
       </span>
       <div className="stapel" style={{ gap: 2 }}>

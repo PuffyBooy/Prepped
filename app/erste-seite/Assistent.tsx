@@ -58,8 +58,8 @@ function useLeuchten(ziel: string | null) {
       .map((s) => document.querySelector<HTMLElement>(s))
       .find((e) => e && e.getClientRects().length > 0);
     if (!el) return;
-    el.classList.add("es-leuchtet");
-    return () => el.classList.remove("es-leuchtet");
+    el.classList.add("ers-leuchtet");
+    return () => el.classList.remove("ers-leuchtet");
   }, [ziel]);
 }
 
@@ -176,14 +176,14 @@ export default function Assistent({
   }
 
   const spaeter = (
-    <button type="button" className="es-spaeter" onClick={() => starten(async () => (await ersteSeiteSpaeter(), router.push("/")))}>
+    <button type="button" className="ers-spaeter" onClick={() => starten(async () => (await ersteSeiteSpaeter(), router.push("/")))}>
       {t.spaeter}
     </button>
   );
   const kopf = (n: number) => (
-    <div className="es-fort" data-test="es-fort">
+    <div className="ers-fort" data-test="es-fort">
       <span>{fortText(n)}</span>
-      <span className="es-balken" aria-hidden>
+      <span className="ers-balken" aria-hidden>
         <i style={{ width: `${(n / gesamt) * 100}%` }} />
       </span>
       {spaeter}
@@ -193,8 +193,8 @@ export default function Assistent({
   // ---------- gesperrt (Limit, Kostenbremse, KI fehlt) ----------
   if (gesperrt && !zeigeBau) {
     return (
-      <section className="es-karte stapel" data-test="es-gesperrt">
-        <h1 className="es-frage">{t.gesperrt.titel}</h1>
+      <section className="ers-karte stapel" data-test="es-gesperrt">
+        <h1 className="ers-frage">{t.gesperrt.titel}</h1>
         <p className="meldung fehler">{m(gesperrt)}</p>
         <div className="reihe">
           <Link href="/?tour=1" className="knopf lime" onClick={() => void ersteSeiteFertig()}>
@@ -210,9 +210,9 @@ export default function Assistent({
   if (zeigeBau && bau) {
     if (bauFehler) {
       return (
-        <section className="es-karte stapel" data-test="es-fehler">
+        <section className="ers-karte stapel" data-test="es-fehler">
           {kopf(gesamt - 1)}
-          <h1 className="es-frage">{t.bau.fehler}</h1>
+          <h1 className="ers-frage">{t.bau.fehler}</h1>
           {bau.fehler && <p className="meldung fehler">{m(bau.fehler)}</p>}
           <div className="reihe">
             <button type="button" className="knopf lime" onClick={() => (setNeuStart(true), setSchritt(0))}>
@@ -226,13 +226,13 @@ export default function Assistent({
       const stufe = !bau.geplant ? 0 : bau.seitenFertig === 0 ? 2 : 3;
       const tp = tipps[tipp % tipps.length];
       return (
-        <section className="es-karte stapel" data-test="es-bau" aria-live="polite">
+        <section className="ers-karte stapel" data-test="es-bau" aria-live="polite">
           {kopf(gesamt - 1)}
-          <h1 className="es-frage">{sie ? t.bau.frageSie : t.bau.frage}</h1>
-          <ol className="es-stufen">
+          <h1 className="ers-frage">{sie ? t.bau.frageSie : t.bau.frage}</h1>
+          <ol className="ers-stufen">
             {t.bau.stufen.map((s, i) => (
               <li key={s} className={i < stufe || (i === 1 && bau.geplant) ? "fertig" : i === stufe ? "laeuft" : ""}>
-                <span className="es-punkt" aria-hidden>
+                <span className="ers-punkt" aria-hidden>
                   {i < stufe || (i === 1 && bau.geplant) ? <Ikon name="haken" groesse={14} strich={2.6} /> : null}
                 </span>
                 {s}
@@ -240,10 +240,10 @@ export default function Assistent({
             ))}
           </ol>
           {bau.geplant && bau.seitenAlle > 0 && <p className="leise klein">{t.bau.seiten(bau.seitenFertig, bau.seitenAlle)}</p>}
-          <div className="es-warten" data-test="es-tipp" data-ziel={tp.ziel}>
-            <div className="es-warten-kopf">
+          <div className="ers-warten" data-test="es-tipp" data-ziel={tp.ziel}>
+            <div className="ers-warten-kopf">
               <span>{sie ? t.bau.waehrendSie(tipp % tipps.length + 1, tipps.length) : t.bau.waehrend(tipp % tipps.length + 1, tipps.length)}</span>
-              <span className="es-punkte" aria-hidden>
+              <span className="ers-punkte" aria-hidden>
                 {tipps.map((x, i) => (
                   <i key={x.ziel} className={i === tipp % tipps.length ? "an" : ""} />
                 ))}
@@ -266,13 +266,13 @@ export default function Assistent({
     const kursName = s?.kursId ? kurse.find((k) => k.id === s.kursId)?.name : kurs ? kurse.find((k) => String(k.id) === kurs)?.name : undefined;
     const schonFrei = frei || s?.themaStatus === "freigegeben";
     return (
-      <section className="es-karte es-fertig stapel" data-test="es-fertig">
+      <section className="ers-karte ers-fertig stapel" data-test="es-fertig">
         {kopf(gesamt)}
-        <div className="sticker lime gerade es-feier">
-          <span className="es-zaehler">
+        <div className="sticker lime gerade ers-feier">
+          <span className="ers-zaehler">
             <Ikon name="haken" groesse={16} strich={2.6} />
           </span>
-          <h1 className="es-frage">{sie ? t.fertig.titelSie : t.fertig.titel}</h1>
+          <h1 className="ers-frage">{sie ? t.fertig.titelSie : t.fertig.titel}</h1>
           <p>{sie ? t.fertig.textSie : t.fertig.text}</p>
           {s && (
             <div className="reihe">
@@ -332,7 +332,7 @@ export default function Assistent({
   // ---------- Fragen vor dem Bauen ----------
   const was = schritte[schritt];
   const weiter = (ok: boolean) => (
-    <div className="reihe es-knoepfe">
+    <div className="reihe ers-knoepfe">
       {schritt > 0 && (
         <button type="button" className="knopf geist" onClick={() => setSchritt((x) => x - 1)}>
           {t.zurueck}
@@ -346,7 +346,7 @@ export default function Assistent({
   const startKnopf = (
     <>
       {einwilligungFehlt && (
-        <div className="es-ki">
+        <div className="ers-ki">
           <b>{t.ki.titel}</b>
           <label className="haken">
             <input type="checkbox" id="es-ki" checked={ki} onChange={(e) => setKi(e.target.checked)} />
@@ -355,7 +355,7 @@ export default function Assistent({
         </div>
       )}
       {fehler && <p className="meldung fehler" data-test="es-meldung">{fehler}</p>}
-      <div className="reihe es-knoepfe">
+      <div className="reihe ers-knoepfe">
         <button type="button" className="knopf geist" onClick={() => setSchritt((x) => x - 1)}>
           {t.zurueck}
         </button>
@@ -368,18 +368,18 @@ export default function Assistent({
   );
 
   return (
-    <section className="es-karte stapel" data-test={`es-${was}`}>
+    <section className="ers-karte stapel" data-test={`es-${was}`}>
       {kopf(schritt + 1)}
       {was === "fach" && (
         <>
-          <h1 className="es-frage">{sie ? t.fach.frageSie : t.fach.frage}</h1>
+          <h1 className="ers-frage">{sie ? t.fach.frageSie : t.fach.frage}</h1>
           <p className="leise">{sie ? t.fach.subSie : t.fach.sub}</p>
           {faecher.length === 0 ? (
             <p className="meldung fehler">{t.fach.keineFaecher}</p>
           ) : (
-            <div className="es-chips" role="group" aria-label={t.fach.frage}>
+            <div className="ers-chips" role="group" aria-label={t.fach.frage}>
               {faecher.map((f) => (
-                <button key={f.slug} type="button" className="es-chip" aria-pressed={fach === f.slug} onClick={() => (setFach(f.slug), setKurs(""))}>
+                <button key={f.slug} type="button" className="ers-chip" aria-pressed={fach === f.slug} onClick={() => (setFach(f.slug), setKurs(""))}>
                   {f.name}
                 </button>
               ))}
@@ -404,7 +404,7 @@ export default function Assistent({
 
       {was === "stoff" && (
         <>
-          <h1 className="es-frage">{sie ? t.stoff.frageSie : t.stoff.frage}</h1>
+          <h1 className="ers-frage">{sie ? t.stoff.frageSie : t.stoff.frage}</h1>
           <p className="leise">{sie ? t.stoff.subSie : t.stoff.sub}</p>
           <label className="haken">
             <input type="checkbox" id="es-recht" checked={erlaubt} onChange={(e) => setErlaubt(e.target.checked)} />
@@ -412,17 +412,17 @@ export default function Assistent({
               {t.stoff.recht} <span className="leise klein">{t.stoff.regeln}</span>
             </span>
           </label>
-          <div className="es-kacheln">
-            <label className={`es-kachel${ids.length ? " an" : ""}${!erlaubt ? " aus" : ""}`}>
-              <span className="es-sym">
+          <div className="ers-kacheln">
+            <label className={`ers-kachel${ids.length ? " an" : ""}${!erlaubt ? " aus" : ""}`}>
+              <span className="ers-sym">
                 <Ikon name="kamera" />
               </span>
               <b>{t.stoff.foto}</b>
               <small>{sie ? t.stoff.fotoKleinSie : t.stoff.fotoKlein}</small>
               <input ref={eingabe} id="es-dateien" type="file" multiple accept={accept} disabled={!erlaubt || laedt} className="sr-only" onChange={(e) => dazu(e.target.files)} />
             </label>
-            <button type="button" className={`es-kachel${mitText ? " an" : ""}`} aria-pressed={mitText} disabled={!erlaubt} onClick={() => setMitText((x) => !x)}>
-              <span className="es-sym">
+            <button type="button" className={`ers-kachel${mitText ? " an" : ""}`} aria-pressed={mitText} disabled={!erlaubt} onClick={() => setMitText((x) => !x)}>
+              <span className="ers-sym">
                 <Ikon name="stift" />
               </span>
               <b>{t.stoff.text}</b>
@@ -448,11 +448,11 @@ export default function Assistent({
 
       {was === "wofuer" && (
         <>
-          <h1 className="es-frage">{t.wofuer.frage}</h1>
+          <h1 className="ers-frage">{t.wofuer.frage}</h1>
           <p className="leise">{t.wofuer.sub}</p>
-          <div className="es-chips" role="group" aria-label={t.wofuer.frage}>
+          <div className="ers-chips" role="group" aria-label={t.wofuer.frage}>
             {[...arten.filter((a) => a !== "Sonstiges"), t.wofuer.keins].map((a) => (
-              <button key={a} type="button" className="es-chip" aria-pressed={wofuer === a} onClick={() => setWofuer(wofuer === a ? "" : a)}>
+              <button key={a} type="button" className="ers-chip" aria-pressed={wofuer === a} onClick={() => setWofuer(wofuer === a ? "" : a)}>
                 {a}
               </button>
             ))}

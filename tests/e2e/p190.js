@@ -6,7 +6,7 @@
 // 2 „Später“: Fenster weg, tour_gesehen_am gesetzt, hinweise_gesehen „erste-seite-spaeter“; nach dem Neuladen die Karte
 //   „Weitermachen“ [data-test=es-karte] → /erste-seite
 // 3 Assistent (Schüler:in): Fach → Stoff (Recht, Text einfügen) → Wofür (Schularbeit in ~3 Wochen) → Bauen: Tipps während
-//   des Bauens, ein Punkt der Leiste leuchtet (.es-leuchtet); fertig: stoff_bau ohne Fehler, eigene Prüfung (nur_fuer);
+//   des Bauens, ein Punkt der Leiste leuchtet (.ers-leuchtet); fertig: stoff_bau ohne Fehler, eigene Prüfung (nur_fuer);
 //   „Seite ansehen“ lädt; „Zur Startseite“ → /, hinweise_gesehen „erste-seite-fertig“, keine Karte mehr
 // 4 Frisch zurückgesetzt: „Nur kurz umschauen“ startet die bisherige Tour (.tour-karte)
 // 5 Handy-Breite (390 px): Start-Fenster ohne waagrechtes Scrollen; Assistent im dunklen Modus
@@ -173,14 +173,14 @@ async function bauAbwarten(p, wer) {
     await s.locator('[data-test="es-fach"]').waitFor({ timeout: 15000 });
     pruef((await text(s.locator('[data-test="es-fort"]'))).includes('1 von 5'), `Fortschritt „1 von 5“ (${await text(s.locator('[data-test="es-fort"]'))})`);
     pruef(await s.locator('[data-test="es-weiter"]').isDisabled(), 'Weiter erst nach der Wahl eines Fachs');
-    const mathe = s.locator('.es-chip', { hasText: /^\s*Mathematik\s*$/ });
-    const fachChip = (await mathe.count()) ? mathe.first() : s.locator('.es-chip').first();
+    const mathe = s.locator('.ers-chip', { hasText: /^\s*Mathematik\s*$/ });
+    const fachChip = (await mathe.count()) ? mathe.first() : s.locator('.ers-chip').first();
     const fachName = await text(fachChip);
     await fachChip.click();
     pruef((await fachChip.getAttribute('aria-pressed')) === 'true', `Fach gewählt (${fachName})`);
     await s.locator('[data-test="es-weiter"]').click();
     await s.locator('[data-test="es-stoff"]').waitFor({ timeout: 10000 });
-    const kachel = s.locator('button.es-kachel', { hasText: 'Text einfügen' });
+    const kachel = s.locator('button.ers-kachel', { hasText: 'Text einfügen' });
     pruef(await kachel.isDisabled(), 'ohne „Ich darf …“-Haken geht nichts');
     await s.check('#es-recht');
     await kachel.click();
@@ -192,7 +192,7 @@ async function bauAbwarten(p, wer) {
     await s.locator('[data-test="es-weiter"]').click();
     await s.locator('[data-test="es-wofuer"]').waitFor({ timeout: 10000 });
     const datum = heutePlus(21);
-    await s.locator('.es-chip', { hasText: /^\s*Schularbeit\s*$/ }).click();
+    await s.locator('.ers-chip', { hasText: /^\s*Schularbeit\s*$/ }).click();
     await s.locator('#es-datum').waitFor({ timeout: 5000 });
     await s.fill('#es-datum', datum);
     if (await da(s, '#es-ki')) await s.check('#es-ki');
@@ -205,7 +205,7 @@ async function bauAbwarten(p, wer) {
     const erst = await bauAbwarten(s, 'schueler.a');
     if (erst === 'es-bau') {
       pruef(await da(s, '[data-test="es-tipp"]'), 'während des Bauens: Tipp zur App');
-      pruef(await warte(async () => (await s.locator('.es-leuchtet').count()) >= 1, 5000), `ein Punkt der Leiste leuchtet (Ziel „${await s.locator('[data-test="es-tipp"]').getAttribute('data-ziel')}“)`);
+      pruef(await warte(async () => (await s.locator('.ers-leuchtet').count()) >= 1, 5000), `ein Punkt der Leiste leuchtet (Ziel „${await s.locator('[data-test="es-tipp"]').getAttribute('data-ziel')}“)`);
       const t1 = await text(s.locator('[data-test="es-tipp"] h2'));
       await s.locator('[data-test="es-tipp"] button').click();
       pruef(await warte(async () => (await text(s.locator('[data-test="es-tipp"] h2'))) !== t1, 3000) || (await da(s, '[data-test="es-fertig"]')), '„Nächster Tipp“ wechselt den Tipp');
@@ -219,7 +219,7 @@ async function bauAbwarten(p, wer) {
     pruef(sql(`select privat::text || '|' || coalesce(fach, '') from stoff_bau where id = ${BAU}`).startsWith('true|'), 'Stapel „nur für mich“');
     const P = Number(sql(`select coalesce(pruefung_id, 0) from stoff_bau where id = ${BAU}`));
     pruef(sql(`select nur_fuer || '|' || art || '|' || datum from pruefung where id = ${P}`) === `${A}|Schularbeit|${datum}`, `eigene Prüfung (nur für schueler.a, Schularbeit am ${datum})`);
-    pruef((await s.locator('.es-leuchtet').count()) === 0, 'fertig: nichts leuchtet mehr');
+    pruef((await s.locator('.ers-leuchtet').count()) === 0, 'fertig: nichts leuchtet mehr');
     await s.evaluate(() => window.scrollTo(0, 0));
     await shot(s, 'fertig', true);
     const ansehen = s.locator('[data-test="es-ansehen"]');
@@ -262,13 +262,13 @@ async function bauAbwarten(p, wer) {
     seiten.push(d);
     await d.goto(B + '/erste-seite');
     await d.locator('[data-test="es-fach"]').waitFor({ timeout: 15000 });
-    await d.locator('.es-chip').first().click();
+    await d.locator('.ers-chip').first().click();
     await d.locator('[data-test="es-weiter"]').click();
     await d.locator('[data-test="es-stoff"]').waitFor({ timeout: 10000 });
     await d.check('#es-recht');
-    await d.locator('button.es-kachel', { hasText: 'Text einfügen' }).click();
+    await d.locator('button.ers-kachel', { hasText: 'Text einfügen' }).click();
     await d.fill('#es-text', TEXT);
-    const farben = await d.locator('[data-test="es-stoff"] .es-frage').evaluate((e) => [getComputedStyle(e).color, getComputedStyle(document.body).backgroundColor]);
+    const farben = await d.locator('[data-test="es-stoff"] .ers-frage').evaluate((e) => [getComputedStyle(e).color, getComputedStyle(document.body).backgroundColor]);
     pruef(farben[0] !== farben[1], `dunkel: Textfarbe ${farben[0]} auf ${farben[1]}`);
     await shot(d, 'dunkel-assistent', true);
 
@@ -292,7 +292,7 @@ async function bauAbwarten(p, wer) {
     await l.waitForURL((u) => u.pathname === '/erste-seite', { timeout: 15000 });
     await l.locator('[data-test="es-fach"]').waitFor({ timeout: 15000 });
     pruef((await text(l.locator('[data-test="es-fort"]'))).includes('1 von 4'), 'Lehrkraft: 4 Schritte');
-    await l.locator('.es-chip', { hasText: /^\s*Mathematik\s*$/ }).first().click();
+    await l.locator('.ers-chip', { hasText: /^\s*Mathematik\s*$/ }).first().click();
     await l.locator('#es-kurs').waitFor({ state: 'attached', timeout: 5000 });
     const kurse = await l.locator('#es-kurs option').evaluateAll((os) => os.map((x) => ({ v: x.value, t: x.textContent || '' })));
     const k9a = kurse.find((k) => k.v && k.t.includes('9a')) || kurse.find((k) => k.v);
@@ -301,7 +301,7 @@ async function bauAbwarten(p, wer) {
     await l.locator('[data-test="es-weiter"]').click();
     await l.locator('[data-test="es-stoff"]').waitFor({ timeout: 10000 });
     await l.check('#es-recht');
-    await l.locator('button.es-kachel', { hasText: 'Text einfügen' }).click();
+    await l.locator('button.ers-kachel', { hasText: 'Text einfügen' }).click();
     await l.fill('#es-text', TEXT);
     const lVorher = letzterBau(L);
     await l.locator('[data-test="es-bauen"]').click();
@@ -309,7 +309,7 @@ async function bauAbwarten(p, wer) {
     const LBAU = letzterBau(L);
     pruef(k9a ? sql(`select coalesce(kurs_id::text, '') from stoff_bau where id = ${LBAU}`) === k9a.v : false, 'Stapel für den gewählten Kurs');
     const lErst = await bauAbwarten(l, 'lehrerin');
-    if (lErst === 'es-bau') pruef(await warte(async () => (await l.locator('.es-leuchtet').count()) >= 1, 5000), 'Lehrkraft: ein Punkt der Leiste leuchtet');
+    if (lErst === 'es-bau') pruef(await warte(async () => (await l.locator('.ers-leuchtet').count()) >= 1, 5000), 'Lehrkraft: ein Punkt der Leiste leuchtet');
     pruef(await warte(async () => da(l, '[data-test="es-fertig"]'), 120000), `lehrerin: fertig gebaut (Status ${bauStatus(LBAU)})`);
     pruef(!['fehler', 'verworfen', ''].includes(bauStatus(LBAU)), `stoff_bau ohne Fehler (${bauStatus(LBAU)})`);
     const lAnsehen = await l.locator('[data-test="es-ansehen"]').getAttribute('href').catch(() => '');
