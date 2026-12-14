@@ -65,7 +65,9 @@ export async function stolperstellenDerKurse(kurse: { id: number; themen: string
   for (const k of mitStoff) {
     const ids = schueler.get(k.id) ?? [];
     if (ids.length < 5) continue;
-    const zeilen: AntwortZahl[] = await alsSystem(() =>
+    // async + await: die Abfrage muss INNERHALB von alsSystem laufen (ein Drizzle-Builder startet erst beim await)
+    const zeilen: AntwortZahl[] = await alsSystem(async () =>
+      await
       db
         .select({
           quelle: aufgabeAntwort.quelle,
