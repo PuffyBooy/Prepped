@@ -18,6 +18,7 @@ import SeitenHinweis from "@/components/SeitenHinweis";
 import TutorSeitenchat, { seitenchatKontext } from "@/components/TutorSeitenchat";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { datumMitZeitIn, TEXTE } from "./texte";
+import { TEXTE as SCHRITTE_TEXTE } from "./schritte/texte";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: TEXTE[await spracheAktuell()].uebersicht.titel };
@@ -44,6 +45,9 @@ export default async function UebungenSeite() {
   // Schalter simulationen: Galerie „Simulationen zum Ausprobieren“
   const simAn = await funktionAn("simulationen");
   const stand = zielAn ? await dranbleibenStand(ich.id) : null;
+  // „Schritt für Schritt lösen“ (Schalter schritt_loesen)
+  const schrittAn = await funktionAn("schritt_loesen");
+  const ts = SCHRITTE_TEXTE[sprache];
 
   return (
     <main className="seite">
@@ -121,6 +125,17 @@ export default async function UebungenSeite() {
               {t.dranTitel} <BetaAbzeichen />
             </b>
             <span>{t.dranText(stand.prozent, stand.serie)}</span>
+          </Link>
+        )}
+        {schrittAn && (
+          <Link href="/uebungen/schritte" className="uebung-kachel" data-test="einstieg-schritte">
+            <span className="uebung-kachel-symbol" aria-hidden>
+              <Ikon name="formel" />
+            </span>
+            <b>
+              {ts.titel} <BetaAbzeichen />
+            </b>
+            <span>{ts.kachelText}</span>
           </Link>
         )}
       </div>

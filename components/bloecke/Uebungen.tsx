@@ -14,6 +14,7 @@ import { FotoPruefen, RechnenAnpassen, Tipps } from "./Lernhilfen";
 import { useBeiAbgabe, useUebung } from "./uebung-kontext";
 import WarumFalsch from "@/components/mitdenken/WarumFalsch";
 import FormelVorschau from "@/components/mitdenken/FormelVorschau";
+import { SchrittLoesenBeiAufgabe } from "@/components/schritt-loesen/SchrittLoesenKnopf";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
 
@@ -428,6 +429,7 @@ export function Rechnen({ b }: { b: B<"rechnen"> }) {
               />
             )}
             {!pruefung && <FotoPruefen blockId={b.id} nr={i} werte={werte} />}
+            {!pruefung && <SchrittLoesenBeiAufgabe blockId={b.id} nr={i} werte={werte} />}
             {zeigen && (
               <div className="bk-erklaerung">
                 {!ok(i) && ergebnis !== null && (

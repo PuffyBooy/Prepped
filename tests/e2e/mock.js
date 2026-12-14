@@ -303,6 +303,17 @@ function seiteJson(j, kopf) {
       { titel: 'Das Wichtigste', zeilen: [{ sprecher: 'A', text: 'Integrieren heißt Stammfunktion finden. Die Konstante C gehört dazu.' }] },
     ] };
   }
+  // P161: „Schritt für Schritt lösen“ (app/uebungen/schritte/aktionen.ts) – jeder Prompt kommt nach mock-schritt.log
+  if (sys.includes('Schritt für Schritt SELBST zu lösen')) {
+    fs.appendFileSync(__dirname + '/mock-schritt.log', JSON.stringify({ texte: texte.slice(0, 20000), hatFormat: !!j.output_config?.format }) + '\n');
+    const stufe = /<tipp_stufe>(\d)<\/tipp_stufe>/.exec(texte);
+    // Tipp 3 und die Rückmeldung bei „nein“ verraten absichtlich das Ergebnis – der Lösungsfilter muss es entfernen
+    if (stufe) return { tipp: ['', 'P161 Tipp 1: Überleg, wie du x allein auf eine Seite bekommst.', 'P161 Tipp 2: Zieh zuerst auf beiden Seiten 3 ab.', 'P161 Tipp 3: Dann teilst du durch 2 und hast x = 4.'][Number(stufe[1])] || 'P161 Tipp', endergebnis: 'x = 4' };
+    const neu = ((/<neuer_schritt>\n([\s\S]*?)\n<\/neuer_schritt>/.exec(texte) || [])[1] || '').replace(/\s/g, '');
+    if (neu === 'x=4') return { stimmt: 'ja', rueckmeldung: 'P161 Super, x = 4 ist richtig!', fertig: true, endergebnis: 'x = 4' };
+    if (neu.includes('x=5')) return { stimmt: 'nein', rueckmeldung: 'P161 Hier hat sich ein Fehler eingeschlichen: Teil nochmal genau durch 2, dann kommt x=4 heraus.', fertig: false, endergebnis: 'x = 4' };
+    return { stimmt: 'ja', rueckmeldung: 'P161 Richtig, das passt.', fertig: false, endergebnis: 'x = 4' };
+  }
   // P137: „Warum falsch?“ (app/uebungen/warum-falsch.ts), nur wenn keine Regel passt – Prompt nach mock-warum.json
   if (texte.includes('Du erklärst kurz, warum eine Antwort falsch ist')) {
     fs.writeFileSync(__dirname + '/mock-warum.json', JSON.stringify({ texte: texte.slice(0, 20000), model: j.model, hatFormat: !!j.output_config?.format }));

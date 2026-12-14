@@ -1,0 +1,66 @@
+/* „Schritt für Schritt lösen“ (/uebungen/schritte). Farben nur über die Variablen aus app/globals.css – passt hell und
+   dunkel. Bewegung nur wie bei den Wow-Momenten: nicht bei data-wow="aus", nicht bei „Ruhig“, sonst wie das Gerät. */
+.schritte-angabe { font-size: 17px; line-height: 1.5; overflow-x: auto; }
+.schritte-angabe > :first-child { margin-top: 0; }
+.schritte-angabe > :last-child { margin-bottom: 0; }
+
+.schritte-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.schritt-zeile {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+.schritt-zeile.ok { border-color: var(--good); background: var(--good-soft); }
+.schritt-zeile.fast { border-color: var(--gold); background: var(--gold-soft); }
+.schritt-zeile.falsch { border-color: var(--warn); background: var(--warn-soft); }
+.schritt-nr {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 14px;
+}
+.schritt-zeile.ok .schritt-nr { border-color: var(--good); color: var(--good); }
+.schritt-zeile.falsch .schritt-nr { border-color: var(--warn); color: var(--warn); }
+.schritt-inhalt { gap: 6px; min-width: 0; }
+.schritt-text { font-family: var(--f-mono, ui-monospace, monospace); font-size: 16px; overflow-wrap: anywhere; color: var(--ink); }
+.schritt-eingabe { width: 100%; font-family: var(--f-mono, ui-monospace, monospace); font-size: 16px; }
+.schritt-eingabe.falsch { border-color: var(--warn); }
+.schritt-eingabe.fast { border-color: var(--gold); }
+.schritt-vorher s { color: var(--warn); text-decoration-thickness: 2px; overflow-wrap: anywhere; }
+.schritt-rueckmeldung { font-size: 15px; line-height: 1.45; color: var(--ink); }
+.schritt-zeile.ok .schritt-marke { color: var(--good); }
+.schritt-zeile.falsch .schritt-marke { color: var(--warn); }
+.schritt-tipps { gap: 6px; }
+.schritt-tipp { margin: 0; }
+.schritt-knoepfe { align-items: center; }
+.schritte-fertig { border-color: var(--good); background: var(--good-soft); }
+.schritte-fertig h2 { font-size: 22px; }
+.schritte-start textarea { width: 100%; resize: vertical; font-size: 16px; }
+
+@media (max-width: 520px) {
+  .schritt-zeile { grid-template-columns: 24px minmax(0, 1fr); gap: 8px; padding: 8px 10px; }
+  .schritt-nr { width: 24px; height: 24px; font-size: 13px; }
+  .schritt-knoepfe .knopf { flex: 1 1 auto; justify-content: center; }
+}
+
+@keyframes schritt-rein { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-wow="aus"]):not([data-bewegung="ruhig"]) .schritt-rueckmeldung,
+  :root:not([data-wow="aus"]):not([data-bewegung="ruhig"]) .schritt-tipp,
+  :root:not([data-wow="aus"]):not([data-bewegung="ruhig"]) .schritte-fertig { animation: schritt-rein 0.25s ease-out; }
+}
+:root[data-bewegung="voll"]:not([data-wow="aus"]) .schritt-rueckmeldung,
+:root[data-bewegung="voll"]:not([data-wow="aus"]) .schritt-tipp,
+:root[data-bewegung="voll"]:not([data-wow="aus"]) .schritte-fertig { animation: schritt-rein 0.25s ease-out; }

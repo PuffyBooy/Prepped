@@ -337,6 +337,18 @@ einen Link zum Passwort-Festlegen.
   nennt die Stelle des ersten Fehlers und einen Hinweis, aber nicht die Lösung. Die Zahlen, die die Person gesehen hat,
   prüft der Server gegen die erlaubten Bereiche und rechnet das Ergebnis selbst. Das Foto wird nicht gespeichert, ein
   gefundener Fehler kommt ins Fehlerheft. Das zählt als Tutor-Frage.
+- **Schritt für Schritt selbst lösen** (Schalter „schritt_loesen“, `/uebungen/schritte`): Aufgabe eintippen oder mit
+  „✍️ Schritt für Schritt lösen“ an Rechen- und Übungsaufgaben einer Lernseite bzw. eines Sets öffnen. Man schreibt den
+  Lösungsweg Zeile für Zeile (mit Formel-Vorschau). „Schritt prüfen“: Die KI sagt stimmt / fast / stimmt nicht mit
+  1–2 Sätzen, ohne die Lösung. Eine falsche Zeile bleibt rot stehen und wird korrigiert, die alte Fassung bleibt
+  durchgestrichen sichtbar. „Tipp“ gibt bis zu 3 Tipps pro Schritt, vom allgemeinen zum konkreten. Ein Filter nimmt das
+  Endergebnis aus jeder Antwort, solange man es nicht selbst hingeschrieben hat. Am Ende steht „Geschafft in N Schritten
+  mit M Tipps“. Die Adresse enthält nur eine Referenz (Quelle, Baustein, Nummer, bei Rechen-Aufgaben die gesehenen Zahlen),
+  nie die Lösung. Der Server lädt die Musterlösung mit derselben Zugriffsprüfung wie die Seite und rechnet das Ergebnis
+  selbst (`lib/schritt-loesen-server.ts`). Der Knopf nimmt auch einen freien Text-Auftrag
+  (`components/schritt-loesen/SchrittLoesenKnopf.tsx`). Jede Prüfung und jeder Tipp zählt als Tutor-Frage. Die
+  KI-Einwilligung ist nötig, und unter 14 (oder ohne Altersangabe) geht es erst mit Zustimmung der Eltern. Gespeichert
+  wird nichts, der Rechenweg bleibt im Browser.
 - **Anpassen-Modus beim Rechnen** (🎯): eine Aufgabe nach der anderen, Stufe 1 bis 3. Auf Stufe 1 gibt es kleine,
   ganze Zahlen, auf Stufe 3 den vollen Bereich der Variablen. Zweimal richtig bringt eine Stufe höher, ein Fehler
   eine Stufe tiefer.

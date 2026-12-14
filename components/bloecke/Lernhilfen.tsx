@@ -18,6 +18,7 @@ import Md from "./Md";
 import { useUebung } from "./uebung-kontext";
 import TippAngebot, { angebotZurueckziehen, type AngebotInfo } from "@/components/mitdenken/TippAngebot";
 import WarumFalsch from "@/components/mitdenken/WarumFalsch";
+import { SchrittLoesenBeiAufgabe } from "@/components/schritt-loesen/SchrittLoesenKnopf";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
 
@@ -184,6 +185,7 @@ export function Aufgaben({ b }: { b: B<"aufgaben"> }) {
               </div>
             )}
             <FotoPruefen blockId={b.id} nr={i} />
+            <SchrittLoesenBeiAufgabe blockId={b.id} nr={i} />
           </li>
         ))}
       </ol>
