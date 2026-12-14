@@ -58,7 +58,6 @@ export function aufgabeText(b: Block, nr: number, max = 1200): string {
 /** Stolperstellen je Kurs (höchstens 3 pro Kurs). kurse: id und zugewiesene Themen ("fach/thema"). */
 export async function stolperstellenDerKurse(kurse: { id: number; themen: string[] }[], sprache: Sprache = "de"): Promise<Stolperstelle[]> {
   const mitStoff = kurse.filter((k) => k.themen.length);
-  if (process.env.P186_DEBUG_LOG) console.log('[stolper-debug] kurse', JSON.stringify(kurse));
   if (!mitStoff.length) return [];
   const schueler = await schuelerDerKurse(mitStoff.map((k) => k.id));
   const seiten = new Map<number, Awaited<ReturnType<typeof seiteLesen>>>();
@@ -89,7 +88,6 @@ export async function stolperstellenDerKurse(kurse: { id: number; themen: string
     );
     // Lückentexte u. Ä. zählen als Ganzes, melden aber je Lücke eine Nummer → dann mit Buchstaben beschriften
     const mehrteilig = new Set(zeilen.filter((z) => z.nr > 0).map((z) => `${z.quelle}|${z.blockId}`));
-    if (process.env.P186_DEBUG_LOG) console.log('[stolper-debug]', k.id, ids.length, JSON.stringify(zeilen), JSON.stringify(stellenAuswerten(zeilen)));
     for (const s of stellenAuswerten(zeilen)) {
       const seiteId = Number(s.quelle.slice(6));
       if (!seiten.has(seiteId)) seiten.set(seiteId, await seiteLesen(seiteId));

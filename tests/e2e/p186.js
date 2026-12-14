@@ -292,7 +292,6 @@ const zaehler = (p, k) => p.locator(`[data-kurs-live="${k}"]`).first();
     fail++;
     const letzte = seiten[seiten.length - 1];
     if (letzte) console.log('Seite', letzte.url(), '\n', (await letzte.locator('main').innerText().catch(() => '')).slice(0, 1500));
-    if (letzte && process.env.P186_DEBUG) { await letzte.goto(B + `/unterricht/kurs/${k}`); console.log((await letzte.locator('main').innerText().catch(() => '')).slice(0, 2500)); }
   } finally {
     aufraeumen();
     for (const K of KEYS) {
