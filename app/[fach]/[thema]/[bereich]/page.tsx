@@ -47,6 +47,7 @@ import { fachTypLesen } from "@/lib/fach-typ-speicher";
 import { fachTypStil } from "@/lib/fach-typ";
 import { MatheInteraktiv } from "@/components/bloecke/mathe-kontext";
 import { FaecherBausteineAn } from "@/components/bloecke/faecher-kontext";
+import { SimulationenAn } from "@/components/bloecke/simulation-kontext";
 import { LernenInteraktiv } from "@/components/bloecke/LernenInteraktiv";
 import { kiSperre } from "@/lib/eltern";
 import { kiFuerSchuleErlaubt } from "@/lib/schul-verwaltung";
@@ -175,6 +176,8 @@ export default async function BereichSeite({ params, searchParams }: Props) {
       if (seite && !nutzer.ansichtVon && h.get("x-prepped-offline") !== "1") await db.insert(seitenaufruf).values({ userId: nutzer.id, themaId: bereich.id });
     }),
   ]);
+  // Schalter simulationen: Baustein „Simulation“ interaktiv, sonst als Text
+  const simulationenAn = seite ? await schalterAn("simulationen", nutzer) : false;
   // ?chat=12: gespeichertes Gespräch gleich öffnen (von „Meine Tutor-Chats“)
   const startChat = Number.parseInt(sp.chat ?? "", 10) || null;
   const hoerSichtbar = Boolean(hoer?.datei) || (stimmeBereit && lehrkraft);
@@ -219,6 +222,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
       {seite ? (
         <MatheInteraktiv an={mathe}>
         <FaecherBausteineAn an={faecherAn}>
+        <SimulationenAn an={simulationenAn}>
         <LernenInteraktiv an={lernen.an} tutor={lernen.ki ? { fach: fach.slug, thema: thema.titel } : null}>
         <div className="bk-scroll">
           <div className="lern-seite">
@@ -295,6 +299,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
           </div>
         </div>
         </LernenInteraktiv>
+        </SimulationenAn>
         </FaecherBausteineAn>
         </MatheInteraktiv>
       ) : (

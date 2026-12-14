@@ -128,6 +128,12 @@ function seiteJson(j, kopf) {
   fs.writeFileSync(__dirname + '/mock-letzt.json', JSON.stringify({ model: j.model, betas: String(kopf['anthropic-beta'] || '').split(','), fallbacks: j.fallbacks, typen: Array.isArray(inhalt) ? inhalt.map(b => b.type) : ['text'], texte: texte.slice(0, 60000), hatFormat: !!j.output_config?.format, cache: (Array.isArray(inhalt) ? inhalt : []).map((x, i) => x.cache_control ? { i, ttl: x.cache_control.ttl || '5m', laenge: (x.text || '').length, nachher: inhalt.slice(i + 1).map((y) => (y.text || '').slice(0, 40)) } : null).filter(Boolean) }));
   // Zwischenspeicher-Markierungen aller JSON-Anfragen mitschreiben (p43: „Gleich dazu“ teilt das Material)
   fs.appendFileSync(__dirname + '/mock-cache.log', JSON.stringify({ anfang: texte.slice(0, 60), typen: (Array.isArray(inhalt) ? inhalt : []).map((x) => x.type + (x.cache_control ? '*' : '') + ':' + String(x.text || '').slice(0, 25)), cache: (Array.isArray(inhalt) ? inhalt : []).map((x, i) => x.cache_control ? { i, ttl: x.cache_control.ttl || '5m', nachher: inhalt.slice(i + 1).map((y) => (y.text || '').slice(0, 30)) } : null).filter(Boolean) }) + '\n');
+  // P162: „Erklär's mir zurück“ (lib/erklaer-zurueck.ts) – Prompt nach mock-erklaer.json; 2. Runde an „Zweite Runde:“ erkannt
+  if (texte.includes('mit dem Lernstoff (Feynman-Methode)')) {
+    fs.writeFileSync(__dirname + '/mock-erklaer.json', JSON.stringify({ texte: texte.slice(0, 80000), model: j.model, hatFormat: !!j.output_config?.format }));
+    if (texte.includes('Zweite Runde: Die Abdeckung')) return { abdeckung: 82, sitzt: ['Du erklärst, dass k die Steigung ist.', 'Jetzt erklärst du auch, wie man k aus zwei Punkten berechnet.'], luecken: [{ punkt: 'Was ein negatives d bedeutet', tipp: 'Schau dir an, wo die Gerade die y-Achse schneidet.' }], fehler: [], frage: 'Wiederhol als Nächstes, wie man die Nullstelle berechnet.' };
+    return { abdeckung: 58, sitzt: ['Du erklärst richtig, dass $k$ die Steigung ist.', 'Dein Beispiel mit dem Handytarif passt gut.'], luecken: [{ punkt: 'Wie man k aus zwei Punkten berechnet', tipp: 'Denk an „Höhenunterschied durch Seitenunterschied“: $k = \\frac{\\Delta y}{\\Delta x}$.' }, { punkt: 'Was der y-Abschnitt d bedeutet', tipp: 'd ist der Wert bei x = 0.' }], fehler: [{ aussage: 'Je größer d, desto steiler die Gerade.', richtig: 'Wie steil die Gerade ist, sagt nur k. d verschiebt sie nach oben oder unten.' }], frage: 'Wie findest du k, wenn du nur zwei Punkte der Geraden kennst?' };
+  }
   // P151: Bild-Prüfung der freien Bilder
   if (sys.includes('Du prüfst ein Bild aus einer freien Bildquelle')) return bildPruefungAntwort(texte);
   // P151: KI-Seitenbau mit Bild-Wunsch (nur wenn die Regel für Bilder im Prompt steht, sonst ohne)
@@ -156,6 +162,42 @@ function seiteJson(j, kopf) {
   if (klaeren) return klaeren;
   // Plan für „Stoff hochladen“ (vor den anderen Fällen: der Prompt nennt z. B. auch das heutige Datum)
   if (texte.includes('Ordne das Material in Themen und plane die Seiten.')) return planAntwort(texte);
+  // P165 (Probe-Matura, lib/probe-matura.ts): je Teil eine Anfrage. Teil 1: Quiz (3) + richtig/falsch (3) = 6 Punkte,
+  // dazu Lernkarten, die wegfallen; Teil 2: Angabe + Rechnen (2) + offene Frage (4) = 6 Punkte. Bewertung: 1+1+1 von 9.
+  // Prompts → mock-p165.json ({ teil1, teil2, bewertung })
+  if (texte.includes('Du stellst einen Teil einer Probe-Matura für') || texte.includes('offenen Antworten einer Probe-Matura')) {
+    const datei = __dirname + '/mock-p165.json';
+    let log = {};
+    try { log = JSON.parse(fs.readFileSync(datei, 'utf8')); } catch { log = {}; }
+    if (texte.includes('offenen Antworten einer Probe-Matura')) {
+      log.bewertung = texte.slice(0, 20000);
+      fs.writeFileSync(datei, JSON.stringify(log));
+      const nrn = [...texte.matchAll(/<antwort nr="(\d+)">/g)].map((m) => Number(m[1]));
+      return { antworten: nrn.map((nr) => ({ nr, kriterien: [{ name: 'Inhalt', punkte: 1, kommentar: 'P165 Ansatz stimmt.' }, { name: 'Vollständigkeit', punkte: 1, kommentar: 'P165 Begründung fehlt.' }, { name: 'Fachsprache', punkte: 1, kommentar: 'P165 ungenau.' }],
+        fehler: [], gesamteindruck: 'P165 Du hast die Idee, aber die Begründung fehlt.', verbessert: 'Die Ableitung ist positiv, also steigt f.' })) };
+    }
+    const zwei = texte.includes(', Teil 2 (');
+    log[zwei ? 'teil2' : 'teil1'] = texte.slice(0, 20000);
+    fs.writeFileSync(datei, JSON.stringify(log));
+    if (!zwei) return { titel: 'egal', beschreibung: 'Teil 1', hinweis: '', bloecke: [
+      { typ: 'quiz', titel: 'AN 1.3 – P165 Änderungsmaße', fragen: [
+        { frage: 'P165 Frage A: Was ist die mittlere Änderungsrate von $f(x)=x^2$ in $[0;2]$?', antworten: ['1', '2', '4', '0', '3', '8'], richtig: 1, erklaerung: '(4−0)/2 = 2' },
+        { frage: 'P165 Frage B: Was ist $f\'(1)$ für $f(x)=x^2$?', antworten: ['1', '2', '3'], richtig: 1, erklaerung: '2·1' },
+        { frage: 'P165 Frage C: Welche Einheit hat eine Geschwindigkeit?', antworten: ['m', 'm/s', 's'], richtig: 1, erklaerung: 'Weg durch Zeit' },
+      ] },
+      { typ: 'lernkarten', titel: 'P165 nicht erlaubt', karten: [{ vorne: 'x', hinten: 'y' }] },
+      { typ: 'richtigfalsch', titel: 'FA 2.1 – P165 Lineare Funktionen', aussagen: [
+        { aussage: 'P165 Aussage 1: k ist die Steigung.', richtig: true, erklaerung: '' },
+        { aussage: 'P165 Aussage 2: d ist die Steigung.', richtig: false, erklaerung: 'd ist der Abschnitt.' },
+        { aussage: 'P165 Aussage 3: Eine lineare Funktion hat immer eine Nullstelle.', richtig: false, erklaerung: 'Nicht, wenn k = 0 und d ≠ 0.' },
+      ] },
+    ] };
+    return { titel: 'egal', beschreibung: 'Teil 2', hinweis: '', bloecke: [
+      { typ: 'text', md: 'P165 Angabe: Ein Würfelspiel auf dem Schulfest.' },
+      { typ: 'rechnen', titel: 'WS 2.2 – P165 Würfelspiel', aufgaben: [{ frage: 'P165 Rechne {a} · {b}.', variablen: [{ name: 'a', min: 6, max: 6, schritt: 1 }, { name: 'b', min: 7, max: 7, schritt: 1 }], ergebnis: 'a*b', einheit: '', stellen: 0, loesung: '{=a*b}', tipps: [] }] },
+      { typ: 'erklaeren', titel: 'AN 3.3 – P165 Begründen', fragen: [{ frage: 'P165 Begründe, warum $f(x)=x^3+x$ streng monoton steigt.', muster: '$f\'(x)=3x^2+1>0$ für alle x, also steigt f streng monoton.' }] },
+    ] };
+  }
   // P109 (Etappe 14): Probeschularbeit zusammenstellen – fünf gemischte Aufgaben (12 Punkte), dazu Bausteine, die nicht hingehören
   if (texte.includes('Du stellst eine Probeschularbeit für')) {
     fs.writeFileSync(__dirname + '/mock-probe.json', JSON.stringify({ texte: texte.slice(0, 60000) }));
@@ -251,6 +293,16 @@ function seiteJson(j, kopf) {
       fehler: [{ original: 'yo soy 15 años', korrektur: 'tengo 15 años', erklaerung: 'Alter wird mit „tener“ angegeben.', art: 'grammatik' }, { original: 'esta', korrektur: 'está', erklaerung: 'estar: está mit Akzent.', art: 'akzente' }],
       gesamteindruck: 'P45 Du schreibst schon flüssig. Achte als Nächstes auf die Akzente.', verbessert: 'Hola, tengo 15 años y mi casa está en Viena.' };
   }
+  // P163: Fehler-Training „Ähnliche Aufgaben“ (lib/fehler-training.ts, eigener System-Prompt) – Prompt nach mock-fehlertraining.json
+  if (texte.includes('Du baust ähnliche Aufgaben zu eigenen Fehlern')) {
+    fs.writeFileSync(__dirname + '/mock-fehlertraining.json', JSON.stringify({ texte: texte.slice(0, 40000), model: j.model }));
+    return { titel: 'egal', beschreibung: 'ähnliche Aufgaben', hinweis: '', bloecke: [
+      { typ: 'ueberschrift', text: 'P163 Vorzeichen' },
+      { typ: 'kasten', art: 'achtung', titel: 'P163 Falle', md: 'Minus vor der Klammer dreht alle Vorzeichen um.' },
+      { typ: 'rechnen', titel: 'P163 Ähnlich rechnen', aufgaben: [{ frage: 'P163 Berechne {a} − ({b} − 4)', variablen: [{ name: 'a', min: 2, max: 9, schritt: 1 }, { name: 'b', min: 2, max: 9, schritt: 1 }], ergebnis: 'a-(b-4)', einheit: '', stellen: 0, loesung: '{=a-(b-4)}', tipps: ['P163 Tipp: Klammer zuerst.'] }] },
+      { typ: 'quiz', titel: 'P163 Ähnliches Quiz', fragen: [{ frage: 'P163 Was ist −(5−x)?', antworten: ['−5−x', '−5+x', '5+x'], richtig: 1, erklaerung: 'Beide Vorzeichen drehen.' }] },
+    ] };
+  }
   if (texte.includes('<meine_fehler>')) {
     fs.writeFileSync(__dirname + '/mock-fehlerset.json', JSON.stringify({ texte: texte.slice(0, 40000) }));
     return { titel: 'egal', beschreibung: 'aus Fehlern', hinweis: '', bloecke: [
@@ -303,10 +355,34 @@ function seiteJson(j, kopf) {
       { titel: 'Das Wichtigste', zeilen: [{ sprecher: 'A', text: 'Integrieren heißt Stammfunktion finden. Die Konstante C gehört dazu.' }] },
     ] };
   }
+  // P161: „Schritt für Schritt lösen“ (app/uebungen/schritte/aktionen.ts) – jeder Prompt kommt nach mock-schritt.log
+  if (sys.includes('Schritt für Schritt SELBST zu lösen')) {
+    fs.appendFileSync(__dirname + '/mock-schritt.log', JSON.stringify({ texte: texte.slice(0, 20000), hatFormat: !!j.output_config?.format }) + '\n');
+    const stufe = /<tipp_stufe>(\d)<\/tipp_stufe>/.exec(texte);
+    // Tipp 3 und die Rückmeldung bei „nein“ verraten absichtlich das Ergebnis – der Lösungsfilter muss es entfernen
+    if (stufe) return { tipp: ['', 'P161 Tipp 1: Überleg, wie du x allein auf eine Seite bekommst.', 'P161 Tipp 2: Zieh zuerst auf beiden Seiten 3 ab.', 'P161 Tipp 3: Dann teilst du durch 2 und hast x = 4.'][Number(stufe[1])] || 'P161 Tipp', endergebnis: 'x = 4' };
+    const neu = ((/<neuer_schritt>\n([\s\S]*?)\n<\/neuer_schritt>/.exec(texte) || [])[1] || '').replace(/\s/g, '');
+    if (neu === 'x=4') return { stimmt: 'ja', rueckmeldung: 'P161 Super, x = 4 ist richtig!', fertig: true, endergebnis: 'x = 4' };
+    if (neu.includes('x=5')) return { stimmt: 'nein', rueckmeldung: 'P161 Hier hat sich ein Fehler eingeschlichen: Teil nochmal genau durch 2, dann kommt x=4 heraus.', fertig: false, endergebnis: 'x = 4' };
+    return { stimmt: 'ja', rueckmeldung: 'P161 Richtig, das passt.', fertig: false, endergebnis: 'x = 4' };
+  }
   // P137: „Warum falsch?“ (app/uebungen/warum-falsch.ts), nur wenn keine Regel passt – Prompt nach mock-warum.json
   if (texte.includes('Du erklärst kurz, warum eine Antwort falsch ist')) {
     fs.writeFileSync(__dirname + '/mock-warum.json', JSON.stringify({ texte: texte.slice(0, 20000), model: j.model, hatFormat: !!j.output_config?.format }));
     return { erklaerung: 'P137 KI: Du hast dich wohl bei einem Rechenschritt vertan. Schau nochmal, was zuerst gerechnet wird.' };
+  }
+  // P164: Wissenslandkarte – KI schlägt Voraussetzungen vor (app/wissenslandkarte/aktionen.ts). Prompt → mock-karte.json.
+  // Vorschläge nur zu den Test-Themen, dazu ein Kreis und eine erfundene id (beide muss der Server aussortieren).
+  if (texte.includes('Du ordnest die Themen eines Schulfachs nach Voraussetzungen')) {
+    fs.writeFileSync(__dirname + '/mock-karte.json', JSON.stringify({ texte: texte.slice(0, 40000), hatFormat: !!j.output_config?.format }));
+    const m = 'mathematik/';
+    return { kanten: [
+      { thema: m + 'p164-ableitung', braucht: m + 'p164-quadratisch', grund: 'Ableiten übt man zuerst an Parabeln.' },
+      { thema: m + 'p164-exponential', braucht: m + 'lineare-funktionen', grund: 'Erst der Funktionsbegriff, dann Wachstum.' },
+      { thema: m + 'integralrechnung', braucht: m + 'p164-ableitung', grund: 'Integrieren ist die Umkehrung des Ableitens.' },
+      { thema: m + 'p164-zahlen', braucht: m + 'p164-ableitung', grund: 'P164 Kreis' },
+      { thema: m + 'p164-gibtsnicht', braucht: m + 'p164-zahlen', grund: 'P164 erfunden' },
+    ] };
   }
   if (texte.includes('bewertest die Antwort')) return { punkte: 2, rueckmeldung: 'Gut, die Membran stimmt. Es fehlt noch, wohin das Wasser wandert.' };
   const h = /Heute ist (\d{4}-\d{2}-\d{2})/.exec(texte);

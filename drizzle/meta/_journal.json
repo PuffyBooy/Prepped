@@ -512,6 +512,13 @@
       "when": 1797201532551,
       "tag": "0072_melden_blockieren",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1797240461796,
+      "tag": "0073_lernen_tiefer",
+      "breakpoints": true
     }
   ]
 }

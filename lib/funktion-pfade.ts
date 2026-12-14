@@ -9,10 +9,15 @@ const PFADE: [pfad: string, schalter: string][] = [
   ["/pruefungen", "pruefungen"],
   ["/uebungen", "uebungen"],
   ["/uebungen/fehlerheft", "fehlerheft"],
+  ["/uebungen/fehlerheft/training", "fehler_training"],
   ["/uebungen/matura", "matura"],
   ["/uebungen/probeschularbeit", "probeschularbeit"],
+  ["/uebungen/probe-matura", "probe_matura"],
   ["/uebungen/notenrechner", "notenrechner"],
   ["/uebungen/dranbleiben", "tagesziel"],
+  ["/uebungen/simulationen", "simulationen"],
+  ["/uebungen/schritte", "schritt_loesen"],
+  ["/uebungen/erklaeren", "erklaer_zurueck"],
   ["/formelsammlung", "formelsammlung"],
   ["/merkzettel", "merkzettel"],
   ["/mitschriften", "mitschriften"],
@@ -37,6 +42,7 @@ const PFADE: [pfad: string, schalter: string][] = [
   ["/profil", "mini_profil"],
   ["/freunde", "einladen_programm"],
   ["/sprachen", "sprachen_trainer"],
+  ["/wissenslandkarte", "wissenslandkarte"],
 ];
 
 /** Alle Schalter, die für diese Adresse an sein müssen (z. B. /uebungen/fehlerheft → uebungen und fehlerheft) */

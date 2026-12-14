@@ -18,6 +18,9 @@ import SeitenHinweis from "@/components/SeitenHinweis";
 import TutorSeitenchat, { seitenchatKontext } from "@/components/TutorSeitenchat";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { datumMitZeitIn, TEXTE } from "./texte";
+import { TEXTE as SCHRITTE_TEXTE } from "./schritte/texte";
+import { TEXTE as ERKLAER_TEXTE } from "./erklaeren/texte";
+import { TEXTE as KARTE_TEXTE } from "@/app/wissenslandkarte/texte";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: TEXTE[await spracheAktuell()].uebersicht.titel };
@@ -41,7 +44,15 @@ export default async function UebungenSeite() {
   const zuletzt = await zuletztGelernt(ich.id, await faecherLesen(await inhaltOptionen(ich)), 6);
   // Etappe 14: Probeschularbeit, Notenrechner, Dranbleiben – nur mit Schalter (lib/schalter.ts)
   const [probeAn, rechnerAn, zielAn] = await Promise.all([funktionAn("probeschularbeit"), funktionAn("notenrechner"), funktionAn("tagesziel")]);
+  // Schalter simulationen: Galerie „Simulationen zum Ausprobieren“
+  const simAn = await funktionAn("simulationen");
+  const erklaerAn = await funktionAn("erklaer_zurueck");
+  const pmAn = await funktionAn("probe_matura");
   const stand = zielAn ? await dranbleibenStand(ich.id) : null;
+  // „Schritt für Schritt lösen“ (Schalter schritt_loesen)
+  const schrittAn = await funktionAn("schritt_loesen");
+  const ts = SCHRITTE_TEXTE[sprache];
+  const karteAn = await funktionAn("wissenslandkarte");
 
   return (
     <main className="seite">
@@ -88,6 +99,28 @@ export default async function UebungenSeite() {
             <span>{t.probeText}</span>
           </Link>
         )}
+        {erklaerAn && (
+          <Link href="/uebungen/erklaeren" className="uebung-kachel" data-test="einstieg-erklaer-zurueck">
+            <span className="uebung-kachel-symbol" aria-hidden>
+              <Ikon name="mikrofon" />
+            </span>
+            <b>
+              {ERKLAER_TEXTE[sprache].titel} <BetaAbzeichen />
+            </b>
+            <span>{ERKLAER_TEXTE[sprache].kachelText}</span>
+          </Link>
+        )}
+        {pmAn && (
+          <Link href="/uebungen/probe-matura" className="uebung-kachel" data-test="einstieg-probe-matura">
+            <span className="uebung-kachel-symbol" aria-hidden>
+              <Ikon name="matura" />
+            </span>
+            <b>
+              {t.pmTitel} <BetaAbzeichen />
+            </b>
+            <span>{t.pmText}</span>
+          </Link>
+        )}
         {rechnerAn && (
           <Link href="/uebungen/notenrechner" className="uebung-kachel" data-test="einstieg-notenrechner">
             <span className="uebung-kachel-symbol" aria-hidden>
@@ -99,6 +132,17 @@ export default async function UebungenSeite() {
             <span>{t.rechnerText}</span>
           </Link>
         )}
+        {simAn && (
+          <Link href="/uebungen/simulationen" className="uebung-kachel" data-test="einstieg-simulationen">
+            <span className="uebung-kachel-symbol" aria-hidden>
+              <Ikon name="play" />
+            </span>
+            <b>
+              {t.simTitel} <BetaAbzeichen />
+            </b>
+            <span>{t.simText}</span>
+          </Link>
+        )}
         {stand && (
           <Link href="/uebungen/dranbleiben" className="uebung-kachel" data-test="einstieg-dranbleiben">
             <span className="uebung-kachel-symbol" aria-hidden>
@@ -108,6 +152,28 @@ export default async function UebungenSeite() {
               {t.dranTitel} <BetaAbzeichen />
             </b>
             <span>{t.dranText(stand.prozent, stand.serie)}</span>
+          </Link>
+        )}
+        {schrittAn && (
+          <Link href="/uebungen/schritte" className="uebung-kachel" data-test="einstieg-schritte">
+            <span className="uebung-kachel-symbol" aria-hidden>
+              <Ikon name="formel" />
+            </span>
+            <b>
+              {ts.titel} <BetaAbzeichen />
+            </b>
+            <span>{ts.kachelText}</span>
+          </Link>
+        )}
+        {karteAn && (
+          <Link href="/wissenslandkarte" className="uebung-kachel" data-test="einstieg-wissenslandkarte">
+            <span className="uebung-kachel-symbol" aria-hidden>
+              <Ikon name="uebersicht" />
+            </span>
+            <b>
+              {KARTE_TEXTE[sprache].titel} <BetaAbzeichen />
+            </b>
+            <span>{KARTE_TEXTE[sprache].kachelText}</span>
           </Link>
         )}
       </div>

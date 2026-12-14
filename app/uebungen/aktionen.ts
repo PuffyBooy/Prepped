@@ -18,7 +18,8 @@ import { bremse, warteText } from "@/lib/versuchsbremse";
 import { inhaltOptionen } from "@/lib/zugang";
 import { plusGrund } from "@/lib/plaene";
 import { schuelerKiEinwilligungGrund } from "@/lib/einwilligung";
-import { kiSperrGrund } from "@/lib/eltern";
+import { kiSperreStreng, kiSperrGrund } from "@/lib/eltern";
+import { istTrainingFokus, trainingErgebnis } from "@/lib/fehler-training";
 import type { Funktion } from "@/lib/plaene-katalog";
 import type { BlockTyp } from "@/lib/bloecke";
 import { funktionAn, funktionPflicht } from "@/lib/funktion-pflicht";
@@ -203,8 +204,8 @@ export async function setMehrAktion(id: number): Promise<Ergebnis> {
   // Etappe 3: „Mehr Aufgaben“ baut wieder mit der KI – je nach Art des Sets Plus (lib/plaene.ts)
   const plus = await plusGrund(ich, setFunktion(set.fokus));
   if (plus) return { ok: false, text: plus };
-  // Etappe 4: unter 14 erst mit Zustimmung der Eltern (lib/eltern.ts)
-  const eltern = await kiSperrGrund(ich);
+  // Etappe 4: unter 14 erst mit Zustimmung der Eltern (lib/eltern.ts); Fehler-Training: strenge Regel (kiSperreStreng)
+  const eltern = istTrainingFokus(set.fokus) ? ((await kiSperreStreng(ich))?.text ?? null) : await kiSperrGrund(ich);
   if (eltern) return { ok: false, text: eltern };
   // Themen, eigene Fehler bzw. das Wunsch-Thema gehen an den KI-Anbieter: Schüler:innen brauchen die KI-Einwilligung (lib/einwilligung.ts)
   const einwilligung = await schuelerKiEinwilligungGrund(ich);
@@ -283,7 +284,9 @@ export async function fehlerGeuebtAktion(id: number, richtig: boolean): Promise<
   id = pruefeZahl(id, "id");
   richtig = pruefeWahr(richtig, "richtig");
   const ich = await nutzerPflicht();
-  await fehlerGeuebt(ich.id, id, richtig);
+  // Fehler-Training (Schalter „fehler_training“): richtig heißt nicht gleich erledigt, sondern eine Stufe weiter (Leitner)
+  if (await funktionAn("fehler_training")) await trainingErgebnis(ich.id, id, richtig);
+  else await fehlerGeuebt(ich.id, id, richtig);
   await lernAktivitaet(ich, { aufgaben: 1 });
 }
 

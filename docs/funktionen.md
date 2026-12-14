@@ -337,6 +337,18 @@ einen Link zum Passwort-Festlegen.
   nennt die Stelle des ersten Fehlers und einen Hinweis, aber nicht die Lösung. Die Zahlen, die die Person gesehen hat,
   prüft der Server gegen die erlaubten Bereiche und rechnet das Ergebnis selbst. Das Foto wird nicht gespeichert, ein
   gefundener Fehler kommt ins Fehlerheft. Das zählt als Tutor-Frage.
+- **Schritt für Schritt selbst lösen** (Schalter „schritt_loesen“, `/uebungen/schritte`): Aufgabe eintippen oder mit
+  „✍️ Schritt für Schritt lösen“ an Rechen- und Übungsaufgaben einer Lernseite bzw. eines Sets öffnen. Man schreibt den
+  Lösungsweg Zeile für Zeile (mit Formel-Vorschau). „Schritt prüfen“: Die KI sagt stimmt / fast / stimmt nicht mit
+  1–2 Sätzen, ohne die Lösung. Eine falsche Zeile bleibt rot stehen und wird korrigiert, die alte Fassung bleibt
+  durchgestrichen sichtbar. „Tipp“ gibt bis zu 3 Tipps pro Schritt, vom allgemeinen zum konkreten. Ein Filter nimmt das
+  Endergebnis aus jeder Antwort, solange man es nicht selbst hingeschrieben hat. Am Ende steht „Geschafft in N Schritten
+  mit M Tipps“. Die Adresse enthält nur eine Referenz (Quelle, Baustein, Nummer, bei Rechen-Aufgaben die gesehenen Zahlen),
+  nie die Lösung. Der Server lädt die Musterlösung mit derselben Zugriffsprüfung wie die Seite und rechnet das Ergebnis
+  selbst (`lib/schritt-loesen-server.ts`). Der Knopf nimmt auch einen freien Text-Auftrag
+  (`components/schritt-loesen/SchrittLoesenKnopf.tsx`). Jede Prüfung und jeder Tipp zählt als Tutor-Frage. Die
+  KI-Einwilligung ist nötig, und unter 14 (oder ohne Altersangabe) geht es erst mit Zustimmung der Eltern. Gespeichert
+  wird nichts, der Rechenweg bleibt im Browser.
 - **Anpassen-Modus beim Rechnen** (🎯): eine Aufgabe nach der anderen, Stufe 1 bis 3. Auf Stufe 1 gibt es kleine,
   ganze Zahlen, auf Stufe 3 den vollen Bereich der Variablen. Zweimal richtig bringt eine Stufe höher, ein Fehler
   eine Stufe tiefer.
@@ -370,6 +382,21 @@ einen Link zum Passwort-Festlegen.
   Bücher) und haben eigene Rechte.
 - **Probe-Schularbeit aus den eigenen Fehlern:** Im Fehlerheft das Fach wählen. Die KI baut aus den offenen Fehlern und
   dem Stoff neue, ähnliche Aufgaben (Spalte `uebungsset.fokus`), am besten im Prüfungsmodus.
+- **Fehler-Training** (Schalter `fehler_training`, Beta; `lib/fehler-training.ts`, `/uebungen/fehlerheft/training`):
+  Das Fehlerheft wiederholt nach Leitner – ohne KI, für alle (auch unter 14).
+  - Neue Einträge sind sofort fällig (Stufe 0). Richtig geübt: Stufe +1, wieder fällig nach 1, 3, 7 bzw. 14 Tagen
+    (ab Mitternacht in Wien). Richtig auf Stufe 4 = gelernt (erledigt). Falsch: Stufe 0, morgen wieder; der Eintrag
+    bekommt die neue Antwort und zählt mit (`wie_oft`), es entsteht kein zweiter. Spalten in `fehlerheft`: `stufe`,
+    `faellig_am`, `richtig_serie`, `geuebt_am`. Wird dieselbe Aufgabe in einem Set wieder falsch, fängt sie bei Stufe 0 an.
+  - Im Fehlerheft ersetzt die Karte „Heute dran: N Fehler“ (mit „Diese Woche gelernt“) das „Alle üben“; jeder Eintrag
+    zeigt seine Stufe (z. B. 2/4) und wann er wieder dran ist. „Training starten“ zeigt die fälligen Fehler nacheinander
+    („3 von 8“, Rechenaufgaben mit neuen Zahlen), am Ende eine Zusammenfassung (gelernt, eine Stufe weiter, morgen wieder).
+    Auf der Startseite der Schüler:innen steht in „Üben“ eine kleine Zeile, wenn heute etwas dran ist.
+  - Mit KI: „Ähnliche Aufgaben üben“ (offene/fällige Fehler eines Fachs, gruppiert nach Thema und Fehlerart) bzw.
+    „3 ähnliche Aufgaben“ je Eintrag. Die KI baut neue Aufgaben mit derselben Falle als Übungsset
+    (`uebungsset.fokus = "fehlertraining"` bzw. `"fehlertraining:<id>"`), gebaut und geprüft wie jedes Set (Budget, Plus
+    „eigene Übungen“). Kinderschutz streng (`kiSperreStreng`): ohne „mindestens 14“ bzw. Eltern-OK zeigt der Knopf einen
+    Hinweis, das Wiederholen geht weiter. Schalter aus = Fehlerheft wie vorher.
 - **Budget:** *Admin → KI → Monatsbudget pro Schüler:in* (Standard 1 $, 0 = aus) gilt für Übungssets und Podcasts.
 - **Podcasts:** Auf jeder Themenseite „🎧 Podcast erstellen“: Die KI schreibt ein Gespräch (Lehrerin und Schüler) aus dem
   Stoff, ElevenLabs spricht es. Einmal pro Thema, dann für alle mit Zugang. Player mit Tempo, Kapiteln, ±15 s, Mitlesen und
@@ -389,6 +416,28 @@ einen Link zum Passwort-Festlegen.
 - **Gleich dazu erstellen:** Beim KI-Seitenbau (Stoff-Zusammenfassung oder eigener Auftrag) kann man zusätzlich anhaken:
   Lernkarten, Übungen, Hörfassung, Podcast fürs Thema. Danach läuft alles automatisch nacheinander, aus demselben Material
   und mit Bezug zur neuen Seite. Vor jedem Schritt wird das KI-Budget geprüft, und alle neuen Seiten bleiben Entwürfe.
+
+## Wissenslandkarte (Schalter `wissenslandkarte`)
+
+- **Was:** Die Themen eines Fachs als Netz (`/wissenslandkarte`, `/wissenslandkarte/<fach>`). Pfeile zeigen, was vorher
+  sitzen sollte; jedes Thema färbt sich nach dem eigenen Stand: neu (grau), angeschaut (blau), geübt (gold), sitzt (grün),
+  dazu ein oranger Punkt bei offenen Fehlern im Fehlerheft. Oben steht „Als Nächstes sinnvoll“: das erste Thema, dessen
+  Voraussetzungen sitzen und das selbst noch nicht sitzt (angefangene vor ganz neuen).
+- **Einstieg:** Link auf der Fachseite (neben dem Tutor) und Kachel unter *Üben*. Es zählen nur Themen, die man sehen darf
+  (wie auf der Fachseite, ohne Nachschlage-Seiten), und nur Pfeile zwischen solchen Themen.
+- **Stand 0–100** (`lib/wissenslandkarte.ts`, nur aus vorhandenen Daten, alle mit RLS): Seitenaufrufe (höchstens 20),
+  Üben (beste Quote im Prüfungsmodus × 55, oder aus dem Fehlerheft: 10 + 25 × Anteil erledigter Einträge), „Erklär's mir
+  zurück“ (beste Abdeckung × 0,35), minus 5 je offenem Fehler (höchstens 15). „Sitzt“ ab 70 ohne offene Fehler.
+  Richtige Antworten auf Lernseiten werden nicht gespeichert – dort zählt nur, was im Fehlerheft war.
+- **Darstellung:** SVG, Schichten nach Voraussetzungen (längster Weg; `lib/wissenslandkarte-netz.ts`), am Desktop links → rechts,
+  am Handy oben → unten. Antippen öffnet das Seitenblatt (am Handy von unten): Stand, „Das brauchst du vorher“, „Baut darauf auf“,
+  Links zum Thema, Üben, „Erklär's mir zurück“ (nur mit Schalter `erklaer_zurueck`) und Fehlerheft. Ohne Voraussetzungen:
+  ruhiges Raster mit Hinweis.
+- **Bearbeiten** (Admin und Lehrkräfte; je Pfeil gilt dieselbe Rechteprüfung wie im Baukasten: wer das Thema bearbeiten darf,
+  legt fest, was es braucht): Voraussetzung hinzufügen/entfernen, Kreise werden abgelehnt. **KI-Vorschlag** (nur Lehrkräfte/Admin):
+  die KI liest Titel und Beschreibungen und schlägt Pfeile vor (gestrichelt), einzeln oder alle übernehmen (`herkunft = "ki"`).
+  Kosten wie beim Seitenbau (`ki_nutzung`, Zweck `wissenslandkarte`, Monatsbudget). Änderungen stehen im Protokoll (Bereich Stoff).
+- Tabelle `thema_voraussetzung` (Migration 0073). Test: `tests/e2e/p164.js`.
 
 ## System (Kommandozentrale)
 
@@ -493,8 +542,36 @@ jeder Tutor-Antwort; einmal nach 14 Tagen „Würdest du Prepped weiterempfehlen
   gemeinsam, mit Rangliste (nur wer mitmacht, keine Preise).
 - **Probeschularbeit** (Schalter „probeschularbeit“, `/uebungen/probeschularbeit`): Die KI stellt aus Fach und Themen
   (oder einer Prüfung) eine Schularbeit mit Uhr zusammen; Punkte und Note nach dem Notenschlüssel, Falsches kommt ins Fehlerheft.
+- **Erklär's mir zurück** (Schalter „erklaer_zurueck“, `/uebungen/erklaeren`, `lib/erklaer-zurueck.ts`): Feynman-Methode.
+  Man erklärt ein Thema in eigenen Worten (mindestens 40 Wörter, Wortzähler; Diktieren, wenn die Spracheingabe des
+  Tutors geht), die KI vergleicht nur mit dem Lernstoff des Themas und zeigt Abdeckung in Prozent, „Das sitzt“ (grün),
+  „Da fehlt noch was“ (orange, je Lücke „Mit dem Tutor klären“ → `/tutor?frage=…`) und „Das stimmt so nicht“ (rot) plus
+  eine Nachfrage; die Antwort darauf ist die zweite Runde mit neuer Abdeckung. Verlauf je Thema, eigene Versuche löschbar.
+  Einstieg auf der Themenseite und unter Üben. Zählt je Runde als eine Tutor-Frage; KI erst ab 14 oder mit Eltern-OK
+  (`kiSperreStreng`). Gespeichert in `erklaer_versuch` (Text nach 6 Monaten weg, Prozent bleiben; in „Meine Daten“).
+- **Probe-Matura** (Schalter „probe_matura“, `/uebungen/probe-matura`, `lib/probe-matura.ts`): eine Erweiterung der
+  Probeschularbeit (gleiche Tabelle mit `art = 'matura'` und `matura_fach`). Matura-Fach aus dem Matura-Training wählen,
+  „ganze Matura“ (offizielle Dauer, z. B. Mathematik AHS 270 Minuten) oder „kurze Probe“ (90 Minuten, Aufgaben anteilig),
+  optional Bereich/Niveau/Thema. Die KI baut jeden Teil (Teil 1, Teil 2 …) neu in den Matura-Formaten. Beim Schreiben:
+  Uhr, Reiter je Teil, Pause (Pausenzeit zählt nicht, Hinweis „bei der echten Matura gibt es keine Pause“), Antworten werden
+  laufend gespeichert (Neuladen verliert nichts). Benotet wird nach dem Beurteilungsschlüssel der SRDP (`BEURTEILUNG`, mit
+  Quelle und Stand): Mathematik AHS 24 + 12 Punkte (Teil 2 mit Best-of), Grenzen 32/27/22/17 von 36; Angewandte
+  Mathematik BHS 37/31/25/20 von 42; für Sprachen, Deutsch und Latein ein als „Schätzung“ markierter Prozent-Schlüssel.
+  Die Prepped-Punkte je Teil werden anteilig auf die Matura-Punkte umgerechnet (bei der kurzen Probe hochgerechnet).
+  Ergebnis mit Begründung, Grundkompetenzen/Bereichen mit verlorenen Punkten, Fehlerheft und „Nochmal mit neuen
+  Aufgaben“. KI nur mit Einwilligung, ab 14 bzw. mit Eltern-OK (`kiSperreStreng`) und im Budget. Test: `p165`.
 - **Notenrechner** (Schalter „notenrechner“, `/uebungen/notenrechner`): Noten pro Fach eintragen, Ziel wählen, Prepped
   rechnet mit. Gespeichert wird nur für die Person selbst.
+- **Simulationen zum Ausprobieren** (Schalter „simulationen“, `lib/simulationen.ts`, `components/bloecke/Simulation.tsx`):
+  Baustein „Simulation“ für Lernseiten und die Galerie `/uebungen/simulationen` (nach Fach filterbar, ohne KI – auch
+  unter 14). Feste Modelle im Code, keine freien Formeln: schiefer Wurf, Fadenpendel, Federpendel mit Dämpfung, freier
+  Fall mit Luftwiderstand, schiefe Ebene mit Reibung, Ohmsches Gesetz (Reihe/parallel), exponentielles Wachstum/Zerfall,
+  Zinseszins mit Sparrate, Kredit mit Annuität. Regler und Zahlenfeld je Parameter, der Graph und die Kennwerte
+  (Wurfweite, Periode, Endkapital …) ändern sich sofort; „Kurve merken“ lässt die vorige Kurve blass stehen; kleine
+  Animation mit Start/Stopp (startet von selbst nur ohne „Bewegung reduzieren“); optional eine Ablese-Frage mit „Prüfen“
+  (nicht im Fehlerheft). Im Baukasten: Modell, Startwerte, Arbeitsauftrag und Frage (mit Beispiel-Frage je Modell).
+  Beim KI-Seitenbau darf die KI höchstens eine Simulation mit einem der Modelle einsetzen. Schalter aus: der Baustein
+  steht als kurzer Text da (Werte, Ergebnis, Frage mit Lösung), die Galerie ist weg.
 - **Avatar und Mini-Profil** (Schalter „avatar“ und „mini_profil“): Statt eines Fotos ein Sticker aus Bausteinen;
   `/profil/<benutzername>` zeigt nur Leuten aus einer gemeinsamen Gruppe oder Klasse Avatar, Namen, Klasse, Schule
   und Lerntage (keine Noten, keine Ergebnisse).

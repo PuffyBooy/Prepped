@@ -253,6 +253,42 @@ export const SCHALTER = {
     vorgabe: "aus",
     gruppe: "neu",
   },
+  simulationen: {
+    name: "Simulationen zum Ausprobieren",
+    beschreibung: "Neuer Lernseiten-Baustein „Simulation“: Regler für Masse, Winkel, Zinssatz … und der Graph (dazu eine kleine Animation) ändert sich sofort – Wurf, Pendel, Feder, freier Fall, schiefe Ebene, Ohmsches Gesetz, Wachstum/Zerfall, Zinseszins, Kredit. Fertige Modelle im Code (keine freie Formel), die KI wählt beim Seitenbau passende aus. Dazu die Seite „Simulationen“ unter Üben. Ohne KI, auch unter 14. Aus = Baustein steht als kurzer Text da.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  schritt_loesen: {
+    name: "Schritt für Schritt selbst lösen",
+    beschreibung: "Schüler:innen rechnen eine Aufgabe selbst, Zeile für Zeile. Die KI prüft jeden Schritt (stimmt / stimmt nicht) und gibt nur einen Tipp für den nächsten Schritt – nie gleich die Lösung. Start unter Üben oder mit „Schritt für Schritt lösen“ an Aufgaben, Rechnen-Übungen und im Fehlerheft. Zählt als Tutor-Fragen. KI-Funktion: unter 14 (oder Alter nicht angegeben) erst mit Zustimmung der Eltern.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  erklaer_zurueck: {
+    name: "Erklär's mir zurück",
+    beschreibung: "Man erklärt ein Thema in eigenen Worten (tippen oder diktieren), die KI vergleicht mit dem Lernstoff des Themas: was schon sitzt, welche Lücken und Fehler es gibt, und eine Nachfrage. Ergebnis in Prozent, fließt in die Wissenslandkarte ein. KI-Funktion: unter 14 (oder Alter nicht angegeben) erst mit Zustimmung der Eltern.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  fehler_training: {
+    name: "Fehler-Training",
+    beschreibung: "Das Fehlerheft wird zum Training: Fehler kommen nach 1, 3, 7 und 14 Tagen wieder (jedes Mal richtig = eine Stufe weiter, nach der letzten Stufe gelernt; falsch = von vorn), Rechenaufgaben mit neuen Zahlen. Mit KI entstehen aus den eigenen Fehlern neue, ähnliche Übungen genau zu diesem Fehler. Ohne KI (z. B. unter 14 ohne Eltern-OK) gibt es das Wiederholen trotzdem.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  wissenslandkarte: {
+    name: "Wissenslandkarte",
+    beschreibung: "Die Themen eines Fachs als Netz: Pfeile zeigen, was vorher sitzen muss; jedes Thema färbt sich nach dem eigenen Stand (gelesen, geübt, Fehler offen, erklärt). Voraussetzungen setzen Admin und Lehrkräfte (KI-Vorschlag auf Knopfdruck). Für Schüler:innen ohne KI.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  probe_matura: {
+    name: "Probe-Matura",
+    beschreibung: "Eine ganze Probe-Matura auf Zeit im Format der SRDP (z. B. Mathematik AHS: Teil 1 und Teil 2, 270 Minuten): Uhr mit Pause, Abgabe, Punkte je Teil, Note nach dem Matura-Beurteilungsschlüssel, offene Antworten bewertet die KI, Falsches ins Fehlerheft. KI-Funktion: unter 14 (oder Alter nicht angegeben) erst mit Zustimmung der Eltern.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
   // ---- Ältere, fertige Funktionen (Vorgabe „fertig“): stehen hier, damit man sie im Notfall abschalten kann. ----
   // Was zu welchem Schalter gehört (Seiten, Server-Funktionen, Links): lib/funktion-pfade.ts und lib/funktion-pflicht.ts.
   pruefungen: {

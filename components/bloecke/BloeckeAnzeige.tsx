@@ -8,9 +8,10 @@ import Md from "./Md";
 import { Erklaeren, Fehlersuche, Lueckentext, Rechnen, Reihenfolge, RichtigFalsch, Vokabeln, Zuordnen } from "./Uebungen";
 import { Aufgaben, Funktion, Schreiben } from "./Lernhilfen";
 import MatheBaustein from "./Mathe";
-import { useBeiAbgabe, useUebung } from "./uebung-kontext";
+import { useBeiAbgabe, useEntwurf, useUebung } from "./uebung-kontext";
 import FaecherBaustein from "./FaecherBausteine";
 import { DiagrammBaustein, GeometrieBaustein } from "./Anschaulich";
+import { SimulationBaustein } from "./Simulation";
 import { umfrageAnfragen } from "@/components/umfrage/umfrage-client";
 import { funktionGenutzt, nutzungEreignis } from "@/lib/browser/nutzung";
 import { useSprache } from "@/components/SprachKontext";
@@ -150,6 +151,9 @@ export function BlockAnzeige({ b, materialien }: { b: Block; materialien: Record
       return <GeometrieBaustein b={b} />;
     case "diagramm":
       return <DiagrammBaustein b={b} />;
+    // Schalter simulationen (sonst als Text)
+    case "simulation":
+      return <SimulationBaustein b={b} />;
     case "bild": {
       const m = materialien[b.materialId];
       if (!m) return null;
@@ -299,7 +303,7 @@ type QuizFrage = { frage: string; antworten: string[]; richtig: number; erklaeru
 function Quiz({ blockId, titel, fragen }: { blockId: string; titel: string; fragen: QuizFrage[] }) {
   const { melden, pruefung, abgegeben } = useUebung();
   const t = TEXTE[useSprache()].anzeige;
-  const [wahl, setWahl] = useState<Record<number, number>>({});
+  const [wahl, setWahl] = useEntwurf<Record<number, number>>(blockId, {});
   const [geprueft, setGeprueft] = useState(false);
   const auswerten = () => {
     setGeprueft(true);

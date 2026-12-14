@@ -89,6 +89,10 @@ const de = {
   titel: "Matura-Training",
   demo: "In der Demo geht das nicht – an eurer Schule schon.",
   ansicht: "Beim „Als Nutzer ansehen“ geht das nicht.",
+  pmTitel: "Probe-Matura auf Zeit",
+  pmText: "Alles auf einmal wie am Prüfungstag: Uhr, Teil 1 und Teil 2, Note nach dem offiziellen Schlüssel.",
+  pmLink: "Probe-Matura starten",
+  pmKlein: "mit Note",
   echteTitel: "Echte Matura-Aufgaben",
   echteText:
     "Die Aufgaben und Lösungen der bisherigen Matura-Termine gibt es frei beim Bildungsministerium. Die KI hier baut neue Aufgaben im selben Format – sie kann Fehler enthalten. Im Zweifel mit den offiziellen Lösungen oder deiner Lehrkraft vergleichen.",
@@ -129,6 +133,10 @@ export const TEXTE: Sprachdatei<typeof de> = {
     titel: "Matura practice",
     demo: "This doesn't work in the demo, but it does at your school.",
     ansicht: "This doesn't work in “View as user” mode.",
+    pmTitel: "Timed mock Matura",
+    pmText: "Everything at once like on exam day: timer, Part 1 and Part 2, grade with the official scheme.",
+    pmLink: "Start a mock Matura",
+    pmKlein: "with a grade",
     echteTitel: "Real Matura tasks",
     echteText:
       "The tasks and solutions from past Matura sessions are freely available from the Ministry of Education. The AI here builds new tasks in the same format, so they may contain mistakes. If in doubt, compare with the official solutions or ask your teacher.",

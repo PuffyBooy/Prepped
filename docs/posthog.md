@@ -103,7 +103,7 @@ sich und schicken nichts.
 
 | Ereignis | Merkmale | Wo |
 | --- | --- | --- |
-| `ki_kosten` | `art` (Zweck wie in `ki_nutzung.zweck`: `tutor`, `websuche`, `tutor_sprache`, `uebungsset`, `uebungsset_mehr`, `probeschularbeit`, `probeschularbeit_bewerten`, `termine_import`, Baukasten-/Klär-/Sprachen-Zwecke), `dollar` (4 Nachkommastellen) | Tutor, Spracheingabe, Übungen, Probeschularbeit, Termine einlesen, Baukasten-KI, KI klären, Vokabeln/Verben mit KI |
+| `ki_kosten` | `art` (Zweck wie in `ki_nutzung.zweck`: `tutor`, `websuche`, `tutor_sprache`, `uebungsset`, `uebungsset_mehr`, `probeschularbeit`, `probeschularbeit_bewerten`, `probe_matura`, `probe_matura_bewerten`, `termine_import`, Baukasten-/Klär-/Sprachen-Zwecke), `dollar` (4 Nachkommastellen) | Tutor, Spracheingabe, Übungen, Probeschularbeit, Termine einlesen, Baukasten-KI, KI klären, Vokabeln/Verben mit KI |
 
 Alle Server-Ereignisse tragen `quelle_messung = server`, `installation`, `umgebung`.
 „KI-Kosten je Person“: Insight → Trends → `ki_kosten`, Summe von `dollar`, aufgeteilt nach Person (oder `art`).

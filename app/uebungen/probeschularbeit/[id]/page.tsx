@@ -2,7 +2,7 @@ import "../../etappe14.css";
 import type { Metadata } from "next";
 import { KI_ATTR, kiMeta } from "@/lib/ki-kennzeichnung";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import FormelsammlungKnopf from "@/components/FormelsammlungKnopf";
 import { idAusText } from "@/lib/eingaben";
 import { istMathe } from "@/lib/formelsammlung";
@@ -29,6 +29,8 @@ export default async function ProbeSeite({ params }: Props) {
   if (!id || ich.ansichtVon) notFound();
   const p = await probeLesen(ich.id, id);
   if (!p) notFound();
+  // Probe-Matura (art „matura“) hat eine eigene Ansicht mit Teilen und Pause
+  if (p.probe.art === "matura") redirect(`/uebungen/probe-matura/${p.probe.id}`);
   const [namen, vorige, rechnerAn] = await Promise.all([fachNamen(), p.probe.status === "abgegeben" ? vorigeProbe(ich.id, p.probe.fach, p.probe.id) : null, funktionAn("notenrechner")]);
   return (
     <main className="seite" style={{ maxWidth: 820 }} {...KI_ATTR}>

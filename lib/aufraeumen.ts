@@ -8,6 +8,7 @@ import {
   besuch,
   demoWelt,
   einladung,
+  erklaerVersuch,
   feedback,
   gruppenAnfrage,
   kalenderToken,
@@ -31,6 +32,7 @@ import {
   weitergabe,
 } from "@/lib/db/schema";
 import { feedbackBildPfad } from "@/lib/feedback";
+import { TEXT_MONATE as ERKLAER_TEXT_MONATE } from "@/lib/erklaer-zurueck-teile";
 import { NICHT_NERVEN } from "@/lib/umfragen";
 import { istVerschluesselt, verschluesseln } from "@/lib/geheim";
 import { ANFRAGE_AUFBEWAHRUNG_MONATE } from "@/lib/anfragen";
@@ -142,6 +144,12 @@ async function datenAufraeumenIntern() {
   await db.delete(kiNutzung).where(lt(kiNutzung.erstelltAm, sql`now() - interval '13 months'`));
   await db.delete(besuch).where(lt(besuch.erstelltAm, sql`now() - interval '14 months'`));
   await db.delete(schreibversuch).where(lt(schreibversuch.erstelltAm, sql`now() - interval '12 months'`));
+  // „Erklär's mir zurück“ (lib/erklaer-zurueck.ts): eigener Text und Rückmeldung (kann ihn zitieren) nach 6 Monaten weg,
+  // Abdeckung und Datum bleiben (Verlauf, Wissenslandkarte)
+  await db
+    .update(erklaerVersuch)
+    .set({ text: "", ergebnis: {} })
+    .where(sql`${erklaerVersuch.erstelltAm} < now() - make_interval(months => ${ERKLAER_TEXT_MONATE}) and (${erklaerVersuch.text} <> '' or ${erklaerVersuch.ergebnis} <> '{}'::jsonb)`);
   await loeschfristenAnwenden();
   await protokollAufraeumen();
   await erinnerungenAufraeumen();
