@@ -361,6 +361,14 @@ export default function Englisch({
               grundlage: nutzung + "; misuse check point (f)",
               dauer: "until you delete your account",
             },
+            {
+              daten:
+                "Study rooms (“Learn together”, “Gemeinsam lernen”): room code, topic, mode, who started it, who knocked and who is in (others only see your first name), your answers, marks, suggestions and markings in the room, points and level",
+              zweck: "learning together in groups of two to four on the same topic; invitations only by code, link or QR code",
+              grundlage: nutzung + "; AI only with consent (point (a))",
+              dauer:
+                "a room is valid for 24 hours; the room and all answers are deleted 24 hours after that. Your “Head to head” result (topic, level, correct answers, points) is kept for at most 30 days to suggest your starting level",
+            },
           ]}
         />
 
@@ -721,6 +729,12 @@ export default function Englisch({
             <b>“Explain it back to me”:</b> your explanation (and your answer to the follow-up question) goes to the AI together with the learning
             material of the topic, so that it can compare what you got right and what is missing. The explanation and the feedback are stored for
             6 months, after that only the percentage remains.
+          </li>
+          <li>
+            <b>“Learn together”:</b> the AI creates the tasks of a study room once from the learning material of the topic – paid from the
+            AI allowance of the person who starts the room, and only if they may use AI. Free answers in “Head to head” and the answers in the mock
+            test (to double-check the marking) go to the AI without names, but only from people who may use AI; the others are marked without AI.
+            With “Your turn”, the text of the chosen study page goes to the AI.
           </li>
           <li>
             <b>“Solve step by step”:</b> the task, your previous steps and the new step go to the AI, without names. For tasks from a

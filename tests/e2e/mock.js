@@ -121,6 +121,67 @@ function vorpruefungAntwort(j, texte) {
   const un = dateien.some((d) => d.urteil === 'unsicher');
   return { schulstoff: un ? 'unsicher' : 'ja', personen: ab ? 'ja' : 'nein', unpassend: 'nein', urteil: ab ? 'ablehnen' : un ? 'unsicher' : 'ok', grund: ab ? 'Selfie' : un ? 'P89 unklar' : '', dateien };
 }
+/* ---------- P191–P195: „Gemeinsam lernen“ ---------- */
+const LR_FEHLER = ['P193 Die Mitose dauert genau 3 Minuten.', 'P193 Erst teilt sich die Zelle, dann verdoppelt sich die DNA.'];
+function lernraumAntwort(sys, texte) {
+  const art = sys.slice('Prepped-Lernraum: '.length).split('.')[0];
+  let alt = [];
+  try { alt = JSON.parse(fs.readFileSync(__dirname + '/mock-lernraum.json', 'utf8')); } catch { alt = []; }
+  fs.writeFileSync(__dirname + '/mock-lernraum.json', JSON.stringify([...alt.slice(-30), { art, texte: texte.slice(0, 20000) }]));
+  if (art === 'Kopf an Kopf') {
+    return { slots: Array.from({ length: 8 }, (_, s) => ({ thema: `P192 Teil ${s + 1}`, fragen: [1, 2, 3, 4, 5].map((n) => ({
+      niveau: n,
+      frage: `P192 Frage ${s + 1} auf Niveau ${n}`,
+      zusatz: n >= 4 ? 'P192 Angabe' : '',
+      optionen: n === 1 ? ['P192 richtig', 'P192 falsch eins', 'P192 falsch zwei'] : n === 2 ? ['P192 falsch eins', 'P192 richtig', 'P192 falsch zwei', 'P192 falsch drei'] : [],
+      richtig: n === 1 ? 0 : n === 2 ? 1 : 0,
+      akzeptiert: n === 3 ? ['42', 'zweiundvierzig'] : n >= 4 ? ['P192 frei richtig'] : [],
+      muster: n === 3 ? '42' : n >= 4 ? 'P192 frei richtig' : 'P192 richtig',
+      erklaerung: 'P192 Weil es so im Stoff steht.',
+    })) })) };
+  }
+  if (art === 'freie Antwort bewerten') {
+    const a = (/<antwort>([\s\S]*?)<\/antwort>/.exec(texte) || [])[1] || '';
+    const ok = /richtig/i.test(a) && !/falsch/i.test(a);
+    return { richtig: ok, rueckmeldung: ok ? 'P192 Du hast es inhaltlich getroffen.' : 'P192 Da fehlt noch der Kern.' };
+  }
+  if (art === 'Fehlertext prüfen') {
+    const zeilen = ((/<text>\n([\s\S]*?)\n<\/text>/.exec(texte) || [])[1] || '').split('\n');
+    const gefunden = zeilen.map((z) => { const m = /^(\d+): (.*)$/.exec(z); return m && LR_FEHLER.some((f) => m[2].includes(f.slice(6, 30))) ? Number(m[1]) : -1; }).filter((i) => i >= 0);
+    return { gefunden, eindeutig: true, grund: 'P193 Beide Fehler sind klar widerlegbar.' };
+  }
+  if (art === 'Fehlertext') {
+    const eigen = texte.includes('Quelle ist die Lernseite');
+    const q = eigen ? 'P193 Eigene Seite' : 'P193 Zellteilung';
+    return { quelle: q, saetze: [
+      { text: `${eigen ? 'P193E' : 'P193'} Zellen teilen sich, damit ein Lebewesen wachsen kann.`, fehler: false, art: 'vertauscht', richtig: '' },
+      { text: 'P193 Vor der Teilung wird die DNA kopiert.', fehler: false, art: 'vertauscht', richtig: '' },
+      { text: LR_FEHLER[0], fehler: true, art: 'zahl', richtig: 'P193 Die Mitose dauert je nach Zelle unterschiedlich lang, meist rund eine Stunde.' },
+      { text: 'P193 Die Chromosomen ordnen sich in der Mitte an.', fehler: false, art: 'vertauscht', richtig: '' },
+      { text: LR_FEHLER[1], fehler: true, art: 'vertauscht', richtig: 'P193 Erst verdoppelt sich die DNA, dann teilt sich die Zelle.' },
+      { text: 'P193 Am Ende entstehen zwei gleiche Tochterzellen.', fehler: false, art: 'vertauscht', richtig: '' },
+    ] };
+  }
+  if (art === 'Teamaufgabe') {
+    const quellen = (n) => [1, 2, 3, 4].map((i) => ({ titel: `P194 Quelle ${n}${'ABCD'[i - 1]}`, herkunft: 'Lehrbuch, Kapitel P194', text: `P194 Text ${n}${'ABCD'[i - 1]}: Hier steht ein Teil der Lösung. Nur gemeinsam ergibt sich das Bild.`, kernsatz: `P194 Kern ${n}${'ABCD'[i - 1]}` }));
+    return { aufgaben: [
+      { frage: 'P194 In welcher Reihenfolge läuft es ab?', einleitung: 'P194 Bringt die Schritte in Ordnung.', art: 'kette', quellen: quellen(1), schritte: ['P194 Schritt eins', 'P194 Schritt zwei', 'P194 Schritt drei', 'P194 Schritt vier'], paare: [], wert: 0, einheit: '', toleranz: 0, hinweise: ['P194 Hinweis: Am Anfang steht die Ursache.'], erklaerung: 'P194 So hängt alles zusammen.' },
+      { frage: 'P194 Wie viel ist es zusammen?', einleitung: 'P194 Rechnet aus allen Quellen.', art: 'zahl', quellen: quellen(2), schritte: [], paare: [], wert: 12, einheit: 'mol', toleranz: 0.1, hinweise: ['P194 Addiert die Mengen.'], erklaerung: 'P194 3 + 4 + 5 = 12 mol.' },
+    ] };
+  }
+  if (art === 'Probetest') {
+    return { titel: 'P195 Probetest', aufgaben: [
+      { frage: 'P195 Erkläre den Begriff.', raster: [{ punkt: 'P195 Begriff genannt', punkte: 2 }, { punkt: 'P195 Beispiel', punkte: 1 }], muster: 'P195 Muster eins' },
+      { frage: 'P195 Begründe den Ablauf.', raster: [{ punkt: 'P195 Ursache', punkte: 1 }, { punkt: 'P195 Folge', punkte: 2 }], muster: 'P195 Muster zwei' },
+    ] };
+  }
+  if (art === 'Korrektur gegenprüfen') {
+    const ids = [...texte.matchAll(/<aufgabe id="([^"]+)">/g)].map((m) => m[1]);
+    return { aufgaben: ids.map((id, i) => ({ id, punkte: i === 0 ? [2, 0] : [1, 2], kommentar: `P195 Kommentar ${id}` })) };
+  }
+  return {};
+}
+
 function seiteJson(j, kopf) {
   const inhalt = j.messages[0].content;
   const sys = Array.isArray(j.system) ? j.system.map(b => b.text).join('\n') : (j.system || '');
@@ -128,6 +189,8 @@ function seiteJson(j, kopf) {
   fs.writeFileSync(__dirname + '/mock-letzt.json', JSON.stringify({ model: j.model, betas: String(kopf['anthropic-beta'] || '').split(','), fallbacks: j.fallbacks, typen: Array.isArray(inhalt) ? inhalt.map(b => b.type) : ['text'], texte: texte.slice(0, 60000), hatFormat: !!j.output_config?.format, cache: (Array.isArray(inhalt) ? inhalt : []).map((x, i) => x.cache_control ? { i, ttl: x.cache_control.ttl || '5m', laenge: (x.text || '').length, nachher: inhalt.slice(i + 1).map((y) => (y.text || '').slice(0, 40)) } : null).filter(Boolean) }));
   // Zwischenspeicher-Markierungen aller JSON-Anfragen mitschreiben (p43: „Gleich dazu“ teilt das Material)
   fs.appendFileSync(__dirname + '/mock-cache.log', JSON.stringify({ anfang: texte.slice(0, 60), typen: (Array.isArray(inhalt) ? inhalt : []).map((x) => x.type + (x.cache_control ? '*' : '') + ':' + String(x.text || '').slice(0, 25)), cache: (Array.isArray(inhalt) ? inhalt : []).map((x, i) => x.cache_control ? { i, ttl: x.cache_control.ttl || '5m', nachher: inhalt.slice(i + 1).map((y) => (y.text || '').slice(0, 30)) } : null).filter(Boolean) }) + '\n');
+  // P191–P195 (Gemeinsam lernen, lib/lernraum-ki.ts): Inhalte je Modus, Bewertung, Gegenprüfung. Prompt → mock-lernraum.json
+  if (sys.startsWith('Prepped-Lernraum: ')) return lernraumAntwort(sys, texte);
   // P162: „Erklär's mir zurück“ (lib/erklaer-zurueck.ts) – Prompt nach mock-erklaer.json; 2. Runde an „Zweite Runde:“ erkannt
   if (texte.includes('mit dem Lernstoff (Feynman-Methode)')) {
     fs.writeFileSync(__dirname + '/mock-erklaer.json', JSON.stringify({ texte: texte.slice(0, 80000), model: j.model, hatFormat: !!j.output_config?.format }));

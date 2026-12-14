@@ -389,6 +389,14 @@ export default async function DatenschutzSeite() {
                   grundlage: nutzung + "; Missbrauchsprüfung lit. f",
                   dauer: "bis du dein Konto löschst",
                 },
+                {
+                  daten:
+                    "Lernräume („Gemeinsam lernen“): Code des Raums, Thema, Modus, wer ihn gestartet hat, wer angeklopft hat und drin ist (die anderen sehen nur deinen Vornamen), deine Antworten, Markierungen, Vorschläge und Korrekturen im Raum, Punkte und Niveau",
+                  zweck: "zu zweit bis zu viert zum selben Thema lernen; Einladen nur per Code, Link oder QR-Code",
+                  grundlage: nutzung + "; KI nur mit Einwilligung (lit. a)",
+                  dauer:
+                    "ein Raum gilt 24 Stunden; Raum und alle Antworten werden 24 Stunden danach gelöscht. Dein Ergebnis bei „Kopf an Kopf“ (Thema, Niveau, richtig, Punkte) bleibt höchstens 30 Tage – für den Vorschlag deines Start-Niveaus",
+                },
               ]}
             />
 
@@ -751,6 +759,12 @@ export default async function DatenschutzSeite() {
                 <b>„Erklär&apos;s mir zurück“:</b> deine Erklärung (und deine Antwort auf die Nachfrage) geht mit dem Lernstoff des Themas an die
                 KI, damit sie vergleicht, was sitzt und was fehlt. Erklärung und Rückmeldung werden 6 Monate gespeichert, danach bleibt nur der
                 Prozentwert.
+              </li>
+              <li>
+                <b>„Gemeinsam lernen“:</b> die Aufgaben eines Lernraums erstellt die KI einmal aus dem Lernstoff des Themas – auf Kosten der Person,
+                die den Raum startet, und nur, wenn sie KI nutzen darf. Freie Antworten bei „Kopf an Kopf“ und die Antworten im Probetest (zur
+                Gegenprüfung der Korrektur) gehen ohne Namen an die KI, aber nur von Personen, die KI nutzen dürfen; die anderen werden ohne KI
+                bewertet. Bei „Jetzt du“ geht der Text der gewählten Lernseite an die KI.
               </li>
               <li>
                 <b>„Schritt für Schritt lösen“:</b> die Aufgabe, deine bisherigen Schritte und der neue Schritt gehen an die KI, ohne Namen. Bei
