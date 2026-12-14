@@ -78,6 +78,9 @@ function anlegen() {
   sql(`update "user" set tester = true, klassen_puls_aus = false where id in ('${L}', '${A}')`);
   sql(`update stoff_seite set bloecke = bloecke || '${BLOCK}'::jsonb where ${SEITE_SQL}`);
   for (const f of FAKE) sql(`insert into "user" (id, name, email, email_verified, created_at, updated_at, username, role, vorname, nachname) values ('${f}', '${f}', '${f}@p186.test', true, now(), now(), '${f}', 'mitglied', 'P186', '${f}')`);
+  // Spuren von schueler.a aus Tests, die gerade vorher liefen (z. B. Lernseiten-Aufrufe), zählten sonst als „arbeitet gerade“
+  sql(`delete from seitenaufruf where user_id = '${A}' and erstellt_am > now() - interval '1 day'`);
+  sql(`delete from aufgabe_antwort where user_id = '${A}'`);
   const kl = sqlId(`insert into klasse (name, schuljahr, code, art) values ('P186 8x', '2026/27', 'P186CODE', 'klasse') returning id`);
   sql(`insert into klassen_mitglied (klasse_id, user_id, rolle) values ${[A, ...FAKE].map((u) => `(${kl}, '${u}', 'schueler')`).join(',')}`);
   const k = sqlId(`insert into kurs (fach, name, erstellt_von) values ('mathematik', 'P186 Mathe', '${L}') returning id`);

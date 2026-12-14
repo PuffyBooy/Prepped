@@ -170,43 +170,49 @@ const bindungenFeld: CustomField<MolBindungEingabe[] | undefined> = {
   ),
 };
 
-/** Summenformel mit Prüfung gegen die Atome (props = aktueller Stand des Bausteins) */
+/**
+ * Summenformel mit Prüfung gegen die Atome. Den aktuellen Stand (Atome, Bindungen …) liest das Feld direkt aus Puck –
+ * resolveFields greift beim bloßen Auswählen nicht zuverlässig (wie bei der Reaktionsgleichung).
+ */
+function MolFormel({ value, onChange, readOnly, name, stand }: { value: string | undefined; onChange: (v: string) => void; readOnly?: boolean; name: string; stand: Props }): ReactElement {
+  const gewaehlt = usePuck((s) => (s.selectedItem?.type === "molekuel" ? (s.selectedItem.props as Props) : null));
+  const b = (gewaehlt ?? stand) as unknown as MolekuelBlock;
+  const e = molekuelAusBlock({ ...b, formel: value ?? "" }, true);
+  let pruefung: ReactElement;
+  if (!e.ok) pruefung = <span className="meldung fehler klein">{e.fehler}</span>;
+  else {
+    const aus = formelTextUnicode(hillFormel(e.molekuel.formel));
+    pruefung =
+      e.molekuel.formelPasst === true ? (
+        <span className="meldung ok klein">✓ passt zu den Atomen ({aus})</span>
+      ) : e.molekuel.formelPasst === false ? (
+        <span className="meldung fehler klein">Die Atome ergeben {aus} – Summenformel oder Atome prüfen.</span>
+      ) : (
+        <span className="klein leise">Aus den Atomen: {aus}</span>
+      );
+  }
+  return (
+    <div className="bk-feld-liste" data-feld="mol-formel">
+      <label className="bk-feld-liste">
+        <span className="bk-feld-titel">Summenformel (wird gegen die Atome geprüft)</span>
+        <input className="eingabe" name={name} readOnly={readOnly} value={value ?? ""} placeholder="z. B. C2H5OH" onChange={(ev) => onChange(ev.target.value)} />
+      </label>
+      <span data-feld="mol-pruefung">{pruefung}</span>
+      {e.ok &&
+        e.warnungen.map((w) => (
+          <span key={w} className="meldung fehler klein">
+            {w}
+          </span>
+        ))}
+    </div>
+  );
+}
+
 function formelFeld(props: Props): CustomField<string | undefined> {
   return {
     type: "custom",
     label: "Summenformel",
-    render: ({ value, onChange, readOnly, name }): ReactElement => {
-      const b = props as unknown as MolekuelBlock;
-      const e = molekuelAusBlock({ ...b, formel: value ?? "" }, true);
-      let pruefung: ReactElement;
-      if (!e.ok) pruefung = <span className="meldung fehler klein">{e.fehler}</span>;
-      else {
-        const aus = formelTextUnicode(hillFormel(e.molekuel.formel));
-        pruefung =
-          e.molekuel.formelPasst === true ? (
-            <span className="meldung ok klein">✓ passt zu den Atomen ({aus})</span>
-          ) : e.molekuel.formelPasst === false ? (
-            <span className="meldung fehler klein">Die Atome ergeben {aus} – Summenformel oder Atome prüfen.</span>
-          ) : (
-            <span className="klein leise">Aus den Atomen: {aus}</span>
-          );
-      }
-      return (
-        <div className="bk-feld-liste" data-feld="mol-formel">
-          <label className="bk-feld-liste">
-            <span className="bk-feld-titel">Summenformel (wird gegen die Atome geprüft)</span>
-            <input className="eingabe" name={name} readOnly={readOnly} value={value ?? ""} placeholder="z. B. C2H5OH" onChange={(ev) => onChange(ev.target.value)} />
-          </label>
-          <span data-feld="mol-pruefung">{pruefung}</span>
-          {e.ok &&
-            e.warnungen.map((w) => (
-              <span key={w} className="meldung fehler klein">
-                {w}
-              </span>
-            ))}
-        </div>
-      );
-    },
+    render: ({ value, onChange, readOnly, name }): ReactElement => <MolFormel value={value} onChange={onChange} readOnly={readOnly} name={name} stand={props} />,
   };
 }
 
