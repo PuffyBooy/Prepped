@@ -48,6 +48,7 @@ import { fachTypStil } from "@/lib/fach-typ";
 import { MatheInteraktiv } from "@/components/bloecke/mathe-kontext";
 import { FaecherBausteineAn } from "@/components/bloecke/faecher-kontext";
 import { SimulationenAn } from "@/components/bloecke/simulation-kontext";
+import { ChemieAn } from "@/components/bloecke/chemie-kontext";
 import { LernenInteraktiv } from "@/components/bloecke/LernenInteraktiv";
 import { kiSperre } from "@/lib/eltern";
 import { kiFuerSchuleErlaubt } from "@/lib/schul-verwaltung";
@@ -178,6 +179,9 @@ export default async function BereichSeite({ params, searchParams }: Props) {
   ]);
   // Schalter simulationen: Baustein „Simulation“ interaktiv, sonst als Text
   const simulationenAn = seite ? await schalterAn("simulationen", nutzer) : false;
+  // Schalter molekuel / reaktionsgleichung: Chemie-Bausteine interaktiv, sonst als Text
+  const molekuelAn = seite ? await schalterAn("molekuel", nutzer) : false;
+  const reaktionAn = seite ? await schalterAn("reaktionsgleichung", nutzer) : false;
   // ?chat=12: gespeichertes Gespräch gleich öffnen (von „Meine Tutor-Chats“)
   const startChat = Number.parseInt(sp.chat ?? "", 10) || null;
   const hoerSichtbar = Boolean(hoer?.datei) || (stimmeBereit && lehrkraft);
@@ -223,6 +227,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
         <MatheInteraktiv an={mathe}>
         <FaecherBausteineAn an={faecherAn}>
         <SimulationenAn an={simulationenAn}>
+        <ChemieAn molekuel={molekuelAn} reaktion={reaktionAn}>
         <LernenInteraktiv an={lernen.an} tutor={lernen.ki ? { fach: fach.slug, thema: thema.titel } : null}>
         <div className="bk-scroll">
           <div className="lern-seite">
@@ -299,6 +304,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
           </div>
         </div>
         </LernenInteraktiv>
+        </ChemieAn>
         </SimulationenAn>
         </FaecherBausteineAn>
         </MatheInteraktiv>

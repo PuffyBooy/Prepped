@@ -19,6 +19,8 @@ import { ansichtenPruefen, ansichtVorschlagen } from "@/lib/ansichten";
 import { fachTypLesen } from "@/lib/fach-typ-speicher";
 import { schalterAn } from "@/lib/schalter";
 import { SIM_FACH_NAME, SIM_MODELLE } from "@/lib/simulationen";
+import { MOL_VORLAGEN } from "@/lib/chemie/molekuel";
+import { GRUPPEN_DE } from "@/lib/chemie/gruppen-texte";
 import { freierSlug, seiteAnlegen, seiteLesen, seitenDesThemas, slugAus } from "@/lib/stoff";
 import { kiApiKey, tutorEinstellungenLesen, type Effort } from "@/lib/tutor";
 import { DATEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
@@ -368,6 +370,27 @@ Format: {"typ":"simulation","titel":"…","modell":"wurf","text":"…","start":[
 /** Hinweis an die KI, wenn der Schalter simulationen aus ist */
 export const SIMULATION_AUS = "Verwende den Baustein simulation NICHT (noch nicht freigeschaltet).";
 
+/**
+ * Schalter molekuel: Baustein „molekuel“ – Strukturformel und 3D-Modell, die der Browser selbst zeichnet. Prepped prüft
+ * die Atome gegen die Summenformel (passt sie nicht, gilt die Vorlage bzw. der Baustein fällt weg).
+ */
+export const MOLEKUEL_TEXT = `Zusatz-Baustein Molekül (molekuel) – Strukturformel und drehbares 3D-Modell, funktionelle Gruppen zum Antippen; SPARSAM: höchstens 1–2 pro Seite, nur in Chemie/Biologie, wo der Bau eines Moleküls wichtig ist.
+Format: {"typ":"molekuel","titel":"","text":"…","vorlage":"ethanol","name":"Ethanol","formel":"C2H5OH","atome":[],"bindungen":[],"ansicht":"beide","strich":"valenz","gruppen":true,"finde":""}
+- vorlage: wenn möglich eine dieser ids (dann atome und bindungen leer lassen): ${MOL_VORLAGEN.map((v) => `${v.id} (${v.name}, ${v.formel})`).join("; ")}.
+- Sonst vorlage "" und das Molekül selbst: atome = schwere Atome ohne Wasserstoff ({"el":"C","ladung":0}, nummeriert ab 1 in dieser Reihenfolge), bindungen = {"a":1,"b":2,"ordnung":1|2|3}; Wasserstoff ergänzt Prepped. formel = Summenformel (muss genau zu den Atomen mit Wasserstoff passen), name = Name. Höchstens 30 schwere Atome.
+- ansicht: beide | struktur | modell; strich: valenz (Valenzstrichformel mit freien Elektronenpaaren, für kleine Moleküle) oder skelett (Skelettformel, für größere organische).
+- gruppen: true = funktionelle Gruppen markieren. finde: leer oder eine Gruppe für die Frage „Finde die …-Gruppe“: ${Object.entries(GRUPPEN_DE).map(([k, g]) => `${k} (${g.name})`).join(", ")} – nur, wenn es sie im Molekül gibt.
+- text: Arbeitsauftrag in 1–2 Sätzen (z. B. „Dreh das Modell: Warum ist das Wassermolekül gewinkelt?“).`;
+export const MOLEKUEL_AUS = "Verwende den Baustein molekuel NICHT (noch nicht freigeschaltet).";
+
+/** Schalter reaktionsgleichung: Baustein „reaktionsgleichung“ – Prepped gleicht selbst aus (unlösbar/mehrdeutig → fällt weg) */
+export const REAKTION_TEXT = `Zusatz-Baustein Reaktionsgleichung ausgleichen (reaktionsgleichung) – die Schüler:innen setzen die Koeffizienten selbst, die App zählt die Atome mit; nur in Chemie, wo Ausgleichen geübt wird.
+Format: {"typ":"reaktionsgleichung","titel":"…","text":"…","links":["Fe2O3","C"],"rechts":["Fe","CO2"],"zustaende":false}
+- links/rechts: NUR die Formeln OHNE Koeffizienten (je 1–6 Stoffe), z. B. Fe2O3, Ca(OH)2, CuSO4·5H2O, Ionen mit Ladung als SO4^2-, Fe^3+, NH4+, Elektronen als e-. Zustand darf angehängt werden: H2O(l), NaCl(aq), CO2(g), Fe(s) – dann zustaende = true.
+- Die Gleichung muss eindeutig ausgleichbar sein (eine Reaktion, alle Elemente auf beiden Seiten, bei Ionen auch die Ladung) – Prepped rechnet nach und lässt sie sonst weg.
+- text: kurzer Auftrag oder Hinweis (z. B. „Beginne mit Eisen, Sauerstoff zuletzt.“).`;
+export const REAKTION_AUS = "Verwende den Baustein reaktionsgleichung NICHT (noch nicht freigeschaltet).";
+
 /** Beschreibung der Bausteine für die KI – gemeinsam für Seitenbau (hier) und Übungssets (lib/uebungen.ts) */
 
 export const BAUSTEINE_TEXT = `- ueberschrift: gliedert die Seite in Abschnitte (kurz, ohne Nummer).
@@ -683,6 +706,9 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: Jo
     if (!(await schalterAn("faecher_bausteine", ich))) inhalt.push({ type: "text", text: FAECHER_AUS });
     // Schalter simulationen: feste Modelle mit Reglern (sonst nicht verwenden)
     inhalt.push({ type: "text", text: (await schalterAn("simulationen", ich)) ? SIMULATION_TEXT : SIMULATION_AUS });
+    // Schalter molekuel / reaktionsgleichung: Chemie-Bausteine, die Prepped selbst prüft (sonst nicht verwenden)
+    inhalt.push({ type: "text", text: (await schalterAn("molekuel", ich)) ? MOLEKUEL_TEXT : MOLEKUEL_AUS });
+    inhalt.push({ type: "text", text: (await schalterAn("reaktionsgleichung", ich)) ? REAKTION_TEXT : REAKTION_AUS });
     // Schalter freie_bilder: Bild-Wünsche erlaubt (der Server löst sie nach dem Bau auf)
     const freieBilder = await schalterAn("freie_bilder", ich);
     inhalt.push({ type: "text", text: freieBilder ? BILD_REGEL : BILD_AUS });

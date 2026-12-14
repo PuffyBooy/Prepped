@@ -572,6 +572,25 @@ jeder Tutor-Antwort; einmal nach 14 Tagen „Würdest du Prepped weiterempfehlen
   (nicht im Fehlerheft). Im Baukasten: Modell, Startwerte, Arbeitsauftrag und Frage (mit Beispiel-Frage je Modell).
   Beim KI-Seitenbau darf die KI höchstens eine Simulation mit einem der Modelle einsetzen. Schalter aus: der Baustein
   steht als kurzer Text da (Werte, Ergebnis, Frage mit Lösung), die Galerie ist weg.
+- **Molekül** (Schalter „molekuel“, `lib/chemie/molekuel.ts`, `components/bloecke/Molekuel.tsx`): Baustein mit
+  Strukturformel (Valenzstrich mit freien Elektronenpaaren oder Skelett, umschaltbar) und drehbarem 3D-Kugel-Stab-Modell
+  – beides selbst als SVG gezeichnet, ohne fremde Programme. Drehen mit Maus/Finger, Pfeiltasten oder Knöpfen, + / −
+  zoomt, „Drehen lassen“ nur auf Knopfdruck. Beschreibung: Vorlage (Wasser, CO₂, Methan, Ammoniak, Ammonium, O₂, N₂, HCl,
+  Ethen, Ethin, Methanol, Ethanol, Aceton, Essigsäure, Glucose als Ring, Benzol, Glycin, Harnstoff) oder eigene Atome
+  („C, C, O“, Ladung „N+“, optional 3D-Koordinaten) und Bindungen („1-2, 2=3, 3#4“); fehlender Wasserstoff wird ergänzt,
+  ohne Koordinaten ordnet Prepped die Atome selbst an (Abstände aus Kovalenzradien, Winkel nach VSEPR). Funktionelle
+  Gruppen (Hydroxy, Carboxy, Carbonyl/Aldehyd/Keton, Amino, Ester, Ether, Amid, Halogen) erkennt Prepped selbst, markiert
+  sie und erklärt sie beim Antippen; Frage „Finde die …-Gruppe“. Die Summenformel wird gegen die Atome geprüft (Hinweis im
+  Baukasten). Elementfarben CPK. Schalter aus: Name, Summenformel und Gruppen als Text.
+- **Reaktionsgleichung ausgleichen** (Schalter „reaktionsgleichung“, `lib/chemie/formel.ts`, `lib/chemie/ausgleichen.ts`,
+  `components/bloecke/Reaktionsgleichung.tsx`): Formeln links/rechts (Fe2O3, Ca(OH)2, CuSO4·5H2O, Ionen wie SO4^2-, Fe3+,
+  Elektronen e-, Zustände (s)/(l)/(g)/(aq)). Die Schüler:innen ändern die Zahlen mit − / + oder tippen sie ein; eine
+  Tabelle zählt die Atome je Element links und rechts (grün/rot), bei Ionen auch die Ladung. Ausgeglichen mit den kleinsten
+  ganzen Zahlen → grün mit Abhak-Moment; ausgeglichen, aber kürzbar → Hinweis. „Tipp“ nennt das nächste unausgeglichene
+  Element (wie im Unterricht: H und O zuletzt), danach „Lösung zeigen“. Prepped rechnet selbst (Formel-Parser und exakte
+  Gauß-Elimination mit Brüchen): Baukasten und KI-Seitenbau zeigen die Lösung bzw. melden „unlösbar“ oder „mehrdeutig“;
+  die KI darf nur eindeutig ausgleichbare Gleichungen einsetzen. Schalter aus: Gleichung mit Lösung als Text.
+  Beide Chemie-Bausteine brauchen keine KI und sind auch unter 14 nutzbar. Einheitentest: `tests/einheit/chemie.ts`.
 - **Avatar und Mini-Profil** (Schalter „avatar“ und „mini_profil“): Statt eines Fotos ein Sticker aus Bausteinen;
   `/profil/<benutzername>` zeigt nur Leuten aus einer gemeinsamen Gruppe oder Klasse Avatar, Namen, Klasse, Schule
   und Lerntage (keine Noten, keine Ergebnisse).

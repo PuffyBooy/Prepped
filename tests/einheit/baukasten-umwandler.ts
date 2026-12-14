@@ -240,6 +240,9 @@ const beispiele: Record<Block["typ"], Block> = {
   diagramm: { ...(leererBlock("diagramm") as Extract<Block, { typ: "diagramm" }>), id: "di", art: "zeitstrahl", ereignisse: [{ zeit: "1914", text: "Krieg" }, { zeit: "1918", text: "Ende" }] },
   // Schalter simulationen
   simulation: { id: "si", typ: "simulation", titel: "Wurf", modell: "wurf", text: "", start: { alpha: 30 }, frage: { frage: "Weite?", antwort: 19.86, toleranz: 0.1, einheit: "m" } },
+  // Schalter molekuel / reaktionsgleichung
+  molekuel: { ...(leererBlock("molekuel") as Extract<Block, { typ: "molekuel" }>), id: "mo", atome: [{ el: "O", x: 0, y: 0, z: 0 }, { el: "N", ladung: 1 }], finde: "hydroxy" },
+  reaktionsgleichung: { id: "rg", typ: "reaktionsgleichung", titel: "", text: "", links: ["H2", "O2"], rechts: ["H2O(l)"], zustaende: true },
 };
 
 for (const { typ } of BLOCK_TYPEN) {

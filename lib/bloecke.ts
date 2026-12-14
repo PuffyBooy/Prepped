@@ -4,6 +4,7 @@ import { eindeutigLoesbar, gleichungLesen } from "./mathe";
 import { eingabeLesen, funktionPruefen, rechenaufgabePruefen, zahlText } from "./rechnen";
 import { DIAGRAMM_ARTEN, diagrammZeichnung, geometrieZeichnung, MAX_SCHRITT } from "./zeichnung-schema";
 import { kennwertText, parameterText, simLoesungText, simModell, simStartwerte, SIM_MODELL_IDS } from "./simulationen";
+import { leererMolekuel, leereReaktion, molekuelAusKi, molekuelBlockSchema, molekuelKiSchema, molekuelSaeubern, molekuelText, reaktionAusKi, reaktionBlockSchema, reaktionKiSchema, reaktionSaeubern, reaktionText } from "./chemie/bausteine";
 
 /**
  * Bausteine einer Lernseite (Baukasten). Eine Seite ist eine Liste von Blöcken.
@@ -241,6 +242,9 @@ export const blockSchema = z.discriminatedUnion("typ", [
     start: z.record(z.string().max(30), z.number().finite()).optional(),
     frage: z.object({ frage: z.string().max(2000), antwort: z.number().finite(), toleranz: z.number().finite().min(0).max(1e9), einheit: z.string().max(20) }).optional(),
   }),
+  /** Chemie (Schalter molekuel / reaktionsgleichung, lib/chemie/bausteine.ts): ohne Schalter als kurzer Text */
+  molekuelBlockSchema,
+  reaktionBlockSchema,
 ]);
 
 export type Block = z.infer<typeof blockSchema>;
@@ -410,6 +414,9 @@ export const BLOCK_TYPEN: { typ: BlockTyp; name: string; hilfe: string }[] = [
   { typ: "diagramm", name: "Diagramm", hilfe: "Balken, Kreis, Zeitstrahl, Ablauf, Zahlenstrahl – mit Ablese-Frage" },
   // Schalter simulationen
   { typ: "simulation", name: "Simulation zum Ausprobieren", hilfe: "Wurf, Pendel, Feder, Zinseszins … mit Reglern – der Graph ändert sich sofort" },
+  // Schalter molekuel / reaktionsgleichung
+  { typ: "molekuel", name: "Molekül (Struktur und 3D)", hilfe: "Strukturformel und drehbares 3D-Modell, funktionelle Gruppen zum Antippen – Vorlagen wie Wasser, Ethanol, Glucose" },
+  { typ: "reaktionsgleichung", name: "Reaktionsgleichung ausgleichen", hilfe: "Zahlen vor den Stoffen ändern, die Atome zählen sich mit – grün, wenn ausgeglichen" },
 ];
 
 /** Etappe 12: die Mathe-Bausteine (Schalter mathe_interaktiv) */
@@ -418,6 +425,9 @@ export const MATHE_TYPEN: BlockTyp[] = ["rechenweg", "variante", "graph", "waage
 export const FAECHER_TYPEN: BlockTyp[] = ["kette", "person", "vergleich", "zeitquiz", "memo", "quelle", "beschriftung", "kreislauf", "diagramm"];
 /** Schalter simulationen: nur dann steht der Baustein in der Palette (vorhandene bleiben bearbeitbar) */
 export const SIMULATION_TYPEN: BlockTyp[] = ["simulation"];
+/** Schalter molekuel bzw. reaktionsgleichung: je ein Baustein in der Palette (vorhandene bleiben bearbeitbar) */
+export const MOLEKUEL_TYPEN: BlockTyp[] = ["molekuel"];
+export const REAKTION_TYPEN: BlockTyp[] = ["reaktionsgleichung"];
 export function istFaecherTyp(typ: string): boolean {
   return (FAECHER_TYPEN as string[]).includes(typ);
 }
@@ -588,6 +598,10 @@ export function leererBlock(typ: BlockTyp, materialId?: number): Block {
         start: {},
         frage: { frage: "", antwort: 0, toleranz: 0, einheit: "" },
       };
+    case "molekuel":
+      return leererMolekuel(b.id);
+    case "reaktionsgleichung":
+      return leereReaktion(b.id);
   }
 }
 
@@ -664,6 +678,12 @@ export function bloeckeZuText(bloecke: Block[]): string {
         break;
       case "simulation":
         teile.push(simulationText(b));
+        break;
+      case "molekuel":
+        teile.push(molekuelText(b));
+        break;
+      case "reaktionsgleichung":
+        teile.push(reaktionText(b));
         break;
       case "vokabeln":
         teile.push(`Vokabeln${b.titel ? `: ${b.titel}` : ""} (${b.links} – ${b.rechts})\n` + b.paare.map((x) => `- ${x.wort} = ${x.bedeutung}`).join("\n"));
@@ -981,6 +1001,9 @@ export const kiBlockSchema = z.discriminatedUnion("typ", [
     start: z.array(z.object({ name: z.string(), wert: z.number() })),
     frage: z.object({ frage: z.string(), antwort: z.number(), toleranz: z.number(), einheit: z.string() }),
   }),
+  // Schalter molekuel / reaktionsgleichung (lib/ki-bau.ts CHEMIE_TEXT): Prepped prüft Summenformel bzw. Ausgleichbarkeit selbst
+  molekuelKiSchema,
+  reaktionKiSchema,
 ]);
 
 export const kiSeiteSchema = z.object({
@@ -1082,6 +1105,12 @@ export function kiBloeckeUebernehmen(ki: KiSeite["bloecke"], alt: Block[], video
     if (k.typ === "simulation") {
       const sim = simulationAusKi(k);
       if (sim) aus.push(sim);
+      continue;
+    }
+    // Chemie: Molekül nur, wenn Atome und Summenformel zusammenpassen; Gleichung nur, wenn eindeutig ausgleichbar
+    if (k.typ === "molekuel" || k.typ === "reaktionsgleichung") {
+      const c = k.typ === "molekuel" ? molekuelAusKi(k, neueId()) : reaktionAusKi(k, neueId());
+      if (c) aus.push(c);
       continue;
     }
     const kandidat = { ...k, id: neueId() } as Block;
@@ -1218,6 +1247,10 @@ export function kiBlockSaeubern(b: Block): Block | null {
       return diagrammSaeubern(b);
     case "simulation":
       return simulationSaeubern(b);
+    case "molekuel":
+      return molekuelSaeubern(b);
+    case "reaktionsgleichung":
+      return reaktionSaeubern(b);
     default:
       return b;
   }

@@ -6,10 +6,11 @@ import TextEditor from "@/components/baukasten/TextEditor";
 import BildSuche from "@/components/baukasten/BildSuche";
 import { BlockAnzeige, type MaterialInfo } from "@/components/bloecke/BloeckeAnzeige";
 import { LayoutAbschnitt, LayoutAufklappen, LayoutRaster, LayoutSpalten, LayoutTabs } from "@/components/bloecke/Layouts";
-import { BLOCK_TYPEN, FAECHER_TYPEN, SIMULATION_TYPEN, KASTEN_ARTEN, KASTEN_NAME, KETTEN_ARTEN, KETTEN_NAME, LAYOUT_TYPEN, leererBlock, MATHE_TYPEN, SCHEMA_FORMEN, SCHEMA_NAME, type Block, type BlockTyp } from "@/lib/bloecke";
+import { BLOCK_TYPEN, FAECHER_TYPEN, MOLEKUEL_TYPEN, REAKTION_TYPEN, SIMULATION_TYPEN, KASTEN_ARTEN, KASTEN_NAME, KETTEN_ARTEN, KETTEN_NAME, LAYOUT_TYPEN, leererBlock, MATHE_TYPEN, SCHEMA_FORMEN, SCHEMA_NAME, type Block, type BlockTyp } from "@/lib/bloecke";
 import { LAYOUT_KOMPONENTEN } from "./umwandler";
 import { Vorhersage } from "@/components/bloecke/LernenInteraktiv";
 import { SIM_FACH_NAME, SIM_MODELLE, simModell, simStartwerte, type SimModell } from "@/lib/simulationen";
+import { MOLEKUEL_FELDER, molekuelDaten, molekuelFelderAufloesen, REAKTION_FELDER, reaktionFelder } from "./chemie-felder";
 
 /**
  * Puck-Konfiguration des Baukastens: alle Inhalts-Blöcke (lib/bloecke.ts) und die Layout-Blöcke.
@@ -374,6 +375,9 @@ const FELDER: Record<BlockTyp, Fields> = {
     start: startFeld(SIM_MODELLE[0]),
     frage: simFrageFeld(SIM_MODELLE[0]),
   },
+  // Schalter molekuel / reaktionsgleichung (lib/baukasten/chemie-felder.tsx)
+  molekuel: MOLEKUEL_FELDER,
+  reaktionsgleichung: REAKTION_FELDER,
   kreislauf: {
     titel: text("Titel"),
     kreis: janein("Kreislauf (nach dem letzten Schritt geht es von vorne los)?"),
@@ -533,6 +537,9 @@ function inhaltsKomponente(typ: BlockTyp, materialien: Record<number, MaterialIn
     ...(typ === "diagramm" ? { resolveFields: (data: { props: Props }) => diagrammFelder(fields, String(data.props.art)) } : {}),
     // Simulation: Startwerte und Beispiel-Frage passend zum gewählten Modell
     ...(typ === "simulation" ? { resolveFields: (data: { props: Props }) => simulationFelder(fields, String(data.props.modell)) } : {}),
+    // Chemie: Prüfung von Summenformel bzw. Gleichung mit dem aktuellen Stand; Vorlage füllt das Molekül
+    ...(typ === "molekuel" ? { resolveFields: molekuelFelderAufloesen(fields), resolveData: molekuelDaten } : {}),
+    ...(typ === "reaktionsgleichung" ? { resolveFields: (data: { props: Props }) => reaktionFelder(fields, data.props) } : {}),
     render: (props) => <BlockAnzeige b={alsBlock(typ, props)} materialien={materialien} />,
   };
 }
@@ -646,8 +653,18 @@ export function baukastenConfig(
     faecher = false,
     lernen = false,
     simulationen = false,
+    molekuel = false,
+    reaktion = false,
     bildSuche,
-  }: { mathe?: boolean; faecher?: boolean; /** Schalter lernen_interaktiv: „Erst raten“ in der Palette */ lernen?: boolean; /** Schalter simulationen: Gruppe „Simulation“ */ simulationen?: boolean; bildSuche?: BildSucheOption } = {},
+  }: {
+    mathe?: boolean;
+    faecher?: boolean;
+    /** Schalter lernen_interaktiv: „Erst raten“ in der Palette */ lernen?: boolean;
+    /** Schalter simulationen: Gruppe „Simulation“ */ simulationen?: boolean;
+    /** Schalter molekuel / reaktionsgleichung: Gruppe „Chemie“ mit dem jeweiligen Baustein */ molekuel?: boolean;
+    reaktion?: boolean;
+    bildSuche?: BildSucheOption;
+  } = {},
 ): Config {
   const components = {} as Record<PuckTyp, ComponentConfig>;
   for (const { typ } of BLOCK_TYPEN) components[typ] = inhaltsKomponente(typ, materialien, bildSuche);
@@ -662,6 +679,7 @@ export function baukastenConfig(
       ...(mathe ? { mathe: { title: "Mathe", components: MATHE_TYPEN } } : {}),
       faecher: { title: "Fächer", components: FAECHER_TYPEN, visible: faecher },
       simulation: { title: "Simulation", components: SIMULATION_TYPEN, visible: simulationen },
+      chemie: { title: "Chemie", components: [...(molekuel ? MOLEKUEL_TYPEN : []), ...(reaktion ? REAKTION_TYPEN : [])], visible: molekuel || reaktion },
       // ohne Schalter: die Mathe-Bausteine in keiner Gruppe – Puck sammelt sie unter „Weitere“, die bleibt verborgen
       other: { visible: false },
     },
