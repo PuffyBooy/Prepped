@@ -18,6 +18,8 @@ import { spracheAktuell } from "@/lib/sprache-server";
 import type { Sprache } from "@/lib/sprache";
 import { artName, datumMitZeitIn, TEXTE } from "../texte";
 import { naechsterSchrittDaten } from "@/lib/naechster-schritt-server";
+import { istBeta } from "@/lib/schalter";
+import { FokusRaster, FokusSitzung } from "@/components/ueben/FokusSitzung";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: TEXTE[await spracheAktuell()].set.titel, ...kiMeta(true) };
@@ -83,8 +85,10 @@ export default async function SetSeite({ params }: Props) {
   const fachName = set.fach ? (await fachNamen()).get(set.fach) : undefined;
   // Schalter naechster_schritt / selbst_einschaetzen: ein Vorschlag in der Ergebniskarte, Einschätzung vor dem Start
   const [schritt, einschaetzen] = baut ? [null, false] : await Promise.all([naechsterSchrittDaten(ich, { fach: set.fach ?? null, themen: set.themen }), schalterAn("selbst_einschaetzen", ich)]);
-  return (
-    <main className="seite" style={{ maxWidth: 820 }} {...KI_ATTR}>
+  // Schalter „fokus_sitzung“: Leiste neben den Aufgaben (nicht beim Bauen, nicht bei Zusammenfassungen ohne Aufgaben)
+  const fokus = !baut && set.bloecke.length > 0 && set.fokus !== ZUSAMMENFASSUNG && (await schalterAn("fokus_sitzung", ich)) ? await fokusDaten(set) : null;
+  const inhalt = (
+    <>
       <div className="reihe" style={{ justifyContent: "space-between", gap: 8 }}>
         <Link href="/uebungen" className="knopf geist klein">
           {t.zurueck}
@@ -104,7 +108,33 @@ export default async function SetSeite({ params }: Props) {
         einschaetzen={einschaetzen}
         versuche={versuche.map((v) => ({ id: v.id, richtig: v.richtig, gesamt: v.gesamt, note: v.note, wann: datumMitZeitIn(v.erstelltAm, sprache) }))}
       />
-      <TutorSeitenchat nutzer={ich} {...seitenchatKontext(set.fach && fachName ? { slug: set.fach, name: fachName } : null)} />
+    </>
+  );
+  const chat = <TutorSeitenchat nutzer={ich} {...seitenchatKontext(set.fach && fachName ? { slug: set.fach, name: fachName } : null)} />;
+  if (fokus)
+    return (
+      <main className="seite fokus-seite" {...KI_ATTR}>
+        <FokusSitzung thema={fokus.thema} hilfe={fokus.hilfe} beta={await istBeta("fokus_sitzung")}>
+          <FokusRaster>{inhalt}</FokusRaster>
+        </FokusSitzung>
+        {chat}
+      </main>
+    );
+  return (
+    <main className="seite" style={{ maxWidth: 820 }} {...KI_ATTR}>
+      {inhalt}
+      {chat}
     </main>
   );
+}
+
+/** Fokus-Sitzung: um welches Thema es geht („Fast geschafft“) und wohin „Kurz erklärt“ / „Leichtere Aufgabe“ führen */
+async function fokusDaten(set: SetZeile) {
+  const [f, slug] = (set.themen[0] ?? "").split("/");
+  const thema = set.themen.length === 1 && f && slug ? await themaLesen(f, slug).catch(() => null) : null;
+  const q = new URLSearchParams({ ...(set.fach ? { fach: set.fach } : {}), ...(thema ? { thema: thema.slug } : {}), schwierigkeit: "leicht" });
+  return {
+    thema: thema ? { id: thema.id, titel: thema.titel } : { id: `set:${set.id}`, titel: set.titel },
+    hilfe: { erklaert: thema ? `/${thema.fach}/${thema.slug}` : null, leichter: `/uebungen/neu?${q}` },
+  };
 }

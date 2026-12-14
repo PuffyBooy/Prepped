@@ -31,6 +31,23 @@ const abonnieren = (h: () => void) => {
   return () => hoerer.delete(h);
 };
 
+/**
+ * Der eine Platz für ein ungefragtes Angebot gilt auch für den Hinweis bei einer Fehlerserie (Schalter „fokus_sitzung“,
+ * components/ueben/FokusSitzung.tsx): Tipp-Angebot (eine Aufgabe hängt) und Fehlerserie (drei Aufgaben hintereinander
+ * daneben) stehen nie gleichzeitig da – wer zuerst kommt, hat den Platz.
+ */
+export function usePlatz() {
+  return useSyncExternalStore(abonnieren, () => platz, () => null);
+}
+export function platzNehmen(id: string): boolean {
+  if (platz !== null && platz !== id) return false;
+  if (platz !== id) platzSetzen(id);
+  return true;
+}
+export function platzFreigeben(id: string) {
+  if (platz === id) platzSetzen(null);
+}
+
 /** Tipp von Hand aufgedeckt, während das Angebot steht: das Angebot ist damit erledigt */
 export function angebotZurueckziehen(id: string) {
   if (platz !== id) return;

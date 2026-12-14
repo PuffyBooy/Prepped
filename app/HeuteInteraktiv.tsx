@@ -80,7 +80,7 @@ export function RevancheKarte({
 
   if (weg) return null;
   return (
-    <section ref={karte} className="heute-karte rv-karte" aria-label={t.titel} data-test="heute-revanche" data-stufe={rueck?.stufe ?? eintrag.stufe}>
+    <section ref={karte} id="heute-revanche" className="heute-karte rv-karte" aria-label={t.titel} data-test="heute-revanche" data-stufe={rueck?.stufe ?? eintrag.stufe}>
       <div className="heute-karte-kopf">
         <h2>
           {t.titel} {beta && <BetaAbzeichen />}

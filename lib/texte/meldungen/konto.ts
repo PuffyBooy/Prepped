@@ -49,6 +49,8 @@ export const EN: Record<string, string> = {
   "Der Klassen-Puls ist wieder an – du zählst auch wieder mit.": "The class pulse is on again – you're counted again too.",
   "Klassen-Puls aus: Du siehst ihn nicht mehr und wirst auch nicht mitgezählt.": "Class pulse off: you won't see it and won't be counted either.",
   "Ab und zu kommt wieder eine kurze Frage.": "Now and then you'll get a quick question again.",
+  // app/konto/wochenziel-aktionen.ts
+  "Das Wochenziel ist hier nicht verfügbar.": "The weekly goal isn't available here.",
   // app/konto/eltern-aktionen.ts
   "Das brauchst du nicht.": "You don't need this.",
   "Danke! Du kannst die KI-Funktionen nutzen.": "Thanks! You can use the AI features.",
