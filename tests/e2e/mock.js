@@ -156,6 +156,42 @@ function seiteJson(j, kopf) {
   if (klaeren) return klaeren;
   // Plan für „Stoff hochladen“ (vor den anderen Fällen: der Prompt nennt z. B. auch das heutige Datum)
   if (texte.includes('Ordne das Material in Themen und plane die Seiten.')) return planAntwort(texte);
+  // P165 (Probe-Matura, lib/probe-matura.ts): je Teil eine Anfrage. Teil 1: Quiz (3) + richtig/falsch (3) = 6 Punkte,
+  // dazu Lernkarten, die wegfallen; Teil 2: Angabe + Rechnen (2) + offene Frage (4) = 6 Punkte. Bewertung: 1+1+1 von 9.
+  // Prompts → mock-p165.json ({ teil1, teil2, bewertung })
+  if (texte.includes('Du stellst einen Teil einer Probe-Matura für') || texte.includes('offenen Antworten einer Probe-Matura')) {
+    const datei = __dirname + '/mock-p165.json';
+    let log = {};
+    try { log = JSON.parse(fs.readFileSync(datei, 'utf8')); } catch { log = {}; }
+    if (texte.includes('offenen Antworten einer Probe-Matura')) {
+      log.bewertung = texte.slice(0, 20000);
+      fs.writeFileSync(datei, JSON.stringify(log));
+      const nrn = [...texte.matchAll(/<antwort nr="(\d+)">/g)].map((m) => Number(m[1]));
+      return { antworten: nrn.map((nr) => ({ nr, kriterien: [{ name: 'Inhalt', punkte: 1, kommentar: 'P165 Ansatz stimmt.' }, { name: 'Vollständigkeit', punkte: 1, kommentar: 'P165 Begründung fehlt.' }, { name: 'Fachsprache', punkte: 1, kommentar: 'P165 ungenau.' }],
+        fehler: [], gesamteindruck: 'P165 Du hast die Idee, aber die Begründung fehlt.', verbessert: 'Die Ableitung ist positiv, also steigt f.' })) };
+    }
+    const zwei = texte.includes(', Teil 2 (');
+    log[zwei ? 'teil2' : 'teil1'] = texte.slice(0, 20000);
+    fs.writeFileSync(datei, JSON.stringify(log));
+    if (!zwei) return { titel: 'egal', beschreibung: 'Teil 1', hinweis: '', bloecke: [
+      { typ: 'quiz', titel: 'AN 1.3 – P165 Änderungsmaße', fragen: [
+        { frage: 'P165 Frage A: Was ist die mittlere Änderungsrate von $f(x)=x^2$ in $[0;2]$?', antworten: ['1', '2', '4', '0', '3', '8'], richtig: 1, erklaerung: '(4−0)/2 = 2' },
+        { frage: 'P165 Frage B: Was ist $f\'(1)$ für $f(x)=x^2$?', antworten: ['1', '2', '3'], richtig: 1, erklaerung: '2·1' },
+        { frage: 'P165 Frage C: Welche Einheit hat eine Geschwindigkeit?', antworten: ['m', 'm/s', 's'], richtig: 1, erklaerung: 'Weg durch Zeit' },
+      ] },
+      { typ: 'lernkarten', titel: 'P165 nicht erlaubt', karten: [{ vorne: 'x', hinten: 'y' }] },
+      { typ: 'richtigfalsch', titel: 'FA 2.1 – P165 Lineare Funktionen', aussagen: [
+        { aussage: 'P165 Aussage 1: k ist die Steigung.', richtig: true, erklaerung: '' },
+        { aussage: 'P165 Aussage 2: d ist die Steigung.', richtig: false, erklaerung: 'd ist der Abschnitt.' },
+        { aussage: 'P165 Aussage 3: Eine lineare Funktion hat immer eine Nullstelle.', richtig: false, erklaerung: 'Nicht, wenn k = 0 und d ≠ 0.' },
+      ] },
+    ] };
+    return { titel: 'egal', beschreibung: 'Teil 2', hinweis: '', bloecke: [
+      { typ: 'text', md: 'P165 Angabe: Ein Würfelspiel auf dem Schulfest.' },
+      { typ: 'rechnen', titel: 'WS 2.2 – P165 Würfelspiel', aufgaben: [{ frage: 'P165 Rechne {a} · {b}.', variablen: [{ name: 'a', min: 6, max: 6, schritt: 1 }, { name: 'b', min: 7, max: 7, schritt: 1 }], ergebnis: 'a*b', einheit: '', stellen: 0, loesung: '{=a*b}', tipps: [] }] },
+      { typ: 'erklaeren', titel: 'AN 3.3 – P165 Begründen', fragen: [{ frage: 'P165 Begründe, warum $f(x)=x^3+x$ streng monoton steigt.', muster: '$f\'(x)=3x^2+1>0$ für alle x, also steigt f streng monoton.' }] },
+    ] };
+  }
   // P109 (Etappe 14): Probeschularbeit zusammenstellen – fünf gemischte Aufgaben (12 Punkte), dazu Bausteine, die nicht hingehören
   if (texte.includes('Du stellst eine Probeschularbeit für')) {
     fs.writeFileSync(__dirname + '/mock-probe.json', JSON.stringify({ texte: texte.slice(0, 60000) }));

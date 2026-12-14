@@ -11,6 +11,7 @@ const PFADE: [pfad: string, schalter: string][] = [
   ["/uebungen/fehlerheft", "fehlerheft"],
   ["/uebungen/matura", "matura"],
   ["/uebungen/probeschularbeit", "probeschularbeit"],
+  ["/uebungen/probe-matura", "probe_matura"],
   ["/uebungen/notenrechner", "notenrechner"],
   ["/uebungen/dranbleiben", "tagesziel"],
   ["/formelsammlung", "formelsammlung"],

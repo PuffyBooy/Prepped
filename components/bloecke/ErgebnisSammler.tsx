@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { ergebnisseMelden } from "@/app/uebungen/aktionen";
-import { UebungsKontext, type UebungsErgebnis } from "./uebung-kontext";
+import { UebungsKontext, type Entwurf, type UebungsErgebnis } from "./uebung-kontext";
 
 /**
  * Sammelt die Ergebnisse der Übungen (z. B. alle Lücken nach „Prüfen“) und schickt sie gebündelt an den Server:
@@ -13,6 +13,7 @@ export default function ErgebnisSammler({
   weiter,
   pruefung,
   abgegeben,
+  entwurf,
   children,
 }: {
   quelle: string | null;
@@ -21,6 +22,8 @@ export default function ErgebnisSammler({
   weiter?: (e: UebungsErgebnis) => void;
   pruefung?: boolean;
   abgegeben?: boolean;
+  /** Eingaben bis zur Abgabe merken (Probe-Matura); fehlt es, merkt sich jede Übung ihre Eingaben selbst */
+  entwurf?: Entwurf;
   children: React.ReactNode;
 }) {
   const puffer = useRef<UebungsErgebnis[]>([]);
@@ -68,6 +71,6 @@ export default function ErgebnisSammler({
   );
 
   const kq = kiQuelle ?? quelle;
-  const wert = useMemo(() => ({ melden, pruefung, abgegeben, quelle: kq }), [melden, pruefung, abgegeben, kq]);
+  const wert = useMemo(() => ({ melden, pruefung, abgegeben, quelle: kq, entwurf }), [melden, pruefung, abgegeben, kq, entwurf]);
   return <UebungsKontext.Provider value={wert}>{children}</UebungsKontext.Provider>;
 }

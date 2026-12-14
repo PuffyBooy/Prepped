@@ -50,7 +50,7 @@ const MAX_MATERIAL = 60_000;
 const MAX_OFFEN = 3;
 
 /** Punkte je Teil einer Aufgabe (eine Quizfrage, eine Lücke, eine Rechnung …); Reihenfolge zählt als Ganzes */
-const PUNKTE: Partial<Record<BlockTyp, number>> = { quiz: 1, richtigfalsch: 1, lueckentext: 1, zuordnen: 1, vokabeln: 1, reihenfolge: 3, rechnen: 2, fehlersuche: 2, erklaeren: 4 };
+export const PUNKTE: Partial<Record<BlockTyp, number>> = { quiz: 1, richtigfalsch: 1, lueckentext: 1, zuordnen: 1, vokabeln: 1, reihenfolge: 3, rechnen: 2, fehlersuche: 2, erklaeren: 4 };
 
 export type ProbeAufgabe = { nr: number; blockId: string; typ: BlockTyp; titel: string; teile: number; proTeil: number; punkte: number };
 export type AufgabenErgebnis = {
@@ -66,8 +66,22 @@ export type AufgabenErgebnis = {
 };
 export type ProbeErgebnis = { aufgaben: AufgabenErgebnis[]; prozent: number; hinweis: string };
 
+/**
+ * Abweichungen bei der Abgabe für die Probe-Matura (lib/probe-matura.ts, art „matura“). Ohne Angaben: genau wie die
+ * Probeschularbeit (Note nach dem Prozent-Schlüssel, KI-Sperre kiSperrGrund).
+ */
+export type AbgabeOptionen = {
+  /** Darf die KI offene Antworten bewerten? null = ja, sonst der Grund */
+  sperre?: (ich: AktuellerNutzer) => Promise<string | null>;
+  /** System-Prompt für die Bewertung offener Antworten und Zweck für die Kosten */
+  bewertungSystem?: string;
+  zweck?: string;
+  /** Note selbst berechnen; extra kommt zusätzlich ins Ergebnis */
+  benoten?: (aufgaben: AufgabenErgebnis[], probeAufgaben: ProbeAufgabe[]) => { note: number; extra: Record<string, unknown> };
+};
+
 /** Teile einer Aufgabe – genau so gezählt wie die Bausteine im Browser melden (components/bloecke) */
-function teileVon(b: Block): number {
+export function teileVon(b: Block): number {
   switch (b.typ) {
     case "quiz":
       return b.fragen.filter((f) => f.frage.trim() && f.antworten.length >= 2).length;
@@ -151,7 +165,7 @@ export async function probenLesen(userId: string) {
     })
     .from(probeschularbeit)
     .innerJoin(uebungsset, eq(uebungsset.id, probeschularbeit.setId))
-    .where(eq(probeschularbeit.userId, userId))
+    .where(and(eq(probeschularbeit.userId, userId), eq(probeschularbeit.art, "schularbeit")))
     .orderBy(desc(probeschularbeit.erstelltAm))
     .limit(30);
 }
@@ -161,7 +175,7 @@ export async function vorigeProbe(userId: string, fach: string, vorId: number) {
   const [p] = await db
     .select({ id: probeschularbeit.id, punkte: probeschularbeit.punkte, maxPunkte: probeschularbeit.maxPunkte, note: probeschularbeit.note })
     .from(probeschularbeit)
-    .where(and(eq(probeschularbeit.userId, userId), eq(probeschularbeit.fach, fach), eq(probeschularbeit.status, "abgegeben"), ne(probeschularbeit.id, vorId)))
+    .where(and(eq(probeschularbeit.userId, userId), eq(probeschularbeit.fach, fach), eq(probeschularbeit.art, "schularbeit"), eq(probeschularbeit.status, "abgegeben"), ne(probeschularbeit.id, vorId)))
     .orderBy(desc(probeschularbeit.abgegebenAm))
     .limit(1);
   return p ?? null;
@@ -310,7 +324,7 @@ const bewertungSchema = z.object({
   ),
 });
 
-const BEWERTUNG_SYSTEM = `Du bist eine erfahrene, freundliche Lehrkraft (Österreich, AHS/BHS) und korrigierst die offenen Antworten einer Probeschularbeit. Zu jeder Antwort bekommst du die Frage und die Musterlösung.
+export const BEWERTUNG_SYSTEM = `Du bist eine erfahrene, freundliche Lehrkraft (Österreich, AHS/BHS) und korrigierst die offenen Antworten einer Probeschularbeit. Zu jeder Antwort bekommst du die Frage und die Musterlösung.
 Für JEDE Antwort (gleiche nr):
 - kriterien: genau diese drei, in dieser Reihenfolge – ${KRITERIEN.join(", ")} – je punkte 0–3 (0 = nicht erfüllt, 1 = ansatzweise, 2 = überwiegend, 3 = vollständig) und ein kurzer kommentar (1 Satz, Deutsch). Inhalt: stimmt es fachlich? Vollständigkeit: ist alles Wichtige der Musterlösung drin? Fachsprache: passende Fachbegriffe, verständlich formuliert. Eigene Worte und andere Reihenfolge sind kein Abzug. Eine leere oder unpassende Antwort bekommt überall 0.
 - fehler: die wichtigsten falschen Stellen (höchstens 5), original = wörtlich aus der Antwort, korrektur = richtig, erklaerung = ein Satz, art = Art des Fehlers.
@@ -337,7 +351,7 @@ const meldungSchema = z
  * Abgabe: Punkte je Aufgabe, offene Antworten durch die KI, Note nach dem Schlüssel; Falsches ins Fehlerheft;
  * zählt fürs Tagesziel. Gibt die Note zurück (oder einen Fehlertext).
  */
-export async function probeAbgeben(ich: AktuellerNutzer, id: number, roh: unknown, dauerSek: number): Promise<{ ok: boolean; text: string; note?: number }> {
+export async function probeAbgeben(ich: AktuellerNutzer, id: number, roh: unknown, dauerSek: number, opt: AbgabeOptionen = {}): Promise<{ ok: boolean; text: string; note?: number }> {
   const g = meldungSchema.safeParse(roh);
   if (!g.success) return { ok: false, text: "Die Abgabe war unvollständig. Bitte nochmal abgeben." };
   const p = await probeLesen(ich.id, id);
@@ -364,11 +378,11 @@ export async function probeAbgeben(ich: AktuellerNutzer, id: number, roh: unknow
   let hinweis = "";
   const zuBewerten = offene.filter((o) => o.antwort.length >= 3);
   if (zuBewerten.length) {
-    const grund = await bewertungSperre(ich);
+    const grund = await (opt.sperre ?? bewertungSperre)(ich);
     if (grund) hinweis = `Offene Antworten nicht bewertet: ${grund}`;
     else {
       try {
-        for (const [k, v] of await offeneBewerten(ich, zuBewerten)) korrekturen.set(k, v);
+        for (const [k, v] of await offeneBewerten(ich, zuBewerten, opt.bewertungSystem, opt.zweck)) korrekturen.set(k, v);
       } catch (err) {
         console.error("[probeschularbeit-bewerten]", err);
         hinweis = "Die KI war gerade nicht erreichbar – offene Antworten zählen diesmal mit 0 Punkten.";
@@ -417,9 +431,10 @@ export async function probeAbgeben(ich: AktuellerNutzer, id: number, roh: unknow
   const punkte = aufgaben.reduce((s, x) => s + x.punkte, 0);
   const max = p.probe.maxPunkte || aufgaben.reduce((s, x) => s + x.max, 0);
   const schluessel = schluesselOderStandard(p.probe.schluessel);
-  const note = noteAusPunkten(punkte, max, schluessel) ?? 5;
+  const eigen = opt.benoten?.(aufgaben, p.aufgaben);
+  const note = eigen ? eigen.note : (noteAusPunkten(punkte, max, schluessel) ?? 5);
   const dauer = Math.max(0, Math.min(Math.round(dauerSek), p.probe.minuten * 60 + 120));
-  const ergebnis: ProbeErgebnis = { aufgaben, prozent: max ? Math.round((punkte / max) * 100) : 0, hinweis };
+  const ergebnis: ProbeErgebnis = { aufgaben, prozent: max ? Math.round((punkte / max) * 100) : 0, hinweis, ...(eigen?.extra ?? {}) };
 
   await db
     .update(probeschularbeit)
@@ -467,7 +482,7 @@ async function bewertungSperre(ich: AktuellerNutzer): Promise<string | null> {
   return null;
 }
 
-async function offeneBewerten(ich: AktuellerNutzer, liste: { schluessel: number; frage: string; muster: string; antwort: string }[]): Promise<Map<number, Korrektur>> {
+async function offeneBewerten(ich: AktuellerNutzer, liste: { schluessel: number; frage: string; muster: string; antwort: string }[], system = BEWERTUNG_SYSTEM, zweck = "probeschularbeit_bewerten"): Promise<Map<number, Korrektur>> {
   const e = await tutorEinstellungenLesen();
   const client = new Anthropic({ apiKey: await kiApiKey(), maxRetries: 1, timeout: 120_000 });
   const inhalt = liste
@@ -477,20 +492,20 @@ async function offeneBewerten(ich: AktuellerNutzer, liste: { schluessel: number;
     .stream({
       model: e.modell,
       max_tokens: 8000,
-      system: BEWERTUNG_SYSTEM,
+      system,
       messages: [{ role: "user", content: `Kriterien: ${KRITERIEN.join(" | ")}\n\n${inhalt}` }],
       output_config: { effort: "low", format: zodOutputFormat(bewertungSchema) },
     })
     .finalMessage();
   await db.insert(kiNutzung).values({
     userId: ich.id,
-    zweck: "probeschularbeit_bewerten",
+    zweck,
     modell: r.model,
     eingabeTokens: r.usage.input_tokens + (r.usage.cache_read_input_tokens ?? 0) + (r.usage.cache_creation_input_tokens ?? 0),
     ausgabeTokens: r.usage.output_tokens,
     kostenMikro: kostenMikro(r.model, r.usage),
   });
-  void kiKostenMelden(ich, "probeschularbeit_bewerten", kostenMikro(r.model, r.usage));
+  void kiKostenMelden(ich, zweck, kostenMikro(r.model, r.usage));
   if (r.stop_reason === "refusal") throw new Error("abgelehnt");
   const g = bewertungSchema.safeParse(JSON.parse(r.content.map((x) => (x.type === "text" ? x.text : "")).join("")));
   if (!g.success) throw new Error("Antwort der KI unvollständig");

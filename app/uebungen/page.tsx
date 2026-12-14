@@ -40,7 +40,7 @@ export default async function UebungenSeite() {
   const fachName = (slug: string) => faecher.find((f) => f.slug === slug)?.name ?? slug;
   const zuletzt = await zuletztGelernt(ich.id, await faecherLesen(await inhaltOptionen(ich)), 6);
   // Etappe 14: Probeschularbeit, Notenrechner, Dranbleiben – nur mit Schalter (lib/schalter.ts)
-  const [probeAn, rechnerAn, zielAn] = await Promise.all([funktionAn("probeschularbeit"), funktionAn("notenrechner"), funktionAn("tagesziel")]);
+  const [probeAn, rechnerAn, zielAn, pmAn] = await Promise.all([funktionAn("probeschularbeit"), funktionAn("notenrechner"), funktionAn("tagesziel"), funktionAn("probe_matura")]);
   const stand = zielAn ? await dranbleibenStand(ich.id) : null;
 
   return (
@@ -86,6 +86,17 @@ export default async function UebungenSeite() {
               {t.probeTitel} {plus.plus.probetest && <PlusAbzeichen titel={plus.titel} />} <BetaAbzeichen />
             </b>
             <span>{t.probeText}</span>
+          </Link>
+        )}
+        {pmAn && (
+          <Link href="/uebungen/probe-matura" className="uebung-kachel" data-test="einstieg-probe-matura">
+            <span className="uebung-kachel-symbol" aria-hidden>
+              <Ikon name="matura" />
+            </span>
+            <b>
+              {t.pmTitel} <BetaAbzeichen />
+            </b>
+            <span>{t.pmText}</span>
           </Link>
         )}
         {rechnerAn && (
