@@ -1,7 +1,5 @@
 -- Ausbau interaktives Lernen (14.12.2026): Paket C/D, Bilder-Quiz/Antippstellen, „App arbeitet mit dir“ 3, 5–9, 12–14.
--- Jeder Teil hängt seine Änderungen unten an (getrennt mit der Breakpoint-Zeile von Drizzle). Snapshot kommt beim Zusammenführen.
-SELECT 1;
---> statement-breakpoint
+-- Nur der Teil „Lehrkräfte“ braucht neue Daten: Klassen-Puls im Konto ausschaltbar, Antworten je Aufgabe (Stolperstellen).
 -- Teil „lehrer“ (klassen_puls, lehrer_live, stolperstellen): Klassen-Puls im Konto ausschaltbar, Antworten je Aufgabe
 ALTER TABLE "user" ADD COLUMN "klassen_puls_aus" boolean DEFAULT false NOT NULL;
 --> statement-breakpoint
