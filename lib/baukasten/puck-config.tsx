@@ -4,7 +4,7 @@ import type { ReactElement, ReactNode } from "react";
 import type { ComponentConfig, Config, CustomField, Field, Fields, SlotComponent } from "@puckeditor/core";
 import TextEditor from "@/components/baukasten/TextEditor";
 import BildSuche from "@/components/baukasten/BildSuche";
-import AntippStellenFeld from "@/components/baukasten/AntippStellenFeld";
+import { AntippStellenAusPuck } from "@/components/baukasten/AntippStellenFeld";
 import { BlockAnzeige, type MaterialInfo } from "@/components/bloecke/BloeckeAnzeige";
 import { LayoutAbschnitt, LayoutAufklappen, LayoutRaster, LayoutSpalten, LayoutTabs } from "@/components/bloecke/Layouts";
 import { BILDER_TYPEN, BLOCK_TYPEN, FAECHER_TYPEN, SIMULATION_TYPEN, type AntippStelle, KASTEN_ARTEN, KASTEN_NAME, KETTEN_ARTEN, KETTEN_NAME, LAYOUT_TYPEN, leererBlock, MATHE_TYPEN, SCHEMA_FORMEN, SCHEMA_NAME, type Block, type BlockTyp } from "@/lib/bloecke";
@@ -398,7 +398,7 @@ const FELDER: Record<BlockTyp, Fields> = {
         { label: "Begriffe den Nummern zuordnen", value: "zuordnen" },
       ],
     },
-    stellen: stellenFeld(undefined),
+    stellen: stellenFeld({}),
   },
   // Schalter bilder_quiz: Bild-Felder kommen in inhaltsKomponente dazu (Auswahl aus dem Material, Bildsuche)
   bilder_quiz: {
@@ -552,12 +552,13 @@ function bildWahlFeld(label: string, alle: MaterialInfo[], suche?: BildSucheOpti
   };
 }
 
-/** Antippstellen: Punkte auf dem gewählten Bild setzen/verschieben, Liste zum Bearbeiten (AntippStellenFeld) */
-function stellenFeld(m: MaterialInfo | undefined): CustomField<AntippStelle[] | undefined> {
+/** Antippstellen: Punkte auf dem gewählten Bild setzen/verschieben, Liste zum Bearbeiten (AntippStellenFeld).
+ * Das Bild holt sich das Feld selbst aus dem gewählten Baustein (materialId) – resolveFields kam hier nicht zuverlässig an. */
+function stellenFeld(materialien: Record<number, MaterialInfo>): CustomField<AntippStelle[] | undefined> {
   return {
     type: "custom",
     label: "Antippstellen",
-    render: ({ value, onChange, readOnly, name }): ReactElement => <AntippStellenFeld value={value ?? []} onChange={onChange} readOnly={readOnly} name={name} m={m} />,
+    render: ({ value, onChange, readOnly, name }): ReactElement => <AntippStellenAusPuck value={value ?? []} onChange={onChange} readOnly={readOnly} name={name} materialien={materialien} />,
   };
 }
 
@@ -660,7 +661,11 @@ function inhaltsKomponente(typ: BlockTyp, materialien: Record<number, MaterialIn
     };
   if (typ === "bild" && bildSuche) fields.materialId = bildFeld(alle, bildSuche) as Field;
   // Bilder-Bausteine: nur Bilder zur Auswahl, Bildsuche (freie_bilder), Punkte auf dem gewählten Bild
-  if (typ === "bild_antippen") fields.materialId = bildWahlFeld("Bild", alle, bildSuche) as Field;
+  if (typ === "bild_antippen") {
+    fields.materialId = bildWahlFeld("Bild", alle, bildSuche) as Field;
+    // der Stellen-Editor zeigt das gewählte Bild
+    fields.stellen = stellenFeld(materialien) as Field;
+  }
   if (typ === "bilder_quiz") fields.fragen = bilderFragenFeld(alle, bildSuche);
   return {
     label: name,
@@ -670,8 +675,6 @@ function inhaltsKomponente(typ: BlockTyp, materialien: Record<number, MaterialIn
     ...(typ === "diagramm" ? { resolveFields: (data: { props: Props }) => diagrammFelder(fields, String(data.props.art)) } : {}),
     // Simulation: Startwerte und Beispiel-Frage passend zum gewählten Modell
     ...(typ === "simulation" ? { resolveFields: (data: { props: Props }) => simulationFelder(fields, String(data.props.modell)) } : {}),
-    // Bild mit Antippstellen: der Stellen-Editor zeigt das gewählte Bild
-    ...(typ === "bild_antippen" ? { resolveFields: (data: { props: Props }) => ({ ...fields, stellen: stellenFeld(materialien[Number(data.props.materialId)]) as Field }) } : {}),
     render: (props) => {
       const b = alsBlock(typ, props);
       const fehlt = (props.puck as { isEditing?: boolean } | undefined)?.isEditing ? fehlendeAltTexte(b) : [];

@@ -9,6 +9,7 @@
  * Koordinaten in Prozent, damit die Punkte bei jeder Bildgröße passen.
  */
 import "@/components/bloecke/bilder.css";
+import { createUsePuck } from "@puckeditor/core";
 import { useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { ANTIPP_RADIUS, hatPosition, type AntippStelle } from "@/lib/bloecke";
 import type { MaterialInfo } from "@/components/bloecke/BloeckeAnzeige";
@@ -16,6 +17,14 @@ import type { MaterialInfo } from "@/components/bloecke/BloeckeAnzeige";
 type Props = { value: AntippStelle[]; onChange: (v: AntippStelle[]) => void; readOnly?: boolean; name: string; m?: MaterialInfo };
 
 const runden = (n: number) => Math.round(Math.min(100, Math.max(0, n)) * 10) / 10;
+
+const usePuck = createUsePuck();
+
+/** Im Baukasten: das Bild kommt aus dem gerade gewählten Baustein (materialId) */
+export function AntippStellenAusPuck({ materialien, ...rest }: Omit<Props, "m"> & { materialien: Record<number, MaterialInfo> }) {
+  const materialId = usePuck((s) => Number((s.selectedItem?.props as { materialId?: unknown } | undefined)?.materialId) || 0);
+  return <AntippStellenFeld {...rest} m={materialId ? materialien[materialId] : undefined} />;
+}
 
 export default function AntippStellenFeld({ value, onChange, readOnly, name, m }: Props) {
   const stellen = value;
@@ -72,7 +81,11 @@ export default function AntippStellenFeld({ value, onChange, readOnly, name, m }
     zug.current = null;
     if (z?.bewegt && zieh) {
       setze(zieh.i, { x: zieh.x, y: zieh.y });
+      // den Klick nach dem Ziehen schlucken (kommt er nicht, gleich wieder frei)
       klickSperre.current = true;
+      setTimeout(() => {
+        klickSperre.current = false;
+      }, 0);
     }
     setZieh(null);
   };

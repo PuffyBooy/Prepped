@@ -386,7 +386,11 @@ function UebenZuordnen({ id, stellen, m, alt }: { id: string; stellen: Gesetzt[]
     zug.current = null;
     setZiehen(null);
     if (!z?.bewegt) return;
+    // den Klick direkt nach dem Ziehen schlucken – fällt er weg (Begriff ist schon vergeben und weg), gleich wieder frei
     klickSperre.current = true;
+    setTimeout(() => {
+      klickSperre.current = false;
+    }, 0);
     const ziel = document.elementsFromPoint(e.clientX, e.clientY).find((el) => el instanceof HTMLElement && el.dataset.stelle !== undefined && wurzel.current?.contains(el)) as HTMLElement | undefined;
     if (ziel) zuordnen(Number(ziel.dataset.stelle), z.j);
   };

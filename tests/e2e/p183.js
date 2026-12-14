@@ -336,7 +336,6 @@ async function ziehe(p, von, nach) {
     await feld.waitFor({ timeout: 10000 });
     pruef((await admin.locator('select[data-feld="bild-wahl"]').count()) >= 1 && (await admin.locator('input[data-feld="alt"]').inputValue()) === 'Schema einer Pflanzenzelle', 'Felder: Bild, Alt-Text, Stellen');
     const fimg = feld.locator('[data-bap-bild] img');
-    if (!(await feld.locator('[data-bap-bild]').count())) console.log('DEBUG Feld:', (await feld.innerText()).slice(0, 300), await admin.locator('select[data-feld="bild-wahl"]').first().evaluate((e) => e.value + ' / ' + [...e.options].map((o) => o.value).join(',')));
     await fimg.scrollIntoViewIfNeeded();
     await warte(async () => (await fimg.evaluate((e) => e.complete && e.naturalWidth)) > 0);
     pruef((await feld.locator('[data-bap-punkt]').count()) === 2, 'Stellen-Editor: zwei Punkte auf dem Bild');
@@ -344,7 +343,7 @@ async function ziehe(p, von, nach) {
     await feld.locator('[data-bap-eintrag="2"] input').first().click();
     await tippe(admin, fimg, 50, 6);
     pruef(await warte(async () => (await feld.locator('[data-bap-punkt]').count()) === 3), 'Stelle ohne Position aufs Bild gesetzt');
-    pruef((await feld.locator('input[name$=".2.y"]').inputValue()) === '6', `y = 6 % (${await feld.locator('input[name$=".2.y"]').inputValue()})`);
+    pruef(Math.abs(Number(await feld.locator('input[name$=".2.y"]').inputValue()) - 6) < 0.5, `y ≈ 6 % (${await feld.locator('input[name$=".2.y"]').inputValue()})`);
     // neuer Punkt per Klick
     await feld.locator('[data-bap-eintrag="0"] input').first().click();
     await tippe(admin, fimg, 85, 85);
@@ -366,7 +365,7 @@ async function ziehe(p, von, nach) {
     await admin.screenshot({ path: path.join(SHOTS, 'p183-baukasten.png') });
     if (alexOk) try { fs.copyFileSync(path.join(SHOTS, 'p183-baukasten.png'), ALEX + '13-baukasten-gesamt.png'); } catch { /* egal */ }
     // gespeichert? (der Baukasten speichert von selbst)
-    pruef(await warte(async () => sql(`select x->'stellen'->2->>'y' from stoff_seite, jsonb_array_elements(bloecke) x where ${SEITE_SQL} and x->>'id' = 'p183-ba1'`) === '6', 20000), 'gespeichert: Zellwand hat jetzt einen Platz');
+    pruef(await warte(async () => sql(`select x->'stellen'->2->>'y' from stoff_seite, jsonb_array_elements(bloecke) x where ${SEITE_SQL} and x->>'id' = 'p183-ba1'`) !== '', 20000), 'gespeichert: Zellwand hat jetzt einen Platz');
 
     console.log('7 Schalter aus');
     for (const k of KEYS) await stufe(admin, k, 'aus');

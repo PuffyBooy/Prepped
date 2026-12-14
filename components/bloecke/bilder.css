@@ -159,7 +159,7 @@
 .bap-eintrag { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
 .bap-eintrag.aktiv { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .bap-zeile { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.bap-zeile input[type="number"] { width: 70px; }
+.bap-zeile input[type="number"] { width: 84px; padding-inline: 8px; }
 .bap-warnung { color: var(--warn); font-weight: 600; }
 .bap-bildwahl img { max-width: 100%; max-height: 90px; border-radius: 8px; border: 1px solid var(--line); }
 
