@@ -32,7 +32,9 @@ async function mailAn(adresse, ab) {
 }
 async function neu(b, opt = {}) {
   const { dunkel, ...rest } = opt;
-  const ctx = await b.newContext({ viewport: { width: 1360, height: 900 }, deviceScaleFactor: 2, ...(dunkel ? { colorScheme: 'dark' } : {}), ...rest });
+  // eigene IP für die Registrier-Bremse (10 pro 15 Minuten und IP, lib/versuchsbremse.ts) – andere Tests im selben Lauf
+  // registrieren schon von 127.0.0.1 (wie p50)
+  const ctx = await b.newContext({ viewport: { width: 1360, height: 900 }, deviceScaleFactor: 2, extraHTTPHeaders: { 'x-real-ip': '198.51.100.167' }, ...(dunkel ? { colorScheme: 'dark' } : {}), ...rest });
   await ctx.addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: B }, ...(dunkel ? [{ name: 'farbmodus', value: 'dark', url: B }] : [])]);
   const p = await ctx.newPage();
   p.__fehler = [];
