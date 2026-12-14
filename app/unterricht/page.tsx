@@ -25,6 +25,10 @@ import { fachStil } from "@/lib/stile/faecher";
 import { heuteInWien } from "@/lib/zeit";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { abstandEn, TEXTE, zeitText } from "./sprachtexte";
+import LehrerLive, { LiveZaehler } from "@/components/lehrer/LehrerLive";
+import { StolperHinweis } from "@/components/lehrer/Stolperstellen";
+import { liveStand } from "@/lib/lehrer-live";
+import { stolperstellenDerKurse } from "@/lib/stolperstellen";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: TEXTE[await spracheAktuell()].start.meta };
@@ -119,9 +123,17 @@ export default async function UnterrichtSeite() {
   ].filter((w) => pfadAn(w.href, an)) as { href: string; text: string; ikon: IkonName; rechts?: string }[];
 
   const naechste = (kursId: number) => termine.find((p) => p.kursId === kursId);
+  // Ausbau interaktiv: „arbeiten gerade“ je Kurs und neue Einreichungen ohne Neuladen (lehrer_live), EIN Hinweis auf die
+  // schlimmste Stolperstelle (stolperstellen; nicht neben der Einrichtungs-Kette – höchstens ein Hinweis pro Seite)
+  const [live, stolper] = await Promise.all([
+    an.includes("lehrer_live") ? liveStand(ich) : null,
+    an.includes("stolperstellen") && !kette && kurse.length <= MAX_KURSE_MIT_ZAHLEN ? stolperstellenDerKurse(kurse.filter((k) => echteKurse.some((e) => e.id === k.id)), sprache) : [],
+  ]);
+  const stolperTop = [...stolper].sort((a, b) => b.prozent - a.prozent || b.antworten - a.antworten)[0];
+  const themenTitel = live ? Object.fromEntries(faecher.flatMap((f) => f.themen.map((x) => [x.id, x.titel] as const))) : {};
   const wocheTitel = bald.length && bald.every((p) => tageBis(p.datum, heute) <= 7) ? t.dieseWoche : t.zweiWochen;
 
-  return (
+  const inhalt = (
     <main className="seite la-seite">
       <header className="la-skopf">
         <div>
@@ -173,6 +185,8 @@ export default async function UnterrichtSeite() {
         </section>
       )}
 
+      {stolperTop && <StolperHinweis d={{ ...stolperTop, kurs: kursName.get(stolperTop.kursId) }} />}
+
       <div className="la-u-raster">
         <div className="la-u-haupt">
           <section className="la-abschnitt" id="kurse">
@@ -217,6 +231,7 @@ export default async function UnterrichtSeite() {
                       {u && t.kursZahlen(u.schueler.length, u.blaetter.length)}
                       {ich.rolle === "admin" ? ` · ${k.lehrkraefte.map((l) => l.name).join(", ") || t.ohneLehrkraft}` : ""}
                     </div>
+                    {live && <LiveZaehler kursId={k.id} />}
                     {p && (
                       <div className="la-naechst">
                         <span className="abz la-gold">{abstand(p.datum)}</span>
@@ -454,5 +469,12 @@ export default async function UnterrichtSeite() {
         </aside>
       </div>
     </main>
+  );
+  return live ? (
+    <LehrerLive start={live} themen={themenTitel}>
+      {inhalt}
+    </LehrerLive>
+  ) : (
+    inhalt
   );
 }

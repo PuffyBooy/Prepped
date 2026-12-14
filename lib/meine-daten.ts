@@ -48,6 +48,7 @@ import {
   dranbleiben,
   schreibversuch,
   erklaerVersuch,
+  aufgabeAntwort,
   challenge,
   challengeErgebnis,
   gruppenAnfrage,
@@ -103,6 +104,7 @@ export async function meineDatenSammeln(userId: string) {
       bildFarbe: user.bildFarbe,
       profilRahmen: user.profilRahmen,
       lernenZeigen: user.lernenZeigen,
+      klassenPulsAus: user.klassenPulsAus,
       baukastenModus: user.baukastenModus,
       tester: user.tester,
       zweiFaktorAktiv: user.twoFactorEnabled,
@@ -287,6 +289,8 @@ export async function meineDatenSammeln(userId: string) {
     dranbleiben: (await db.select().from(dranbleiben).where(eq(dranbleiben.userId, userId))).map((d) => ({ zielArt: d.zielArt, zielMenge: d.zielMenge, lernplaene: d.lernplaene, geaendert: d.aktualisiertAm }))[0] ?? null,
     // „Erklär's mir zurück“ (lib/erklaer-zurueck.ts): eigene Erklärungen, Abdeckung und Rückmeldung der KI
     erklaerVersuche: (await db.select().from(erklaerVersuch).where(eq(erklaerVersuch.userId, userId))).map((v) => ({ thema: v.themaId, fach: v.fach, text: v.text, abdeckung: v.abdeckung, rueckmeldung: v.ergebnis, wann: v.erstelltAm })),
+    // Ausbau interaktiv (lib/aufgaben-antworten.ts): je Aufgabe nur richtig/falsch beim ersten Versuch und die Fehlerart
+    aufgabenAntworten: (await db.select().from(aufgabeAntwort).where(eq(aufgabeAntwort.userId, userId))).map((a) => ({ quelle: a.quelle, baustein: a.blockId, nr: a.nr, thema: a.themaId, richtigBeimErstenVersuch: a.richtig, fehlerart: a.fehlerart, versuche: a.versuche, erstmals: a.erstelltAm, zuletzt: a.zuletztAm })),
     schreibversuche: (await db.select().from(schreibversuch).where(eq(schreibversuch.userId, userId))).map((v) => ({ quelle: v.quelle, text: v.text, korrektur: v.ergebnis, punkte: v.punkte, maxPunkte: v.maxPunkte, wann: v.erstelltAm })),
     // Gruppen: Challenges, Einladungen über den Benutzernamen, Weitergabe-Links
     challengeErgebnisse: await db

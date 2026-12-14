@@ -22,6 +22,12 @@ import type { AktuellerNutzer } from "@/lib/session";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { TEXTE } from "./texte";
 import { zeitText } from "../sprachtexte";
+import LehrerLive, { LiveZaehler } from "@/components/lehrer/LehrerLive";
+import Stolperstellen from "@/components/lehrer/Stolperstellen";
+import SchalterBeta from "@/components/SchalterBeta";
+import { aktiveJeKurs, einreichungStand } from "@/lib/lehrer-live";
+import { schalterAn } from "@/lib/schalter";
+import { stolperstellenDerKurse } from "@/lib/stolperstellen";
 
 /**
  * Ein Kurs (Fach × Klasse): Stoff zuweisen, Aufgabenblätter, Prüfungen, Schüler, Einstellungen.
@@ -57,6 +63,14 @@ export default async function KursInhalt({ ich, kursId, admin = false }: { ich: 
   const mitteilungen = await mitteilungenLesen([kursId], 60);
   const lkName = new Map(lehrkraefte.map((l) => [l.id, l.name]));
   const zugewiesen = new Set(k.themen);
+  // Ausbau interaktiv: „arbeiten gerade“ (lehrer_live) und Stolperstellen (stolperstellen) – Schalter aus = wie vorher
+  const [liveAn, stolperAn] = await Promise.all([schalterAn("lehrer_live", ich), schalterAn("stolperstellen", ich)]);
+  const [live, einreichungen, stolper] = await Promise.all([
+    liveAn ? aktiveJeKurs([k]) : null,
+    liveAn ? einreichungStand(ich) : null,
+    stolperAn ? stolperstellenDerKurse([k], sprache) : [],
+  ]);
+  const themenTitel = Object.fromEntries(faecher.flatMap((f) => f.themen.map((x) => [x.id, x.titel] as const)));
 
   const eintrag = (t: { id: string; titel: string; datum?: string }, fachName: string): StoffEintrag => {
     const info = infos.get(t.id);
@@ -109,6 +123,11 @@ export default async function KursInhalt({ ich, kursId, admin = false }: { ich: 
             {t.zeile(schueler.length, k.lehrkraefte.map((l) => l.name).join(", ") || t.nochKeine)}
           </span>
         </p>
+        {live && (
+          <LehrerLive start={{ ...einreichungen!, kurse: live }} themen={themenTitel}>
+            <LiveZaehler kursId={k.id} leer />
+          </LehrerLive>
+        )}
         <Link href={`/unterricht/kurs/${k.id}/vorschau`} className="knopf geist klein" style={{ justifySelf: "start" }}>
           <Ikon name="ueben" groesse={15} />
           {t.soSiehts}
@@ -129,6 +148,8 @@ export default async function KursInhalt({ ich, kursId, admin = false }: { ich: 
           )}
         </div>
       )}
+
+      {stolper.length > 0 && <Stolperstellen stellen={stolper} kiAn={!ich.demo && !ich.ansichtVon} beta={<SchalterBeta schalter="stolperstellen" />} />}
 
       <SprungReiter
         label={t.bereiche}

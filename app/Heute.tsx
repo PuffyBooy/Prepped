@@ -36,6 +36,8 @@ import { heuteInWien } from "@/lib/zeit";
 import { faelligZahl } from "@/lib/fehler-training";
 import { TEXTE as TRAINING_TEXTE } from "./uebungen/fehlerheft/training/texte";
 import { datumKurzIn, HEUTE_TEXTE } from "./heute-texte";
+import KlassenPuls from "@/components/lehrer/KlassenPuls";
+import { pulsAnzeige } from "@/lib/klassen-puls";
 
 const TAG = (sprache: Sprache) => new Intl.DateTimeFormat(SPRACHEN[sprache].intl, { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Vienna" });
 const KURZ = (sprache: Sprache) => new Intl.DateTimeFormat(SPRACHEN[sprache].intl, { weekday: "short", day: "numeric", month: "numeric", timeZone: "Europe/Vienna" });
@@ -175,6 +177,8 @@ async function FuerSchueler({ ich, oben, app, sprache }: { ich: AktuellerNutzer;
     ich.ansichtVon ? 0 : schalterAn("fehler_training", ich).then((an) => (an ? faelligZahl(ich.id) : 0)),
   ]);
   const jetzt = jetztMs();
+  // Ausbau interaktiv (Schalter „klassen_puls“): „12 aus deiner Klasse haben heute schon für Mathe geübt.“
+  const puls = await pulsAnzeige(ich, (await faecherUndPruefungen)[0]);
   const kommend = aufteilen(pruefungen).kommend.slice(0, 4);
   const offen = blaetter
     .filter((b) => !b.stand.erfuellt && abhakenErlaubt(b.blatt))
@@ -203,6 +207,7 @@ async function FuerSchueler({ ich, oben, app, sprache }: { ich: AktuellerNutzer;
   return (
     <main className="seite seite-breit heute heute-schueler">
       <Kopf ich={ich} unter={unter} rechts={naechste ? <Countdown p={naechste} sprache={sprache} /> : null} sprache={sprache} />
+      {puls && <KlassenPuls {...puls} tag={heuteInWien()} />}
       {app}
       {/* auch bei 0 offenen Schritten: die Karte zeigt sich dann nur einmal, wenn der letzte Schritt gerade erst erledigt wurde (Idee 2) */}
       {schritte && !schritte.ausgeblendet && <ErsteSchritte erledigt={schritte} nutzer={ich.id} />}

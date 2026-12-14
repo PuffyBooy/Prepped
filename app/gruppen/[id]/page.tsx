@@ -34,6 +34,9 @@ import GruppenPassHinweis from "../GruppenPassHinweis";
 import { Einladen, GruppeBearbeiten, MitgliedKnoepfe, PruefungEintragen, PruefungLoeschen, Verlassen } from "../Teile";
 import { NameEinladen } from "../NameEinladen";
 import GruppeTeilen from "./Teilen";
+import KlassenPuls from "@/components/lehrer/KlassenPuls";
+import { pulsAnzeige } from "@/lib/klassen-puls";
+import { heuteInWien } from "@/lib/zeit";
 import { TEXTE } from "../texte";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -148,6 +151,8 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
             : { titel: t.mitschriftTeilen, text: t.mitschriftTeilenText, href: `/mitschriften?gruppe=${g.id}`, ikon: "hochladen", fertig: stoffAnzahl > 0 || dateien.length > 0 },
         ]
       : [];
+  // Ausbau interaktiv (Schalter „klassen_puls“): „12 aus deiner Gruppe haben heute schon für Mathe geübt.“ (nur Mitglieder)
+  const puls = rolle && rolle !== "lehrkraft" ? await pulsAnzeige(ich, faecher, g.id) : null;
   const erledigt = schritte.filter((x) => x.fertig).length;
   const naechster = schritte.find((x) => !x.fertig);
 
@@ -181,6 +186,7 @@ export default async function GruppenUebersicht({ params, searchParams }: Props)
           </Link>
         )}
       </header>
+      {puls && <KlassenPuls {...puls} tag={heuteInWien()} />}
 
       {schritte.length > 0 && erledigt < schritte.length && (
         <section className="stapel" id="erste-schritte" data-test="erste-schritte" style={{ gap: 12 }}>

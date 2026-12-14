@@ -1,5 +1,13 @@
 /** Meldungen auf Englisch, Bereich „unterricht“ (siehe ./index.ts): genau gleicher deutscher Text → Englisch */
 export const EN: Record<string, string> = {
+  // app/unterricht/stolper-aktionen.ts (Stolperstellen: „Kurz erklären lassen“)
+  "Diese Aufgabe gibt es nicht.": "This task doesn't exist.",
+  "Dieser Kurs gehört nicht dir.": "This course isn't yours.",
+  "Diesen Kurs gibt es nicht mehr.": "This course no longer exists.",
+  "Zu dieser Aufgabe gibt es (noch) zu wenige Antworten.": "There aren't enough answers to this task (yet).",
+  "Diese Aufgabe gibt es nicht mehr.": "This task no longer exists.",
+  "Die KI hat keine Erklärung geschrieben. Bitte nochmal versuchen.": "The AI didn't write an explanation. Please try again.",
+  "Für heute sind genug Erklärungen geschrieben (höchstens 20). Morgen geht es wieder.": "That's enough explanations for today (at most 20). You can get more tomorrow.",
   // Klassen (app/unterricht/aktionen.ts, lib/klassen.ts)
   "Diese Klasse gehört nicht zu dir.": "This class doesn't belong to you.",
   "Bitte gib einen Namen ein (z. B. 7B).": "Please enter a name (e.g. 7B).",

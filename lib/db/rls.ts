@@ -44,6 +44,8 @@ export const RLS_TABELLEN = [
   "dranbleiben",
   // Lernen tiefer (drizzle/0073_lernen_tiefer.sql)
   "erklaer_versuch",
+  // Ausbau interaktiv, Teil „lehrer“ (drizzle/0076_interaktiv_ausbau.sql): Antworten je Aufgabe
+  "aufgabe_antwort",
 ] as const;
 
 const MUSTER = new RegExp(`\\b(${RLS_TABELLEN.join("|")})\\b`);

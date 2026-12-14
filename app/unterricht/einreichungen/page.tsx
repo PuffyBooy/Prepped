@@ -11,6 +11,9 @@ import { lehrkraftPflicht } from "@/lib/session";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { TEXTE } from "./texte";
 import { zeitText } from "../sprachtexte";
+import LehrerLive from "@/components/lehrer/LehrerLive";
+import { einreichungStand } from "@/lib/lehrer-live";
+import { schalterAn } from "@/lib/schalter";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: TEXTE[await spracheAktuell()].meta };
@@ -29,8 +32,10 @@ export default async function EinreichungenSeite({ searchParams }: { searchParam
   const offen = liste.filter((e) => e.status === "neu");
   const erledigt = liste.filter((e) => e.status !== "neu");
   const zeigeErledigt = (await searchParams).ansicht === "erledigt";
+  // Ausbau interaktiv (Schalter „lehrer_live“): neue Einreichungen erscheinen ohne Neuladen und werden kurz hervorgehoben
+  const live = (await schalterAn("lehrer_live", ich)) ? await einreichungStand(ich) : null;
 
-  return (
+  const inhalt = (
     <main className="seite la-seite">
       <Link href="/unterricht" className="la-zurueck">
         <Ikon name="zurueck" />
@@ -71,7 +76,7 @@ export default async function EinreichungenSeite({ searchParams }: { searchParam
           ) : (
             <ul className="wunsch-liste">
               {offen.map((e) => (
-                <li key={e.id} className="wunsch">
+                <li key={e.id} className="wunsch" data-einreichung={e.id}>
                   <div className="wunsch-kopf">
                     <span className="abz leise">{e.kurs}</span>
                     <span className="leise klein">
@@ -95,7 +100,7 @@ export default async function EinreichungenSeite({ searchParams }: { searchParam
           ) : (
             <ul className="wunsch-liste">
               {erledigt.map((e) => (
-                <li key={e.id} className="wunsch erledigt">
+                <li key={e.id} className="wunsch erledigt" data-einreichung={e.id}>
                   <div className="wunsch-kopf">
                     {e.status === "verarbeitet" ? <span className="abz live">{t.angenommen}</span> : <span className="abz leise">{t.abgelehnt}</span>}
                     <span className="abz leise">{e.kurs}</span>
@@ -112,5 +117,12 @@ export default async function EinreichungenSeite({ searchParams }: { searchParam
         </section>
       )}
     </main>
+  );
+  return live ? (
+    <LehrerLive start={{ ...live, kurse: {} }} themen={{}} nurEinreichungen>
+      {inhalt}
+    </LehrerLive>
+  ) : (
+    inhalt
   );
 }
