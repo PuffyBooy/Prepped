@@ -10,13 +10,15 @@
  *     wenn die Gleichung unlösbar oder mehrdeutig ist.
  */
 import { useState, type ReactElement } from "react";
-import type { ComponentConfig, CustomField, Field, Fields } from "@puckeditor/core";
+import { createUsePuck, type ComponentConfig, type CustomField, type Field, type Fields } from "@puckeditor/core";
 import { formelVorschau, gleichungText, molekuelAusBlock, reaktionErgebnis, type MolekuelBlock } from "@/lib/chemie/bausteine";
 import { hillFormel, formelTextUnicode } from "@/lib/chemie/formel";
 import { GRUPPEN_DE } from "@/lib/chemie/gruppen-texte";
 import { GRUPPEN_ARTEN, MAX_ATOME, MOL_VORLAGEN, molVorlage, type MolAtomEingabe, type MolBindungEingabe } from "@/lib/chemie/molekuel";
 
 type Props = Record<string, unknown>;
+
+const usePuck = createUsePuck();
 
 const text = (label: string): Field => ({ type: "text", label });
 const lang = (label: string): Field => ({ type: "textarea", label });
@@ -268,24 +270,33 @@ export const molekuelFelderAufloesen = (fields: Fields) => (data: { props: Props
 
 /* ------------------------------ Reaktionsgleichung ------------------------------ */
 
-function formelListe(label: string, feld: string, props: Props | null): CustomField<string[] | undefined> {
+/**
+ * Prüfung der Gleichung unter „Produkte“: liest den gewählten Baustein direkt aus Puck (resolveFields greift beim
+ * bloßen Auswählen nicht zuverlässig – die Prüfung soll aber sofort dastehen).
+ */
+function RgPruefung(): ReactElement | null {
+  const props = usePuck((s) => (s.selectedItem?.type === "reaktionsgleichung" ? (s.selectedItem.props as Props) : null));
+  if (!props) return null;
+  const links = ((props.links as string[]) ?? []).map((x) => x.trim()).filter(Boolean);
+  const rechts = ((props.rechts as string[]) ?? []).map((x) => x.trim()).filter(Boolean);
+  const e = reaktionErgebnis({ links, rechts });
+  return (
+    <span data-feld="rg-pruefung">
+      {e.status === "ok" ? (
+        <span className="meldung ok klein">✓ Lösung: {gleichungText(links, rechts, e.koeffizienten, props.zustaende === true)}</span>
+      ) : (
+        <span className="meldung fehler klein">{e.status === "fehler" ? e.fehler : e.grund}</span>
+      )}
+    </span>
+  );
+}
+
+function formelListe(label: string, feld: string, pruefen: boolean): CustomField<string[] | undefined> {
   return {
     type: "custom",
     label,
     render: ({ value, onChange, readOnly, name }): ReactElement => {
       const werte = value ?? [];
-      let pruefung: ReactElement | null = null;
-      if (props) {
-        const links = ((props.links as string[]) ?? []).map((s) => s.trim()).filter(Boolean);
-        const rechts = werte.map((s) => s.trim()).filter(Boolean);
-        const e = reaktionErgebnis({ links, rechts });
-        pruefung =
-          e.status === "ok" ? (
-            <span className="meldung ok klein">✓ Lösung: {gleichungText(links, rechts, e.koeffizienten, props.zustaende === true)}</span>
-          ) : (
-            <span className="meldung fehler klein">{e.status === "fehler" ? e.fehler : e.grund}</span>
-          );
-      }
       return (
         <div className="bk-feld-liste" data-feld={feld}>
           <span className="bk-feld-titel">{label}</span>
@@ -310,7 +321,7 @@ function formelListe(label: string, feld: string, props: Props | null): CustomFi
               + Stoff
             </button>
           )}
-          {pruefung && <span data-feld="rg-pruefung">{pruefung}</span>}
+          {pruefen && <RgPruefung />}
         </div>
       );
     },
@@ -320,14 +331,7 @@ function formelListe(label: string, feld: string, props: Props | null): CustomFi
 export const REAKTION_FELDER: Fields = {
   titel: text("Titel"),
   text: lang("Arbeitsauftrag (Markdown)"),
-  links: formelListe("Ausgangsstoffe (links)", "rg-links", null) as Field,
-  rechts: formelListe("Produkte (rechts)", "rg-rechts", null) as Field,
+  links: formelListe("Ausgangsstoffe (links)", "rg-links", false) as Field,
+  rechts: formelListe("Produkte (rechts)", "rg-rechts", true) as Field,
   zustaende: janein("Zustände (s), (l), (g), (aq) anzeigen? (an die Formel anhängen, z. B. H2O(l))"),
 };
-
-/** unter „Produkte“ steht die Prüfung: Lösung oder warum es nicht geht */
-export function reaktionFelder(fields: Fields, props: Props): Fields {
-  // Puck übernimmt neue Felder nur, wenn sie sich (ohne Funktionen) unterscheiden – darum der Stand als Schlüssel
-  const stand = JSON.stringify([props.links, props.rechts, props.zustaende]);
-  return { ...fields, rechts: { ...formelListe("Produkte (rechts)", "rg-rechts", props), stand } as Field };
-}

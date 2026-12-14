@@ -10,7 +10,7 @@ import { BLOCK_TYPEN, FAECHER_TYPEN, MOLEKUEL_TYPEN, REAKTION_TYPEN, SIMULATION_
 import { LAYOUT_KOMPONENTEN } from "./umwandler";
 import { Vorhersage } from "@/components/bloecke/LernenInteraktiv";
 import { SIM_FACH_NAME, SIM_MODELLE, simModell, simStartwerte, type SimModell } from "@/lib/simulationen";
-import { MOLEKUEL_FELDER, molekuelDaten, molekuelFelderAufloesen, REAKTION_FELDER, reaktionFelder } from "./chemie-felder";
+import { MOLEKUEL_FELDER, molekuelDaten, molekuelFelderAufloesen, REAKTION_FELDER } from "./chemie-felder";
 
 /**
  * Puck-Konfiguration des Baukastens: alle Inhalts-Blöcke (lib/bloecke.ts) und die Layout-Blöcke.
@@ -537,9 +537,8 @@ function inhaltsKomponente(typ: BlockTyp, materialien: Record<number, MaterialIn
     ...(typ === "diagramm" ? { resolveFields: (data: { props: Props }) => diagrammFelder(fields, String(data.props.art)) } : {}),
     // Simulation: Startwerte und Beispiel-Frage passend zum gewählten Modell
     ...(typ === "simulation" ? { resolveFields: (data: { props: Props }) => simulationFelder(fields, String(data.props.modell)) } : {}),
-    // Chemie: Prüfung von Summenformel bzw. Gleichung mit dem aktuellen Stand; Vorlage füllt das Molekül
+    // Chemie: Prüfung der Summenformel mit dem aktuellen Stand; Vorlage füllt das Molekül (Gleichung: Prüfung im Feld selbst)
     ...(typ === "molekuel" ? { resolveFields: molekuelFelderAufloesen(fields), resolveData: molekuelDaten } : {}),
-    ...(typ === "reaktionsgleichung" ? { resolveFields: (data: { props: Props }) => reaktionFelder(fields, data.props) } : {}),
     render: (props) => <BlockAnzeige b={alsBlock(typ, props)} materialien={materialien} />,
   };
 }
