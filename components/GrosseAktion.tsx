@@ -63,13 +63,23 @@ const TEXTE = {
 
 type Offen = { art: "code"; totp: boolean; passkeys: number } | { art: "fehlt" };
 
-export function GrosseAktionRahmen({ children }: { children: React.ReactNode }) {
+/**
+ * pflicht/bis kommen vom Server (app/admin/layout.tsx). Gilt die Pflicht nicht (Notfall-Aus, Testmodus ohne Faktor) oder
+ * ist die Sitzung noch bestätigt, läuft die Aktion ohne zusätzliche Server-Anfrage – genau wie früher (sonst kann z. B.
+ * die Antwort einer Zeile, die nach dem Speichern in eine andere Tabelle wandert, verloren gehen).
+ */
+export function GrosseAktionRahmen({ children, pflicht, bis: bisStart }: { children: React.ReactNode; pflicht: boolean; bis: string | null }) {
   const t = TEXTE[useSprache() === "en" ? "en" : "de"];
   const [offen, setOffen] = useState<Offen | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
   const [laeuft, setLaeuft] = useState(false);
   const fertig = useRef<((ok: boolean) => void) | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  // bis wann die Bestätigung dieser Sitzung gilt (ms) – 10 Sekunden Puffer
+  const bis = useRef<number>(bisStart ? new Date(bisStart).getTime() : 0);
+  useEffect(() => {
+    if (bisStart) bis.current = Math.max(bis.current, new Date(bisStart).getTime());
+  }, [bisStart]);
 
   useEffect(() => {
     const d = dialog.current;
@@ -87,14 +97,16 @@ export function GrosseAktionRahmen({ children }: { children: React.ReactNode }) 
   }, []);
 
   const ausfuehren: Ausfuehren = useCallback(async (aktion) => {
+    if (!pflicht || bis.current - 10_000 > Date.now()) return aktion();
     const stand = await bestaetigungStandAktion().catch(() => null);
+    if (stand?.bis) bis.current = new Date(stand.bis).getTime();
     if (!stand || !stand.pflicht || stand.frisch) return aktion();
     const ok = await new Promise<boolean>((los) => {
       fertig.current = los;
       setOffen(stand.totp || stand.passkeys > 0 ? { art: "code", totp: stand.totp, passkeys: stand.passkeys } : { art: "fehlt" });
     });
     return ok ? aktion() : undefined;
-  }, []);
+  }, [pflicht]);
 
   async function mitCode(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -103,7 +115,10 @@ export function GrosseAktionRahmen({ children }: { children: React.ReactNode }) 
     setLaeuft(true);
     const erg = await mitCodeBestaetigenAktion(code).catch(() => null);
     setLaeuft(false);
-    if (erg?.ok) return schliessen(true);
+    if (erg?.ok) {
+      bis.current = new Date(erg.bis).getTime();
+      return schliessen(true);
+    }
     setFehler(erg && !erg.ok ? erg.text : t.fehler);
   }
 
@@ -116,7 +131,10 @@ export function GrosseAktionRahmen({ children }: { children: React.ReactNode }) 
       const antwort = await startAuthentication({ optionsJSON: optionen });
       const erg = await mitPasskeyBestaetigenAktion(antwort);
       setLaeuft(false);
-      if (erg.ok) return schliessen(true);
+      if (erg.ok) {
+        bis.current = new Date(erg.bis).getTime();
+        return schliessen(true);
+      }
       setFehler(erg.text);
     } catch {
       setLaeuft(false);
