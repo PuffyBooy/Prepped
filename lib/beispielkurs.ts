@@ -40,7 +40,7 @@ export function beispielkursAnlegen(lehrerId: string): Promise<number> {
   return alsSystem(async () => {
     const da = await beispielkursVon(lehrerId);
     if (da) return da.kursId;
-    const { fach, fachName, themen } = await demoStoff();
+    const { fach, fachName, themen } = await demoStoff({ nurDemo: false });
     const kennung = randomBytes(4).toString("hex");
     return db.transaction(async (tx) => {
       const ids = SCHUELER.map(() => randomUUID());
