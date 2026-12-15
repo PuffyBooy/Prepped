@@ -441,6 +441,13 @@ export const SCHALTER = {
     vorgabe: "tester",
     gruppe: "neu",
   },
+  // ---- Bessere Erklärungen: components/seite/Tafel.tsx, lib/tafel.ts ----
+  tafel_modus: {
+    name: "Tafel-Modus auf Lernseiten",
+    beschreibung: "Kleiner Knopf „Tafel“ oben auf Lernseiten aus dem Baukasten: Vollbild mit dunkler Tafel, die Erklärung baut sich Schritt für Schritt auf (Weiter, Leertaste/Pfeiltasten, Zähler, optional automatisch). Texte erscheinen absatzweise, Zeichnungen und Graphen werden wie gezeichnet. Übungen bleiben auf der Seite. Ohne KI. Nicht in einer Challenge.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
   // ---- Ältere, fertige Funktionen (Vorgabe „fertig“): stehen hier, damit man sie im Notfall abschalten kann. ----
   // Was zu welchem Schalter gehört (Seiten, Server-Funktionen, Links): lib/funktion-pfade.ts und lib/funktion-pflicht.ts.
   pruefungen: {

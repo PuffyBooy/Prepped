@@ -63,6 +63,7 @@ import { kiFuerSchuleErlaubt } from "@/lib/schul-verwaltung";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { reiterTitel, TEXTE as SEITE_TEXTE } from "@/components/seite/texte";
 import { TEXTE } from "../../texte";
+import { TafelKnopf, TafelModus } from "@/components/seite/Tafel";
 
 type Props = {
   params: Promise<{ fach: string; thema: string; bereich: string }>;
@@ -203,6 +204,8 @@ export default async function BereichSeite({ params, searchParams }: Props) {
   const begriffsnetzAn = seite ? await schalterAn("begriffsnetz", nutzer) : false;
   // Schalter bild_antippen / bilder_quiz: Bilder-Bausteine interaktiv, sonst Bild + Liste bzw. Fragen mit Lösung
   const [bildAntippenAn, bilderQuizAn] = seite ? await Promise.all([schalterAn("bild_antippen", nutzer), schalterAn("bilder_quiz", nutzer)]) : [false, false];
+  // Schalter tafel_modus: Knopf „Tafel“ – die Erklärung Schritt für Schritt im Vollbild (nur Bausteinseiten, nicht in einer Challenge)
+  const tafel = seite && !challenge && (await schalterAn("tafel_modus", nutzer)) ? { beta: await istBeta("tafel_modus") } : null;
   // ?chat=12: gespeichertes Gespräch gleich öffnen (von „Meine Tutor-Chats“)
   const startChat = Number.parseInt(sp.chat ?? "", 10) || null;
   const hoerSichtbar = Boolean(hoer?.datei) || (stimmeBereit && lehrkraft);
@@ -231,6 +234,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
           </Link>
         )}
         {melden && <FehlerMelden fach={fach.slug} thema={thema.slug} bereich={bereich.slug} />}
+        {tafel && <TafelKnopf />}
         <Vorlesen text={vorleseText} />
         <MerkStern
           klein
@@ -254,6 +258,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
         <KarteNetzAn karte={karteAn} begriffsnetz={begriffsnetzAn}>
         <BilderBausteineAn antippen={bildAntippenAn} quiz={bilderQuizAn}>
         <LernenInteraktiv an={lernen.an} tutor={lernen.ki ? { fach: fach.slug, thema: thema.titel } : null}>
+        {tafel && <TafelModus bloecke={seite.bloecke} materialien={materialien} titel={bereich.titel} beta={tafel.beta} />}
         <div className="bk-scroll">
           <div className="lern-seite">
             <SeitenKopf
