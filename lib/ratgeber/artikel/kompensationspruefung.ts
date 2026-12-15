@@ -3,6 +3,7 @@ import type { RatgeberArtikel } from "../typ";
 export default {
   slug: "kompensationspruefung",
   art: "ratgeber",
+  thema: "eltern",
   titel: "Kompensationsprüfung Matura: Ablauf, Termin, Lernplan",
   h1: "Kompensationsprüfung bei der Matura: Ablauf, Termin 2027 und Lernplan für zwei Wochen",
   beschreibung:

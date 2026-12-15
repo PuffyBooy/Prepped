@@ -105,6 +105,18 @@ export default async function RatgeberArtikelSeite({ params }: Props) {
                 <Fett text={a.kurz} />
               </p>
             </div>
+            {a.werkzeug && (
+              <Link className="o-rg-werkzeug" href={link(sprache, a.werkzeug.href)} data-test="rg-werkzeug">
+                <span>
+                  <b>{a.werkzeug.titel}</b>
+                  {a.werkzeug.text}
+                </span>
+                <span className="o-rg-mehr">
+                  {a.werkzeug.knopf}
+                  <Pfeil />
+                </span>
+              </Link>
+            )}
           </div>
         </header>
 

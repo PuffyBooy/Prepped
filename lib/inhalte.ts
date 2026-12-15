@@ -55,6 +55,8 @@ export const RESERVIERT = new Set([
   "wissenslandkarte",
   // Gemeinsam lernen: Lernräume (/r/<code>, Schalter „gemeinsam_lernen“)
   "r",
+  // Für Eltern, Über uns, Zusammenarbeit & Sponsoring, öffentlicher Notenrechner (öffentliche Seiten)
+  "fuer-eltern", "ueber-uns", "fuer-firmen", "notenrechner",
 ]);
 
 const fachSchema = z.object({

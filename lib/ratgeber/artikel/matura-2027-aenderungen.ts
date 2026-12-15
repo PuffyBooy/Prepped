@@ -3,6 +3,7 @@ import type { RatgeberArtikel } from "../typ";
 export default {
   slug: "matura-2027-aenderungen",
   art: "ratgeber",
+  thema: "matura",
   titel: "Matura 2027: Was sich ändert und was schon fix ist",
   h1: "Matura 2027: Was sich ändert und was davon schon fix ist",
   beschreibung:

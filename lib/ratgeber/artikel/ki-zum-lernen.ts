@@ -3,6 +3,7 @@ import type { RatgeberArtikel } from "../typ";
 export default {
   slug: "ki-zum-lernen",
   art: "ratgeber",
+  thema: "lernen",
   titel: "KI zum Lernen nutzen, ohne zu schummeln",
   h1: "KI zum Lernen sinnvoll nutzen, ohne zu schummeln",
   beschreibung:

@@ -7,7 +7,9 @@ import { spracheAktuell } from "@/lib/sprache-server";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 import { KONTAKT_MAIL } from "@/lib/kontakt";
 import KontaktFormular from "./KontaktFormular";
-import { TEXTE } from "./texte";
+import { istThema, TEXTE } from "./texte";
+
+type Props = { searchParams: Promise<{ thema?: string | string[] }> };
 
 export async function generateMetadata(): Promise<Metadata> {
   const sprache = await spracheAktuell();
@@ -15,9 +17,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return oeffentlicheSeite({ titel: t.meta.titel, beschreibung: t.meta.beschreibung, pfad: "/kontakt", sprache });
 }
 
-/** Kontakt (Etappe 6): Nachricht landet im Admin unter Postfach → Feedback. Zweisprachig: Texte aus ./texte.ts. */
-export default async function KontaktSeite() {
-  const sprache = await spracheAktuell();
+/**
+ * Kontakt (Etappe 6): Nachricht landet im Admin unter Postfach → Feedback. Zweisprachig: Texte aus ./texte.ts.
+ * ?thema=eltern|schule|firmen|presse|fehler wählt das Thema im Formular vor (Links von /fuer-eltern, /fuer-firmen …).
+ */
+export default async function KontaktSeite({ searchParams }: Props) {
+  const [sprache, sp] = await Promise.all([spracheAktuell(), searchParams]);
+  const thema = istThema(sp.thema) ? sp.thema : "allgemein";
   const t = TEXTE[sprache];
   return (
     <OeffentlicherRahmen seite="kontakt" familie="f2">
@@ -40,7 +46,7 @@ export default async function KontaktSeite() {
       </section>
       <section className="o-abschnitt o-kt-abschnitt" aria-label={t.formularLabel}>
         <div className="o-innen o-kt-raster">
-          <KontaktFormular t={t.formular} sprache={sprache} />
+          <KontaktFormular key={thema} t={t.formular} sprache={sprache} thema={thema} />
           <aside className="o-kt-seite">
             <div className="o-kt-hinweis">
               <b>{t.schulen}</b>
@@ -58,6 +64,14 @@ export default async function KontaktSeite() {
               <Link href={link(sprache, "/faq")}>{t.faq}</Link>
               {" · "}
               <Link href="/hilfe">{t.hilfe}</Link>
+            </p>
+            <p className="o-kt-weiter">
+              {t.mehr}:{" "}
+              <Link href={link(sprache, "/fuer-eltern")}>{t.mehrLinks.eltern}</Link>
+              {" · "}
+              <Link href={link(sprache, "/fuer-firmen")}>{t.mehrLinks.firmen}</Link>
+              {" · "}
+              <Link href={link(sprache, "/ueber-uns")}>{t.mehrLinks.ueberUns}</Link>
             </p>
           </aside>
         </div>

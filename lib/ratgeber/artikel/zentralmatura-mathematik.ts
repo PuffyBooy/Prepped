@@ -3,6 +3,7 @@ import type { RatgeberArtikel } from "../typ";
 export default {
   slug: "zentralmatura-mathematik",
   art: "ratgeber",
+  thema: "matura",
   titel: "Zentralmatura Mathematik: Aufbau und Lernplan",
   h1: "Zentralmatura Mathematik vorbereiten: Aufbau, Teil 1 und Teil 2, Lernplan",
   beschreibung:

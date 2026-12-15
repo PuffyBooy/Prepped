@@ -3,6 +3,7 @@ import type { RatgeberArtikel } from "../typ";
 export default {
   slug: "lernkarten-lernen",
   art: "ratgeber",
+  thema: "lernen",
   titel: "Mit Lernkarten lernen: so funktioniert es richtig",
   h1: "Mit Lernkarten richtig lernen: abfragen statt lesen",
   beschreibung:

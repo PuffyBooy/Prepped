@@ -3,6 +3,7 @@ import type { RatgeberArtikel } from "../typ";
 export default {
   slug: "muendliche-matura",
   art: "ratgeber",
+  thema: "matura",
   titel: "Mündliche Matura vorbereiten: Themenpool und Ablauf",
   h1: "Mündliche Matura vorbereiten: Themenbereiche, Ablauf und Lernplan",
   beschreibung:

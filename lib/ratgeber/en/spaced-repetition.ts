@@ -3,6 +3,7 @@ import type { RatgeberArtikel } from "../typ";
 export default {
   slug: "spaced-repetition",
   art: "ratgeber",
+  thema: "lernen",
   titel: "Spaced repetition: how to beat the forgetting curve",
   h1: "Spaced repetition: remember what you study for weeks, not hours",
   beschreibung:

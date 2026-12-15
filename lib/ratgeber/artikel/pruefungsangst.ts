@@ -3,6 +3,7 @@ import type { RatgeberArtikel } from "../typ";
 export default {
   slug: "pruefungsangst",
   art: "ratgeber",
+  thema: "schularbeit",
   titel: "Nervös vor der Schularbeit? Was wirklich hilft",
   h1: "Nervös vor der Schularbeit: was hilft, und wann du dir Hilfe holen solltest",
   beschreibung:

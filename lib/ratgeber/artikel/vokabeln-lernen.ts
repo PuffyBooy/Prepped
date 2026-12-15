@@ -3,6 +3,7 @@ import type { RatgeberArtikel } from "../typ";
 export default {
   slug: "vokabeln-lernen",
   art: "ratgeber",
+  thema: "lernen",
   titel: "Vokabeln lernen, die bleiben: 7 Tipps",
   h1: "Vokabeln lernen, die bleiben: so merkst du dir Wörter wirklich",
   beschreibung:

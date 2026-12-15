@@ -219,3 +219,11 @@
   .oe .o-rg-hervor-zahl{justify-self:start;grid-auto-flow:column;align-items:baseline;gap:8px;min-width:0;padding:10px 16px}
   .oe .o-rg-hervor-zahl b{font-size:40px}
 }
+/* Werkzeuge oben auf der Übersicht (Matura-Countdown, Notenrechner) untereinander */
+.oe .o-rg-hervor-liste{display:grid;gap:18px}
+/* Werkzeug-Kasten im Artikel unter „Kurz gesagt“ (Feld werkzeug, z. B. Notenrechner) */
+.oe .o-rg-werkzeug{margin-top:18px;display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;text-decoration:none;color:var(--tinte);background:var(--karte);border:2px solid var(--rand);border-radius:18px;padding:16px 20px;box-shadow:4px 4px 0 var(--schatten)}
+.oe .o-rg-werkzeug>span:first-child{display:grid;gap:4px;min-width:0}
+.oe .o-rg-werkzeug b{font:800 18px/1.2 var(--display)}
+.oe .o-rg-werkzeug .o-rg-mehr{margin:0;padding:0}
+.oe .o-rg-werkzeug:hover{transform:translate(-1px,-1px)}

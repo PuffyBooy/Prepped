@@ -1,5 +1,5 @@
 // Ratgeber (öffentlich, für Google und KI-Suche): app/ratgeber, Inhalte aus lib/ratgeber
-// 1 Übersicht /ratgeber ohne Login: 200, index/follow, canonical, Titel, beide Gruppen mit allen Artikeln,
+// 1 Übersicht /ratgeber ohne Login: 200, index/follow, canonical, Titel, Themen-Gruppen mit allen Artikeln,
 //   JSON-LD CollectionPage + BreadcrumbList, Link „Ratgeber“ in der Fußzeile
 // 2 Artikel /ratgeber/schularbeit-vorbereiten ohne Login: 200, Titel, Beschreibung, canonical, Open Graph, Brotkrumen,
 //   Kurzantwort, Inhaltsverzeichnis mit funktionierenden Ankern, **fett** als <strong>, Fragen aufklappbar, Quellen mit
@@ -53,7 +53,8 @@ const ldLesen = async (p) => {
     const besch = await meta(p, 'meta[name=description]');
     pruef(besch && besch.length >= 120 && besch.length <= 160, `Beschreibung 120–160 Zeichen (${besch?.length})`);
     pruef((await p.locator('h1').count()) === 1, 'genau eine h1');
-    pruef(/Lern-Tipps/.test(await p.locator('#lern-tipps h2').innerText()) && /Nach Fach/.test(await p.locator('#nach-fach h2').innerText()), 'Gruppen „Lern-Tipps“ und „Nach Fach“');
+    const gruppenTitel = await p.locator('.o-rg-gruppe h2').allInnerTexts();
+    pruef(['Matura', 'Schularbeit & Tests', 'Lernmethoden', 'Eltern & Schule', 'Nach Fach'].every((g, i) => (gruppenTitel[i] || '').includes(g)), `Themen-Gruppen in Reihenfolge (${gruppenTitel.join(' | ')})`);
     const links = await p.locator('.o-rg-karte').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
     pruef(SLUGS.every((s) => links.includes('/ratgeber/' + s)) && links.length === SLUGS.length, `alle ${SLUGS.length} Artikel verlinkt (${links.length})`);
     pruef((await p.locator('#nach-fach .o-rg-karte').count()) === 6, 'sechs Fach-Seiten in „Nach Fach“');
