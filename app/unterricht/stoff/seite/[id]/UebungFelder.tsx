@@ -11,6 +11,7 @@ import { listeAendern, ListenKnoepfe, Textfeld, Zeile } from "./EditorTeile";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
 import type { Sprachdatei } from "@/lib/sprache";
+import ErFelder from "./ErFelder";
 import { CODE_SPRACHE_NAME, CODE_SPRACHEN, MAX_TESTS, type CodeBlock, type CodeSprache } from "@/lib/code/baustein";
 import type { SqlBlock } from "@/lib/code/sql-baustein";
 
@@ -539,6 +540,9 @@ export default function UebungFelder({ b, setze }: Props) {
     // Schalter sql_uebung
     case "sql":
       return <SqlFelder b={b} setze={setze} titel={titel} />;
+    // Schalter er_diagramm
+    case "er":
+      return <ErFelder b={b} setze={setze} titel={titel} />;
     case "rechenweg":
     case "variante":
     case "graph":

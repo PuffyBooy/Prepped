@@ -65,6 +65,8 @@ type Props = {
   code?: boolean;
   /** Schalter sql_uebung: SQL-Übung in der Palette und interaktiv in der Vorschau */
   sql?: boolean;
+  /** Schalter er_diagramm: Baustein „ER-Diagramm“ in der Palette und interaktiv in der Vorschau */
+  er?: boolean;
   /** Schalter karte bzw. begriffsnetz: Bausteine in der Palette und interaktiv in der Vorschau */
   karte?: boolean;
   begriffsnetz?: boolean;
@@ -162,12 +164,12 @@ const Kontext = createContext<{
 } | null>(null);
 const useBk = () => useContext(Kontext)!;
 
-export default function Baukasten({ seite, start, materialien: startMaterialien, eigenesMaterial, versionen: startVersionen, ki, gespeichertAm, mathe = false, faecher = false, lernen = false, simulationen = false, physik = PHYSIK_AUS, molekuel = false, reaktion = false, code = false, sql = false, karte = false, begriffsnetz = false, bildAntippen = false, bilderQuiz = false, freieBilder = false, modi = null }: Props) {
+export default function Baukasten({ seite, start, materialien: startMaterialien, eigenesMaterial, versionen: startVersionen, ki, gespeichertAm, mathe = false, faecher = false, lernen = false, simulationen = false, physik = PHYSIK_AUS, molekuel = false, reaktion = false, code = false, sql = false, er = false, karte = false, begriffsnetz = false, bildAntippen = false, bilderQuiz = false, freieBilder = false, modi = null }: Props) {
   const t = TEXTE[useSprache()];
   // neue Bilder aus dem Internet kommen während des Bearbeitens dazu (BildSuche)
   const [materialien, setMaterialien] = useState(startMaterialien);
   const bildSuche = useMemo(() => (freieBilder ? { seiteId: seite.id, hinzu: (m: MaterialInfo) => setMaterialien((alt) => ({ ...alt, [m.id]: m })) } : undefined), [freieBilder, seite.id]);
-  const config = useMemo(() => baukastenConfig(materialien, { mathe, faecher, lernen, simulationen, physik, molekuel, reaktion, code, sql, karte, begriffsnetz, bildAntippen, bilderQuiz, bildSuche }), [materialien, mathe, faecher, lernen, simulationen, physik, molekuel, reaktion, code, sql, karte, begriffsnetz, bildAntippen, bilderQuiz, bildSuche]);
+  const config = useMemo(() => baukastenConfig(materialien, { mathe, faecher, lernen, simulationen, physik, molekuel, reaktion, code, sql, er, karte, begriffsnetz, bildAntippen, bilderQuiz, bildSuche }), [materialien, mathe, faecher, lernen, simulationen, physik, molekuel, reaktion, code, sql, er, karte, begriffsnetz, bildAntippen, bilderQuiz, bildSuche]);
   const [startDaten] = useState<PuckDaten>(() => zuPuck(start));
   const [status, setStatus] = useState<Status>({ art: "gespeichert", am: new Date(gespeichertAm).getTime() });
   const [versionen, setVersionen] = useState(startVersionen);
