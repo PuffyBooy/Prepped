@@ -441,6 +441,12 @@ export const SCHALTER = {
     vorgabe: "tester",
     gruppe: "neu",
   },
+  ganzes_beispiel: {
+    name: "Ganzes Beispiel durchrechnen",
+    beschreibung: "Ein unauffälliger Knopf am Ende der Lernseite: Die KI erstellt ein typisches Schularbeits-/Matura-Beispiel zum Thema der Seite und rechnet bzw. löst es Schritt für Schritt vor – Angabe, Schritte zum Aufdecken mit „Warum?“, Ergebnis, „Darauf achten“ und eine ähnliche Aufgabe „Jetzt du“ (mit „Schritt für Schritt lösen“, wenn an). Für alle Fächer. Zählt als Tutor-Frage, nichts wird gespeichert. KI-Funktion: unter 14 (oder Alter nicht angegeben) erst mit Zustimmung der Eltern.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
   // ---- Ältere, fertige Funktionen (Vorgabe „fertig“): stehen hier, damit man sie im Notfall abschalten kann. ----
   // Was zu welchem Schalter gehört (Seiten, Server-Funktionen, Links): lib/funktion-pfade.ts und lib/funktion-pflicht.ts.
   pruefungen: {
