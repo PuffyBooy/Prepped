@@ -171,3 +171,18 @@ h3.tafel-kreide { font-size: clamp(21px, 3.4vw, 26px); line-height: 1.2; }
   .tafel-neu, .tafel-neu .tafel-kreide, .tafel-neu .tafel-frage-text, .tafel-neu svg text, .tafel-schritt, .tafel-balken > span { animation: none !important; transition: none !important; }
 }
 .tafel-flaeche:focus { outline: none; }
+
+/* Handy: mit dem Tafel-Knopf wird die Leiste enger – der Fach-Link darf schrumpfen (wird abgeschnitten) statt unter
+   die Knöpfe zu rutschen */
+@media (max-width: 860px) {
+  .thema-leiste-innen > .leiste-weg { overflow: hidden; }
+  .leiste-weg .leiste-fach { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+}
+@media (max-width: 560px) {
+  /* schmales Handy: nur „← Fach“ (das Thema steht gleich darunter im Seitenkopf) */
+  .thema-leiste-innen > .leiste-weg .zurueck,
+  .thema-leiste-innen > .leiste-weg .trenn { display: none; }
+  /* und „Fach“ nur als Zurück-Pfeil (der Name bleibt für Vorlesehilfen; Fach steht im Seitenkopf darunter) */
+  .thema-leiste-innen > .leiste-weg .leiste-fach { font-size: 0; gap: 0; flex: none; width: 38px; height: 28px; padding: 0; box-sizing: border-box; justify-content: center; border: 1px solid var(--line); border-radius: 999px; }
+  .thema-leiste-innen > .leiste-weg .leiste-fach svg { width: 18px; height: 18px; }
+}
