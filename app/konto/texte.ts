@@ -130,6 +130,11 @@ const de = {
     dabei: "du bist dabei",
     codeText: "Ein Feld für alle Codes: Klassen-Code, Gruppen-Code, Zugangscode oder Plus-Code. Prepped erkennt selbst, was es ist.",
     rollen: { schueler: "Schüler:in", lehrkraft: "Lehrkraft", schul_admin: "Schul-Admin" } as Record<string, string>,
+    schulformTitel: "Schulform",
+    schulformText: "Prepped sortiert danach vor, z. B. an der HTL Informatik und Programmieren zuerst, an der AHS die Matura. Weggenommen wird nichts.",
+    schulformAuto: (f: string) => `Automatisch: ${f} (aus deiner Schule)`,
+    schulformWeissNicht: "Weiß ich nicht",
+    gespeichert: "Gespeichert.",
   },
   meineSchulen: {
     titel: (n: number) => `Meine Schule${n === 1 ? "" : "n"}`,
@@ -532,6 +537,11 @@ export const TEXTE: Sprachdatei<typeof de> = {
       dabei: "you're a member",
       codeText: "One field for all codes: class code, group code, access code or Plus code. Prepped works out what it is.",
       rollen: { schueler: "Student", lehrkraft: "Teacher", schul_admin: "School admin" },
+      schulformTitel: "Type of school",
+      schulformText: "Prepped sorts things to match, e.g. computer science and programming first at an HTL, the Matura at an AHS. Nothing is taken away.",
+      schulformAuto: (f: string) => `Automatic: ${f} (from your school)`,
+      schulformWeissNicht: "Not sure",
+      gespeichert: "Saved.",
     },
     meineSchulen: {
       titel: (n) => (n === 1 ? "My school" : "My schools"),

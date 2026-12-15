@@ -29,6 +29,8 @@ import { fehlerText, NutzerFehler } from "@/lib/fehler";
 import { FORMELSAMMLUNG_REGEL, istMathe } from "@/lib/formelsammlung";
 import { istVoruebergehend, jobEinreihen, type JobKontext } from "@/lib/jobs";
 import { kiBildLesen } from "@/lib/heic";
+import { technikZuerst, type Schulform } from "@/lib/schulform";
+import { schulformFuer } from "@/lib/schulform-server";
 
 /**
  * KI-Seitenbau: Die KI baut aus dem Material einer Lehrkraft eine Lernseite aus Bausteinen (lib/bloecke.ts)
@@ -729,6 +731,28 @@ async function themaKontext(themaId: string, ohneSeite?: number | null) {
   return { titel: t.titel, fach, text };
 }
 
+/**
+ * Schulform-Zeile für den Seitenbau (lib/schulform.ts): wer baut, an welcher Schulform – nur als Vorliebe für Beispiele.
+ * code: Informatik-Fach mit Schalter code_feld – bei HTL/HAK gern eine Programmieraufgabe (weiter höchstens 2). Leer ohne Schulform.
+ */
+export function seiteSchulformZeile(f: Schulform | null, code: boolean): string {
+  if (!f) return "";
+  const beispiele: Record<Schulform, string> = {
+    htl: "Wer diese Seite baut, ist an einer HTL: Wähle Beispiele gern aus Technik und IT.",
+    hak: "Wer diese Seite baut, ist an einer HAK/HAS: Wähle Beispiele gern aus Wirtschaft, Unternehmen und Wirtschaftsinformatik.",
+    ahs: "Wer diese Seite baut, ist an einer AHS: Wo es passt, darf ein kurzer Hinweis auf die Matura-Relevanz vorkommen.",
+    bhs: "Wer diese Seite baut, ist an einer berufsbildenden höheren Schule (z. B. HLW, BAfEP): Wähle Beispiele gern aus Beruf und Praxis.",
+    ms: "Wer diese Seite baut, ist an einer Mittelschule (10–14 Jahre): Erkläre besonders einfach, mit Alltagsbeispielen, ohne Matura-Bezüge.",
+    andere: "",
+  };
+  const teile = [beispiele[f]];
+  if (code && technikZuerst(f))
+    teile.push("An dieser Schule ist eine praktische Programmieraufgabe (Baustein code) auf der Seite besonders willkommen, wo das Thema es zulässt – weiterhin höchstens 2.");
+  if (!teile.some(Boolean)) return "";
+  teile.push("Die Seite können auch andere sehen: Passe nur Beispiele und Gewichtung an und lass nichts weg, was zum Stoff gehört.");
+  return teile.filter(Boolean).join(" ");
+}
+
 /** Ausgabe-Rahmen je Anfrage (Nachdenken + Antwort); mehr kann Opus/Sonnet nicht */
 const SEITE_MAX_TOKENS = 128_000;
 /** so oft darf die KI eine zu lange Seite fortsetzen */
@@ -777,10 +801,12 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: Jo
     if (matKontext.mitschriften.length) inhalt.push({ type: "text", text: mitschriftRegel(matKontext.mitschriften) });
     // Etappe 12: Mathe-Bausteine für Fächer vom Typ Mathe & Naturwissenschaften (Schalter mathe_interaktiv der Lehrkraft);
     // Informatik & Technik zählte früher dazu und behält sie (Zahlensysteme, Logik, Funktionen)
+    let fachTyp = "";
     {
       const fachSlug = a.themaId.split("/")[0];
       const f = await fachLesen(fachSlug);
       const { typ: fachTypHier } = await fachTypLesen({ slug: fachSlug, name: f?.name ?? fachSlug });
+      fachTyp = fachTypHier;
       if ((fachTypHier === "mathe_naturwiss" || fachTypHier === "informatik") && (await schalterAn("mathe_interaktiv", ich))) inhalt.push({ type: "text", text: MATHE_BAUSTEINE_TEXT });
     }
     if (matKontext.videos.size) inhalt.push({ type: "text", text: VIDEO_REGEL });
@@ -797,7 +823,8 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: Jo
     inhalt.push({ type: "text", text: (await schalterAn("molekuel", ich)) ? MOLEKUEL_TEXT : MOLEKUEL_AUS });
     inhalt.push({ type: "text", text: (await schalterAn("reaktionsgleichung", ich)) ? REAKTION_TEXT : REAKTION_AUS });
     // Schalter code_feld: Programmieraufgabe, die der Browser ausführt und mit Tests prüft (sonst nicht verwenden)
-    inhalt.push({ type: "text", text: (await schalterAn("code_feld", ich)) ? CODE_TEXT : CODE_AUS });
+    const codeAn = await schalterAn("code_feld", ich);
+    inhalt.push({ type: "text", text: codeAn ? CODE_TEXT : CODE_AUS });
     // Schalter karte und begriffsnetz (Paket D): nur beschreiben, wenn an
     inhalt.push({ type: "text", text: (await schalterAn("karte", ich)) ? KARTE_TEXT : KARTE_AUS });
     inhalt.push({ type: "text", text: (await schalterAn("begriffsnetz", ich)) ? BEGRIFFSNETZ_TEXT : BEGRIFFSNETZ_AUS });
@@ -812,6 +839,11 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: Jo
       letzter.cache_control = { type: "ephemeral", ttl: "1h" };
     }
     if (kontext.text) inhalt.push({ type: "text", text: `Andere Seiten in diesem Thema (zur Orientierung, nicht wiederholen):\n${kontext.text}` });
+    // Schulform (Schalter „schulform“) der Person, die baut – NACH dem Zwischenspeicher-Punkt, damit Folgeaufträge ihn
+    // weiter nutzen. Seiten sehen auch andere (Klasse, Stufe, alle): daher nur Beispiele und Gewichtung, nie etwas weglassen.
+    // Der Admin baut den allgemeinen Stoff für alle Schulen – dort keine Schulform.
+    const schulZeile = ich.rolle === "admin" ? "" : seiteSchulformZeile(await schulformFuer(ich), fachTyp === "informatik" && codeAn);
+    if (schulZeile) inhalt.push({ type: "text", text: schulZeile });
     if (alt) {
       const json = JSON.stringify(alt.bloecke.map((b) => ({ ...b })));
       inhalt.push({

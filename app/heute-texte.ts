@@ -23,6 +23,9 @@ const de = {
   vorschlag: {
     pruefung: (name: string, fach: string) => `Was kommt bei ${name} ${fach} dran?`,
     erklaer: (thema: string) => `Erklär mir ${thema} nochmal einfach.`,
+    /** Schulform (lib/schulform.ts): höchstens ein Vorschlag, nur wenn Platz ist */
+    programmieren: "Gib mir eine kleine Programmieraufgabe in Python.",
+    matura: "Was kommt bei der Mathe-Matura dran?",
   },
   fragTutor: "Frag den Tutor",
   meineChats: "Meine Chats",
@@ -173,6 +176,8 @@ export const HEUTE_TEXTE: Sprachdatei<typeof de> = {
     vorschlag: {
       pruefung: (name, fach) => `What's coming up in ${name} ${fach}?`,
       erklaer: (thema) => `Explain ${thema} to me again, simply.`,
+      programmieren: "Give me a small Python programming exercise.",
+      matura: "What comes up in the maths Matura?",
     },
     fragTutor: "Ask the tutor",
     meineChats: "My chats",

@@ -6,12 +6,13 @@ import { bloeckeFlach, bloeckeZuText, kiBlockSchema, istPhysikTyp, kiBloeckeUebe
 import { db } from "@/lib/db";
 import { kiNutzung } from "@/lib/db/schema";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
-import { BAUSTEINE_TEXT, kostenMikro, MATHE_BAUSTEINE_TEXT, materialTeile, MOLEKUEL_TEXT, physikKiText, REAKTION_TEXT, CODE_TEXT, SIMULATION_TEXT, URHEBER_REGEL, BEGRIFFSNETZ_TEXT, KARTE_TEXT } from "@/lib/ki-bau";
+import { BAUSTEINE_TEXT, kostenMikro, MATHE_BAUSTEINE_TEXT, materialTeile, MOLEKUEL_TEXT, physikKiText, REAKTION_TEXT, CODE_TEXT, seiteSchulformZeile, SIMULATION_TEXT, URHEBER_REGEL, BEGRIFFSNETZ_TEXT, KARTE_TEXT } from "@/lib/ki-bau";
 import { DATEN_REGEL, datenText } from "@/lib/ki-sicher";
 import { protokollieren } from "@/lib/protokoll";
 import type { AktuellerNutzer } from "@/lib/session";
 import { kiApiKey, tutorEinstellungenLesen } from "@/lib/tutor";
 import { kiKostenMelden } from "@/lib/nutzung-server";
+import { schulformFuer } from "@/lib/schulform-server";
 
 /**
  * KI im Baukasten: arbeitet an einem gewählten Block (oder einem Layout-Block mit seinem Inhalt) und gibt Blöcke
@@ -119,6 +120,7 @@ export async function kiBaustein(
   const material = d.aktion === "upload" ? await materialTeile(d.materialIds.slice(0, 20), hinweise) : [];
   const nachricht: Anthropic.Beta.BetaContentBlockParam[] = [
     { type: "text", text: `Fach: ${d.fach}\nSeite: ${datenText(d.seitenTitel)}` },
+    ...(await schulformTeil(ich)),
     { type: "text", text: `<seite>\n${datenText(bloeckeZuText(d.umfeld).slice(0, 12_000))}\n</seite>` },
     ...material,
     { type: "text", text: `Gewählter Block:\n<auftrag>\n${datenText(JSON.stringify(ohneIds(d.auswahl)).slice(0, 20_000))}\n</auftrag>` },
@@ -155,6 +157,16 @@ export async function kiBaustein(
     hinweis: [daten.hinweis.trim(), ...hinweise].filter(Boolean).join(" "),
     ersetzen: d.aktion === "verbessern" || d.aktion === "einfacher" || d.aktion === "lernseite" || (d.aktion === "wunsch" && "ersetzen" in daten && daten.ersetzen === true),
   };
+}
+
+/**
+ * Schulform (Schalter „schulform“) der Lehrkraft als Vorliebe für Beispiele (lib/ki-bau.ts seiteSchulformZeile) – ohne
+ * Code-Wunsch (CODE_TEXT kommt hier nur mit, wenn ein code-Baustein bearbeitet wird). Admin: allgemeiner Stoff, keine.
+ */
+async function schulformTeil(ich: AktuellerNutzer): Promise<Anthropic.Beta.BetaContentBlockParam[]> {
+  if (ich.rolle === "admin") return [];
+  const zeile = seiteSchulformZeile(await schulformFuer(ich), false);
+  return zeile ? [{ type: "text", text: zeile }] : [];
 }
 
 /** Ohne ids (die braucht die KI beim einzelnen Block nicht) */
@@ -255,6 +267,7 @@ export async function kiGanzeSeite(
   const schema = antwortSchema(typen, true);
   const nachricht: Anthropic.Beta.BetaContentBlockParam[] = [
     { type: "text", text: `Fach: ${d.fach}\nSeite: ${datenText(d.seitenTitel)}` },
+    ...(await schulformTeil(ich)),
     { type: "text", text: `Die ganze Seite (Bausteine mit id, in dieser Reihenfolge):\n<auftrag>\n${datenText(JSON.stringify(d.bloecke))}\n</auftrag>` },
     ...(typen.some((t) => (MATHE_TYPEN as string[]).includes(t)) ? [{ type: "text" as const, text: MATHE_BAUSTEINE_TEXT }] : []),
     {

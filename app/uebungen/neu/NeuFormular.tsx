@@ -8,16 +8,19 @@ import { setNeuAktion } from "../aktionen";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { datumZahlen, TEXTE } from "../texte";
 
-type Fach = { slug: string; name: string; themen: { id: string; titel: string }[] };
+/** informatik: Fach-Typ „informatik“ (lib/fach-typ-speicher.ts) */
+type Fach = { slug: string; name: string; informatik?: boolean; themen: { id: string; titel: string }[] };
 type Pruefung = { id: number | null; titel: string; fach: string; fachName: string; datum: string; themen: string[] };
 
 const MINT = ["mathematik", "physik", "chemie"];
 const SPRACHEN = ["latein", "englisch", "franzoesisch", "spanisch", "italienisch", "griechisch"];
 
 /** Passende Übungsarten je Fach vorschlagen (man kann alles umstellen) */
-function vorschlag(fach: string): string[] {
+function vorschlag(fach: string, informatik = false): string[] {
   const basis = ["quiz", "richtigfalsch", "lueckentext", "zuordnen"];
   if (MINT.includes(fach)) return ["quiz", "rechnen", "fehlersuche", "richtigfalsch"];
+  // Informatik: Fehler im Code finden, Schritte eines Ablaufs ordnen, Code-Lücken füllen
+  if (informatik) return ["quiz", "fehlersuche", "reihenfolge", "lueckentext"];
   if (SPRACHEN.includes(fach)) return ["vokabeln", "lueckentext", "zuordnen", "quiz"];
   return basis;
 }
@@ -42,12 +45,13 @@ export default function NeuFormular({
   const t = TEXTE[sprache].formular;
   const m = useMeldung();
   const router = useRouter();
+  const istInformatik = (slug: string) => Boolean(faecher.find((f) => f.slug === slug)?.informatik);
   const startPruefung = pruefungen.find((p) => p.id !== null && p.id === start.pruefung) ?? null;
   const startFach = startPruefung?.fach ?? (faecher.some((f) => f.slug === start.fach) ? start.fach! : faecher[0].slug);
   const [pruefung, setPruefung] = useState<Pruefung | null>(startPruefung);
   const [fach, setFach] = useState(startFach);
   const [themen, setThemen] = useState<string[]>(startPruefung?.themen ?? (start.thema ? [`${startFach}/${start.thema}`] : []));
-  const [gewaehlt, setGewaehlt] = useState<string[]>(vorschlag(startFach));
+  const [gewaehlt, setGewaehlt] = useState<string[]>(vorschlag(startFach, istInformatik(startFach)));
   const [schwierigkeit, setSchwierigkeit] = useState(start.schwierigkeit ?? "gemischt");
   const [anzahl, setAnzahl] = useState(anzahlen[0]);
   const [meldung, setMeldung] = useState<string | null>(null);
@@ -57,7 +61,7 @@ export default function NeuFormular({
   const fachWaehlen = (f: string) => {
     setFach(f);
     setThemen([]);
-    setGewaehlt(vorschlag(f));
+    setGewaehlt(vorschlag(f, istInformatik(f)));
     setPruefung(null);
   };
 

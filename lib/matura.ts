@@ -5,8 +5,18 @@
  * Läuft im Browser (Formular) und am Server (Auftrag an die KI).
  */
 import type { BlockTyp } from "@/lib/bloecke";
+import { vorneZuerst, type Schulform } from "@/lib/schulform";
 
 export const MATURA_LINK = "https://www.matura.gv.at/";
+
+/**
+ * Schulform (lib/schulform.ts): an HTL/HAK/BHS kommt Mathematik (BHS) vor Mathematik (AHS) – sonst bleibt die Reihenfolge.
+ * Nimmt nichts weg, sortiert nur vor.
+ */
+export function maturaReihenfolge<T extends { id: string }>(liste: readonly T[], schulform: Schulform | null | undefined): T[] {
+  if (schulform !== "htl" && schulform !== "hak" && schulform !== "bhs") return [...liste];
+  return vorneZuerst(liste, (f) => f.id === "mathematik-bhs");
+}
 
 export type MaturaTeil = {
   id: string;
