@@ -57,6 +57,7 @@ import { BilderBausteineAn } from "@/components/bloecke/bilder-kontext";
 import { LernenInteraktiv } from "@/components/bloecke/LernenInteraktiv";
 import { NaechsterSchrittRahmen } from "@/components/ueben/NaechsterSchritt";
 import { naechsterSchrittDaten } from "@/lib/naechster-schritt-server";
+import { FehlerSerie, FokusLeiste, FokusSitzung } from "@/components/ueben/FokusSitzung";
 import { kiSperre } from "@/lib/eltern";
 import { kiFuerSchuleErlaubt } from "@/lib/schul-verwaltung";
 import { spracheAktuell } from "@/lib/sprache-server";
@@ -188,6 +189,8 @@ export default async function BereichSeite({ params, searchParams }: Props) {
   const simulationenAn = seite ? await schalterAn("simulationen", nutzer) : false;
   // Schalter naechster_schritt: ein Vorschlag unter dem ausgewerteten Quiz (nächstes Thema, Fehler wiederholen, nochmal)
   const schritt = seite && !challenge ? await naechsterSchrittDaten(nutzer, { fach: fach.slug, themen: [thema.id] }) : null;
+  // Schalter fokus_sitzung: Fokus-Leiste beim Quiz der Lernseite (erst, wenn eine Sitzung läuft); nur Schüler:innen, nicht in einer Challenge
+  const fokusAn = Boolean(seite && !challenge && nutzer.rolle === "mitglied" && !nutzer.ansichtVon && (await schalterAn("fokus_sitzung", nutzer)));
   // Paket C Physik: Bausteine bewegung, kraefte, welle interaktiv, sonst als Text
   const physikAn = seite ? await physikSchalter(nutzer) : PHYSIK_AUS;
   // Schalter molekuel / reaktionsgleichung: Chemie-Bausteine interaktiv, sonst als Text
@@ -262,8 +265,18 @@ export default async function BereichSeite({ params, searchParams }: Props) {
               schluessel={`prepped-seite-${bereich.id}`}
               fachSlug={fach.slug}
             />
+            <FokusRahmen
+              an={fokusAn}
+              thema={{ id: thema.id, titel: thema.titel }}
+              hilfe={{
+                erklaert: info.reiter.find((r) => r.art === "stoff" && !r.aktiv)?.href ?? null,
+                leichter: `/uebungen/neu?${new URLSearchParams({ fach: fach.slug, thema: thema.slug, schwierigkeit: "leicht" })}`,
+              }}
+              beta={fokusAn && (await istBeta("fokus_sitzung"))}
+            >
             <div className="raster">
               <div className="bk-rahmen">
+                {fokusAn && <FokusLeiste mobil />}
                 {/* Ergebnisse der Übungen: Falsches landet im Fehlerheft (nur Schüler:innen, nicht beim „Als Nutzer ansehen“) */}
                 {podcastAn && (
                   <PlusSperre funktion="podcast" erlaubt={plus.frei.podcast || !hoerSichtbar} titel={plus.titel} abzeichen={hoerSichtbar && plus.plus.podcast}>
@@ -322,9 +335,11 @@ export default async function BereichSeite({ params, searchParams }: Props) {
                 </ErgebnisSammler>
                 </NaechsterSchrittRahmen>
                 )}
+                {fokusAn && <FehlerSerie />}
               </div>
-              <GleichUeben info={info} tutor={!nutzer.ansichtVon && tutorAn} sprachen={sprachen} />
+              <GleichUeben info={info} tutor={!nutzer.ansichtVon && tutorAn} sprachen={sprachen} oben={fokusAn ? <FokusLeiste /> : null} />
             </div>
+            </FokusRahmen>
           </div>
         </div>
         </LernenInteraktiv>
@@ -355,4 +370,15 @@ async function ansichtenDaten(userId: string, seite: { id: number; bloecke: Seit
   const verfuegbar = { spickzettel: p.spickzettel, kapitel: p.kapitel, zeitstrahl: p.zeitstrahl };
   const vorschlag = istAnsicht(seite.ansichtVorschlag) ? seite.ansichtVorschlag : FACH_TYP_ANSICHT[typ];
   return { typ, verfuegbar, start: startAnsicht({ gewaehlt, vorschlag: seite.ansichtVorschlag, typ, verfuegbar }), vorschlag: verfuegbar[vorschlag].an ? vorschlag : null };
+}
+
+/** Schalter fokus_sitzung: Kontext der Fokus-Sitzung um Aufgaben und rechte Spalte – aus = nur die Kinder */
+function FokusRahmen({ an, children, ...rest }: { an: boolean; children: React.ReactNode } & Omit<React.ComponentProps<typeof FokusSitzung>, "children" | "nurWennLaeuft">) {
+  return an ? (
+    <FokusSitzung {...rest} nurWennLaeuft>
+      {children}
+    </FokusSitzung>
+  ) : (
+    children
+  );
 }

@@ -4,7 +4,10 @@ import AppSprachWahl from "@/components/AppSprachWahl";
 import FarbmodusWahl from "@/components/FarbmodusWahl";
 import BewegungWahl from "@/components/wow/BewegungWahl";
 import { AppAbschnitt } from "@/components/AppHinweis";
-import { schalterAn } from "@/lib/schalter";
+import { istBeta, schalterAn } from "@/lib/schalter";
+import { wochenZielLesen } from "@/lib/dranbleiben-heute";
+import WochenzielWahl from "../WochenzielWahl";
+import "../../heute-dran.css";
 import { spracheAktuell } from "@/lib/sprache-server";
 import BereichKopf from "../BereichKopf";
 import KontoSymbol from "../KontoSymbol";
@@ -20,6 +23,8 @@ export default async function DarstellungSeite() {
   const t = TEXTE[await spracheAktuell()].darstellung;
   // Etappe 17 (Schalter „app_installieren“): Abschnitt „Prepped als App“
   const app = !ich.demo && !ich.ansichtVon && (await schalterAn("app_installieren", ich));
+  // Schalter „wochenziel“ (lib/wochenziel.ts): Lerntage pro Woche – nur Schüler:innen, nicht in der Demo / beim „Ansehen als“
+  const wochenziel = ich.rolle === "mitglied" && !ich.demo && !ich.ansichtVon && (await schalterAn("wochenziel", ich)) ? await wochenZielLesen(ich.id) : null;
   return (
     <div className="konto-seite">
       <BereichKopf slug="darstellung" />
@@ -44,6 +49,7 @@ export default async function DarstellungSeite() {
         </div>
         <BewegungWahl />
       </section>
+      {wochenziel !== null && <WochenzielWahl ziel={wochenziel} beta={await istBeta("wochenziel")} />}
       {app && (
         <section className="konto-karte sprung-ziel" id="app">
           <div>

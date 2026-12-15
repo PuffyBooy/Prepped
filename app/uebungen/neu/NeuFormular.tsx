@@ -35,7 +35,8 @@ export default function NeuFormular({
   arten: { typ: string; name: string }[];
   schwierigkeiten: { wert: string; name: string }[];
   anzahlen: number[];
-  start: { fach: string | null; thema: string | null; pruefung: number | null };
+  /** schwierigkeit: z. B. „leicht“ aus „Leichtere Aufgabe“ (Fokus-Sitzung, components/ueben/FokusSitzung.tsx) */
+  start: { fach: string | null; thema: string | null; pruefung: number | null; schwierigkeit?: string | null };
 }) {
   const sprache = useSprache();
   const t = TEXTE[sprache].formular;
@@ -47,7 +48,7 @@ export default function NeuFormular({
   const [fach, setFach] = useState(startFach);
   const [themen, setThemen] = useState<string[]>(startPruefung?.themen ?? (start.thema ? [`${startFach}/${start.thema}`] : []));
   const [gewaehlt, setGewaehlt] = useState<string[]>(vorschlag(startFach));
-  const [schwierigkeit, setSchwierigkeit] = useState("gemischt");
+  const [schwierigkeit, setSchwierigkeit] = useState(start.schwierigkeit ?? "gemischt");
   const [anzahl, setAnzahl] = useState(anzahlen[0]);
   const [meldung, setMeldung] = useState<string | null>(null);
   const [laeuft, starten] = useTransition();

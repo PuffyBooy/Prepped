@@ -525,20 +525,34 @@
       "version": "7",
       "when": 1797248950236,
       "tag": "0074_zwei_faktor_pflicht",
-        "breakpoints": true
-      },
-      {
+      "breakpoints": true
+    },
+    {
       "idx": 75,
       "version": "7",
       "when": 1797254900334,
       "tag": "0075_bezahlen_schutz",
-        "breakpoints": true
-      },
-      {
+      "breakpoints": true
+    },
+    {
       "idx": 76,
       "version": "7",
       "when": 1797269106949,
       "tag": "0076_interaktiv_ausbau",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1797278340652,
+      "tag": "0077_gemeinsam_lernen",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1797283522325,
+      "tag": "0078_dranbleiben_woche",
       "breakpoints": true
     }
   ]

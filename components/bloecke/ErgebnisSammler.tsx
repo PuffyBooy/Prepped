@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { ergebnisseMelden } from "@/app/uebungen/aktionen";
+import { useFokusMelden } from "@/components/ueben/FokusSitzung";
 import { UebungsKontext, type Entwurf, type UebungsErgebnis } from "./uebung-kontext";
 
 /**
@@ -63,14 +64,17 @@ export default function ErgebnisSammler({
     [senden],
   );
 
+  // Schalter „fokus_sitzung“: auch an die Fokus-Sitzung (nur wenn eine auf der Seite ist, nie im Prüfungsmodus)
+  const fokus = useFokusMelden();
   const melden = useCallback(
     (e: UebungsErgebnis) => {
       weiterRef.current?.(e);
+      if (!pruefung) fokus?.(e);
       puffer.current.push(e);
       if (zeit.current) clearTimeout(zeit.current);
       zeit.current = setTimeout(senden, 400);
     },
-    [senden],
+    [senden, pruefung, fokus],
   );
 
   const kq = kiQuelle ?? quelle;

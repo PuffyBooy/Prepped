@@ -31,6 +31,9 @@ import { spracheAktuell } from "@/lib/sprache-server";
 import { meldung } from "@/lib/texte/meldungen";
 import { datumIn, TEXTE } from "../texte";
 import { TEXTE as ERKLAER_TEXTE } from "@/app/uebungen/erklaeren/texte";
+import GemeinsamKarte from "@/components/lernraum/GemeinsamKarte";
+import { kiHindernis } from "@/lib/lernraum";
+import { istBeta } from "@/lib/schalter";
 
 type Props = { params: Promise<{ fach: string; thema: string }> };
 
@@ -74,9 +77,12 @@ export default async function ThemaSeite({ params }: Props) {
     else gruppen.push({ ordner: b.ordner, bereiche: [b] });
   }
   gruppen.sort((a, b) => Number(Boolean(a.ordner)) - Number(Boolean(b.ordner)));
+  // „Gemeinsam lernen“ (Schalter gemeinsam_lernen, lib/lernraum.ts): Karte rechts neben den Kacheln (Handy: darunter)
+  const gemeinsam = an.has("gemeinsam_lernen") && !nutzer.demo && !nutzer.ansichtVon;
+  const [kiGrund, gemeinsamBeta] = gemeinsam ? await Promise.all([kiHindernis(nutzer), istBeta("gemeinsam_lernen")]) : [null, false];
 
   return (
-    <main className="seite thema-seite fach-farbe" style={fachStil(fach.slug)}>
+    <main className={`seite thema-seite fach-farbe${gemeinsam ? " seite-breit" : ""}`} style={fachStil(fach.slug)}>
       <header className="stapel" style={{ gap: 8 }}>
         <div className="reihe" style={{ justifyContent: "space-between", gap: 8 }}>
           <p className="kicker brotkrumen">
@@ -139,6 +145,8 @@ export default async function ThemaSeite({ params }: Props) {
 
       {sprachen && <SprachEinstieg href={`/sprachen/${fach.slug}/${thema.slug}`} />}
 
+      <div className={gemeinsam ? "thema-mit-raum" : "stapel"} style={gemeinsam ? undefined : { gap: 24 }}>
+      <div className="stapel" style={{ gap: 24, minWidth: 0 }}>
       {thema.bereiche.length === 0 ? (
         <p className="panel leise">{t.keineBereiche}</p>
       ) : (
@@ -160,6 +168,9 @@ export default async function ThemaSeite({ params }: Props) {
           </section>
         ))
       )}
+      </div>
+      {gemeinsam && <GemeinsamKarte themaId={thema.id} kiGrund={kiGrund} beta={gemeinsamBeta} />}
+      </div>
 
       {nutzer.rolle === "mitglied" && (await hinweisOffen(nutzer, "thema")) && <SeitenTour id="thema" />}
     </main>

@@ -271,7 +271,8 @@ export default function MaturaAnsicht({ probe, set, aufgaben, teile, schluessel,
   return (
     <>
       <section className="panel uebung-leiste pm-leiste" data-test="pm-laeuft">
-        <b className={`ps-uhr${rest < 60 ? " knapp" : ""}`} aria-live="off" data-test="pm-uhr">
+        {/* Server und Browser rechnen die Restzeit mit eigener Uhr – eine Sekunde Unterschied ist kein Fehler */}
+        <b className={`ps-uhr${rest < 60 ? " knapp" : ""}`} aria-live="off" data-test="pm-uhr" suppressHydrationWarning>
           ⏱ {uhr(rest)}
         </b>
         <span className="leise klein pm-speicher" data-test="pm-speicher">

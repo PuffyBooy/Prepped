@@ -12,7 +12,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
  *     → als Besitzer. Das muss im Code ausdrücklich mit alsSystem() gesagt werden.
  */
 
-/** Diese Tabellen haben RLS (Regeln: drizzle/0023_rls_persoenlich.sql, 0026_uebungen.sql, 0033_lernhilfen.sql, 0046_schulen.sql, 0059_probeschularbeit.sql, 0073_lernen_tiefer.sql). Kommt eine davon in einer Abfrage vor, läuft sie mit Rolle und Person. */
+/** Diese Tabellen haben RLS (Regeln: drizzle/0023_rls_persoenlich.sql, 0026_uebungen.sql, 0033_lernhilfen.sql, 0046_schulen.sql, 0059_probeschularbeit.sql, 0073_lernen_tiefer.sql, 0076_interaktiv_ausbau.sql, 0077_gemeinsam_lernen.sql). Kommt eine davon in einer Abfrage vor, läuft sie mit Rolle und Person. */
 export const RLS_TABELLEN = [
   "tutor_chat",
   "tutor_nachricht",
@@ -46,6 +46,11 @@ export const RLS_TABELLEN = [
   "erklaer_versuch",
   // Ausbau interaktiv, Teil „lehrer“ (drizzle/0076_interaktiv_ausbau.sql): Antworten je Aufgabe
   "aufgabe_antwort",
+  // Gemeinsam lernen (drizzle/0077_gemeinsam_lernen.sql): Lernräume, wer drin ist, Antworten, eigene Duell-Ergebnisse
+  "lernraum",
+  "lernraum_mitglied",
+  "lernraum_antwort",
+  "lernraum_ergebnis",
 ] as const;
 
 const MUSTER = new RegExp(`\\b(${RLS_TABELLEN.join("|")})\\b`);

@@ -1,0 +1,59 @@
+/*
+ * Fokus-Sitzung beim Üben (Schalter „fokus_sitzung“, components/ueben/FokusSitzung.tsx). Nur Tokens – hell und dunkel.
+ * Desktop: Leiste rechts (sticky). Handy/schmal: Leiste oben als eingeklappte Zeile. Ruhig: keine Bewegung.
+ */
+.fokus-seite { max-width: 1240px; }
+.fokus-raster { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 36px; align-items: start; }
+.fokus-haupt { display: grid; gap: 18px; min-width: 0; align-content: start; }
+.fokus-rand { position: sticky; top: calc(var(--kopf-hoehe, 64px) + 16px); min-width: 0; }
+.fokus-leiste { display: grid; gap: 14px; min-width: 0; }
+.fokus-mobil { display: none; }
+@media (max-width: 1080px) {
+  .fokus-raster { grid-template-columns: minmax(0, 1fr); }
+  .fokus-rand, .lern-seite .rand .fokus-rand-leiste { display: none; }
+  .fokus-mobil { display: block; border: 1px solid var(--line); border-radius: var(--r-kasten, 14px); background: var(--card); }
+  .fokus-mobil > summary { cursor: pointer; padding: 11px 14px; font: 600 14px/1.3 var(--f-body); color: var(--ink); font-variant-numeric: tabular-nums; }
+  .fokus-mobil[open] > summary { border-bottom: 1px solid var(--line); }
+  .fokus-mobil .fokus-leiste { padding: 12px; }
+  .fokus-mobil .fokus-karte { border: 0; padding: 4px 4px 8px; }
+}
+
+.fokus-karte { display: grid; gap: 10px; padding: 20px 22px; border: 1px solid var(--line); border-radius: var(--r-karte, 20px); background: var(--card); min-width: 0; }
+.fokus-uhr { border: 2px solid var(--ink); }
+.fokus-kicker { display: inline-flex; align-items: center; gap: 8px; font: 600 12px/1.2 var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.fokus-zeit { font: 800 52px/1 var(--f-display); letter-spacing: -0.04em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.fokus-uhr.pause .fokus-zeit { color: var(--muted); }
+.fokus-balken { display: block; height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 9%, transparent); overflow: hidden; }
+.fokus-balken i { display: block; height: 100%; border-radius: inherit; background: var(--lime); box-shadow: inset -2px 0 0 var(--ink); }
+.fokus-uhr .knopf { justify-self: start; }
+.fokus-pause { display: grid; gap: 8px; padding-top: 4px; }
+
+.fokus-zahlen { margin: 0; display: grid; }
+.fokus-zahlen > div { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); }
+.fokus-zahlen dt { color: var(--ink); }
+.fokus-zahlen dd { margin: 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; min-width: 0; }
+
+/* „Fast geschafft“: dunkle Karte wie in der Skizze (im Dunkelmodus eine helle Fläche mit Rand) */
+.fokus-fast { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.fokus-fast .fokus-kicker { color: color-mix(in srgb, var(--paper) 65%, transparent); }
+.fokus-fast p { margin: 0; font-size: 17px; line-height: 1.35; overflow-wrap: anywhere; }
+.fokus-fast mark { background: none; color: var(--lime); font-weight: 700; }
+:root[data-theme="dark"] .fokus-fast { background: var(--card); color: var(--ink); border-color: var(--lime); }
+:root[data-theme="dark"] .fokus-fast .fokus-kicker { color: var(--muted); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .fokus-fast { background: var(--card); color: var(--ink); border-color: var(--lime); }
+  :root:not([data-theme="light"]) .fokus-fast .fokus-kicker { color: var(--muted); }
+}
+
+/* Fehlerserie: ruhige Karte unter den Aufgaben, bleibt beim Scrollen unten im Bild */
+.fokus-serie {
+  position: sticky; bottom: calc(14px + var(--unten-hoehe, 0px)); z-index: 5;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px;
+  padding: 18px 22px; border: 1px solid color-mix(in srgb, var(--lila, #b9a6f5) 60%, var(--line)); border-radius: var(--r-karte, 20px);
+  background: color-mix(in srgb, var(--lila, #b9a6f5) 14%, var(--card)); color: var(--ink);
+  box-shadow: 0 6px 24px color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.fokus-serie-text { display: grid; gap: 3px; min-width: 0; flex: 1 1 320px; }
+.fokus-serie-text span { color: var(--muted); }
+.fokus-serie-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+.fokus-serie .knopf.geist { background: var(--card); }

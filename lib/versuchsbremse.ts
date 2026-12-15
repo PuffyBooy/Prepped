@@ -72,6 +72,12 @@ export const GRENZEN = {
   schrittLoesen: { max: 20, minuten: 1 },
   // „Erklär's mir zurück“ (lib/erklaer-zurueck.ts): eine Bewertung braucht viel Lernstoff
   erklaerZurueck: { max: 6, minuten: 5 },
+  // Gemeinsam lernen (lib/lernraum.ts): Räume starten (KI baut Inhalte), Codes probieren (gegen Raten), „Jetzt du“ (KI)
+  lernraum: { max: 20, minuten: 60 },
+  lernraumCode: { max: 30, minuten: 10 },
+  lernraumKi: { max: 10, minuten: 10 },
+  // Abfrage im Raum alle 2,5 s (GET /api/raum/<code>) – pro Person statt pro IP (proxy.ts nimmt sie aus der IP-Bremse)
+  lernraumAbfrage: { max: 90, minuten: 1 },
   rechnungFoto: { max: 6, minuten: 10 },
   textKorrektur: { max: 5, minuten: 10 },
   fehlerSet: { max: 4, minuten: 60 },

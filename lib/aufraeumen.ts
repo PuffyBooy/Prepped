@@ -71,6 +71,7 @@ import { zahlungsdatenAufraeumen } from "@/lib/zahlung-stripe";
  * - beantwortete Gruppen-Einladungen und eingelöste/abgelaufene Weitergabe-Links 30 Tage danach
  * - „Stoff hochladen“: Gespräch, Vorschlag und Vorprüfung 30 Tage nach dem Ende des Stapels leeren (der Stapel selbst bleibt)
  * - Lerntage (Dranbleiben) nach 14 Monaten
+ * - „Gemeinsam lernen“: Lernräume samt Antworten 24 Stunden nach Ablauf (Raum gilt 24 h), Duell-Ergebnisse nach 30 Tagen
  * - „Erklär's mir zurück“: eigener Text und Rückmeldung der KI nach 6 Monaten leeren (Abdeckung und Datum bleiben)
  * - Bezahlen für Plus (lib/zahlung-stripe.ts → zahlungsdatenAufraeumen): nie bezahlte Kassen nach 2 Tagen, Bitten an die
  *   Eltern 30 Tage nach Ablauf bzw. Zahlung, Stripe-Meldungen nach 90 Tagen, beendete Abos 3 Jahre nach dem Ende
@@ -225,6 +226,8 @@ async function loeschfristenAnwenden() {
   await zahlungsdatenAufraeumen();
   // Antworten je Aufgabe (lib/aufgaben-antworten.ts: Stolperstellen, „arbeiten gerade“) nach 120 Tagen
   await db.delete(aufgabeAntwort).where(sql`${aufgabeAntwort.zuletztAm} < now() - make_interval(days => ${AUFGABE_ANTWORT_TAGE})`);
+  // Gemeinsam lernen: Lernräume samt Antworten 24 h nach Ablauf, eigene Duell-Ergebnisse nach 30 Tagen
+  await (await import("@/lib/lernraum")).lernraeumeAufraeumen();
 }
 
 let mailZuletzt = 0;

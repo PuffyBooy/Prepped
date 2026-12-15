@@ -146,7 +146,9 @@ function pruefen(anfrage: NextRequest, ziel?: SprachZiel) {
   const pathname = ziel?.dePfad ?? anfrage.nextUrl.pathname;
   // Alle API-Routen zusammen pro IP begrenzen (Login/Registrieren begrenzt Better Auth selbst, strenger;
   // teure Routen wie Tutor und KI haben zusätzlich eigene Grenzen pro Person – siehe lib/versuchsbremse.ts)
-  if (pathname.startsWith("/api/") && !pathname.startsWith("/api/auth/")) {
+  // /api/raum/<code> (Gemeinsam lernen) fragt alle 2,5 s nach – eigene Bremse pro Person in der Route, sonst wäre die
+  // Grenze pro IP im Schul-WLAN mit ein paar Lernräumen schnell voll
+  if (pathname.startsWith("/api/") && !pathname.startsWith("/api/auth/") && !pathname.startsWith("/api/raum/")) {
     const warten = bremse("api", ipAusHeadern(anfrage.headers));
     if (warten) return zuVieleAnfragen(warten, false);
   }
