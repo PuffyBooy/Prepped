@@ -76,7 +76,7 @@ export const SCHALTER = {
   klasse_teilen: {
     name: "Selbst gebaute Seiten mit der Klasse teilen",
     beschreibung: "Auf „Mein Stoff“ können Schüler:innen (ab 14) eigene Lernseiten mit einem Knopf selbst mit ihrer Klasse teilen – ohne Freigabe, auf eigene Verantwortung. Zurückziehen jederzeit; eine Meldung „unpassend“ oder „Urheberrecht“ zieht automatisch zurück; Admin sieht alles unter Inhalte → Von Schüler:innen.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   fehler_melden: {
@@ -450,7 +450,7 @@ export const SCHALTER = {
   schulform: {
     name: "Nach Schulform vorsortieren",
     beschreibung: "Prepped sortiert je nach Schulform vor, nimmt aber nichts weg: an HTL/HAK Informatik-Fächer und Programmieraufgaben zuerst (die KI baut in Informatik eher Code-Aufgaben ein), an der AHS die Matura zuerst, an der Mittelschule die Matura nach hinten; ohne Schulform alles wie bisher. Die Schulform kommt aus der Hauptschule; ohne Schule fragt die Registrierung einmal danach („weiß nicht“ geht auch), ändern unter Mein Konto → Schule.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   // ---- Ältere, fertige Funktionen (Vorgabe „fertig“): stehen hier, damit man sie im Notfall abschalten kann. ----

@@ -575,6 +575,13 @@
       "when": 1797283822325,
       "tag": "0081_klasse_teilen",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1797283922325,
+      "tag": "0082_schalter_fertig_3",
+      "breakpoints": true
     }
   ]
 }
