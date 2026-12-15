@@ -3,6 +3,7 @@ import type { RatgeberArtikel } from "../typ";
 export default {
   slug: "active-recall",
   art: "ratgeber",
+  thema: "lernen",
   titel: "Active recall: the study method that actually works",
   h1: "Active recall: stop rereading and start testing yourself",
   beschreibung:

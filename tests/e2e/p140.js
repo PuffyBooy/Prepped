@@ -162,7 +162,7 @@ const tageBis = (d) => Math.round((Date.parse(d + 'T00:00:00Z') - Date.parse(heu
 
     console.log('5 Übersicht, Sitemap, llms.txt');
     await p.goto(B + '/ratgeber');
-    const hervor = p.locator('a.o-rg-hervor');
+    const hervor = p.locator('a.o-rg-hervor[href="/ratgeber/matura-countdown"]');
     pruef((await hervor.count()) === 1 && (await hervor.getAttribute('href')) === SEITE, 'Übersicht: hervorgehobene Karte → Countdown');
     pruef(await hervor.evaluate((a) => { const g = document.querySelector('.o-rg-gruppe'); return !!g && !!(a.compareDocumentPosition(g) & Node.DOCUMENT_POSITION_FOLLOWING); }), 'Karte steht über den Gruppen');
     const sm = await (await r.get('/sitemap.xml')).text();

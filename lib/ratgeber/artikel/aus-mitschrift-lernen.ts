@@ -3,6 +3,7 @@ import type { RatgeberArtikel } from "../typ";
 export default {
   slug: "aus-mitschrift-lernen",
   art: "ratgeber",
+  thema: "lernen",
   titel: "Aus Heft und Mitschrift lernen: Stoff zusammenfassen",
   h1: "Aus Heft und Mitschrift lernen: so fasst du den Stoff richtig zusammen",
   beschreibung:

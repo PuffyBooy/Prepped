@@ -3,6 +3,7 @@ import type { RatgeberArtikel } from "../typ";
 export default {
   slug: "study-for-a-test-in-a-week",
   art: "ratgeber",
+  thema: "schularbeit",
   titel: "How to study for a test in a week: a 7-day plan",
   h1: "How to study for a test in a week: a day-by-day plan",
   beschreibung:

@@ -34,11 +34,17 @@ export type InPrepped = {
   knopf: { text: string; href: "/registrieren" | "/demo" };
 };
 
+/** Themen-Gruppen der Ratgeber-Übersicht, in dieser Reihenfolge (Texte: app/ratgeber/texte.ts gruppen) */
+export const RATGEBER_THEMEN = ["matura", "schularbeit", "lernen", "eltern"] as const;
+export type RatgeberThema = (typeof RATGEBER_THEMEN)[number];
+
 export type RatgeberArtikel = {
   /** Adresse: /ratgeber/<slug> (Englisch: /en/guides/<slug>) – klein, mit Bindestrich, ohne Umlaute (ae, oe, ue, ss) */
   slug: string;
   /** "ratgeber" = Lern-Tipps-Artikel, "fach" = Seite zu einem Schulfach */
   art: "ratgeber" | "fach";
+  /** Gruppe auf der Übersicht /ratgeber (nur art "ratgeber"; Fach-Seiten stehen unter „Nach Fach“) */
+  thema?: RatgeberThema;
   /** <title> ohne „| Prepped“ (wird angehängt), höchstens 55 Zeichen, Suchbegriff vorne */
   titel: string;
   /** sichtbare Hauptüberschrift */
@@ -54,6 +60,8 @@ export type RatgeberArtikel = {
   verwandt: string[];
   /** Kurzer Hinweis, wie Prepped bei genau diesem Thema hilft (1–2 Sätze, sachlich, kein Werbeton) */
   prepped: string;
+  /** Werkzeug zum Artikel (z. B. Notenrechner), als Kasten gleich unter „Kurz gesagt“ */
+  werkzeug?: { titel: string; text: string; href: string; knopf: string };
   /** 1–2 Kästen „So geht's in Prepped“ im Text (Fach-Seiten: 1) */
   inPrepped?: InPrepped[];
   /**

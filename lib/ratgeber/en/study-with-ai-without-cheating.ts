@@ -3,6 +3,7 @@ import type { RatgeberArtikel } from "../typ";
 export default {
   slug: "study-with-ai-without-cheating",
   art: "ratgeber",
+  thema: "lernen",
   titel: "How to use AI to study without cheating yourself",
   h1: "How to use AI to study without cheating yourself",
   beschreibung:

@@ -9,7 +9,7 @@ import { bremse, ipAusHeadern } from "@/lib/versuchsbremse";
 import { botPruefenFormular } from "@/lib/botschutz";
 import { pruefeFormular } from "@/lib/eingaben";
 import { istSprache, type Sprache } from "@/lib/sprache";
-import { TEXTE } from "./texte";
+import { istThema, TEXTE, type Thema } from "./texte";
 
 export type KontaktErgebnis = { ok: boolean; text: string } | null;
 
@@ -40,13 +40,18 @@ export async function kontaktSenden(_vorher: KontaktErgebnis, formular: FormData
   if (bremse("kontakt", ipAusHeadern(await headers()))) return { ok: false, text: m.zuViele };
 
   const k = geprueft.data;
+  // Thema aus der Auswahl (unbekannt → allgemein); steht als erste Zeile im Text, damit es im Postfach sichtbar ist
+  const roh = formular.get("thema");
+  const thema: Thema = istThema(roh) ? roh : "allgemein";
+  const themaName = TEXTE.de.formular.themen[thema];
+  const text = thema === "allgemein" ? k.nachricht : `Thema: ${themaName}\n\n${k.nachricht}`;
   const nutzer = await nutzerLesen().catch(() => null);
-  await kontaktAnlegen({ name: k.name, email: k.email, text: k.nachricht, userId: nutzer?.id ?? null });
+  await kontaktAnlegen({ name: k.name, email: k.email, text, userId: nutzer?.id ?? null });
   after(() =>
     adminBenachrichtigen(
       "kontakt",
-      `Kontakt: ${k.name}`,
-      `Von: ${k.name}\nE-Mail: ${k.email}\n\n${k.nachricht}\n\nAuf „Antworten“ drücken schreibt direkt an ${k.email}.`,
+      thema === "allgemein" ? `Kontakt: ${k.name}` : `Kontakt (${themaName}): ${k.name}`,
+      `Von: ${k.name}\nE-Mail: ${k.email}\n\n${text}\n\nAuf „Antworten“ drücken schreibt direkt an ${k.email}.`,
       { text: "Feedback ansehen", pfad: "/admin/feedback?funktion=kontakt" },
       k.email,
     ),

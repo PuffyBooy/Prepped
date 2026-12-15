@@ -3,6 +3,7 @@ import type { RatgeberArtikel } from "../typ";
 export default {
   slug: "matura-lernplan",
   art: "ratgeber",
+  thema: "matura",
   titel: "Matura-Lernplan: schriftlich und mündlich",
   h1: "Lernplan für die Matura: schriftlich und mündlich, Monat für Monat",
   beschreibung:

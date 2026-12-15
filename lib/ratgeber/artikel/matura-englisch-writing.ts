@@ -3,6 +3,7 @@ import type { RatgeberArtikel } from "../typ";
 export default {
   slug: "matura-englisch-writing",
   art: "ratgeber",
+  thema: "matura",
   titel: "Englisch-Matura Writing: Textsorten und Checkliste",
   h1: "Englisch-Matura Writing: Textsorten, Wortanzahl, Bewertung und Checkliste",
   beschreibung:
