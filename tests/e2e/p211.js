@@ -3,10 +3,11 @@
 //   app/registrieren (Frage ohne Schule), app/konto/SchulformWahl.tsx (Mein Konto → Schule), lib/inhalte.ts faecherLesen,
 //   lib/matura.ts maturaReihenfolge.
 // Eigene Personen: p211.a (Tester, ohne Schule), p211.b (Tester, Hauptschule „P211 HTL“ = BHS Technik), p211.c (kein Tester).
-// Latein bekommt für den Test den Fach-Typ „informatik“ (Tabelle fach_typ), damit es ein Informatik-Fach gibt.
+// Das letzte Fach, das die Personen sehen, bekommt für den Test den Fach-Typ „informatik“ (Tabelle fach_typ),
+// damit es ein Informatik-Fach gibt, das ohne Vorsortieren nicht vorn steht.
 // 1 Registrieren: Frage „Welche Schulform?“ (freiwillig) → user.schulform = htl; Schalter aus → keine Frage
 // 2 Konto → Schule: p211.a wählt HTL → gespeichert; „Weiß ich nicht“ setzt zurück
-// 3 Vorsortieren: HTL → Latein (Informatik) zuerst unter /faecher, Matura: Angewandte Mathematik (BHS) zuerst;
+// 3 Vorsortieren: HTL → das Informatik-Fach zuerst unter /faecher, Matura: Angewandte Mathematik (BHS) zuerst;
 //   nichts fällt weg (gleich viele Fächer); p211.c (kein Tester) neutral
 // 4 Schulform aus der Schule: p211.b sieht „Automatisch: HTL“ und Informatik zuerst
 // 5 Handy dunkel: Konto-Abschnitt ohne waagrechtes Scrollen; Schalter aus: kein Abschnitt, neutrale Reihenfolge
@@ -57,7 +58,8 @@ const PW = 'schueler.apass1';
 const PERSONEN = [['p211.a', true], ['p211.b', true], ['p211.c', false]];
 const SCHALTER = ['schulform'];
 const VORHER = Object.fromEntries(SCHALTER.map((k) => [k, sql(`select coalesce((select stufe from funktion_schalter where schluessel = '${k}'), '')`)]));
-const LATEIN_VORHER = sql(`select coalesce((select typ from fach_typ where slug = 'latein'), '')`);
+let INFO = ''; // Slug des Fachs, das für den Test „informatik“ ist
+let INFO_VORHER = '';
 
 function aufraeumen() {
   sql(`delete from "user" where username like 'p211.%';
@@ -74,7 +76,6 @@ function datenAnlegen() {
     sql(`insert into klassen_mitglied (klasse_id, user_id, rolle) select klasse_id, '${id}-id', rolle from klassen_mitglied where user_id = (select id from "user" where username = 'schueler.a')`);
     if (n === 'p211.b') sql(`insert into schul_mitglied (schule_id, user_id, rolle) values (${schule}, '${id}-id', 'schueler')`);
   }
-  sql(`insert into fach_typ (slug, typ) values ('latein', 'informatik') on conflict (slug) do update set typ = 'informatik'`);
 }
 
 (async () => {
@@ -89,7 +90,10 @@ function datenAnlegen() {
     const c = await login(b, 'p211.c');
     seiten.push(c);
     const neutral = await faecher(c);
-    pruef(neutral.includes('latein') && neutral[0] !== 'latein', `Ausgangslage: Latein dabei, nicht vorn (${neutral.join(', ')})`);
+    pruef(neutral.length >= 2, `Ausgangslage: mindestens zwei Fächer (${neutral.join(', ')})`);
+    INFO = neutral[neutral.length - 1];
+    INFO_VORHER = sql(`select coalesce((select typ from fach_typ where slug = '${INFO}'), '')`);
+    sql(`insert into fach_typ (slug, typ) values ('${INFO}', 'informatik') on conflict (slug) do update set typ = 'informatik'`);
 
     console.log('1 Registrieren');
     const klassenCode = sql(`select code from klasse where code is not null and demo_welt is null order by id limit 1`);
@@ -138,7 +142,7 @@ function datenAnlegen() {
 
     console.log('3 Vorsortieren');
     const htl = await faecher(a);
-    pruef(htl[0] === 'latein', `HTL: Informatik-Fach zuerst (${htl.join(', ')})`);
+    pruef(htl[0] === INFO, `HTL: Informatik-Fach (${INFO}) zuerst (${htl.join(', ')})`);
     pruef(htl.length === neutral.length && [...htl].sort().join() === [...neutral].sort().join(), 'nichts fällt weg');
     const m = await ersteMatura(a);
     pruef(!m || /BHS/.test(m), `Matura: Angewandte Mathematik (BHS) zuerst („${m}“)`);
@@ -157,7 +161,7 @@ function datenAnlegen() {
     await sb.goto(B + '/konto/schule');
     const auto = sb.locator('[data-test="schulform-auto"]');
     pruef((await auto.getAttribute('aria-checked')) === 'true' && /HTL/.test(await auto.innerText()), `„Automatisch: HTL (aus deiner Schule)“ („${(await auto.innerText()).trim()}“)`);
-    pruef((await faecher(sb))[0] === 'latein', 'Schule HTL: Informatik-Fach zuerst');
+    pruef((await faecher(sb))[0] === INFO, 'Schule HTL: Informatik-Fach zuerst');
 
     console.log('5 Handy dunkel, Schalter aus');
     const h = await login(b, 'p211.b', { viewport: { width: 390, height: 844 }, colorScheme: 'dark', isMobile: true, hasTouch: true });
@@ -176,8 +180,8 @@ function datenAnlegen() {
     fail++;
   } finally {
     aufraeumen();
-    if (LATEIN_VORHER) sql(`update fach_typ set typ = '${LATEIN_VORHER}' where slug = 'latein'`);
-    else sql(`delete from fach_typ where slug = 'latein'`);
+    if (INFO && INFO_VORHER) sql(`update fach_typ set typ = '${INFO_VORHER}' where slug = '${INFO}'`);
+    else if (INFO) sql(`delete from fach_typ where slug = '${INFO}'`);
     for (const k of SCHALTER) {
       if (VORHER[k]) sql(`update funktion_schalter set stufe = '${VORHER[k]}', schule_id = null where schluessel = '${k}'`);
       else sql(`delete from funktion_schalter where schluessel = '${k}'`);
