@@ -2624,7 +2624,9 @@ INSERT INTO public.funktion_schalter (schluessel, stufe) VALUES
   ('tafel_modus', 'tester'),
   ('ganzes_beispiel', 'tester'),
   ('ratgeber_karten', 'tester'),
-  ('seite_ruhiger', 'tester')
+  ('seite_ruhiger', 'tester'),
+  ('sql_uebung', 'tester'),
+  ('er_diagramm', 'tester')
 ON CONFLICT (schluessel) DO NOTHING;
 
 -- Test-Schüler:innen haben „Bist du mindestens 14?“ schon beantwortet (seit 12/2026 Pflicht beim Registrieren; ohne

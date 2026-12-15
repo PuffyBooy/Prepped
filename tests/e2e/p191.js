@@ -1,7 +1,7 @@
 // p191 · Code-Feld (Schalter „code_feld“): Python und JavaScript im Browser ausführen und prüfen
 //   lib/code/baustein.ts, lib/code/sandbox.ts, lib/code/ausfuehren.ts, components/bloecke/CodeFeld.tsx,
 //   app/api/code/sandbox/route.ts, app/api/code/pyodide/[datei]/route.ts
-// 1 Kopfzeilen: Rahmen mit eigener CSP (Netz nur /api/code/pyodide/), Python-Dateien mit CORS/CORP, unbekannte Datei 404
+// 1 Kopfzeilen: Rahmen mit eigener CSP (Netz nur /api/code/ – Python und SQL), Python-Dateien mit CORS/CORP, unbekannte Datei 404
 // 2 Lernseite (Blöcke per SQL): Python ausführen (Ausgabe), Prüfen mit Fehler → „3 von 4“, Fehlerzeile markiert,
 //   kaputter Test der KI wird ausgelassen, Tipp 1, Musterlösung erst nach 3 Versuchen, übernehmen → alle grün
 // 3 Endlosschleife bricht nach dem Zeitlimit ab, input() liest die Eingaben
@@ -106,7 +106,7 @@ const konsole = (sec) => sec.locator('[data-code="konsole"]').innerText();
     console.log('1 Kopfzeilen');
     const r = await fetch(B + '/api/code/sandbox');
     const csp = r.headers.get('content-security-policy') || '';
-    pruef(r.status === 200 && /connect-src http:\/\/localhost:3000\/api\/code\/pyodide\/(;|$)/.test(csp) && csp.includes("default-src 'none'") && csp.includes("frame-ancestors 'self'"), `Rahmen: eigene CSP (${csp.slice(0, 90)}…)`);
+    pruef(r.status === 200 && /connect-src http:\/\/localhost:3000\/api\/code\/(;|$)/.test(csp) && csp.includes("default-src 'none'") && csp.includes("frame-ancestors 'self'"), `Rahmen: eigene CSP (${csp.slice(0, 90)}…)`);
     pruef(!r.headers.get('set-cookie'), 'Rahmen: setzt keine Cookies');
     const w = await fetch(B + '/api/code/pyodide/pyodide.asm.wasm', { method: 'HEAD' });
     pruef(w.status === 200 && w.headers.get('content-type') === 'application/wasm' && w.headers.get('access-control-allow-origin') === '*' && w.headers.get('cross-origin-resource-policy') === 'cross-origin', 'Python-Datei: wasm mit CORS und CORP cross-origin');

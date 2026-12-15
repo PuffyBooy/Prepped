@@ -8,7 +8,9 @@
  *   - sandbox ohne allow-same-origin: Der Rahmen hat eine undurchsichtige Herkunft. Er kann weder auf die Seite noch auf
  *     Cookies, localStorage oder IndexedDB von Prepped zugreifen. Anfragen von dort zählen als fremde Seite: Login-Cookies
  *     (SameSite=Lax) gehen nicht mit, Antworten ohne CORS kann er nicht lesen.
- *   - CSP des Rahmens: Netz nur zu /api/code/pyodide/ (die Python-Dateien), keine Formulare, keine Bilder, kein Rahmen.
+ *   - CSP des Rahmens: Netz nur zu /api/code/ (Python- und SQL-Dateien), keine Formulare, keine Bilder, kein Rahmen.
+ *   - SQL (sql_uebung, er_diagramm): PGlite – ein echtes Postgres im Worker, nur im Speicher. Jeder Lauf beginnt mit
+ *     einem leeren Schema „public“, dann Beispiel-Daten (schema), dann der Code, dann Prüf-Abfragen (nachher).
  *   - Zeitlimit: Der Rahmen beendet den Worker nach LAUF_MS (Endlosschleife), die Seite lädt den Rahmen notfalls neu.
  *   - Ausgabe begrenzt (MAX_AUSGABE Zeichen), Testergebnisse gekürzt.
  *
@@ -16,7 +18,7 @@
  * ginge die IP der Schüler an Dritte). Geladen wird erst beim ersten Ausführen; danach hat der Browser sie im Cache.
  */
 
-import { LAUF_MS, MAX_AUSGABE } from "./sandbox-zeiten";
+import { LAUF_MS, MAX_AUSGABE, MAX_SQL_ZEILEN } from "./sandbox-zeiten";
 
 /** Dateien von Pyodide, die ausgeliefert werden (Pakete wie numpy nicht – nur die Standardbibliothek) */
 export const PYODIDE_DATEIEN: Record<string, string> = {
@@ -35,10 +37,23 @@ export function herkunftAus(anfrage: Request): string {
   return `${proto === "https" ? "https" : "http"}://${host}`;
 }
 
+/**
+ * Dateien von PGlite (Postgres als WebAssembly, Apache-2.0) aus node_modules/@electric-sql/pglite/dist – für SQL-Übung
+ * und ER-Diagramm (Schalter sql_uebung, er_diagramm). Die Namen der Teil-Dateien (chunk-…) ändern sich mit der Version,
+ * darum ein Muster statt einer festen Liste; Erweiterungen (*.tar.gz) werden nicht ausgeliefert.
+ */
+export function pgliteTyp(datei: string): string | null {
+  if (/^(index|chunk-[A-Z0-9]+)\.js$/.test(datei)) return "text/javascript; charset=utf-8";
+  if (datei === "pglite.wasm" || datei === "initdb.wasm") return "application/wasm";
+  if (datei === "pglite.data") return "application/octet-stream";
+  return null;
+}
+
+/** `basis`: Ordner der Ausführ-Dateien, z. B. https://prepped.at/api/code/ (darunter pyodide/ und pglite/) */
 export function sandboxCsp(basis: string): string {
   return [
     "default-src 'none'",
-    // eingebettetes Skript des Rahmens; im Worker: new Function (JavaScript-Lauf) und WebAssembly (Python)
+    // eingebettetes Skript des Rahmens; im Worker: new Function (JavaScript-Lauf) und WebAssembly (Python, SQL)
     `script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' ${basis} blob:`,
     "worker-src blob:",
     `connect-src ${basis}`,
@@ -57,9 +72,12 @@ export function sandboxCsp(basis: string): string {
  */
 function workerQuelle(basis: string, maxAusgabe: number): string {
   return `
-const BASIS = ${JSON.stringify(basis)};
+const BASIS = ${JSON.stringify(basis + "pyodide/")};
+const PG_BASIS = ${JSON.stringify(basis + "pglite/")};
 const MAX = ${maxAusgabe};
+const MAX_ZEILEN = ${MAX_SQL_ZEILEN};
 let py = null;
+let pg = null;
 let ausgabe = "";
 let abgeschnitten = false;
 let eingaben = [];
@@ -196,9 +214,75 @@ function jsLauf(code, tests) {
   ausgabe = ausgabe.slice(0, marke);
   return { fehler, tests: erg };
 }
+// ---- SQL (PGlite): eine Datenbank im Speicher, für jeden Lauf ein frisches Schema „public“ ----
+async function sqlLaden() {
+  if (pg) return pg;
+  postMessage({ typ: "laedt" });
+  const m = await import(PG_BASIS + "index.js");
+  pg = await m.PGlite.create();
+  netzWeg();
+  return pg;
+}
+function zelle(w) {
+  if (w === null || w === undefined) return null;
+  if (w instanceof Date) return isNaN(w.getTime()) ? String(w) : w.toISOString().replace("T00:00:00.000Z", "").replace("T", " ").replace(".000Z", "");
+  if (typeof w === "bigint") return w.toString();
+  if (typeof w === "number") return Number.isInteger(w) ? String(w) : String(Math.round(w * 1e9) / 1e9);
+  if (typeof w === "boolean") return w ? "true" : "false";
+  if (w instanceof Uint8Array) return "\\\\x" + Array.from(w.slice(0, 64), (b) => b.toString(16).padStart(2, "0")).join("");
+  if (typeof w === "object") { try { return JSON.stringify(w); } catch (_) { return String(w); } }
+  return kurz(String(w));
+}
+function tabelle(r) {
+  const spalten = (r.fields || []).map((f) => String(f.name));
+  const zeilen = (r.rows || []).slice(0, MAX_ZEILEN).map((z) => (Array.isArray(z) ? z : Object.values(z)).map(zelle));
+  return { spalten, zeilen, anzahl: (r.rows || []).length, betroffen: typeof r.affectedRows === "number" ? r.affectedRows : null };
+}
+// Zeile (1-basiert) aus der Zeichenposition, die Postgres beim Fehler meldet
+function sqlFehler(e, text) {
+  const pos = Number(e && e.position);
+  let zeile = null;
+  if (pos > 0 && typeof text === "string") zeile = text.slice(0, pos - 1).split("\\n").length;
+  return { art: (e && e.code) ? "SQL " + e.code : "SQL", text: kurz(String(e && e.message || e)), zeile };
+}
+async function sqlLauf(d) {
+  const db = await sqlLaden();
+  postMessage({ typ: "start" });
+  await db.exec("ROLLBACK; RESET ALL; DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public; SET search_path TO public;").catch(() =>
+    db.exec("RESET ALL; DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public; SET search_path TO public;"));
+  const schema = String(d.schema || "");
+  if (schema.trim()) {
+    try { await db.exec(schema); } catch (e) { return { schemaFehler: sqlFehler(e, schema), fehler: null, ergebnisse: [], nachher: [] }; }
+  }
+  const code = String(d.code || "");
+  let ergebnisse = [], fehler = null;
+  if (code.trim()) {
+    try { ergebnisse = (await db.exec(code, { rowMode: "array" })).map(tabelle); }
+    catch (e) { fehler = sqlFehler(e, code); }
+  }
+  // Prüf-Abfragen danach (z. B. nach UPDATE den Tabelleninhalt, beim ER-Diagramm die angelegten Tabellen)
+  const nachher = [];
+  for (const q of Array.isArray(d.nachher) ? d.nachher.slice(0, 10) : []) {
+    try { const r = await db.exec(String(q), { rowMode: "array" }); nachher.push(tabelle(r[r.length - 1] || {})); }
+    catch (e) { await db.exec("ROLLBACK").catch(() => {}); nachher.push({ fehler: sqlFehler(e, String(q)) }); }
+  }
+  return { schemaFehler: null, fehler, ergebnisse: ergebnisse.slice(-20), nachher };
+}
 onmessage = async (ev) => {
   const d = ev.data || {};
   if (d.typ !== "lauf") return;
+  if (d.sprache === "sql") {
+    ausgabe = ""; abgeschnitten = false;
+    try {
+      let e;
+      try { await sqlLaden(); } catch (x) { postMessage({ typ: "kaputt", text: String(x && x.message || x) }); return; }
+      e = await sqlLauf(d);
+      postMessage({ typ: "fertig", ergebnis: { ausgabe: "", abgeschnitten: false, fehler: e.fehler, tests: [], sql: e } });
+    } catch (e) {
+      postMessage({ typ: "fertig", ergebnis: { ausgabe: "", abgeschnitten: false, fehler: { art: "Fehler", text: kurz(e && e.message || e), zeile: null }, tests: [] } });
+    }
+    return;
+  }
   ausgabe = ""; abgeschnitten = false;
   eingaben = String(d.eingabe || "").split("\\n");
   if (eingaben.length && eingaben[eingaben.length - 1] === "") eingaben.pop();
@@ -251,7 +335,7 @@ function weiter() {
   if (laeuft || !warteschlange.length) return;
   laeuft = true;
   const a = warteschlange.shift();
-  const sprache = a.sprache === "javascript" ? "javascript" : "python";
+  const sprache = a.sprache === "javascript" || a.sprache === "sql" ? a.sprache : "python";
   const w = holen(sprache);
   let uhr = null;
   const fertig = (antwort) => {
@@ -271,13 +355,13 @@ function weiter() {
     else if (d.typ === "fertig") fertig({ ergebnis: d.ergebnis });
   };
   w.onerror = (ev) => { beenden(sprache); fertig({ kaputt: String((ev && ev.message) || "Worker-Fehler") }); };
-  w.postMessage({ typ: "lauf", sprache, code: a.code, tests: a.tests, eingabe: a.eingabe });
+  w.postMessage({ typ: "lauf", sprache, code: a.code, tests: a.tests, eingabe: a.eingabe, schema: a.schema, nachher: a.nachher });
 }
 addEventListener("message", (ev) => {
   if (ev.source !== parent) return;
   const d = ev.data || {};
   if (d.typ !== "prepped-code-lauf" || typeof d.nr !== "number") return;
-  warteschlange.push({ nr: d.nr, sprache: d.sprache, code: String(d.code || "").slice(0, 20000), tests: Array.isArray(d.tests) ? d.tests.slice(0, 40) : [], eingabe: String(d.eingabe || "").slice(0, 2000) });
+  warteschlange.push({ nr: d.nr, sprache: d.sprache, code: String(d.code || "").slice(0, 20000), tests: Array.isArray(d.tests) ? d.tests.slice(0, 40) : [], eingabe: String(d.eingabe || "").slice(0, 2000), schema: String(d.schema || "").slice(0, 60000), nachher: Array.isArray(d.nachher) ? d.nachher.slice(0, 10).map((q) => String(q).slice(0, 4000)) : [] });
   weiter();
 });
 parent.postMessage({ typ: "prepped-code-bereit" }, "*");

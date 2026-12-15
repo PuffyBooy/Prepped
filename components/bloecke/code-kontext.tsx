@@ -15,3 +15,21 @@ export function CodeAn({ an, children }: { an: boolean; children: ReactNode }) {
 export function useCodeAn() {
   return useContext(CodeKontext);
 }
+
+/**
+ * Schalter sql_uebung / er_diagramm (Datenbanken, Etappe 2): Sind SQL-Übung bzw. ER-Diagramm für die Person an?
+ * Wie CodeAn: ohne Rahmen zeigen die Bausteine Aufgabe und Lösung als Text.
+ */
+const DatenbankKontext = createContext<{ sql: boolean; er: boolean }>({ sql: false, er: false });
+
+export function DatenbankAn({ sql, er, children }: { sql: boolean; er: boolean; children: ReactNode }) {
+  return <DatenbankKontext.Provider value={{ sql, er }}>{children}</DatenbankKontext.Provider>;
+}
+
+export function useSqlAn() {
+  return useContext(DatenbankKontext).sql;
+}
+
+export function useErAn() {
+  return useContext(DatenbankKontext).er;
+}

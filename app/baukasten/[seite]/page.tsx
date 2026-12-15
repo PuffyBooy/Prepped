@@ -71,6 +71,10 @@ export default async function BaukastenSeite({ params }: Props) {
   const reaktion = await schalterAn("reaktionsgleichung", ich);
   // Schalter code_feld: Baustein „Code ausführen“ (Gruppe „Informatik“) in der Palette
   const code = await schalterAn("code_feld", ich);
+  // Schalter sql_uebung: SQL-Übung (Gruppe „Informatik“) in der Palette
+  const sql = await schalterAn("sql_uebung", ich);
+  // Schalter er_diagramm: Baustein „ER-Diagramm“ (Gruppe „Informatik“) in der Palette
+  const er = await schalterAn("er_diagramm", ich);
   // Schalter karte und begriffsnetz (Paket D): Bausteine in der Palette
   const karte = await schalterAn("karte", ich);
   const begriffsnetz = await schalterAn("begriffsnetz", ich);
@@ -118,6 +122,8 @@ export default async function BaukastenSeite({ params }: Props) {
       molekuel={molekuel}
       reaktion={reaktion}
       code={code}
+      sql={sql}
+      er={er}
       karte={karte}
       begriffsnetz={begriffsnetz}
       bildAntippen={bildAntippen}

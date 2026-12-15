@@ -344,6 +344,18 @@ export const SCHALTER = {
     vorgabe: "fertig",
     gruppe: "neu",
   },
+  sql_uebung: {
+    name: "SQL-Übung (Datenbanken)",
+    beschreibung: "Neuer Lernseiten-Baustein für Datenbanken: SQL-Abfragen gegen eine Beispiel-Datenbank schreiben und ausführen, Prepped vergleicht das Ergebnis mit der Musterlösung und sagt, was fehlt. Die Datenbank (PGlite, echtes Postgres) läuft nur im Browser in einem abgeschotteten Rahmen, nichts geht an den Server. Aus = Aufgabe, Tabellen und Lösung als Text.",
+    vorgabe: "fertig",
+    gruppe: "neu",
+  },
+  er_diagramm: {
+    name: "ER-Diagramm (Datenbanken)",
+    beschreibung: "Neuer Lernseiten-Baustein: Entity-Relationship-Diagramm mit Kardinalitäten, daraus das Relationenmodell und CREATE TABLE. Zum Üben schreiben Schüler:innen die Tabellen selbst, Prepped prüft sie in einer Datenbank im Browser (Tabellen, Spalten, Schlüssel). Aus = Entitäten und Beziehungen als Text.",
+    vorgabe: "fertig",
+    gruppe: "neu",
+  },
   reaktionsgleichung: {
     name: "Reaktionsgleichung ausgleichen",
     beschreibung: "Neuer Lernseiten-Baustein: Zahlen vor den Stoffen ändern, die Atome links und rechts zählen sich sofort mit, grün wenn ausgeglichen. Prepped prüft selbst (ohne KI). Aus = Gleichung mit Lösung als Text.",

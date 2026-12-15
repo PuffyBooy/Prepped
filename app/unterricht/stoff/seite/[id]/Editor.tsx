@@ -5,7 +5,7 @@ import { zeitLesen, zeitText } from "@/lib/zeitmarken";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import BloeckeAnzeige, { type MaterialInfo } from "@/components/bloecke/BloeckeAnzeige";
-import { CodeAn } from "@/components/bloecke/code-kontext";
+import { CodeAn, DatenbankAn } from "@/components/bloecke/code-kontext";
 import { BLOCK_TYPEN, istFaecherTyp, istPhysikTyp, MATHE_TYPEN, KASTEN_ARTEN, KASTEN_NAME, leererBlock, neueId, videoLinkLesen, webLinkLesen, type Block, type BlockTyp, BILDER_TYPEN } from "@/lib/bloecke";
 import { listeAendern, ListenKnoepfe, Textfeld, Zeile } from "./EditorTeile";
 import UebungFelder, { TippFelder } from "./UebungFelder";
@@ -31,6 +31,9 @@ type Props = {
   vorschlag?: boolean;
   /** Schalter code_feld: Baustein „Code ausführen“ in der Auswahl (vorhandene bleiben ohne Schalter bearbeitbar) */
   code?: boolean;
+  /** Schalter sql_uebung / er_diagramm: Bausteine „SQL-Übung“ und „ER-Diagramm“ in der Auswahl */
+  sql?: boolean;
+  er?: boolean;
 };
 
 /** Der Baukasten-Editor: Bausteine bearbeiten, verschieben, Vorschau, mit KI ändern, frühere Fassungen. */
@@ -169,7 +172,7 @@ export default function Editor(p: Props) {
             </div>
           </div>
 
-          <Einfuegen code={p.code} onWahl={(t) => einfuegen(0, t)} />
+          <Einfuegen code={p.code} sql={p.sql} er={p.er} onWahl={(t) => einfuegen(0, t)} />
           {w.bloecke.map((b, i) => (
             <div key={b.id} className="stapel" style={{ gap: 10 }}>
               <div className="bk-block">
@@ -190,7 +193,7 @@ export default function Editor(p: Props) {
                 </header>
                 <BlockFelder b={b} setze={(neu) => blockSetzen(i, neu)} material={p.material} />
               </div>
-              <Einfuegen code={p.code} onWahl={(t) => einfuegen(i + 1, t)} />
+              <Einfuegen code={p.code} sql={p.sql} er={p.er} onWahl={(t) => einfuegen(i + 1, t)} />
             </div>
           ))}
           <p className="leise klein">
@@ -201,7 +204,9 @@ export default function Editor(p: Props) {
           <div className="bk-vorschau" aria-label={te.vorschau}>
             <h1 style={{ fontSize: 24, marginTop: 0 }}>{w.titel}</h1>
             <CodeAn an={!!p.code}>
-              <BloeckeAnzeige bloecke={w.bloecke} materialien={materialNachId} />
+              <DatenbankAn sql={!!p.sql} er={!!p.er}>
+                <BloeckeAnzeige bloecke={w.bloecke} materialien={materialNachId} />
+              </DatenbankAn>
             </CodeAn>
           </div>
         )}
@@ -252,7 +257,7 @@ export default function Editor(p: Props) {
   );
 }
 
-function Einfuegen({ onWahl, code = false }: { onWahl: (t: BlockTyp) => void; code?: boolean }) {
+function Einfuegen({ onWahl, code = false, sql = false, er = false }: { onWahl: (t: BlockTyp) => void; code?: boolean; sql?: boolean; er?: boolean }) {
   // Etappe 13: Fach-Bausteine nur mit Schalter faecher_bausteine
   const faecher = useFaecherAn();
   const tx = TEXTE[useSprache()];
@@ -269,7 +274,7 @@ function Einfuegen({ onWahl, code = false }: { onWahl: (t: BlockTyp) => void; co
         <option value="">{tx.editor.einfuegenWahl}</option>
         {/* Schalter code_feld: „Code ausführen“ nur mit Schalter */}
         {/* Etappe 12: die Mathe-Bausteine (und Simulation, Karte, Begriffsnetz) gibt es nur im neuen Baukasten; Etappe 13: Fach-Bausteine nur mit Schalter */}
-        {BLOCK_TYPEN.filter((t) => !MATHE_TYPEN.includes(t.typ) && t.typ !== "simulation" && !istPhysikTyp(t.typ) && t.typ !== "molekuel" && t.typ !== "reaktionsgleichung" && t.typ !== "karte" && t.typ !== "begriffsnetz" && !BILDER_TYPEN.includes(t.typ) && (faecher || !istFaecherTyp(t.typ)) && (code || t.typ !== "code")).map((t) => (
+        {BLOCK_TYPEN.filter((t) => !MATHE_TYPEN.includes(t.typ) && t.typ !== "simulation" && !istPhysikTyp(t.typ) && t.typ !== "molekuel" && t.typ !== "reaktionsgleichung" && t.typ !== "karte" && t.typ !== "begriffsnetz" && !BILDER_TYPEN.includes(t.typ) && (faecher || !istFaecherTyp(t.typ)) && (code || t.typ !== "code") && (sql || t.typ !== "sql") && (er || t.typ !== "er")).map((t) => (
           <option key={t.typ} value={t.typ}>
             {tx.bloecke[t.typ]?.name ?? t.name} – {tx.bloecke[t.typ]?.hilfe ?? t.hilfe}
           </option>

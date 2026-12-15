@@ -6,7 +6,7 @@ import { bloeckeFlach, bloeckeZuText, kiBlockSchema, istPhysikTyp, kiBloeckeUebe
 import { db } from "@/lib/db";
 import { kiNutzung } from "@/lib/db/schema";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
-import { BAUSTEINE_TEXT, kostenMikro, MATHE_BAUSTEINE_TEXT, materialTeile, MOLEKUEL_TEXT, physikKiText, REAKTION_TEXT, CODE_TEXT, seiteSchulformZeile, SIMULATION_TEXT, URHEBER_REGEL, BEGRIFFSNETZ_TEXT, KARTE_TEXT } from "@/lib/ki-bau";
+import { BAUSTEINE_TEXT, kostenMikro, MATHE_BAUSTEINE_TEXT, materialTeile, MOLEKUEL_TEXT, physikKiText, REAKTION_TEXT, CODE_TEXT, SQL_TEXT, ER_TEXT, seiteSchulformZeile, SIMULATION_TEXT, URHEBER_REGEL, BEGRIFFSNETZ_TEXT, KARTE_TEXT } from "@/lib/ki-bau";
 import { DATEN_REGEL, datenText } from "@/lib/ki-sicher";
 import { protokollieren } from "@/lib/protokoll";
 import type { AktuellerNutzer } from "@/lib/session";
@@ -135,6 +135,10 @@ export async function kiBaustein(
     ...(typen.includes("reaktionsgleichung") ? [{ type: "text" as const, text: REAKTION_TEXT }] : []),
     // Schalter code_feld: nur, wenn eine Programmieraufgabe bearbeitet wird
     ...(typen.includes("code") ? [{ type: "text" as const, text: CODE_TEXT }] : []),
+    // Schalter sql_uebung: nur, wenn eine SQL-Übung bearbeitet wird
+    ...(typen.includes("sql") ? [{ type: "text" as const, text: SQL_TEXT }] : []),
+    // Schalter er_diagramm: nur, wenn ein ER-Diagramm bearbeitet wird
+    ...(typen.includes("er") ? [{ type: "text" as const, text: ER_TEXT }] : []),
     // Schalter karte bzw. begriffsnetz: nur, wenn so ein Baustein bearbeitet wird (ohne Schalter nicht in der Palette)
     ...(typen.includes("karte") ? [{ type: "text" as const, text: KARTE_TEXT }] : []),
     ...(typen.includes("begriffsnetz") ? [{ type: "text" as const, text: BEGRIFFSNETZ_TEXT }] : []),

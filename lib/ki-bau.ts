@@ -438,6 +438,34 @@ Format: {"typ":"code","titel":"Lineare Suche","text":"Schreib eine Funktion \`fi
 export const CODE_AUS = "Verwende den Baustein code NICHT (noch nicht freigeschaltet).";
 
 /**
+ * Schalter sql_uebung: Baustein „sql“ (lib/code/sql-baustein.ts) – SQL gegen eine Beispiel-Datenbank, die der Browser
+ * (PGlite, Postgres) aufbaut; verglichen wird mit dem Ergebnis der Musterlösung. Der Server führt kein SQL aus.
+ */
+export const SQL_TEXT = `Zusatz-Baustein SQL-Übung (sql) – die Schüler:innen schreiben SQL gegen eine kleine Beispiel-Datenbank, führen es im Browser aus (echtes PostgreSQL) und Prepped vergleicht ihr Ergebnis mit dem der Musterlösung; NUR in Datenbank-/Informatik-Fächern (z. B. DBI, INSY, Informatik, Wirtschaftsinformatik), höchstens 1–3 pro Seite.
+Format: {"typ":"sql","titel":"Schüler:innen pro Klasse","text":"Wie viele Schüler:innen sind in jeder Klasse? Gib Klassenname und Anzahl aus, sortiert nach dem Klassennamen.","schema":"CREATE TABLE klasse (\n  id INTEGER PRIMARY KEY,\n  name VARCHAR(10) NOT NULL\n);\nCREATE TABLE schueler (\n  id INTEGER PRIMARY KEY,\n  vorname VARCHAR(30) NOT NULL,\n  klasse_id INTEGER REFERENCES klasse(id)\n);\nINSERT INTO klasse VALUES (1, '3AHIT'), (2, '3BHIT');\nINSERT INTO schueler VALUES (1, 'Lena', 1), (2, 'Jonas', 1), (3, 'Paul', 2);\n","start":"SELECT *\nFROM schueler;\n","loesung":"SELECT k.name, COUNT(*) AS anzahl\nFROM klasse k\nJOIN schueler s ON s.klasse_id = k.id\nGROUP BY k.name\nORDER BY k.name;\n","pruefung":"","reihenfolge":true,"tipps":["Verbinde schueler und klasse mit JOIN über klasse_id.","GROUP BY k.name ergibt eine Zeile pro Klasse, COUNT(*) zählt.","Zum Schluss ORDER BY k.name."]}
+- schema: Beispiel-Datenbank in PostgreSQL-Syntax – CREATE TABLE (mit PRIMARY KEY/REFERENCES) und INSERT, 2–4 Tabellen mit je 4–12 Zeilen, realistische österreichische Beispiele (Schule, Bibliothek, Webshop, Verein …). Die Daten so wählen, dass falsche Abfragen auffallen (z. B. auch NULL-Werte, eine Klasse ohne Schüler:innen bei LEFT JOIN).
+- text: Aufgabe in Markdown – welche Spalten in welcher Reihenfolge gefragt sind und ob sortiert werden soll.
+- start: Ausgangspunkt (z. B. „SELECT *\nFROM tabelle;“) – NIE die fertige Lösung.
+- loesung: Musterlösung (Pflicht), lauffähiges PostgreSQL gegen genau dieses schema (selbst nachprüfen!). Verglichen wird ihre letzte Ergebnistabelle: Spaltennamen zählen nicht, nur Spaltenanzahl und Zeilen.
+- reihenfolge: true nur, wenn die Aufgabe eine Sortierung verlangt (dann braucht die Lösung ORDER BY), sonst false.
+- pruefung: für Aufgaben mit UPDATE/INSERT/DELETE/CREATE ein SELECT, das danach den Inhalt zeigt (z. B. "SELECT * FROM klasse ORDER BY id"); sonst "".
+- tipps: 1–3 gestufte Tipps – vom groben Hinweis (welche Tabellen, welche Klausel) bis zum fast fertigen Schritt.`;
+export const SQL_AUS = "Verwende den Baustein sql NICHT (noch nicht freigeschaltet).";
+
+/**
+ * Schalter er_diagramm: Baustein „er“ (lib/code/er-baustein.ts) – ER-Diagramm; Relationenmodell und CREATE TABLE leitet
+ * Prepped selbst ab, im Modus „tabellen“ prüft der Browser die CREATE TABLE-Anweisungen der Schüler:innen.
+ */
+export const ER_TEXT = `Zusatz-Baustein ER-Diagramm (er) – Entitäten, Beziehungen mit Kardinalität; Prepped zeichnet das Diagramm und leitet Relationenmodell und CREATE TABLE selbst ab. NUR in Datenbank-/Informatik-Fächern (z. B. DBI, INSY, Informatik, Wirtschaftsinformatik), höchstens 1–2 pro Seite.
+Format: {"typ":"er","titel":"Schule","text":"Eine Schule verwaltet Klassen, Schüler:innen und Fächer … Schreib die CREATE TABLE-Anweisungen.","entitaeten":[{"name":"Klasse","attribute":[{"name":"KlasseID","typ":"integer","pk":true},{"name":"Bezeichnung","typ":"varchar(10)","pk":false}]},{"name":"Schueler","attribute":[{"name":"SchuelerID","typ":"integer","pk":true},{"name":"Nachname","typ":"varchar(50)","pk":false}]},{"name":"Fach","attribute":[{"name":"FachID","typ":"integer","pk":true},{"name":"Bezeichnung","typ":"varchar(50)","pk":false}]}],"beziehungen":[{"name":"besucht","von":"Klasse","nach":"Schueler","kardinalitaet":"1:n","attribute":[]},{"name":"belegt","von":"Schueler","nach":"Fach","kardinalitaet":"n:m","attribute":[{"name":"Note","typ":"integer","pk":false}]}],"modus":"tabellen","tipps":["Jede Entität wird eine Tabelle; bei 1:n bekommt die n-Seite den Fremdschlüssel.","Die n:m-Beziehung wird eine eigene Tabelle mit beiden Fremdschlüsseln."]}
+- entitaeten: 2–8, Namen ohne Umlaute und Leerzeichen (Schueler statt Schüler), je genau ein Primärschlüssel (pk true, meist <Name>ID integer). KEINE Fremdschlüssel-Attribute eintragen – die leitet Prepped aus den Beziehungen ab.
+- beziehungen: von/nach = Namen der Entitäten; kardinalitaet "1:1", "1:n" (von = 1-Seite, nach = n-Seite) oder "n:m"; name = Verb (besucht, belegt, leiht). Attribute einer Beziehung nur, wo sie zur Beziehung gehören (Note bei belegt, Datum bei leiht).
+- typ: integer, serial, varchar(n), text, date, numeric(p,s), boolean.
+- modus: "tabellen" (Schüler:innen schreiben CREATE TABLE, Prepped prüft Tabellen, Spalten, Primär- und Fremdschlüssel) oder "zeigen" (nur anschauen: Diagramm, Relationenmodell, CREATE TABLE).
+- tipps: 1–3 gestufte Tipps nur bei "tabellen" (nicht die ganze Lösung).`;
+export const ER_AUS = "Verwende den Baustein er NICHT (noch nicht freigeschaltet).";
+
+/**
  * Schalter karte (Paket D): Baustein „karte“ – Orte mit Koordinaten, die der Browser auf einer Karte zeigt (Erkunden,
  * Aufdecken, „Setz den Pin“). Nur beschrieben, wenn der Schalter an ist; sonst KARTE_AUS.
  */
@@ -825,6 +853,10 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: Jo
     // Schalter code_feld: Programmieraufgabe, die der Browser ausführt und mit Tests prüft (sonst nicht verwenden)
     const codeAn = await schalterAn("code_feld", ich);
     inhalt.push({ type: "text", text: codeAn ? CODE_TEXT : CODE_AUS });
+    // Schalter sql_uebung: SQL gegen eine Beispiel-Datenbank, der Browser vergleicht mit der Musterlösung (sonst nicht verwenden)
+    inhalt.push({ type: "text", text: (await schalterAn("sql_uebung", ich)) ? SQL_TEXT : SQL_AUS });
+    // Schalter er_diagramm: ER-Diagramm mit Relationenmodell und CREATE TABLE (sonst nicht verwenden)
+    inhalt.push({ type: "text", text: (await schalterAn("er_diagramm", ich)) ? ER_TEXT : ER_AUS });
     // Schalter karte und begriffsnetz (Paket D): nur beschreiben, wenn an
     inhalt.push({ type: "text", text: (await schalterAn("karte", ich)) ? KARTE_TEXT : KARTE_AUS });
     inhalt.push({ type: "text", text: (await schalterAn("begriffsnetz", ich)) ? BEGRIFFSNETZ_TEXT : BEGRIFFSNETZ_AUS });
