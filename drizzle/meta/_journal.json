@@ -560,13 +560,20 @@
       "version": "7",
       "when": 1797283622325,
       "tag": "0079_schalter_fertig_2",
-        "breakpoints": true
-      },
-      {
+      "breakpoints": true
+    },
+    {
       "idx": 80,
       "version": "7",
       "when": 1797283722325,
       "tag": "0080_schulform",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1797283822325,
+      "tag": "0081_klasse_teilen",
       "breakpoints": true
     }
   ]

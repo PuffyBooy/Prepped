@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { fachNamen } from "@/lib/inhalte";
+import { selbstGeteilteThemen } from "@/lib/klasse-teilen";
+import { schalterStufe } from "@/lib/schalter";
 import { schuelerStoffEintraege } from "@/lib/schueler-stoff-admin";
 import { adminPflicht } from "@/lib/session";
 import { datumKurz, datumMitZeit } from "@/lib/zeit";
+import GeteiltZurueckziehen from "./GeteiltZurueckziehen";
 import SchuelerStoffKnoepfe from "./SchuelerStoffKnoepfe";
 
 export const metadata = { title: "Lernseiten von Schüler:innen" };
@@ -14,11 +17,12 @@ const tagMonat = (d: string) => `${Number(d.slice(8, 10))}.${Number(d.slice(5, 7
  * Admin → Inhalte → Von Schüler:innen (Selbst bauen): Lernseiten, die Schüler:innen über „+ Hochladen“ nur für sich
  * gebaut haben. Sichtbar sind sie bisher nur für die Person, den Admin und die Lehrkräfte ihrer Kurse im Fach.
  * Hier: für alle freigeben, für die Klasse freigeben (die eigene Prüfung wird dann eine Klassen-Prüfung) oder löschen.
+ * Darunter (Schalter klasse_teilen, lib/klasse-teilen.ts): was Schüler:innen selbst mit ihrer Klasse geteilt haben – zurückziehen.
  */
 export default async function SchuelerStoffSeite() {
   // Eigene Prüfung je Seite – das Admin-Layout allein schützt die Seite nicht zuverlässig
   await adminPflicht();
-  const [eintraege, faecher] = await Promise.all([schuelerStoffEintraege(), fachNamen()]);
+  const [eintraege, faecher, geteilt, teilenStufe] = await Promise.all([schuelerStoffEintraege(), fachNamen(), selbstGeteilteThemen(), schalterStufe("klasse_teilen")]);
 
   return (
     <div className="stapel" style={{ gap: 20 }}>
@@ -73,6 +77,43 @@ export default async function SchuelerStoffSeite() {
           </article>
         );
       })}
+      {(teilenStufe !== "aus" || geteilt.length > 0) && (
+        <section className="stapel" style={{ gap: 12 }} data-test="selbst-geteilt">
+          <h2 style={{ margin: "12px 0 0" }}>Selbst mit der Klasse geteilt</h2>
+          <p className="leise" style={{ margin: 0 }}>
+            Diese Lernseiten haben Schüler:innen selbst mit ihrer Klasse geteilt – ohne Freigabe. Du kannst sie zurückziehen (dann wieder nur für die
+            Person sichtbar).
+          </p>
+          {geteilt.length === 0 && (
+            <p className="leise" data-test="selbst-geteilt-leer">
+              Gerade nichts selbst geteilt.
+            </p>
+          )}
+          {geteilt.map((g) => (
+            <article key={g.themaId} className="panel stapel" data-geteilt={g.themaId}>
+              <h3 style={{ margin: 0 }}>
+                <Link href={`/${g.themaId}`}>{g.titel}</Link>
+              </h3>
+              <p className="leise klein" style={{ margin: 0 }}>
+                {g.person ? (
+                  <>
+                    {g.person.name} (
+                    <Link href={`/admin/nutzer/${g.person.id}`} className="mono">
+                      @{g.person.benutzername}
+                    </Link>
+                    )
+                  </>
+                ) : (
+                  "(Konto gelöscht)"
+                )}{" "}
+                · Klasse {g.klasse} · {g.seiten === 1 ? "1 Seite" : `${g.seiten} Seiten`} · geteilt {datumMitZeit(g.geteiltAm)} ·{" "}
+                <span className="mono">{g.themaId}</span>
+              </p>
+              <GeteiltZurueckziehen themaId={g.themaId} titel={g.titel} />
+            </article>
+          ))}
+        </section>
+      )}
     </div>
   );
 }

@@ -140,6 +140,9 @@ export type MeinThema = {
   sichtbar: boolean;
   /** „Nur für dich“ (privat) oder Stoff einer Lerngruppe (Name, Link) */
   gruppe: { name: string; href: string } | null;
+  /** Für eine offizielle Klasse sichtbar (vom Admin freigegeben oder – selbstGeteilt – selbst geteilt, lib/klasse-teilen.ts) */
+  klasse: string | null;
+  selbstGeteilt: boolean;
   aktualisiertAm: Date;
   pruefung: { id: number; titel: string; datum: string } | null;
 };
@@ -150,7 +153,14 @@ export type MeinThema = {
  */
 export async function meinStoff(ich: AktuellerNutzer): Promise<MeinThema[]> {
   const infos = await db
-    .select({ themaId: themaInfo.themaId, wofuer: themaInfo.wofuer, privat: themaInfo.privat, klasseId: themaInfo.klasseId, aktualisiertAm: themaInfo.aktualisiertAm })
+    .select({
+      themaId: themaInfo.themaId,
+      wofuer: themaInfo.wofuer,
+      privat: themaInfo.privat,
+      klasseId: themaInfo.klasseId,
+      selbstGeteiltAm: themaInfo.selbstGeteiltAm,
+      aktualisiertAm: themaInfo.aktualisiertAm,
+    })
     .from(themaInfo)
     .where(eq(themaInfo.besitzerId, ich.id))
     .orderBy(desc(themaInfo.aktualisiertAm))
@@ -188,7 +198,9 @@ export async function meinStoff(ich: AktuellerNutzer): Promise<MeinThema[]> {
         wofuer: i.wofuer,
         seiten: seiten.filter((s) => s.themaId === i.themaId && s.sichtbar).length,
         sichtbar: t.sichtbar,
-        gruppe: !i.privat && k ? { name: k.name, href: k.art === "gruppe" ? gruppenPfad(k) : "/gruppen" } : null,
+        gruppe: !i.privat && k && k.art === "gruppe" ? { name: k.name, href: gruppenPfad(k) } : null,
+        klasse: !i.privat && k && k.art !== "gruppe" ? k.name : null,
+        selbstGeteilt: Boolean(i.selbstGeteiltAm),
         aktualisiertAm: i.aktualisiertAm,
         pruefung: p ? { id: p.id, titel: p.titel, datum: p.datum } : null,
       },

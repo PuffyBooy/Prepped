@@ -243,7 +243,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
         />
       </SeitenLeiste>
       {offline && <OfflineMerken />}
-      {kiInfo.ki && <KiHinweis />}
+      {(kiInfo.ki || kiInfo.selbstGeteilt) && <KiHinweis geteilt={kiInfo.selbstGeteilt} />}
       {seite ? (
         <MatheInteraktiv an={mathe}>
         <FaecherBausteineAn an={faecherAn}>

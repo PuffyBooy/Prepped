@@ -8,6 +8,7 @@ import { pruefeText } from "@/lib/eingaben";
 import { fehlerText } from "@/lib/fehler";
 import { bereichLesen, fachLesen } from "@/lib/inhalte";
 import { istMeldeGrund, meldeGrenze, meldungAnlegen, TEXT_MAX } from "@/lib/meldungen";
+import { nachMeldung } from "@/lib/klasse-teilen";
 import { protokollieren } from "@/lib/protokoll";
 import { schalterAn } from "@/lib/schalter";
 import { demoSperre, nutzerLesen } from "@/lib/session";
@@ -48,6 +49,10 @@ export async function fehlerMeldenAktion(fach: string, thema: string, bereich: s
       pfad: `/${fach}/${thema}/${bereich}`,
     });
     await protokollieren("info", "meldungen", `Meldung #${neu.id} (${grund}) zu ${gefunden.bereich.id}`, { id: ich.id, name: ich.benutzername }, { zielId: ich.id });
+    // Schalter „klasse_teilen“: selbst mit der Klasse geteilter Stoff verschwindet bei „unpassend“/„Urheberrecht“ sofort
+    // wieder aus der Klasse (nur noch für die Besitzerin sichtbar), bis der Admin sich die Meldung angesehen hat
+    if (await nachMeldung(gefunden.thema.id, grund, ich.id))
+      await protokollieren("warnung", "stoff", `Selbst geteilt: ${gefunden.thema.id} nach Meldung #${neu.id} (${grund}) automatisch zurückgezogen`, null, { zielId: ich.id });
     return { ok: true, text: "Danke, wir schauen es uns an." };
   } catch (e) {
     return { ok: false, text: fehlerText(e, "fehler-melden") };

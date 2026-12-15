@@ -2563,6 +2563,7 @@ INSERT INTO public.funktion_schalter (schluessel, stufe) VALUES
   ('feedback_knopf', 'tester'),
   ('schueler_upload', 'tester'),
   ('selbst_bauen', 'tester'),
+  ('klasse_teilen', 'tester'),
   ('fehler_melden', 'tester'),
   ('eltern_zustimmung', 'tester'),
   ('teilen', 'tester'),

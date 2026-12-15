@@ -100,6 +100,12 @@ export default function Englisch({ name, adresse, mail }: { name: string; adress
             straight away – without a teacher or us checking them first. The same applies to learning pages other students have built this way. They
             may contain mistakes; you use them <b>at your own risk</b>. If you find a mistake, use “Report an error” (“Fehler melden”).
           </li>
+          <li>
+            <b>Sharing with your class:</b> From age 14 you can share learning pages you built yourself with your class at the push of a button,
+            without a teacher or us checking them. You are responsible for what you share: no photos of people, no private data, nothing offensive,
+            nothing others hold the rights to. You can stop sharing at any time. If a shared page is reported as inappropriate or for copyright, only
+            you can see it again until we have looked at it; we can also withdraw or delete shared pages ourselves.
+          </li>
           <li>Do not try to get the AI to produce illegal, dangerous or inappropriate content.</li>
         </ul>
       </section>

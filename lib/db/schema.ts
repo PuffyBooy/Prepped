@@ -1050,6 +1050,12 @@ export const themaInfo = pgTable("thema_info", {
   geteiltAm: zeit("geteilt_am"),
   /** Etappe 5: Kopie aus diesem Thema (Weitergabe an den nächsten Jahrgang) */
   herkunftThemaId: text("herkunft_thema_id"),
+  /**
+   * Schalter „klasse_teilen“ (lib/klasse-teilen.ts): Die Besitzerin/der Besitzer hat eigenen Stoff selbst mit der eigenen
+   * Klasse geteilt – ohne Freigabe, auf eigene Verantwortung (privat = false, klasseId = offizielle Klasse). Gesetzt =
+   * selbst geteilt (kann zurückgezogen werden); null = privat oder vom Admin freigegeben.
+   */
+  selbstGeteiltAm: zeit("selbst_geteilt_am"),
   aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
 });
 
