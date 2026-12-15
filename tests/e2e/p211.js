@@ -37,6 +37,15 @@ const warte = async (f, ms = 10000) => { const ende = Date.now() + ms; while (Da
 const keinScroll = (p) => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 async function stufe(admin, K, wert) {
   await admin.goto(B + '/admin/tester');
+  // Vorgabe „fertig“: auf „Aus“ steht der Schalter unter „Dauerhaft freigegeben“ ohne Auswahlfeld – erst über
+  // „Wieder einschalten“ und „Zurück in den Test“ zurück nach „Im Test“ (wie p190)
+  for (const aktion of ['wieder', 'test']) {
+    const z = admin.locator(`#schalter-fertig tr[data-schalter="${K}"] [data-aktion="${aktion}"]`);
+    if (!(await z.count())) continue;
+    await z.locator('button').first().click();
+    await z.locator('button[data-bestaetigen]').click();
+    await z.waitFor({ state: 'detached', timeout: 10000 });
+  }
   const sel = admin.locator(`select[name="stufe-${K}"]`);
   if ((await sel.inputValue()) === wert) return;
   await sel.selectOption(wert);
