@@ -229,8 +229,13 @@ export function SqlBaustein({ b }: { b: SqlBlock }) {
           <div className="code-schichten">
             <pre className="code-farben" ref={farbRef} aria-hidden="true">
               {markiert !== null && <span className="code-fehlerband" style={{ top: `calc(${markiert - 1} * var(--code-zeile) + var(--code-oben))` }} />}
-              {stuecke.map((s, i) => (s.art ? <span key={i} className={`c-${s.art}`}>{s.text}</span> : s.text))}
-              {"\n"}
+              {/* jedes Stück als span: ein Text, der mit einem Zeilenumbruch beginnt, ginge direkt nach <pre> beim Hydrieren verloren */}
+              {stuecke.map((s, i) => (
+                <span key={i} className={s.art ? `c-${s.art}` : undefined}>
+                  {s.text}
+                </span>
+              ))}
+              <span>{"\n"}</span>
             </pre>
             <textarea
               ref={feldRef}
@@ -256,7 +261,7 @@ export function SqlBaustein({ b }: { b: SqlBlock }) {
       </div>
 
       {urteil && !laeuft && (
-        <div className={`sql-urteil ${richtig ? "ok" : "nein"}`} ref={urteilRef} data-sql="urteil" data-ok={richtig ? "1" : "0"}>
+        <div className={`sql-urteil ${richtig ? "ok" : "nein"}`} ref={urteilRef} data-sql="urteil" data-ok={richtig ? "1" : "0"} data-versuch={versuche}>
           <Urteil u={urteil} />
         </div>
       )}
@@ -295,7 +300,8 @@ function Datenbank({ schema }: { schema: string }) {
   useEffect(() => {
     if (!laden) return;
     let aus = false;
-    void sqlAusfuehren({ schema, code: "", nachher: [STRUKTUR] }).then((e) => {
+    // kurz warten: im Baukasten ändert sich das Schema beim Tippen laufend
+    const uhr = setTimeout(() => void sqlAusfuehren({ schema, code: "", nachher: [STRUKTUR] }).then((e) => {
       if (aus) return;
       if (e.art !== "ok") return setStruktur({ art: "fehler", text: e.art === "zeit" ? t.zeit : t.kaputt });
       if (e.schemaFehler) return setStruktur({ art: "fehler", text: t.datenbankFehler(e.schemaFehler.zeile, e.schemaFehler.text) });
@@ -309,9 +315,10 @@ function Datenbank({ schema }: { schema: string }) {
         x.spalten.push({ name: spalte, typ: kurzTyp(typ ?? ""), pk: pk === "true", fk: fk ?? null });
       }
       setStruktur({ art: "ok", tabellen });
-    });
+    }), struktur ? 600 : 0);
     return () => {
       aus = true;
+      clearTimeout(uhr);
     };
     // t ändert sich nur mit der Sprache – nicht neu laden
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -578,7 +585,13 @@ function Hilfen({ b, code, lauf, urteil, tipps, setTipps, loesungErlaubt, loesun
               {t.loesungUebernehmen}
             </button>
           </div>
-          <pre className="code-farben code-statisch">{loesungStuecke.map((s, i) => (s.art ? <span key={i} className={`c-${s.art}`}>{s.text}</span> : s.text))}</pre>
+          <pre className="code-farben code-statisch">
+            {loesungStuecke.map((s, i) => (
+              <span key={i} className={s.art ? `c-${s.art}` : undefined}>
+                {s.text}
+              </span>
+            ))}
+          </pre>
         </div>
       )}
       <p className="code-leise">{t.sicher}</p>
