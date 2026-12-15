@@ -2548,3 +2548,25 @@ export const lernraumErgebnis = pgTable(
   },
   (t) => [index("lernraum_ergebnis_user_idx").on(t.userId, t.themaId, t.erstelltAm)],
 );
+
+/**
+ * „Unklar?“ markieren (Schalter unklar_markieren, lib/unklar.ts): eine Zeile pro Person, Lernseite und Baustein, den sie
+ * als unklar markiert hat. Kein Text. RLS: nur die Person selbst; Bearbeiter:innen der Seite sehen im Baukasten nur die
+ * Anzahl (ohne Namen) und können sie mit „Erledigt“ zurücksetzen – beides nach der Rechteprüfung mit alsSystem().
+ * Nach 12 Monaten gelöscht (lib/aufraeumen.ts).
+ */
+export const unklarMarkierung = pgTable(
+  "unklar_markierung",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    seiteId: integer("seite_id")
+      .notNull()
+      .references(() => stoffSeite.id, { onDelete: "cascade" }),
+    blockId: text("block_id").notNull(),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("unklar_markierung_eindeutig").on(t.userId, t.seiteId, t.blockId), index("unklar_markierung_seite_idx").on(t.seiteId, t.blockId)],
+);

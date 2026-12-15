@@ -10,6 +10,7 @@ import {
   demoWelt,
   einladung,
   erklaerVersuch,
+  unklarMarkierung,
   feedback,
   gruppenAnfrage,
   kalenderToken,
@@ -72,6 +73,7 @@ import { zahlungsdatenAufraeumen } from "@/lib/zahlung-stripe";
  * - „Stoff hochladen“: Gespräch, Vorschlag und Vorprüfung 30 Tage nach dem Ende des Stapels leeren (der Stapel selbst bleibt)
  * - Lerntage (Dranbleiben) nach 14 Monaten
  * - „Gemeinsam lernen“: Lernräume samt Antworten 24 Stunden nach Ablauf (Raum gilt 24 h), Duell-Ergebnisse nach 30 Tagen
+ * - „Unklar?“-Markierungen (unklar_markierung) nach 12 Monaten
  * - „Erklär's mir zurück“: eigener Text und Rückmeldung der KI nach 6 Monaten leeren (Abdeckung und Datum bleiben)
  * - Bezahlen für Plus (lib/zahlung-stripe.ts → zahlungsdatenAufraeumen): nie bezahlte Kassen nach 2 Tagen, Bitten an die
  *   Eltern 30 Tage nach Ablauf bzw. Zahlung, Stripe-Meldungen nach 90 Tagen, beendete Abos 3 Jahre nach dem Ende
@@ -92,6 +94,8 @@ export const UMFRAGE_GEZEIGT_MONATE = 13;
 export const LERNTAG_AUFBEWAHRUNG_MONATE = 14;
 /** Antworten je Aufgabe (aufgabe_antwort) bleiben so viele Tage nach dem letzten Versuch */
 export const AUFGABE_ANTWORT_TAGE = 120;
+/** „Unklar?“-Markierungen (lib/unklar.ts) bleiben so viele Monate */
+export const UNKLAR_AUFBEWAHRUNG_MONATE = 12;
 const ABSTAND_MS = 60 * 60 * 1000;
 let zuletzt = 0;
 
@@ -226,6 +230,8 @@ async function loeschfristenAnwenden() {
   await zahlungsdatenAufraeumen();
   // Antworten je Aufgabe (lib/aufgaben-antworten.ts: Stolperstellen, „arbeiten gerade“) nach 120 Tagen
   await db.delete(aufgabeAntwort).where(sql`${aufgabeAntwort.zuletztAm} < now() - make_interval(days => ${AUFGABE_ANTWORT_TAGE})`);
+  // „Unklar?“ markieren: Markierungen nach 12 Monaten
+  await db.delete(unklarMarkierung).where(lt(unklarMarkierung.erstelltAm, sql`now() - make_interval(months => ${UNKLAR_AUFBEWAHRUNG_MONATE})`));
   // Gemeinsam lernen: Lernräume samt Antworten 24 h nach Ablauf, eigene Duell-Ergebnisse nach 30 Tagen
   await (await import("@/lib/lernraum")).lernraeumeAufraeumen();
 }

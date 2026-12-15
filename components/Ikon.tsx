@@ -66,7 +66,9 @@ export type IkonName =
   | "kopfhoerer"
   | "lautsprecher"
   | "flagge"
-  | "licht";
+  | "licht"
+  | "tafel"
+  | "pause";
 
 export const PFADE: Record<IkonName, React.ReactNode> = {
   weiter: <path d="M9.5 6l6 6-6 6" />,
@@ -357,6 +359,14 @@ export const PFADE: Record<IkonName, React.ReactNode> = {
   ),
   herz: <path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z" />,
   play: <path d="M8 5.5v13l10.5-6.5z" />,
+  pause: <path d="M8.5 5.5v13M15.5 5.5v13" />,
+  // Tafel-Modus (components/seite/Tafel.tsx): Tafel mit Kreidestrich, zwei Beine
+  tafel: (
+    <>
+      <rect x="3" y="4" width="18" height="12.5" rx="1.8" />
+      <path d="M7 9.5c1.5-1.2 3-1.2 4.5 0s3 1.2 4.5 0M7.5 20.5l1.5-4M16.5 20.5l-1.5-4" />
+    </>
+  ),
   liste: (
     <>
       <rect x="3.5" y="4" width="6" height="6" rx="1.5" />

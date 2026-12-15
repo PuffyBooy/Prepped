@@ -211,6 +211,12 @@ export const SCHALTER = {
     vorgabe: "fertig",
     gruppe: "neu",
   },
+  unklar_markieren: {
+    name: "„Unklar?“ markieren",
+    beschreibung: "Ersetzt den Knopf „Erklär's mir anders“ unter Bausteinen der Lernseite durch einen kleinen Knopf „Unklar?“ – für alle (auch ohne KI): Ein Klick markiert die Stelle (einmal pro Person, rückgängig machbar), mit KI gibt es danach die Arten von „Anders erklären“. Bearbeiter:innen der Seite sehen im Baukasten „3× unklar“ (ohne Namen), können es auf „Erledigt“ setzen und den Baustein besser erklären lassen. Markierungen werden nach 12 Monaten gelöscht.",
+    vorgabe: "fertig",
+    gruppe: "neu",
+  },
   baukasten_modi: {
     name: "Baukasten Einfach/Profi und Plus-Abzeichen",
     beschreibung: "Umschalter im Baukasten: Einfach (wenige Bausteine, große Knöpfe, KI-Knopf „Mach daraus eine Lernseite“) oder Profi (alles); Schüler:innen starten in Einfach, Lehrkräfte in Profi, die Wahl wird gemerkt. Dazu Abzeichen „Plus · gerade gratis“ an späteren Plus-Funktionen und der KI-Zähler „heute noch X von Y“.",
@@ -450,6 +456,31 @@ export const SCHALTER = {
   schulform: {
     name: "Nach Schulform vorsortieren",
     beschreibung: "Prepped sortiert je nach Schulform vor, nimmt aber nichts weg: an HTL/HAK Informatik-Fächer und Programmieraufgaben zuerst (die KI baut in Informatik eher Code-Aufgaben ein), an der AHS die Matura zuerst, an der Mittelschule die Matura nach hinten; ohne Schulform alles wie bisher. Die Schulform kommt aus der Hauptschule; ohne Schule fragt die Registrierung einmal danach („weiß nicht“ geht auch), ändern unter Mein Konto → Schule.",
+    vorgabe: "fertig",
+    gruppe: "neu",
+  },
+  // ---- Bessere Erklärungen: components/seite/Tafel.tsx, lib/tafel.ts ----
+  tafel_modus: {
+    name: "Tafel-Modus auf Lernseiten",
+    beschreibung: "Kleiner Knopf „Tafel“ oben auf Lernseiten aus dem Baukasten: Vollbild mit dunkler Tafel, die Erklärung baut sich Schritt für Schritt auf (Weiter, Leertaste/Pfeiltasten, Zähler, optional automatisch). Texte erscheinen absatzweise, Zeichnungen und Graphen werden wie gezeichnet. Übungen bleiben auf der Seite. Ohne KI. Nicht in einer Challenge.",
+    vorgabe: "fertig",
+    gruppe: "neu",
+  },
+  ganzes_beispiel: {
+    name: "Ganzes Beispiel durchrechnen",
+    beschreibung: "Ein unauffälliger Knopf am Ende der Lernseite: Die KI erstellt ein typisches Schularbeits-/Matura-Beispiel zum Thema der Seite und rechnet bzw. löst es Schritt für Schritt vor – Angabe, Schritte zum Aufdecken mit „Warum?“, Ergebnis, „Darauf achten“ und eine ähnliche Aufgabe „Jetzt du“ (mit „Schritt für Schritt lösen“, wenn an). Für alle Fächer. Zählt als Tutor-Frage, nichts wird gespeichert. KI-Funktion: unter 14 (oder Alter nicht angegeben) erst mit Zustimmung der Eltern.",
+    vorgabe: "fertig",
+    gruppe: "neu",
+  },
+  ratgeber_karten: {
+    name: "Lern-Tipps aus dem Ratgeber auf der Lernseite",
+    beschreibung: "Unten auf Lernseiten aus dem Baukasten ein ruhiger Bereich „Tipps zum Lernen“ mit 2–3 kleinen Karten aus dem Ratgeber (Titel, ein Satz, Lesezeit, Link zum Artikel). Auswahl ohne KI nach nächster Prüfung zum Thema, Fach und Art der Seite (lib/ratgeber/passend.ts), in der Sprache der Person. Ausblenden merkt sich der Browser 30 Tage.",
+    vorgabe: "fertig",
+    gruppe: "neu",
+  },
+  seite_ruhiger: {
+    name: "Ruhigere Lernseite",
+    beschreibung: "Weniger Doppeltes auf Lernseiten aus dem Baukasten: am breiten Schirm keine Karte „Gleich üben“ rechts (dieselben Links stehen als Reiter oben; unter dem Inhalt am Handy und Tablet bleibt sie), keine Tutor-Karte (der Tutor-Knopf bleibt), ohne rechte Spalte eine ruhige Lesespalte; kein Chip „N Abschnitte“ neben der Prep-Liste; am Handy „Seite nachbessern“ in der Leiste nur als Stift (überdeckte sonst den Weg).",
     vorgabe: "fertig",
     gruppe: "neu",
   },
