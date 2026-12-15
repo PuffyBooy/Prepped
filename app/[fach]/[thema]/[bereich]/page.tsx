@@ -51,6 +51,7 @@ import { SimulationenAn } from "@/components/bloecke/simulation-kontext";
 import { PhysikAn, PHYSIK_AUS } from "@/components/bloecke/physik-kontext";
 import { physikSchalter } from "@/lib/physik-schalter";
 import { ChemieAn } from "@/components/bloecke/chemie-kontext";
+import { CodeAn } from "@/components/bloecke/code-kontext";
 import { KarteNetzAn } from "@/components/bloecke/karte-netz-kontext";
 import { BilderBausteineAn } from "@/components/bloecke/bilder-kontext";
 import { LernenInteraktiv } from "@/components/bloecke/LernenInteraktiv";
@@ -195,6 +196,8 @@ export default async function BereichSeite({ params, searchParams }: Props) {
   // Schalter molekuel / reaktionsgleichung: Chemie-Bausteine interaktiv, sonst als Text
   const molekuelAn = seite ? await schalterAn("molekuel", nutzer) : false;
   const reaktionAn = seite ? await schalterAn("reaktionsgleichung", nutzer) : false;
+  // Schalter code_feld: Code-Feld interaktiv (Code läuft nur im Browser), sonst Aufgabe und Lösung als Text
+  const codeAn = seite ? await schalterAn("code_feld", nutzer) : false;
   // Schalter karte und begriffsnetz (Paket D): Bausteine interaktiv, sonst als Text
   const karteAn = seite ? await schalterAn("karte", nutzer) : false;
   const begriffsnetzAn = seite ? await schalterAn("begriffsnetz", nutzer) : false;
@@ -247,6 +250,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
         <SimulationenAn an={simulationenAn}>
         <PhysikAn an={physikAn}>
         <ChemieAn molekuel={molekuelAn} reaktion={reaktionAn}>
+        <CodeAn an={codeAn}>
         <KarteNetzAn karte={karteAn} begriffsnetz={begriffsnetzAn}>
         <BilderBausteineAn antippen={bildAntippenAn} quiz={bilderQuizAn}>
         <LernenInteraktiv an={lernen.an} tutor={lernen.ki ? { fach: fach.slug, thema: thema.titel } : null}>
@@ -341,6 +345,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
         </LernenInteraktiv>
         </BilderBausteineAn>
         </KarteNetzAn>
+        </CodeAn>
         </ChemieAn>
         </PhysikAn>
         </SimulationenAn>

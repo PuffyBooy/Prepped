@@ -326,6 +326,12 @@ export const SCHALTER = {
     vorgabe: "tester",
     gruppe: "neu",
   },
+  code_feld: {
+    name: "Code ausführen (Informatik)",
+    beschreibung: "Neuer Lernseiten-Baustein für Programmieren: Python oder JavaScript schreiben, ausführen und mit Tests prüfen, gestufte Tipps, Musterlösung nach 3 Versuchen. Der Code läuft nur im Browser in einem abgeschotteten Rahmen ohne Zugriff aufs Konto, nichts geht an den Server. Aus = Aufgabe, Startcode und Lösung als Text.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
   reaktionsgleichung: {
     name: "Reaktionsgleichung ausgleichen",
     beschreibung: "Neuer Lernseiten-Baustein: Zahlen vor den Stoffen ändern, die Atome links und rechts zählen sich sofort mit, grün wenn ausgeglichen. Prepped prüft selbst (ohne KI). Aus = Gleichung mit Lösung als Text.",

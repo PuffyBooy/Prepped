@@ -102,7 +102,7 @@ export const LEHRKRAFT_TEXTE: Sprachdatei<typeof de> = {
     fachTyp: {
       label: "Subject type",
       automatisch: (name) => `Automatic (${name})`,
-      namen: { sprache: "Language", mathe_naturwiss: "Maths & sciences", text_gesellschaft: "Text & society", sonstiges: "Other" },
+      namen: { sprache: "Language", mathe_naturwiss: "Maths & sciences", informatik: "Computer science & technology", text_gesellschaft: "Text & society", sonstiges: "Other" },
     },
     nutzerSuche: {
       label: "Search users",

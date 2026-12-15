@@ -420,6 +420,22 @@ Format: {"typ":"reaktionsgleichung","titel":"…","text":"…","links":["Fe2O3",
 export const REAKTION_AUS = "Verwende den Baustein reaktionsgleichung NICHT (noch nicht freigeschaltet).";
 
 /**
+ * Schalter code_feld: Baustein „code“ (lib/code/baustein.ts) – Python oder JavaScript im Browser ausführen und mit
+ * Tests prüfen. Ob die Musterlösung ihre Tests besteht, prüft erst der Browser (Tests, an denen sie scheitert, fallen weg).
+ */
+export const CODE_TEXT = `Zusatz-Baustein Programmieraufgabe (code) – die Schüler:innen schreiben Code, führen ihn im Browser aus und prüfen ihn mit Tests; NUR in Informatik-/Programmier-Fächern (z. B. Informatik, SEW, POS, Softwareentwicklung), höchstens 1–2 pro Seite.
+Format: {"typ":"code","titel":"Lineare Suche","text":"Schreib eine Funktion \`finde(liste, ziel)\`, die die Position von \`ziel\` zurückgibt – oder \`-1\`, wenn es fehlt.","sprache":"python","start":"def finde(liste, ziel):\\n    # dein Code\\n    return -1\\n","loesung":"def finde(liste, ziel):\\n    for i in range(len(liste)):\\n        if liste[i] == ziel:\\n            return i\\n    return -1\\n","tests":[{"name":"findet 15","aufruf":"finde([4, 8, 15], 15)","erwartet":"2","sichtbar":true},{"name":"fehlt","aufruf":"finde([1, 2], 9)","erwartet":"-1","sichtbar":false},{"name":"leere Liste","aufruf":"finde([], 3)","erwartet":"-1","sichtbar":false}],"tipps":["Geh die Liste mit einer Schleife durch.","Vergleiche jedes Element mit ziel und gib bei einem Treffer gleich die Position zurück.","Nach der Schleife: return -1."],"eingabe":""}
+- sprache: "python" oder "javascript" – die Sprache aus dem Material bzw. Unterricht; ist keine erkennbar, Python.
+- text: Aufgabe in Markdown (was die Funktion bekommt und zurückgibt, mit Beispiel).
+- start: Startcode mit Gerüst (Funktionskopf, Kommentar „# dein Code“, Platzhalter-Rückgabe) – NIE die fertige Lösung.
+- loesung: Musterlösung (Pflicht), vollständig und lauffähig; sie muss ALLE Tests bestehen (selbst Schritt für Schritt nachprüfen!).
+- tests: 3–6 Tests; aufruf und erwartet sind AUSDRÜCKE in der Sprache des Bausteins (z. B. aufruf "finde([], 3)", erwartet "-1"; Text in Anführungszeichen, Listen als [1, 2]) – keine Anweisungen, kein print, keine Zuweisungen. Mindestens ein Test sichtbar: false (versteckt) und mindestens ein Randfall (leere Liste, 0, negative Zahl, leerer Text …). Bei Kommazahlen nur Ergebnisse, die genau darstellbar sind (oder runden lassen).
+- Nur Standardbibliothek: keine Pakete installieren, keine Netzwerk- oder Datei-Zugriffe, keine Endlosschleifen, nichts Zufälliges in Tests.
+- Keine Aufgaben mit input()/prompt(), außer eingabe enthält die Eingabezeilen (eine pro Aufruf); sonst eingabe "". Besser: Werte als Parameter übergeben.
+- tipps: 1–3 gestufte Tipps – vom groben Hinweis bis zum fast fertigen Schritt (aber nicht die ganze Lösung).`;
+export const CODE_AUS = "Verwende den Baustein code NICHT (noch nicht freigeschaltet).";
+
+/**
  * Schalter karte (Paket D): Baustein „karte“ – Orte mit Koordinaten, die der Browser auf einer Karte zeigt (Erkunden,
  * Aufdecken, „Setz den Pin“). Nur beschrieben, wenn der Schalter an ist; sonst KARTE_AUS.
  */
@@ -759,11 +775,13 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: Jo
       ...teile,
     ];
     if (matKontext.mitschriften.length) inhalt.push({ type: "text", text: mitschriftRegel(matKontext.mitschriften) });
-    // Etappe 12: Mathe-Bausteine für Fächer vom Typ Mathe & Naturwissenschaften (Schalter mathe_interaktiv der Lehrkraft)
+    // Etappe 12: Mathe-Bausteine für Fächer vom Typ Mathe & Naturwissenschaften (Schalter mathe_interaktiv der Lehrkraft);
+    // Informatik & Technik zählte früher dazu und behält sie (Zahlensysteme, Logik, Funktionen)
     {
       const fachSlug = a.themaId.split("/")[0];
       const f = await fachLesen(fachSlug);
-      if ((await fachTypLesen({ slug: fachSlug, name: f?.name ?? fachSlug })).typ === "mathe_naturwiss" && (await schalterAn("mathe_interaktiv", ich))) inhalt.push({ type: "text", text: MATHE_BAUSTEINE_TEXT });
+      const { typ: fachTypHier } = await fachTypLesen({ slug: fachSlug, name: f?.name ?? fachSlug });
+      if ((fachTypHier === "mathe_naturwiss" || fachTypHier === "informatik") && (await schalterAn("mathe_interaktiv", ich))) inhalt.push({ type: "text", text: MATHE_BAUSTEINE_TEXT });
     }
     if (matKontext.videos.size) inhalt.push({ type: "text", text: VIDEO_REGEL });
     // Schalter lernen_interaktiv: „Erst raten, dann aufdecken“ – nur bei neuen Seiten (Ändern liest die Seite flach)
@@ -778,6 +796,8 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: Jo
     // Schalter molekuel / reaktionsgleichung: Chemie-Bausteine, die Prepped selbst prüft (sonst nicht verwenden)
     inhalt.push({ type: "text", text: (await schalterAn("molekuel", ich)) ? MOLEKUEL_TEXT : MOLEKUEL_AUS });
     inhalt.push({ type: "text", text: (await schalterAn("reaktionsgleichung", ich)) ? REAKTION_TEXT : REAKTION_AUS });
+    // Schalter code_feld: Programmieraufgabe, die der Browser ausführt und mit Tests prüft (sonst nicht verwenden)
+    inhalt.push({ type: "text", text: (await schalterAn("code_feld", ich)) ? CODE_TEXT : CODE_AUS });
     // Schalter karte und begriffsnetz (Paket D): nur beschreiben, wenn an
     inhalt.push({ type: "text", text: (await schalterAn("karte", ich)) ? KARTE_TEXT : KARTE_AUS });
     inhalt.push({ type: "text", text: (await schalterAn("begriffsnetz", ich)) ? BEGRIFFSNETZ_TEXT : BEGRIFFSNETZ_AUS });

@@ -46,6 +46,25 @@ const TEXT: Pruefer = (k) => {
   return false;
 };
 
+/**
+ * Code-Dateien (Informatik an HTL/HAK): reiner Text, wie .txt geprüft (UTF-8, keine Null-Bytes). Sie werden nur als
+ * Text gelesen (Material für die KI), nie ausgeführt und nie als HTML/Skript ausgeliefert (app/api/material/[id]:
+ * text/plain, nosniff, Download). Sprache je Endung für den Markdown-Zaun (lib/material.ts textAuslesen).
+ * .html, .xml und .js bleiben bewusst gesperrt: Browser könnten sie als Seite oder Skript deuten (Tests p31, p66).
+ */
+export const CODE_ENDUNGEN: Record<string, string> = {
+  py: "python",
+  ts: "typescript",
+  java: "java",
+  cs: "csharp",
+  c: "c",
+  cpp: "cpp",
+  h: "c",
+  sql: "sql",
+  css: "css",
+  json: "json",
+};
+
 const SIGNATUREN: Record<string, Pruefer> = {
   pdf: PDF,
   jpg: JPEG,
@@ -70,6 +89,7 @@ const SIGNATUREN: Record<string, Pruefer> = {
   txt: TEXT,
   md: TEXT,
   csv: TEXT,
+  ...Object.fromEntries(Object.keys(CODE_ENDUNGEN).map((e) => [e, TEXT])),
 };
 
 /** So viele Bytes vom Anfang reichen für jede Prüfung. */

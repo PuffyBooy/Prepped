@@ -466,7 +466,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
         "I'm allowed to use this material: I made it myself, it's openly licensed, or it's only small parts of books for my teaching (§ 42g UrhG). No whole books or worksheets from publishers.",
       dateienWaehlen: "Choose files",
       typen: (text) =>
-        text === "PDF, Fotos, Word, PowerPoint, GoodNotes, Text, Videos (MP4, MOV, WebM)" ? "PDF, photos, Word, PowerPoint, GoodNotes, text, videos (MP4, MOV, WebM)" : text,
+        text === "PDF, Fotos, Word, PowerPoint, GoodNotes, Text, Code (Python, Java, C#, JavaScript, SQL …), Videos (MP4, MOV, WebM)" ? "PDF, photos, Word, PowerPoint, GoodNotes, text, code (Python, Java, C#, JavaScript, SQL …), videos (MP4, MOV, WebM)" : text,
       hinweis: (typen, datei, video) =>
         `${typen}. Files up to ${datei} MB, videos up to ${video} MB. Photos are shrunk automatically. GoodNotes: either upload the .goodnotes file (the AI reads embedded PDFs and images from it), export it as a PDF (easiest to read) or use “Share → Link” in GoodNotes and paste the link below.`,
       transkript:

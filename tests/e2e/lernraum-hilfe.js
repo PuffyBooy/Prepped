@@ -1,4 +1,4 @@
-// Gemeinsame Hilfen für p191–p195 („Gemeinsam lernen“, Schalter gemeinsam_lernen, Seite /r/<code>, lib/lernraum*.ts).
+// Gemeinsame Hilfen für p192–p195 und p199 („Gemeinsam lernen“, Schalter gemeinsam_lernen, Seite /r/<code>, lib/lernraum*.ts).
 // KI-Antworten: tests/e2e/mock.js (lernraumAntwort, erkannt an „Prepped-Lernraum: …“ im System-Prompt).
 const DB = process.env.TEST_DATABASE_URL || 'postgres://sl:sl@localhost:5432/sl';
 const { execFileSync } = require('child_process');

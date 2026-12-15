@@ -24,6 +24,7 @@ export function istAnsicht(s: unknown): s is Ansicht {
 export const FACH_TYP_ANSICHT: Record<FachTyp, Ansicht> = {
   sprache: "kapitel",
   mathe_naturwiss: "spickzettel",
+  informatik: "kapitel",
   text_gesellschaft: "zeitstrahl",
   sonstiges: "kapitel",
 };
