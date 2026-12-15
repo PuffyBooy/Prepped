@@ -67,6 +67,11 @@ main.seite > :is(.la-admin-pillen, .la-reiter, .admin-tabs) { animation: wisch-r
   .la-stoff-liste li .la-zuweisung { grid-row: 2; grid-column: 2; }
   .la-stoff-liste li > .knopf { grid-row: 2; grid-column: 3; align-self: start; }
 }
+/* Handy: neben „Bearbeiten“ wird die Zuweisung zu schmal („Für Kurs freigeben“ ragt raus, p114) – „Bearbeiten“ darunter */
+@media (max-width: 600px) {
+  .la-stoff-liste li .la-zuweisung { grid-column: 2 / -1; }
+  .la-stoff-liste li > .knopf { grid-row: 3; grid-column: 2; justify-self: start; }
+}
 
 /* ---------- Material-Liste: Themen-Auswahl am Handy in voller Breite ---------- */
 @media (max-width: 600px) {
