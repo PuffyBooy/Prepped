@@ -667,6 +667,23 @@ jeder Tutor-Antwort; einmal nach 14 Tagen „Würdest du Prepped weiterempfehlen
   Browser gespeichert (localStorage). Prepped benotet nicht. Fach-Typ „Informatik & Technik“ (`lib/fach-typ.ts`) erkennt
   Informatik, SEW, POS, DBI, INSY, NVS, ITP … Code-Dateien (.py, .java, .sql …) gehen als Material (nur als Text, nie
   ausgeführt). Schalter aus: Aufgabe, Startcode, Tests und Musterlösung als Text. Browser-Test: `tests/e2e/p191.js`.
+- **ER-Diagramm** (Schalter „er_diagramm“, `lib/code/er-baustein.ts`, `lib/code/er-vergleich.ts`,
+  `components/bloecke/ErDiagramm.tsx`, Baukasten `lib/baukasten/er-felder.tsx`): Datenbank-Baustein für HTL/HAK.
+  Lehrkraft oder KI beschreiben Entitäten (Attribute mit Datentyp, Primärschlüssel) und Beziehungen mit Kardinalität
+  1:1, 1:n, n:m (optional mit Attributen, z. B. Note bei „belegt“). Prepped zeichnet das Diagramm selbst als SVG
+  (Kästen mit Attributliste, Primärschlüssel unterstrichen, Rauten mit 1/n/m an den Linien wie im HTL-Unterricht;
+  automatische Anordnung, im Baukasten optional eigene Positionen) und leitet das Relationenmodell ab
+  (`Schueler(SchuelerID, …, #KlasseID)`): 1:n → Fremdschlüssel auf der n-Seite, 1:1 → Fremdschlüssel mit UNIQUE, n:m →
+  Zwischentabelle (Name der Beziehung) mit zusammengesetztem Primärschlüssel; dazu CREATE TABLE (reservierte Namen in
+  Anführungszeichen, Kreise über ALTER TABLE). Ansichten Diagramm / Relationenmodell / CREATE TABLE. Modus „tabellen“:
+  die Schüler:innen schreiben CREATE TABLE selbst; „Prüfen“ legt die Tabellen in einer leeren Postgres-Datenbank
+  **im Browser** an (PGlite im abgeschotteten Rahmen wie beim Code-Feld), liest Tabellen, Spalten, Primär-, Fremdschlüssel
+  und UNIQUE aus `information_schema`/`pg_catalog` und meldet je Tabelle konkret, was fehlt („Fremdschlüssel
+  „Schueler.KlasseID → Klasse“ fehlt“, „Primärschlüssel von „Belegt“ sollte (SchuelerID, FachID) sein“). Namen ohne
+  Rücksicht auf Groß/klein, Umlaute (ü = ue) und Unterstriche; Datentypen nur grob (integer ≈ serial, text ≈ varchar,
+  anderer Typ = Hinweis). Relationenmodell und CREATE TABLE erst nach dem Lösen, bis zu 3 Tipps, Lösung nach 3
+  Prüf-Versuchen, „Tutor fragen“. Das SQL bleibt im Browser (localStorage). KI-Seitenbau nur mit Schalter. Schalter aus:
+  Entitäten, Beziehungen, Relationenmodell und CREATE TABLE als Text. Tests: `tests/einheit/er.ts`, `tests/e2e/p221.js`.
 
 - **Karte mit Orten** (Schalter „karte“, `lib/karte.ts`, `components/bloecke/Karte.tsx`, Doku `docs/karten.md`):
   Lernseiten-Baustein mit Orten (Ort, Koordinaten, Titel, Erklärung, optional Jahr). Modi zum Umschalten: „Erkunden“

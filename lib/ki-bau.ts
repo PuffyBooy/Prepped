@@ -436,6 +436,19 @@ Format: {"typ":"code","titel":"Lineare Suche","text":"Schreib eine Funktion \`fi
 export const CODE_AUS = "Verwende den Baustein code NICHT (noch nicht freigeschaltet).";
 
 /**
+ * Schalter er_diagramm: Baustein „er“ (lib/code/er-baustein.ts) – ER-Diagramm; Relationenmodell und CREATE TABLE leitet
+ * Prepped selbst ab, im Modus „tabellen“ prüft der Browser die CREATE TABLE-Anweisungen der Schüler:innen.
+ */
+export const ER_TEXT = `Zusatz-Baustein ER-Diagramm (er) – Entitäten, Beziehungen mit Kardinalität; Prepped zeichnet das Diagramm und leitet Relationenmodell und CREATE TABLE selbst ab. NUR in Datenbank-/Informatik-Fächern (z. B. DBI, INSY, Informatik, Wirtschaftsinformatik), höchstens 1–2 pro Seite.
+Format: {"typ":"er","titel":"Schule","text":"Eine Schule verwaltet Klassen, Schüler:innen und Fächer … Schreib die CREATE TABLE-Anweisungen.","entitaeten":[{"name":"Klasse","attribute":[{"name":"KlasseID","typ":"integer","pk":true},{"name":"Bezeichnung","typ":"varchar(10)","pk":false}]},{"name":"Schueler","attribute":[{"name":"SchuelerID","typ":"integer","pk":true},{"name":"Nachname","typ":"varchar(50)","pk":false}]},{"name":"Fach","attribute":[{"name":"FachID","typ":"integer","pk":true},{"name":"Bezeichnung","typ":"varchar(50)","pk":false}]}],"beziehungen":[{"name":"besucht","von":"Klasse","nach":"Schueler","kardinalitaet":"1:n","attribute":[]},{"name":"belegt","von":"Schueler","nach":"Fach","kardinalitaet":"n:m","attribute":[{"name":"Note","typ":"integer","pk":false}]}],"modus":"tabellen","tipps":["Jede Entität wird eine Tabelle; bei 1:n bekommt die n-Seite den Fremdschlüssel.","Die n:m-Beziehung wird eine eigene Tabelle mit beiden Fremdschlüsseln."]}
+- entitaeten: 2–8, Namen ohne Umlaute und Leerzeichen (Schueler statt Schüler), je genau ein Primärschlüssel (pk true, meist <Name>ID integer). KEINE Fremdschlüssel-Attribute eintragen – die leitet Prepped aus den Beziehungen ab.
+- beziehungen: von/nach = Namen der Entitäten; kardinalitaet "1:1", "1:n" (von = 1-Seite, nach = n-Seite) oder "n:m"; name = Verb (besucht, belegt, leiht). Attribute einer Beziehung nur, wo sie zur Beziehung gehören (Note bei belegt, Datum bei leiht).
+- typ: integer, serial, varchar(n), text, date, numeric(p,s), boolean.
+- modus: "tabellen" (Schüler:innen schreiben CREATE TABLE, Prepped prüft Tabellen, Spalten, Primär- und Fremdschlüssel) oder "zeigen" (nur anschauen: Diagramm, Relationenmodell, CREATE TABLE).
+- tipps: 1–3 gestufte Tipps nur bei "tabellen" (nicht die ganze Lösung).`;
+export const ER_AUS = "Verwende den Baustein er NICHT (noch nicht freigeschaltet).";
+
+/**
  * Schalter karte (Paket D): Baustein „karte“ – Orte mit Koordinaten, die der Browser auf einer Karte zeigt (Erkunden,
  * Aufdecken, „Setz den Pin“). Nur beschrieben, wenn der Schalter an ist; sonst KARTE_AUS.
  */
@@ -798,6 +811,8 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: Jo
     inhalt.push({ type: "text", text: (await schalterAn("reaktionsgleichung", ich)) ? REAKTION_TEXT : REAKTION_AUS });
     // Schalter code_feld: Programmieraufgabe, die der Browser ausführt und mit Tests prüft (sonst nicht verwenden)
     inhalt.push({ type: "text", text: (await schalterAn("code_feld", ich)) ? CODE_TEXT : CODE_AUS });
+    // Schalter er_diagramm: ER-Diagramm mit Relationenmodell und CREATE TABLE (sonst nicht verwenden)
+    inhalt.push({ type: "text", text: (await schalterAn("er_diagramm", ich)) ? ER_TEXT : ER_AUS });
     // Schalter karte und begriffsnetz (Paket D): nur beschreiben, wenn an
     inhalt.push({ type: "text", text: (await schalterAn("karte", ich)) ? KARTE_TEXT : KARTE_AUS });
     inhalt.push({ type: "text", text: (await schalterAn("begriffsnetz", ich)) ? BEGRIFFSNETZ_TEXT : BEGRIFFSNETZ_AUS });

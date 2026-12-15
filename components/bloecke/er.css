@@ -1,0 +1,97 @@
+/*
+ * Baustein „ER-Diagramm“ (Schalter er_diagramm, components/bloecke/ErDiagramm.tsx). Ruhig wie das Code-Feld:
+ * weiße Karte, Kopfzeile in Papier; Diagramm mit Linien in Tintenfarbe, hell und dunkel lesbar.
+ */
+.er-baustein {
+  --er-zeile: 1.7em;
+  --er-oben: 12px;
+  --c-kw: #2f62c8;
+  --c-str: #1e7a3c;
+  --c-zahl: #b5530a;
+  --c-kom: var(--leise);
+  --c-fn: #7a3fc4;
+  --c-ein: #0e7c86;
+  --er-raute: color-mix(in srgb, var(--accent) 10%, var(--card));
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+:root[data-theme="dark"] .er-baustein { --c-kw: #8fb0ff; --c-str: #7ee28e; --c-zahl: #ffb066; --c-fn: #c9a6ff; --c-ein: #4fd1d9; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .er-baustein { --c-kw: #8fb0ff; --c-str: #7ee28e; --c-zahl: #ffb066; --c-fn: #c9a6ff; --c-ein: #4fd1d9; }
+}
+.er-baustein .c-kw { color: var(--c-kw); font-weight: 600; }
+.er-baustein .c-str { color: var(--c-str); }
+.er-baustein .c-zahl { color: var(--c-zahl); }
+.er-baustein .c-kom { color: var(--c-kom); font-style: italic; }
+.er-baustein .c-ein { color: var(--c-ein); }
+.er-titel { margin: 0; }
+.er-aufgabe { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-kasten); padding: 12px 16px; display: grid; gap: 4px; }
+.er-marke { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.er-leise { color: var(--muted); font-size: 13.5px; font-weight: 400; }
+.er-gut { color: var(--good); }
+.er-schlecht { color: var(--warn); margin: 0; }
+
+.er-karte { border: 1px solid var(--line); border-radius: var(--r-kasten); background: var(--card); overflow: hidden; min-width: 0; }
+.er-reiter { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; border-bottom: 1px solid var(--line); background: var(--paper); }
+.er-reiter button { font: inherit; font-size: 14px; font-weight: 600; padding: 6px 12px; border-radius: var(--r-mini); border: 1px solid transparent; background: transparent; color: var(--ink); cursor: pointer; }
+.er-reiter button.an { background: var(--card); border-color: var(--line); }
+.er-reiter button:disabled { cursor: not-allowed; opacity: 0.75; }
+.er-reiter button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.er-ansicht { padding: 12px; display: grid; gap: 8px; min-width: 0; }
+.er-legende { margin: 0; font-size: 13px; }
+
+/* Diagramm: skaliert mit der Breite, unter ~560 px scrollt es in seinem Kasten (nie die ganze Seite) */
+.er-flaeche { overflow-x: auto; overflow-y: hidden; max-width: 100%; -webkit-overflow-scrolling: touch; }
+.er-svg { display: block; width: 100%; height: auto; margin: 0 auto; font-family: var(--f-sans, inherit); }
+.er-kasten { fill: var(--card); stroke: var(--ink); stroke-width: 1.4; }
+.er-trenner { stroke: var(--ink); stroke-width: 1; opacity: 0.6; }
+.er-ename { fill: var(--ink); font-weight: 700; font-size: 14px; }
+.er-attr { fill: var(--ink); font: 12.5px var(--f-mono); }
+.er-attr.er-pk { font-weight: 700; }
+.er-typ { fill: var(--muted); font: 11px var(--f-mono); }
+.er-linie { stroke: var(--ink); stroke-width: 1.4; fill: none; }
+.er-gestrichelt { stroke-dasharray: 4 3; opacity: 0.7; }
+.er-raute { fill: var(--er-raute); stroke: var(--ink); stroke-width: 1.4; }
+.er-rname { fill: var(--ink); font-size: 13px; font-weight: 600; font-style: italic; }
+.er-kard { fill: var(--accent); font-weight: 800; font-size: 14px; }
+.er-battr rect { fill: var(--card); stroke: var(--ink); stroke-width: 1; stroke-dasharray: 4 3; }
+
+.er-modell { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font: 14px/1.6 var(--f-mono); overflow-wrap: anywhere; }
+.er-pk { text-decoration: underline; text-underline-offset: 3px; }
+.er-fk { color: var(--c-kw); }
+
+.er-sqlblock { position: relative; min-width: 0; }
+.er-kopieren { position: absolute; top: 6px; right: 6px; }
+.er-sql { margin: 0; padding: 10px 12px; font: 13px/1.6 var(--f-mono); background: var(--paper); border-radius: var(--r-mini); overflow: auto; max-height: 480px; color: var(--ink); font-variant-ligatures: none; }
+
+.er-editor { border: 1px solid var(--line); border-radius: var(--r-kasten); overflow: hidden; background: var(--card); min-width: 0; }
+.er-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px 8px 12px; border-bottom: 1px solid var(--line); background: var(--paper); }
+.er-datei { font: 600 13px var(--f-mono); padding: 3px 9px; border-radius: var(--r-mini); background: var(--card); border: 1px solid var(--line); }
+.er-tag { font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: var(--flaeche); color: var(--ink); }
+.er-knoepfe { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+.er-flaeche-code { display: grid; grid-template-columns: auto 1fr; font: 13.5px/var(--er-zeile) var(--f-mono); position: relative; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+.er-zahlen { padding: var(--er-oben) 10px var(--er-oben) 12px; text-align: right; color: var(--leise); user-select: none; overflow: hidden; border-right: 1px solid var(--line); background: var(--paper); min-width: 3em; }
+.er-zahlen span { display: block; }
+.er-schichten { position: relative; min-width: 0; }
+.er-farben, .er-feld { margin: 0; padding: var(--er-oben) 14px; font: inherit; line-height: var(--er-zeile); white-space: pre; tab-size: 2; letter-spacing: 0; border: 0; }
+.er-farben { position: absolute; inset: 0; overflow: hidden; color: var(--ink); pointer-events: none; }
+.er-feld { position: relative; display: block; width: 100%; resize: vertical; background: transparent; color: transparent; caret-color: var(--ink); outline: none; overflow: auto; min-height: calc(8 * var(--er-zeile) + 2 * var(--er-oben)); }
+.er-feld::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); color: transparent; }
+.er-feld:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+
+.er-rueck, .er-loesung { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-kasten); padding: 12px 16px; display: grid; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.er-ergebnis { display: grid; gap: 8px; }
+.er-ergebnis > ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.er-ergebnis > ul > li { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
+.er-meldungen { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 2px; }
+.er-zeichen { flex: none; width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; font-weight: 800; font-size: 13px; }
+.er-ergebnis li.ok .er-zeichen { background: var(--good-soft); color: var(--good); }
+.er-ergebnis li.nein .er-zeichen { background: var(--warn-soft); color: var(--warn); }
+.er-zeile-kopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+
+.er-hilfen { display: grid; gap: 10px; }
+.er-tipps { display: grid; gap: 8px; justify-items: start; }
+.er-tipp { display: flex; gap: 10px; align-items: flex-start; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-kasten); padding: 10px 14px; width: 100%; }
+.er-nr { flex: none; width: 24px; height: 24px; border-radius: 6px; background: var(--flaeche); display: grid; place-items: center; font-weight: 700; font-size: 12px; }
+.er-hilfe-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
