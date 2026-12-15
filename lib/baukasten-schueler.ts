@@ -39,11 +39,18 @@ export async function darfGruppenSeiteBearbeiten(
 ): Promise<Extract<BaukastenZugang, { art: "gruppe" }> | null> {
   if (ich.demo || ich.ansichtVon) return null;
   const [info] = await db
-    .select({ klasseId: themaInfo.klasseId, besitzerId: themaInfo.besitzerId, privat: themaInfo.privat })
+    .select({ klasseId: themaInfo.klasseId, besitzerId: themaInfo.besitzerId, privat: themaInfo.privat, selbstGeteiltAm: themaInfo.selbstGeteiltAm })
     .from(themaInfo)
     .where(eq(themaInfo.themaId, s.themaId));
   // Selbst bauen: eigener privater Stoff
   if (info?.privat) {
+    if (info.besitzerId !== ich.id || ich.rolle !== "mitglied") return null;
+    if (!(await schalterAn("selbst_bauen", ich)) && !(await schalterAn("baukasten_schueler", ich))) return null;
+    return { art: "gruppe", klasseId: null, rolle: "hochgeladen" };
+  }
+  // Schalter „klasse_teilen“: selbst mit der Klasse geteilter Stoff bleibt für die Besitzerin bearbeitbar (wie privat;
+  // Änderungen sieht die Klasse gleich – auf eigene Verantwortung, lib/klasse-teilen.ts)
+  if (info?.selbstGeteiltAm) {
     if (info.besitzerId !== ich.id || ich.rolle !== "mitglied") return null;
     if (!(await schalterAn("selbst_bauen", ich)) && !(await schalterAn("baukasten_schueler", ich))) return null;
     return { art: "gruppe", klasseId: null, rolle: "hochgeladen" };

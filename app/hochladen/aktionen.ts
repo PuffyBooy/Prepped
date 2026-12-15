@@ -10,6 +10,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { material, themaInfo } from "@/lib/db/schema";
+import { eigenesThemaTeilen, geteiltesThemaZurueckziehen } from "@/lib/klasse-teilen";
 import { schuelerStoffLoeschen } from "@/lib/schueler-stoff-admin";
 import { pruefeAuswahl, pruefeText, pruefeTextOderNull, pruefeWahr, pruefeZahl } from "@/lib/eingaben";
 import { fehlerText } from "@/lib/fehler";
@@ -204,5 +205,45 @@ export async function meinThemaLoeschenAktion(themaId: string): Promise<Ergebnis
     return { ok: true, text: "Gelöscht." };
   } catch (e) {
     return { ok: false, text: fehlerText(e, "mein-stoff-loeschen") };
+  }
+}
+
+/**
+ * „Mein Stoff“ → „Mit meiner Klasse teilen“ (Schalter „klasse_teilen“, lib/klasse-teilen.ts): eigenes Thema „nur für
+ * dich“ selbst mit der eigenen Klasse teilen – ohne Freigabe, auf eigene Verantwortung (Haken muss gesetzt sein).
+ */
+export async function meinThemaTeilenAktion(themaId: string, klasseId: number, verantwortung: boolean): Promise<Ergebnis> {
+  themaId = pruefeText(themaId, "themaId", 200);
+  klasseId = pruefeZahl(klasseId, "klasseId");
+  const ich = await nutzerPflicht();
+  const demo = demoSperre(ich);
+  if (demo) return { ok: false, text: demo };
+  if (ich.ansichtVon) return { ok: false, text: "Nur ansehen: Ändern geht hier nicht." };
+  if (verantwortung !== true) return { ok: false, text: "Bitte bestätige zuerst, dass du die Seiten geprüft hast." };
+  try {
+    const grund = await eigenesThemaTeilen(ich, themaId, klasseId);
+    if (grund) return { ok: false, text: grund };
+    await protokollieren("info", "stoff", `Selbst bauen: ${themaId} selbst mit Klasse ${klasseId} geteilt (ohne Freigabe)`, { id: ich.id, name: ich.benutzername }, { zielId: ich.id });
+    revalidatePath("/", "layout");
+    return { ok: true, text: "Geteilt – deine Klasse sieht die Lernseiten jetzt." };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e, "mein-stoff-teilen") };
+  }
+}
+
+/** „Mein Stoff“ → „Nicht mehr teilen“: selbst geteiltes Thema wieder „nur für dich“ */
+export async function meinThemaNichtMehrTeilenAktion(themaId: string): Promise<Ergebnis> {
+  themaId = pruefeText(themaId, "themaId", 200);
+  const ich = await nutzerPflicht();
+  const demo = demoSperre(ich);
+  if (demo) return { ok: false, text: demo };
+  if (ich.ansichtVon) return { ok: false, text: "Nur ansehen: Ändern geht hier nicht." };
+  try {
+    if (!(await geteiltesThemaZurueckziehen(themaId, ich.id))) return { ok: false, text: "Dieses Thema hast du nicht selbst geteilt." };
+    await protokollieren("info", "stoff", `Selbst bauen: ${themaId} nicht mehr mit der Klasse geteilt (von der Besitzerin/dem Besitzer)`, { id: ich.id, name: ich.benutzername }, { zielId: ich.id });
+    revalidatePath("/", "layout");
+    return { ok: true, text: "Nicht mehr geteilt." };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e, "mein-stoff-nicht-teilen") };
   }
 }

@@ -73,6 +73,12 @@ export const SCHALTER = {
     vorgabe: "fertig",
     gruppe: "neu",
   },
+  klasse_teilen: {
+    name: "Selbst gebaute Seiten mit der Klasse teilen",
+    beschreibung: "Auf „Mein Stoff“ können Schüler:innen (ab 14) eigene Lernseiten mit einem Knopf selbst mit ihrer Klasse teilen – ohne Freigabe, auf eigene Verantwortung. Zurückziehen jederzeit; eine Meldung „unpassend“ oder „Urheberrecht“ zieht automatisch zurück; Admin sieht alles unter Inhalte → Von Schüler:innen.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
   fehler_melden: {
     name: "Fehler melden",
     beschreibung: "Knopf „Fehler melden“ und Hinweis „Von KI erstellt“ auf Lernseiten; Meldungen landen im Admin unter Postfach → Meldungen.",
@@ -655,7 +661,7 @@ const schulenVon = cache(async (userId: string): Promise<Set<number>> => {
  * „mindestens 14“ angegeben haben („noch nicht beantwortet“ zählt wie unter 14) – egal, wie der Schalter steht.
  * einladen_programm: kein Werben um Freunde gegen Belohnung durch Kinder (und kein Wunsch-Link /e/<benutzername>).
  */
-const UNTER14_AUS: ReadonlySet<SchalterSchluessel> = new Set<SchalterSchluessel>(["einladen_programm"]);
+const UNTER14_AUS: ReadonlySet<SchalterSchluessel> = new Set<SchalterSchluessel>(["einladen_programm", "klasse_teilen"]);
 
 /** Hat die Person ausdrücklich „mindestens 14“ angegeben? (pro Anfrage einmal nachschauen) */
 export const istMind14 = cache(async (userId: string): Promise<boolean> => {

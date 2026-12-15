@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gte, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { klasse, klassenMitglied, kurs, kursKlasse, pruefung, pruefungKlasse, stoffBau, stoffSeite, stoffThema, themaInfo, user } from "@/lib/db/schema";
 import { anzeigeNameSql } from "@/lib/nutzer-suche";
@@ -261,7 +261,8 @@ export async function neueSchuelerThemenFuerKurse(kursIds: number[], seit: Date,
     .innerJoin(kurs, and(eq(kurs.id, kursKlasse.kursId), eq(kurs.fach, stoffThema.fach)))
     .where(
       and(
-        eq(themaInfo.privat, true),
+        // privat oder selbst mit der Klasse geteilt (Schalter „klasse_teilen“) – beides ohne Freigabe
+        or(eq(themaInfo.privat, true), isNotNull(themaInfo.selbstGeteiltAm)),
         inArray(kurs.id, kursIds),
         gte(stoffThema.erstelltAm, seit),
         demo ? eq(user.demoWelt, demo) : isNull(user.demoWelt),
@@ -272,8 +273,13 @@ export async function neueSchuelerThemenFuerKurse(kursIds: number[], seit: Date,
   return zeilen;
 }
 
-/** Konto löschen (lib/meine-daten.ts): die noch privaten Themen dieser Person mit allen Seiten löschen */
+/** Konto löschen (lib/meine-daten.ts): die noch privaten (und die selbst mit der Klasse geteilten) Themen dieser Person mit allen Seiten löschen */
 export async function eigeneSchuelerThemenLoeschen(userId: string): Promise<number> {
+  // selbst mit der Klasse Geteiltes (Schalter „klasse_teilen“) zuerst zurück auf privat – es wird mitgelöscht
+  await db
+    .update(themaInfo)
+    .set({ privat: true, klasseId: null, selbstGeteiltAm: null })
+    .where(and(eq(themaInfo.besitzerId, userId), isNotNull(themaInfo.selbstGeteiltAm)));
   const ids = await db
     .select({ themaId: themaInfo.themaId })
     .from(themaInfo)
