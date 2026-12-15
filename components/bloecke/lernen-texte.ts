@@ -33,6 +33,19 @@ const de = {
     menue: "Wie soll der Tutor es erklären?",
     arten: { vergleich: "Mit Vergleich", alltag: "Mit Alltagsbeispiel", einfacher: "Einfacher", zeichnung: "Als Zeichnung" } as Record<AndersArt, string>,
   },
+  /** Schalter unklar_markieren: ersetzt den Knopf „Erklär's mir anders“ */
+  unklar: {
+    knopf: "Unklar?",
+    markiert: "Markiert",
+    titel: "Diese Stelle als unklar markieren",
+    titelMarkiert: "Du hast diese Stelle als unklar markiert",
+    menue: "Unklare Stelle",
+    danke: "Danke, markiert – das hilft, die Erklärung zu verbessern.",
+    fehler: "Das hat nicht geklappt. Bitte versuch es nochmal.",
+    rueckgaengig: "Rückgängig",
+    anders: "Anders erklären",
+    ganzesBeispiel: "Ganzes Beispiel dazu",
+  },
   start: {
     anfang: "🔄 Erklär's mir anders",
     verstehe: "Diesen Teil der Lernseite verstehe ich noch nicht ganz:",
@@ -77,6 +90,18 @@ export const LERNEN_TEXTE: Sprachdatei<typeof de> = {
       titel: "Explain it differently – opens the tutor",
       menue: "How should the tutor explain it?",
       arten: { vergleich: "With a comparison", alltag: "With an everyday example", einfacher: "More simply", zeichnung: "As a drawing" },
+    },
+    unklar: {
+      knopf: "Unclear?",
+      markiert: "Marked",
+      titel: "Mark this part as unclear",
+      titelMarkiert: "You marked this part as unclear",
+      menue: "Unclear part",
+      danke: "Thanks, marked – this helps improve the explanation.",
+      fehler: "That didn't work. Please try again.",
+      rueckgaengig: "Undo",
+      anders: "Explain differently",
+      ganzesBeispiel: "Full example for this",
     },
     start: {
       anfang: "🔄 Explain it differently",

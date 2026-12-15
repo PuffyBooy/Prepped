@@ -59,6 +59,7 @@ import { NaechsterSchrittRahmen } from "@/components/ueben/NaechsterSchritt";
 import { naechsterSchrittDaten } from "@/lib/naechster-schritt-server";
 import { FehlerSerie, FokusLeiste, FokusSitzung } from "@/components/ueben/FokusSitzung";
 import { kiSperre } from "@/lib/eltern";
+import { unklarMarkiert } from "@/lib/unklar";
 import { kiFuerSchuleErlaubt } from "@/lib/schul-verwaltung";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { reiterTitel, TEXTE as SEITE_TEXTE } from "@/components/seite/texte";
@@ -203,6 +204,12 @@ export default async function BereichSeite({ params, searchParams }: Props) {
   const begriffsnetzAn = seite ? await schalterAn("begriffsnetz", nutzer) : false;
   // Schalter bild_antippen / bilder_quiz: Bilder-Bausteine interaktiv, sonst Bild + Liste bzw. Fragen mit Lösung
   const [bildAntippenAn, bilderQuizAn] = seite ? await Promise.all([schalterAn("bild_antippen", nutzer), schalterAn("bilder_quiz", nutzer)]) : [false, false];
+  // Schalter unklar_markieren: „Unklar?“ unter Bausteinen (nur echte Lernseite, nicht „Ansehen als“/Demo/Challenge) – mit
+  // den Bausteinen, die die Person schon markiert hat (lib/unklar.ts)
+  const unklar =
+    seite && !challenge && !nutzer.ansichtVon && !nutzer.demo && (await schalterAn("unklar_markieren", nutzer)) ? { seiteId: seite.id, markiert: await unklarMarkiert(nutzer.id, seite.id) } : null;
+  // Schalter ganzes_beispiel: „Ganzes Beispiel dazu“ im „Unklar?“-Menü
+  const ganzesBeispiel = seite ? await schalterAn("ganzes_beispiel", nutzer) : false;
   // ?chat=12: gespeichertes Gespräch gleich öffnen (von „Meine Tutor-Chats“)
   const startChat = Number.parseInt(sp.chat ?? "", 10) || null;
   const hoerSichtbar = Boolean(hoer?.datei) || (stimmeBereit && lehrkraft);
@@ -253,7 +260,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
         <CodeAn an={codeAn}>
         <KarteNetzAn karte={karteAn} begriffsnetz={begriffsnetzAn}>
         <BilderBausteineAn antippen={bildAntippenAn} quiz={bilderQuizAn}>
-        <LernenInteraktiv an={lernen.an} tutor={lernen.ki ? { fach: fach.slug, thema: thema.titel } : null}>
+        <LernenInteraktiv an={lernen.an} tutor={lernen.ki ? { fach: fach.slug, thema: thema.titel } : null} unklar={unklar} ganzesBeispiel={ganzesBeispiel}>
         <div className="bk-scroll">
           <div className="lern-seite">
             <SeitenKopf
