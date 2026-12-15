@@ -1,0 +1,108 @@
+/*
+ * Baustein „Code ausführen“ (Schalter code_feld, components/bloecke/CodeFeld.tsx). Ruhig wie der Rest von Prepped:
+ * weiße Karte, Kopfzeile in Papier, Konsole dunkel. Syntax-Farben hell und dunkel lesbar.
+ */
+.code-baustein {
+  --code-zeile: 1.7em;
+  --code-oben: 12px;
+  --c-kw: #2f62c8;
+  --c-str: #1e7a3c;
+  --c-zahl: #b5530a;
+  --c-kom: var(--leise);
+  --c-fn: #7a3fc4;
+  --c-ein: #0e7c86;
+  --code-fehler: color-mix(in srgb, var(--warn) 14%, transparent);
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+:root[data-theme="dark"] .code-baustein { --c-kw: #8fb0ff; --c-str: #7ee28e; --c-zahl: #ffb066; --c-fn: #c9a6ff; --c-ein: #4fd1d9; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .code-baustein { --c-kw: #8fb0ff; --c-str: #7ee28e; --c-zahl: #ffb066; --c-fn: #c9a6ff; --c-ein: #4fd1d9; }
+}
+.code-titel { margin: 0; }
+.code-aufgabe { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-kasten); padding: 12px 16px; display: grid; gap: 4px; }
+.code-marke { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.code-leise { color: var(--muted); font-size: 13.5px; font-weight: 400; }
+.code-block { display: block; }
+.code-gut { color: var(--good); }
+
+.code-editor { border: 1px solid var(--line); border-radius: var(--r-kasten); overflow: hidden; background: var(--card); min-width: 0; }
+.code-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px 8px 12px; border-bottom: 1px solid var(--line); background: var(--paper); }
+.code-datei { font: 600 13px var(--f-mono); padding: 3px 9px; border-radius: var(--r-mini); background: var(--card); border: 1px solid var(--line); }
+.code-tag { font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: var(--flaeche); color: var(--ink); }
+.code-knoepfe { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+@media (max-width: 560px) { .code-nur-breit { display: none; } }
+
+.code-flaeche, .code-statisch, .code-konsole, .code-tests code { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+.code-flaeche { display: grid; grid-template-columns: auto 1fr; font: 13.5px/var(--code-zeile) var(--f-mono); position: relative; }
+.code-zahlen { padding: var(--code-oben) 10px var(--code-oben) 12px; text-align: right; color: var(--leise); user-select: none; overflow: hidden; border-right: 1px solid var(--line); background: var(--paper); min-width: 3em; }
+.code-zahlen span { display: block; }
+.code-zahlen span.fehler { color: var(--warn); font-weight: 700; }
+.code-schichten { position: relative; min-width: 0; }
+.code-farben, .code-feld {
+  margin: 0;
+  padding: var(--code-oben) 14px;
+  font: inherit;
+  line-height: var(--code-zeile);
+  white-space: pre;
+  tab-size: 4;
+  letter-spacing: 0;
+  border: 0;
+}
+.code-farben { position: absolute; inset: 0; overflow: hidden; color: var(--ink); pointer-events: none; }
+.code-feld {
+  position: relative;
+  display: block;
+  width: 100%;
+  resize: vertical;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--ink);
+  outline: none;
+  overflow: auto;
+  min-height: calc(6 * var(--code-zeile) + 2 * var(--code-oben));
+}
+.code-feld::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); color: transparent; }
+.code-feld:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+.code-fehlerband { position: absolute; left: 0; right: 0; height: var(--code-zeile); background: var(--code-fehler); box-shadow: inset 3px 0 0 var(--warn); }
+.c-kw { color: var(--c-kw); font-weight: 600; }
+.c-str { color: var(--c-str); }
+.c-zahl { color: var(--c-zahl); }
+.c-kom { color: var(--c-kom); font-style: italic; }
+.c-fn { color: var(--c-fn); }
+.c-ein { color: var(--c-ein); }
+
+.code-eingabe { display: grid; gap: 4px; padding: 8px 12px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 600; }
+.code-eingabe textarea { font: 13px/1.5 var(--f-mono); border: 1px solid var(--line); border-radius: var(--r-mini); padding: 6px 8px; background: var(--paper); color: var(--ink); resize: vertical; }
+
+.code-konsole {
+  background: #16171a;
+  color: #e8e8e2;
+  font: 13px/1.6 var(--f-mono);
+  padding: 10px 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 320px;
+  overflow: auto;
+  min-height: 2.6em;
+}
+.code-k-leise { color: #9a9a92; }
+.code-k-fehler { color: #ff9b85; }
+
+.code-tests, .code-loesung { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-kasten); padding: 12px 16px; display: grid; gap: 8px; min-width: 0; }
+.code-zeile-kopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.code-tests ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.code-tests li { display: flex; gap: 10px; align-items: flex-start; min-width: 0; overflow-wrap: anywhere; }
+.code-tests code { font: 13px var(--f-mono); background: var(--flaeche); padding: 1px 5px; border-radius: 5px; }
+.code-punkt { width: 8px; height: 8px; border-radius: 50%; background: var(--line); margin-top: 8px; flex: none; }
+.code-zeichen { flex: none; width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; font-weight: 800; font-size: 13px; }
+.code-tests li.ok .code-zeichen { background: var(--good-soft); color: var(--good); }
+.code-tests li.nein .code-zeichen { background: var(--warn-soft); color: var(--warn); }
+
+.code-hilfen { display: grid; gap: 10px; }
+.code-tipps { display: grid; gap: 8px; justify-items: start; }
+.code-tipp { display: flex; gap: 10px; align-items: flex-start; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-kasten); padding: 10px 14px; width: 100%; }
+.code-nr { flex: none; width: 24px; height: 24px; border-radius: 6px; background: var(--flaeche); display: grid; place-items: center; font-weight: 700; font-size: 12px; }
+.code-hilfe-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+.code-statisch { position: static; padding: 10px 12px; font: 13px/1.6 var(--f-mono); background: var(--paper); border-radius: var(--r-mini); overflow: auto; max-height: 420px; }

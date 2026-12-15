@@ -35,9 +35,11 @@ export async function GET(anfrage: Request, { params }: { params: Promise<{ id: 
   const download = new URL(anfrage.url).searchParams.has("download");
   // Nur Bilder, PDF, Videos und Audio im Browser anzeigen; alles andere immer herunterladen
   const anzeigbar = /^(image\/(jpeg|png|webp|gif)|application\/pdf|video\/|audio\/)/.test(m.typ);
+  // Text- und Code-Dateien (.txt, .md, .py, .sql …): immer text/plain zum Herunterladen – nie als HTML/Skript (nosniff)
+  const text = !anzeigbar && /^text\/plain\b/.test(m.typ);
   const ascii = m.dateiname.replace(/[^\x20-\x7e]/g, "_").replace(/"/g, "");
   const kopf: Record<string, string> = {
-    "Content-Type": anzeigbar ? m.typ : "application/octet-stream",
+    "Content-Type": anzeigbar ? m.typ : text ? "text/plain; charset=utf-8" : "application/octet-stream",
     "Content-Disposition": `${download || !anzeigbar ? "attachment" : "inline"}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(m.dateiname)}`,
     "Cache-Control": "private, max-age=300",
     "X-Content-Type-Options": "nosniff",

@@ -1,14 +1,17 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 /**
  * Editor-Felder der Übungen (Lückentext, Zuordnen, Reihenfolge, Richtig/Falsch, Rechnen, Fehler finden,
  * In eigenen Worten, Vokabeln). Die übrigen Bausteine stehen in Editor.tsx.
  */
 import { blockSchema, istFaecherTyp, KRITERIEN_STANDARD, lueckenTeilen, type Block } from "@/lib/bloecke";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { funktionPruefen, rechenaufgabePruefen } from "@/lib/rechnen";
 import { listeAendern, ListenKnoepfe, Textfeld, Zeile } from "./EditorTeile";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
+import type { Sprachdatei } from "@/lib/sprache";
+import { CODE_SPRACHE_NAME, CODE_SPRACHEN, MAX_TESTS, type CodeBlock, type CodeSprache } from "@/lib/code/baustein";
 
 type Props = { b: Block; setze: (b: Block) => void };
 
@@ -51,6 +54,120 @@ export function TippFelder({ tipps, setze, platzhalter }: { tipps?: string[]; se
       ))}
       {liste.length < 3 && <Plus text={liste.length ? tu.nochEinTipp : tu.tipp} onClick={() => setze([...liste, ""])} />}
     </div>
+  );
+}
+
+/** Schalter code_feld: Texte der Felder des Code-Bausteins */
+const CODE_DE = {
+  sprache: "Sprache",
+  aufgabe: "Aufgabe (Markdown)",
+  aufgabePlatzhalter: "Schreib eine Funktion finde(liste, ziel), die …",
+  start: "Startcode (steht am Anfang im Feld der Schüler:innen)",
+  loesung: "Musterlösung (erst nach 3 Versuchen sichtbar; Tests, an denen sie scheitert, fallen weg)",
+  testsHilfe: "Tests: Aufruf und erwartetes Ergebnis als Ausdruck in der Sprache des Bausteins, z. B. finde([4, 8, 15], 15) → 2.",
+  testName: (i: number) => `Test ${i}: Name`,
+  aufruf: "Aufruf",
+  erwartet: "Erwartet",
+  sichtbar: "sichtbar (sonst erst nach dem Prüfen, ohne Aufruf)",
+  test: "Test",
+  tipps: "Gestufte Tipps (höchstens 3, ohne die Lösung)",
+  eingabe: "Eingabe für input() / prompt() – eine Zeile pro Aufruf (darf leer sein)",
+  ohneCode: "Startcode oder Musterlösung fehlt – ohne beides fällt der Baustein beim Speichern weg.",
+};
+const CODE_TEXTE: Sprachdatei<typeof CODE_DE> = {
+  de: CODE_DE,
+  en: {
+    sprache: "Language",
+    aufgabe: "Task (Markdown)",
+    aufgabePlatzhalter: "Write a function find(list, target) that …",
+    start: "Starter code (shown in the students' editor at first)",
+    loesung: "Model solution (visible after 3 attempts; tests it fails are dropped)",
+    testsHilfe: "Tests: call and expected result as an expression in the block's language, e.g. find([4, 8, 15], 15) → 2.",
+    testName: (i: number) => `Test ${i}: name`,
+    aufruf: "Call",
+    erwartet: "Expected",
+    sichtbar: "visible (otherwise only after checking, without the call)",
+    test: "Test",
+    tipps: "Graded hints (at most 3, without the solution)",
+    eingabe: "Input for input() / prompt() – one line per call (may be empty)",
+    ohneCode: "Starter code or model solution missing – without either the block is dropped on saving.",
+  },
+};
+
+/** Schalter code_feld: Code in Monospace, Tab rückt um 4 Leerzeichen ein */
+function CodeTextfeld({ label, wert, setze }: { label: string; wert: string; setze: (s: string) => void }) {
+  return (
+    <label className="feld">
+      <span className="hilfe">{label}</span>
+      <textarea
+        className="eingabe mono"
+        value={wert}
+        rows={Math.min(20, Math.max(4, wert.split("\n").length + 1))}
+        spellCheck={false}
+        autoCapitalize="off"
+        autoCorrect="off"
+        style={{ whiteSpace: "pre", overflowX: "auto", tabSize: 4 }}
+        onKeyDown={(e) => {
+          if (e.key !== "Tab" || e.shiftKey) return;
+          e.preventDefault();
+          const t = e.currentTarget;
+          const von = t.selectionStart;
+          setze(wert.slice(0, von) + "    " + wert.slice(t.selectionEnd));
+          requestAnimationFrame(() => t.setSelectionRange(von + 4, von + 4));
+        }}
+        onChange={(e) => setze(e.target.value)}
+      />
+    </label>
+  );
+}
+
+/** Schalter code_feld: Felder des Bausteins „Code ausführen“ */
+function CodeFelder({ b, setze, titel }: { b: CodeBlock; setze: (b: Block) => void; titel: ReactNode }) {
+  const tc = CODE_TEXTE[useSprache()];
+  const tu = TEXTE[useSprache()].uebung;
+  const testAendern = (i: number, neu: Partial<CodeBlock["tests"][number]>) => setze({ ...b, tests: b.tests.map((x, j) => (j === i ? { ...x, ...neu } : x)) });
+  return (
+    <>
+      {titel}
+      <label className="feld schmal-feld">
+        <span className="hilfe">{tc.sprache}</span>
+        <Auswahl className="eingabe" value={b.sprache} onChange={(e) => setze({ ...b, sprache: e.target.value as CodeSprache })}>
+          {CODE_SPRACHEN.map((x) => (
+            <option key={x} value={x}>
+              {CODE_SPRACHE_NAME[x]}
+            </option>
+          ))}
+        </Auswahl>
+      </label>
+      <Textfeld label={tc.aufgabe} wert={b.text} setze={(text) => setze({ ...b, text })} platzhalter={tc.aufgabePlatzhalter} />
+      <CodeTextfeld label={tc.start} wert={b.start} setze={(start) => setze({ ...b, start })} />
+      <CodeTextfeld label={tc.loesung} wert={b.loesung} setze={(loesung) => setze({ ...b, loesung })} />
+      {!b.start.trim() && !b.loesung.trim() && <span className="meldung fehler klein">{tc.ohneCode}</span>}
+      <span className="hilfe">{tc.testsHilfe}</span>
+      {b.tests.map((t, i) => (
+        <div key={i} className="bk-unterteil">
+          <ListenKnoepfe i={i} n={b.tests.length} setze={(a) => setze({ ...b, tests: listeAendern(b.tests, i, a) })} />
+          <Zeile label={tc.testName(i + 1)} wert={t.name} setze={(name) => testAendern(i, { name })} />
+          <div className="formular-raster">
+            <label className="feld">
+              <span className="hilfe">{tc.aufruf}</span>
+              <input className="eingabe mono" value={t.aufruf} maxLength={1000} spellCheck={false} onChange={(e) => testAendern(i, { aufruf: e.target.value })} />
+            </label>
+            <label className="feld">
+              <span className="hilfe">{tc.erwartet}</span>
+              <input className="eingabe mono" value={t.erwartet} maxLength={1000} spellCheck={false} onChange={(e) => testAendern(i, { erwartet: e.target.value })} />
+            </label>
+          </div>
+          <label className="haken">
+            <input type="checkbox" checked={t.sichtbar} onChange={(e) => testAendern(i, { sichtbar: e.target.checked })} /> {tc.sichtbar}
+          </label>
+        </div>
+      ))}
+      {b.tests.length < MAX_TESTS && <Plus text={tc.test} onClick={() => setze({ ...b, tests: [...b.tests, { name: "", aufruf: "", erwartet: "", sichtbar: true }] })} />}
+      <span className="hilfe">{tc.tipps}</span>
+      <TippFelder tipps={b.tipps} setze={(tipps) => setze({ ...b, tipps })} platzhalter={tu.tipp1} />
+      <Textfeld kurz label={tc.eingabe} wert={b.eingabe} setze={(eingabe) => setze({ ...b, eingabe })} />
+    </>
   );
 }
 
@@ -366,6 +483,9 @@ export default function UebungFelder({ b, setze }: Props) {
         </>
       );
     }
+    // Schalter code_feld
+    case "code":
+      return <CodeFelder b={b} setze={setze} titel={titel} />;
     case "rechenweg":
     case "variante":
     case "graph":

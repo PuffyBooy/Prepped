@@ -29,6 +29,7 @@ import {
   wertText,
 } from "./physik";
 import { leererMolekuel, leereReaktion, molekuelAusKi, molekuelBlockSchema, molekuelKiSchema, molekuelSaeubern, molekuelText, reaktionAusKi, reaktionBlockSchema, reaktionKiSchema, reaktionSaeubern, reaktionText } from "./chemie/bausteine";
+import { codeAusKi, codeBlockSchema, codeKiSchema, codeSaeubern, codeText, leererCode } from "./code/baustein";
 import { gueltigeOrte, karteAlsText, KARTEN_AUSSCHNITTE, KARTEN_MODI, toleranzVorschlag } from "./karte";
 import { netzAlsText, netzSaeubern, NETZ_MODI } from "./begriffsnetz";
 
@@ -348,6 +349,8 @@ export const blockSchema = z.discriminatedUnion("typ", [
   /** Chemie (Schalter molekuel / reaktionsgleichung, lib/chemie/bausteine.ts): ohne Schalter als kurzer Text */
   molekuelBlockSchema,
   reaktionBlockSchema,
+  /** Informatik (Schalter code_feld, lib/code/baustein.ts): Code schreiben, ausführen, prüfen – ohne Schalter als Text */
+  codeBlockSchema,
   /**
    * Karte mit Markern (Schalter karte, lib/karte.ts, components/bloecke/Karte.tsx): Orte mit Koordinaten, Titel,
    * Erklärung und optional Jahr. Modus erkunden / aufdecken / pin („Setz den Pin“, Abstand in km mit Toleranz),
@@ -597,6 +600,8 @@ export const BLOCK_TYPEN: { typ: BlockTyp; name: string; hilfe: string }[] = [
   // Schalter bild_antippen, bilder_quiz
   { typ: "bild_antippen", name: "Bild mit Antippstellen", hilfe: "Punkte auf einem Bild: erkunden (Erklärung je Stelle) und üben („Tipp auf den Zellkern“)" },
   { typ: "bilder_quiz", name: "Bilder-Quiz", hilfe: "Quiz mit Bildern als Antworten oder einem Bild zur Frage" },
+  // Schalter code_feld
+  { typ: "code", name: "Code ausführen", hilfe: "Python oder JavaScript schreiben, im Browser ausführen und mit Tests prüfen – mit gestuften Tipps" },
 ];
 
 /** Etappe 12: die Mathe-Bausteine (Schalter mathe_interaktiv) */
@@ -614,6 +619,8 @@ export function istPhysikTyp(typ: string): typ is PhysikTyp {
 /** Schalter molekuel bzw. reaktionsgleichung: je ein Baustein in der Palette (vorhandene bleiben bearbeitbar) */
 export const MOLEKUEL_TYPEN: BlockTyp[] = ["molekuel"];
 export const REAKTION_TYPEN: BlockTyp[] = ["reaktionsgleichung"];
+/** Schalter code_feld: nur dann steht der Baustein in der Palette (vorhandene bleiben bearbeitbar) */
+export const CODE_TYPEN: BlockTyp[] = ["code"];
 /** Schalter karte bzw. begriffsnetz: nur dann steht der Baustein in der Palette (vorhandene bleiben bearbeitbar) */
 export const KARTE_TYPEN: BlockTyp[] = ["karte"];
 export const BEGRIFFSNETZ_TYPEN: BlockTyp[] = ["begriffsnetz"];
@@ -847,6 +854,8 @@ export function leererBlock(typ: BlockTyp, materialId?: number): Block {
       return leererMolekuel(b.id);
     case "reaktionsgleichung":
       return leereReaktion(b.id);
+    case "code":
+      return leererCode(b.id);
     case "karte":
       return {
         ...b,
@@ -992,6 +1001,9 @@ export function bloeckeZuText(bloecke: Block[]): string {
         break;
       case "reaktionsgleichung":
         teile.push(reaktionText(b));
+        break;
+      case "code":
+        teile.push(codeText(b));
         break;
       case "karte":
         teile.push(karteAlsText(b));
@@ -1365,6 +1377,8 @@ export const kiBlockSchema = z.discriminatedUnion("typ", [
   // Schalter molekuel / reaktionsgleichung (lib/ki-bau.ts CHEMIE_TEXT): Prepped prüft Summenformel bzw. Ausgleichbarkeit selbst
   molekuelKiSchema,
   reaktionKiSchema,
+  // Schalter code_feld (lib/ki-bau.ts CODE_TEXT): Musterlösung Pflicht, Tests prüft der Browser
+  codeKiSchema,
   // Schalter karte (lib/ki-bau.ts KARTE_TEXT): Orte mit Koordinaten; jahr 0 = kein Jahr
   z.object({
     typ: z.literal("karte"),
@@ -1543,6 +1557,12 @@ export function kiBloeckeUebernehmen(ki: KiSeite["bloecke"], alt: Block[], video
       if (c) aus.push(c);
       continue;
     }
+    // Code: nur mit Musterlösung (lib/code/baustein.ts)
+    if (k.typ === "code") {
+      const c = codeAusKi(k, neueId());
+      if (c) aus.push(c);
+      continue;
+    }
     const kandidat = { ...k, id: neueId() } as Block;
     if (kandidat.typ === "quiz") {
       kandidat.fragen = kandidat.fragen
@@ -1685,6 +1705,8 @@ export function kiBlockSaeubern(b: Block): Block | null {
       return molekuelSaeubern(b);
     case "reaktionsgleichung":
       return reaktionSaeubern(b);
+    case "code":
+      return codeSaeubern(b);
     case "karte":
       return karteSaeubern(b);
     case "begriffsnetz":
