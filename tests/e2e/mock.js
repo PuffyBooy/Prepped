@@ -423,23 +423,23 @@ function seiteJson(j, kopf) {
       { titel: 'Das Wichtigste', zeilen: [{ sprecher: 'A', text: 'Integrieren heißt Stammfunktion finden. Die Konstante C gehört dazu.' }] },
     ] };
   }
-  // P212: „Ganzes Beispiel durchrechnen“ (app/ganzes-beispiel-aktion.ts) – jeder Prompt kommt nach mock-beispiel.log.
-  // Mit <abschnitt> → Titel „P212 Zum Abschnitt“, mit <bisher> → „P212 Anderes Beispiel“, sonst „P212 Gleichung lösen“.
+  // P216: „Ganzes Beispiel durchrechnen“ (app/ganzes-beispiel-aktion.ts) – jeder Prompt kommt nach mock-beispiel.log.
+  // Mit <abschnitt> → Titel „P216 Zum Abschnitt“, mit <bisher> → „P216 Anderes Beispiel“, sonst „P216 Gleichung lösen“.
   if (sys.includes('ein ganzes Beispiel Schritt für Schritt VORZURECHNEN')) {
     fs.appendFileSync(__dirname + '/mock-beispiel.log', JSON.stringify({ texte: texte.slice(0, 30000), system: sys.slice(0, 5000), hatFormat: !!j.output_config?.format, model: j.model }) + '\n');
     const abschnitt = texte.includes('<abschnitt>\n');
     const anders = texte.includes('<bisher>\n');
     return {
-      titel: anders ? 'P212 Anderes Beispiel' : abschnitt ? 'P212 Zum Abschnitt' : 'P212 Gleichung lösen',
-      angabe: anders ? 'P212 Löse die Gleichung $5x - 2 = 13$.' : 'P212 Löse die Gleichung $2x + 3 = 11$.',
+      titel: anders ? 'P216 Anderes Beispiel' : abschnitt ? 'P216 Zum Abschnitt' : 'P216 Gleichung lösen',
+      angabe: anders ? 'P216 Löse die Gleichung $5x - 2 = 13$.' : 'P216 Löse die Gleichung $2x + 3 = 11$.',
       schritte: [
-        { tun: 'P212 Schritt A: $2x + 3 - 3 = 11 - 3$', warum: 'P212 Warum A: Die 3 muss weg, damit x allein steht.' },
-        { tun: 'P212 Schritt B: $2x = 8$', warum: 'P212 Warum B: Zusammenfassen macht es übersichtlich.' },
-        { tun: 'P212 Schritt C: $x = 8 : 2 = 4$', warum: 'P212 Warum C: Durch 2 dividieren, weil 2 mal x dasteht.' },
+        { tun: 'P216 Schritt A: $2x + 3 - 3 = 11 - 3$', warum: 'P216 Warum A: Die 3 muss weg, damit x allein steht.' },
+        { tun: 'P216 Schritt B: $2x = 8$', warum: 'P216 Warum B: Zusammenfassen macht es übersichtlich.' },
+        { tun: 'P216 Schritt C: $x = 8 : 2 = 4$', warum: 'P216 Warum C: Durch 2 dividieren, weil 2 mal x dasteht.' },
       ],
-      ergebnis: 'P212 Ergebnis: $x = 4$',
-      achtung: 'P212 Achtung: Immer auf BEIDEN Seiten dasselbe rechnen.',
-      jetzt_du: 'P212 Jetzt du: Löse $3x + 4 = 19$.',
+      ergebnis: 'P216 Ergebnis: $x = 4$',
+      achtung: 'P216 Achtung: Immer auf BEIDEN Seiten dasselbe rechnen.',
+      jetzt_du: 'P216 Jetzt du: Löse $3x + 4 = 19$.',
     };
   }
   // P161: „Schritt für Schritt lösen“ (app/uebungen/schritte/aktionen.ts) – jeder Prompt kommt nach mock-schritt.log
