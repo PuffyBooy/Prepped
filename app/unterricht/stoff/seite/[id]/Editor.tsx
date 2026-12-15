@@ -5,7 +5,7 @@ import { zeitLesen, zeitText } from "@/lib/zeitmarken";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import BloeckeAnzeige, { type MaterialInfo } from "@/components/bloecke/BloeckeAnzeige";
-import { CodeAn } from "@/components/bloecke/code-kontext";
+import { CodeAn, DatenbankAn } from "@/components/bloecke/code-kontext";
 import { BLOCK_TYPEN, istFaecherTyp, istPhysikTyp, MATHE_TYPEN, KASTEN_ARTEN, KASTEN_NAME, leererBlock, neueId, videoLinkLesen, webLinkLesen, type Block, type BlockTyp, BILDER_TYPEN } from "@/lib/bloecke";
 import { listeAendern, ListenKnoepfe, Textfeld, Zeile } from "./EditorTeile";
 import UebungFelder, { TippFelder } from "./UebungFelder";
@@ -31,6 +31,9 @@ type Props = {
   vorschlag?: boolean;
   /** Schalter code_feld: Baustein „Code ausführen“ in der Auswahl (vorhandene bleiben ohne Schalter bearbeitbar) */
   code?: boolean;
+  /** Schalter sql_uebung / er_diagramm: Bausteine „SQL-Übung“ und „ER-Diagramm“ in der Auswahl */
+  sql?: boolean;
+  er?: boolean;
 };
 
 /** Der Baukasten-Editor: Bausteine bearbeiten, verschieben, Vorschau, mit KI ändern, frühere Fassungen. */
@@ -201,7 +204,9 @@ export default function Editor(p: Props) {
           <div className="bk-vorschau" aria-label={te.vorschau}>
             <h1 style={{ fontSize: 24, marginTop: 0 }}>{w.titel}</h1>
             <CodeAn an={!!p.code}>
-              <BloeckeAnzeige bloecke={w.bloecke} materialien={materialNachId} />
+              <DatenbankAn sql={!!p.sql} er={!!p.er}>
+                <BloeckeAnzeige bloecke={w.bloecke} materialien={materialNachId} />
+              </DatenbankAn>
             </CodeAn>
           </div>
         )}

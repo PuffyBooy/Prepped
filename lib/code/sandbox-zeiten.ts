@@ -6,3 +6,5 @@ export const LAUF_MS = 6000;
 export const GESAMT_MS = 90_000;
 /** höchstens so viele Zeichen Ausgabe */
 export const MAX_AUSGABE = 20_000;
+/** SQL: höchstens so viele Zeilen je Ergebnis zurück an die Seite */
+export const MAX_SQL_ZEILEN = 200;
