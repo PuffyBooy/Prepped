@@ -40,6 +40,10 @@ const ROLLEN = [
   { name: 'Admin', login: ['admin', 'testtest1234'], seiten: ['/admin', '/admin/nutzer', '/admin/stoff', '/admin/email', '/admin/pruefungen', '/admin/klassen', '/admin/nutzung'] },
 ];
 
+/** WebKit meldet beim Weiterblättern abgebrochene Abrufe (Vorladen, Service Worker) als Seitenfehler
+ *  „… due to access control checks“ – das ist kein Fehler der App, sondern der Testablauf. */
+const fehlerMerken = (p, e) => { const t = String(e); if (!/due to access control checks/.test(t)) p.__fehler.push(t.slice(0, 160)); };
+
 /** Prüfungen 1, 3, 4, 5 im Browser (2 über pageerror) */
 async function messen(p) {
   return p.evaluate(async () => {
@@ -60,6 +64,8 @@ async function messen(p) {
         const b = e.getBoundingClientRect();
         if (b.right > W + 1 && !(e.parentElement && e.parentElement.getBoundingClientRect().right > W + 1)) r.raus.push(name(e) + (typeof e.className === 'string' && e.className ? ' .' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + ` bis ${Math.round(b.right)}px`);
       }
+      // nichts Sichtbares gefunden: dann auch unsichtbare/winzige Elemente nennen (z. B. versteckte Eingabefelder)
+      if (!r.raus.length) for (const e of document.querySelectorAll('body *')) { const b = e.getBoundingClientRect(); if (b.right > W + 1 && !imScroller(e)) r.raus.push('(unsichtbar) ' + name(e) + ` bis ${Math.round(b.right)}px`); }
       r.raus = r.raus.slice(0, 4);
     }
     for (const e of document.querySelectorAll('input, select, textarea')) {
@@ -105,7 +111,7 @@ async function anmelden(b, geraet, login) {
   await ctx.addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: B }]);
   const p = await ctx.newPage();
   p.__fehler = [];
-  p.on('pageerror', (e) => p.__fehler.push(String(e).slice(0, 160)));
+  p.on('pageerror', (e) => fehlerMerken(p, e));
   p.on('dialog', (d) => d.accept());
   if (login) {
     sql(`delete from rate_limit; delete from login_fehlversuch`);
@@ -168,7 +174,7 @@ async function anmelden(b, geraet, login) {
             } catch (e) {
               pruef(false, `${wo}: ${e.message.split('\n')[0]}`);
               // nach einem Hänger mit einer frischen Seite weiter (gleiche Anmeldung)
-              if (/keine Antwort/.test(e.message)) { const alt = p; p = await alt.context().newPage(); p.__fehler = []; p.on('pageerror', (x) => p.__fehler.push(String(x).slice(0, 160))); p.on('dialog', (d) => d.accept()); alt.close().catch(() => {}); }
+              if (/keine Antwort/.test(e.message)) { const alt = p; p = await alt.context().newPage(); p.__fehler = []; p.on('pageerror', (x) => fehlerMerken(p, x)); p.on('dialog', (d) => d.accept()); alt.close().catch(() => {}); }
             }
           }
           await frist(p.context().close(), 20000, 'Schließen').catch(() => {});
