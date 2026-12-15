@@ -436,6 +436,21 @@ Format: {"typ":"code","titel":"Lineare Suche","text":"Schreib eine Funktion \`fi
 export const CODE_AUS = "Verwende den Baustein code NICHT (noch nicht freigeschaltet).";
 
 /**
+ * Schalter sql_uebung: Baustein „sql“ (lib/code/sql-baustein.ts) – SQL gegen eine Beispiel-Datenbank, die der Browser
+ * (PGlite, Postgres) aufbaut; verglichen wird mit dem Ergebnis der Musterlösung. Der Server führt kein SQL aus.
+ */
+export const SQL_TEXT = `Zusatz-Baustein SQL-Übung (sql) – die Schüler:innen schreiben SQL gegen eine kleine Beispiel-Datenbank, führen es im Browser aus (echtes PostgreSQL) und Prepped vergleicht ihr Ergebnis mit dem der Musterlösung; NUR in Datenbank-/Informatik-Fächern (z. B. DBI, INSY, Informatik, Wirtschaftsinformatik), höchstens 1–3 pro Seite.
+Format: {"typ":"sql","titel":"Schüler:innen pro Klasse","text":"Wie viele Schüler:innen sind in jeder Klasse? Gib Klassenname und Anzahl aus, sortiert nach dem Klassennamen.","schema":"CREATE TABLE klasse (\n  id INTEGER PRIMARY KEY,\n  name VARCHAR(10) NOT NULL\n);\nCREATE TABLE schueler (\n  id INTEGER PRIMARY KEY,\n  vorname VARCHAR(30) NOT NULL,\n  klasse_id INTEGER REFERENCES klasse(id)\n);\nINSERT INTO klasse VALUES (1, '3AHIT'), (2, '3BHIT');\nINSERT INTO schueler VALUES (1, 'Lena', 1), (2, 'Jonas', 1), (3, 'Paul', 2);\n","start":"SELECT *\nFROM schueler;\n","loesung":"SELECT k.name, COUNT(*) AS anzahl\nFROM klasse k\nJOIN schueler s ON s.klasse_id = k.id\nGROUP BY k.name\nORDER BY k.name;\n","pruefung":"","reihenfolge":true,"tipps":["Verbinde schueler und klasse mit JOIN über klasse_id.","GROUP BY k.name ergibt eine Zeile pro Klasse, COUNT(*) zählt.","Zum Schluss ORDER BY k.name."]}
+- schema: Beispiel-Datenbank in PostgreSQL-Syntax – CREATE TABLE (mit PRIMARY KEY/REFERENCES) und INSERT, 2–4 Tabellen mit je 4–12 Zeilen, realistische österreichische Beispiele (Schule, Bibliothek, Webshop, Verein …). Die Daten so wählen, dass falsche Abfragen auffallen (z. B. auch NULL-Werte, eine Klasse ohne Schüler:innen bei LEFT JOIN).
+- text: Aufgabe in Markdown – welche Spalten in welcher Reihenfolge gefragt sind und ob sortiert werden soll.
+- start: Ausgangspunkt (z. B. „SELECT *\nFROM tabelle;“) – NIE die fertige Lösung.
+- loesung: Musterlösung (Pflicht), lauffähiges PostgreSQL gegen genau dieses schema (selbst nachprüfen!). Verglichen wird ihre letzte Ergebnistabelle: Spaltennamen zählen nicht, nur Spaltenanzahl und Zeilen.
+- reihenfolge: true nur, wenn die Aufgabe eine Sortierung verlangt (dann braucht die Lösung ORDER BY), sonst false.
+- pruefung: für Aufgaben mit UPDATE/INSERT/DELETE/CREATE ein SELECT, das danach den Inhalt zeigt (z. B. "SELECT * FROM klasse ORDER BY id"); sonst "".
+- tipps: 1–3 gestufte Tipps – vom groben Hinweis (welche Tabellen, welche Klausel) bis zum fast fertigen Schritt.`;
+export const SQL_AUS = "Verwende den Baustein sql NICHT (noch nicht freigeschaltet).";
+
+/**
  * Schalter karte (Paket D): Baustein „karte“ – Orte mit Koordinaten, die der Browser auf einer Karte zeigt (Erkunden,
  * Aufdecken, „Setz den Pin“). Nur beschrieben, wenn der Schalter an ist; sonst KARTE_AUS.
  */
@@ -798,6 +813,8 @@ export async function auftragAusfuehren(id: number, ich: AktuellerNutzer, k?: Jo
     inhalt.push({ type: "text", text: (await schalterAn("reaktionsgleichung", ich)) ? REAKTION_TEXT : REAKTION_AUS });
     // Schalter code_feld: Programmieraufgabe, die der Browser ausführt und mit Tests prüft (sonst nicht verwenden)
     inhalt.push({ type: "text", text: (await schalterAn("code_feld", ich)) ? CODE_TEXT : CODE_AUS });
+    // Schalter sql_uebung: SQL gegen eine Beispiel-Datenbank, der Browser vergleicht mit der Musterlösung (sonst nicht verwenden)
+    inhalt.push({ type: "text", text: (await schalterAn("sql_uebung", ich)) ? SQL_TEXT : SQL_AUS });
     // Schalter karte und begriffsnetz (Paket D): nur beschreiben, wenn an
     inhalt.push({ type: "text", text: (await schalterAn("karte", ich)) ? KARTE_TEXT : KARTE_AUS });
     inhalt.push({ type: "text", text: (await schalterAn("begriffsnetz", ich)) ? BEGRIFFSNETZ_TEXT : BEGRIFFSNETZ_AUS });

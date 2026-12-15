@@ -667,6 +667,21 @@ jeder Tutor-Antwort; einmal nach 14 Tagen „Würdest du Prepped weiterempfehlen
   Browser gespeichert (localStorage). Prepped benotet nicht. Fach-Typ „Informatik & Technik“ (`lib/fach-typ.ts`) erkennt
   Informatik, SEW, POS, DBI, INSY, NVS, ITP … Code-Dateien (.py, .java, .sql …) gehen als Material (nur als Text, nie
   ausgeführt). Schalter aus: Aufgabe, Startcode, Tests und Musterlösung als Text. Browser-Test: `tests/e2e/p191.js`.
+- **SQL-Übung** (Schalter „sql_uebung“, `lib/code/sql-baustein.ts`, `lib/code/sql-vergleich.ts`,
+  `components/bloecke/SqlFeld.tsx`): Datenbank-Aufgabe (HTL/HAK: DBI, INSY …) mit Beispiel-Datenbank (CREATE TABLE +
+  INSERT), Start-SQL, Musterlösung, optionaler Prüf-Abfrage und bis zu 3 gestuften Tipps. Das SQL läuft **nur im
+  Browser**: PGlite (echtes PostgreSQL als WebAssembly, Apache-2.0, aus `node_modules/@electric-sql/pglite`, ausgeliefert
+  über `/api/code/pglite/`) im selben abgeschotteten Rahmen wie das Code-Feld; jeder Lauf beginnt mit frischen
+  Beispiel-Daten, Zeitlimit 6 s. Die Seite zeigt die Tabellen der Beispiel-Datenbank mit Spalten (Primär- und
+  Fremdschlüssel, geladen, sobald der Baustein in Sicht kommt); Tippen zeigt die ersten 20 Zeilen. Ergebnisse als
+  Tabellen (NULL grau), Fehler mit Zeile (im Editor markiert), Strg+Enter führt aus. „Prüfen“ vergleicht mit dem
+  Ergebnis der Musterlösung – bei UPDATE/INSERT/DELETE-Aufgaben das Ergebnis der Prüf-Abfrage, die danach läuft.
+  Spaltennamen zählen nicht, Zahlen normalisiert („2“ = „2.0“), ohne „Reihenfolge zählt“ als Menge; konkrete Hinweise:
+  Spaltenanzahl, „3 statt 5 Zeilen“, fehlende und überzählige Zeilen (bis zu 3 Beispiele), „Reihenfolge stimmt nicht –
+  fehlt ORDER BY?“. Musterlösung nach 3 Prüf-Versuchen oder wenn es stimmt; „Tutor fragen“ schickt Aufgabe, Tabellen,
+  SQL und Fehler bzw. Hinweise. Baukasten: Gruppe „Informatik“, Vorlage Schul-Datenbank (klasse, schueler, note); die
+  KI setzt den Baustein nur mit Schalter ein (Beispiel-Datenbank und Musterlösung Pflicht). Schalter aus: Aufgabe,
+  Tabellen mit Spalten, Tipps und Musterlösung als Text. Tests: `tests/einheit/sql.ts`, `tests/e2e/p220.js`.
 
 - **Karte mit Orten** (Schalter „karte“, `lib/karte.ts`, `components/bloecke/Karte.tsx`, Doku `docs/karten.md`):
   Lernseiten-Baustein mit Orten (Ort, Koordinaten, Titel, Erklärung, optional Jahr). Modi zum Umschalten: „Erkunden“

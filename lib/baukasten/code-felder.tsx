@@ -55,7 +55,7 @@ function codeFeld(label: string, feld: string): CustomField<string | undefined> 
 }
 
 /** Gestufte Tipps (höchstens 3): erst ein Denkanstoß, dann konkreter – ohne die Lösung */
-const tippsFeld: CustomField<string[] | undefined> = {
+export const tippsFeld: CustomField<string[] | undefined> = {
   type: "custom",
   label: "Tipps",
   render: ({ value, onChange, readOnly, name }): ReactElement => {

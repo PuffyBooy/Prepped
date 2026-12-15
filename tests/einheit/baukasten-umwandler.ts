@@ -249,6 +249,8 @@ const beispiele: Record<Block["typ"], Block> = {
   reaktionsgleichung: { id: "rg", typ: "reaktionsgleichung", titel: "", text: "", links: ["H2", "O2"], rechts: ["H2O(l)"], zustaende: true },
   // Schalter code_feld
   code: { ...(leererBlock("code") as Extract<Block, { typ: "code" }>), id: "co", sprache: "javascript", tests: [{ name: "zwei", aufruf: "f(1)", erwartet: "2", sichtbar: false }] },
+  // Schalter sql_uebung
+  sql: { ...(leererBlock("sql") as Extract<Block, { typ: "sql" }>), id: "sq", pruefung: "SELECT * FROM klasse", reihenfolge: false, tipps: ["Erst JOIN."] },
   // Schalter karte und begriffsnetz (Paket D)
   karte: { ...(leererBlock("karte") as Extract<Block, { typ: "karte" }>), id: "ka" },
   begriffsnetz: { ...(leererBlock("begriffsnetz") as Extract<Block, { typ: "begriffsnetz" }>), id: "bn", positionen: [{ begriff: "Zelle", x: 10, y: 50 }] },

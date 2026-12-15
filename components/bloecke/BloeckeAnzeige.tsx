@@ -16,6 +16,7 @@ import { PhysikBaustein } from "./Physik";
 import { MolekuelBaustein } from "./Molekuel";
 import { ReaktionBaustein } from "./Reaktionsgleichung";
 import { CodeMitSchalter } from "./CodeFeld";
+import { SqlMitSchalter } from "./SqlFeld";
 import { KarteBaustein } from "./Karte";
 import { BegriffsnetzBaustein } from "./Begriffsnetz";
 import { BildAntippenBaustein } from "./BildAntippen";
@@ -177,6 +178,9 @@ export function BlockAnzeige({ b, materialien }: { b: Block; materialien: Record
     // Schalter code_feld (sonst als Text)
     case "code":
       return <CodeMitSchalter b={b} />;
+    // Schalter sql_uebung (sonst als Text)
+    case "sql":
+      return <SqlMitSchalter b={b} />;
     // Schalter karte bzw. begriffsnetz (sonst als Text)
     case "karte":
       return <KarteBaustein b={b} />;

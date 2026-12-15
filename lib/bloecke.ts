@@ -30,6 +30,7 @@ import {
 } from "./physik";
 import { leererMolekuel, leereReaktion, molekuelAusKi, molekuelBlockSchema, molekuelKiSchema, molekuelSaeubern, molekuelText, reaktionAusKi, reaktionBlockSchema, reaktionKiSchema, reaktionSaeubern, reaktionText } from "./chemie/bausteine";
 import { codeAusKi, codeBlockSchema, codeKiSchema, codeSaeubern, codeText, leererCode } from "./code/baustein";
+import { leereSql, sqlAusKi, sqlBlockSchema, sqlKiSchema, sqlSaeubern, sqlText } from "./code/sql-baustein";
 import { gueltigeOrte, karteAlsText, KARTEN_AUSSCHNITTE, KARTEN_MODI, toleranzVorschlag } from "./karte";
 import { netzAlsText, netzSaeubern, NETZ_MODI } from "./begriffsnetz";
 
@@ -351,6 +352,8 @@ export const blockSchema = z.discriminatedUnion("typ", [
   reaktionBlockSchema,
   /** Informatik (Schalter code_feld, lib/code/baustein.ts): Code schreiben, ausführen, prüfen – ohne Schalter als Text */
   codeBlockSchema,
+  /** Datenbanken (Schalter sql_uebung, lib/code/sql-baustein.ts): SQL gegen eine Beispiel-Datenbank – ohne Schalter als Text */
+  sqlBlockSchema,
   /**
    * Karte mit Markern (Schalter karte, lib/karte.ts, components/bloecke/Karte.tsx): Orte mit Koordinaten, Titel,
    * Erklärung und optional Jahr. Modus erkunden / aufdecken / pin („Setz den Pin“, Abstand in km mit Toleranz),
@@ -602,6 +605,8 @@ export const BLOCK_TYPEN: { typ: BlockTyp; name: string; hilfe: string }[] = [
   { typ: "bilder_quiz", name: "Bilder-Quiz", hilfe: "Quiz mit Bildern als Antworten oder einem Bild zur Frage" },
   // Schalter code_feld
   { typ: "code", name: "Code ausführen", hilfe: "Python oder JavaScript schreiben, im Browser ausführen und mit Tests prüfen – mit gestuften Tipps" },
+  // Schalter sql_uebung
+  { typ: "sql", name: "SQL-Übung", hilfe: "SQL gegen eine Beispiel-Datenbank schreiben und ausführen, Prepped vergleicht mit der Musterlösung" },
 ];
 
 /** Etappe 12: die Mathe-Bausteine (Schalter mathe_interaktiv) */
@@ -621,6 +626,8 @@ export const MOLEKUEL_TYPEN: BlockTyp[] = ["molekuel"];
 export const REAKTION_TYPEN: BlockTyp[] = ["reaktionsgleichung"];
 /** Schalter code_feld: nur dann steht der Baustein in der Palette (vorhandene bleiben bearbeitbar) */
 export const CODE_TYPEN: BlockTyp[] = ["code"];
+/** Schalter sql_uebung: nur dann steht die SQL-Übung in der Palette (vorhandene bleiben bearbeitbar) */
+export const SQL_TYPEN: BlockTyp[] = ["sql"];
 /** Schalter karte bzw. begriffsnetz: nur dann steht der Baustein in der Palette (vorhandene bleiben bearbeitbar) */
 export const KARTE_TYPEN: BlockTyp[] = ["karte"];
 export const BEGRIFFSNETZ_TYPEN: BlockTyp[] = ["begriffsnetz"];
@@ -856,6 +863,8 @@ export function leererBlock(typ: BlockTyp, materialId?: number): Block {
       return leereReaktion(b.id);
     case "code":
       return leererCode(b.id);
+    case "sql":
+      return leereSql(b.id);
     case "karte":
       return {
         ...b,
@@ -1004,6 +1013,9 @@ export function bloeckeZuText(bloecke: Block[]): string {
         break;
       case "code":
         teile.push(codeText(b));
+        break;
+      case "sql":
+        teile.push(sqlText(b));
         break;
       case "karte":
         teile.push(karteAlsText(b));
@@ -1379,6 +1391,8 @@ export const kiBlockSchema = z.discriminatedUnion("typ", [
   reaktionKiSchema,
   // Schalter code_feld (lib/ki-bau.ts CODE_TEXT): Musterlösung Pflicht, Tests prüft der Browser
   codeKiSchema,
+  // Schalter sql_uebung (lib/ki-bau.ts SQL_TEXT): Beispiel-Datenbank und Musterlösung Pflicht
+  sqlKiSchema,
   // Schalter karte (lib/ki-bau.ts KARTE_TEXT): Orte mit Koordinaten; jahr 0 = kein Jahr
   z.object({
     typ: z.literal("karte"),
@@ -1563,6 +1577,12 @@ export function kiBloeckeUebernehmen(ki: KiSeite["bloecke"], alt: Block[], video
       if (c) aus.push(c);
       continue;
     }
+    // SQL-Übung: nur mit Beispiel-Datenbank und Musterlösung (lib/code/sql-baustein.ts)
+    if (k.typ === "sql") {
+      const c = sqlAusKi(k, neueId());
+      if (c) aus.push(c);
+      continue;
+    }
     const kandidat = { ...k, id: neueId() } as Block;
     if (kandidat.typ === "quiz") {
       kandidat.fragen = kandidat.fragen
@@ -1707,6 +1727,8 @@ export function kiBlockSaeubern(b: Block): Block | null {
       return reaktionSaeubern(b);
     case "code":
       return codeSaeubern(b);
+    case "sql":
+      return sqlSaeubern(b);
     case "karte":
       return karteSaeubern(b);
     case "begriffsnetz":

@@ -1,0 +1,47 @@
+/*
+ * Baustein „SQL-Übung“ (Schalter sql_uebung, components/bloecke/SqlFeld.tsx) – baut auf code.css auf
+ * (.code-baustein, Editor, Tipps, Lösung). Hier: Beispiel-Datenbank, Ergebnistabellen, Urteil.
+ */
+.sql-db { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-kasten); padding: 12px 16px; display: grid; gap: 10px; min-width: 0; }
+.sql-tabellen { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.sql-tab {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--r-mini);
+  padding: 7px 11px;
+  cursor: pointer;
+  min-width: 0;
+  max-width: 100%;
+}
+.sql-tab:hover { border-color: var(--muted); }
+.sql-tab.an { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.sql-tab b { font: 600 13.5px var(--f-mono); }
+.sql-spalten { display: flex; flex-wrap: wrap; gap: 2px 8px; font: 12.5px var(--f-mono); color: var(--muted); overflow-wrap: anywhere; }
+.sql-spalten .pk { text-decoration: underline; text-underline-offset: 3px; color: var(--ink); }
+.sql-fk { color: var(--leise); }
+.sql-daten { display: grid; gap: 6px; min-width: 0; }
+
+.sql-ausgabe { border-top: 1px solid var(--line); padding: 10px 12px; min-height: 2.6em; min-width: 0; font-size: 14px; }
+.sql-ergebnisse { display: grid; gap: 10px; min-width: 0; }
+.sql-ergebnis { display: grid; gap: 4px; min-width: 0; }
+.sql-ergebnis code { font: 12.5px var(--f-mono); background: var(--flaeche); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
+.sql-ok { color: var(--good); font-weight: 600; }
+.sql-fehler { color: var(--warn); font: 13px/1.5 var(--f-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.sql-tabelle-rahmen { overflow: auto; max-width: 100%; max-height: 340px; border: 1px solid var(--line); border-radius: var(--r-mini); }
+.sql-tabelle { border-collapse: collapse; font: 13px/1.45 var(--f-mono); font-variant-ligatures: none; min-width: 100%; }
+.sql-tabelle th, .sql-tabelle td { padding: 4px 10px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; max-width: 28em; overflow: hidden; text-overflow: ellipsis; }
+.sql-tabelle th { position: sticky; top: 0; background: var(--paper); font-weight: 700; color: var(--ink); }
+.sql-tabelle td.zahl { text-align: right; }
+.sql-tabelle td.sql-null { color: var(--leise); font-style: italic; }
+.sql-tabelle tbody tr:last-child td { border-bottom: 0; }
+
+.sql-urteil { border-radius: var(--r-kasten); padding: 12px 16px; display: grid; gap: 6px; border: 1px solid var(--line); background: var(--card); min-width: 0; overflow-wrap: anywhere; }
+.sql-urteil.ok { border-color: color-mix(in srgb, var(--good) 40%, var(--line)); background: var(--good-soft); }
+.sql-urteil.nein { border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); }
+.sql-urteil ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
