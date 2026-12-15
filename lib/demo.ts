@@ -56,14 +56,17 @@ export function tagPlus(tage: number) {
   return heuteInWien(new Date(Date.now() + tage * 86_400_000));
 }
 
-/** Fach und Themen für die Demo: Mathematik, wenn es sie gibt, sonst das erste Fach mit Themen. */
-export async function demoStoff() {
+/**
+ * Fach und Themen für die Demo: Mathematik, wenn es sie gibt, sonst das erste Fach mit Themen.
+ * nurDemo: false (Beispielkurs echter Lehrkräfte) lässt Nur-Demo-Themen weg – die sehen echte Konten nicht.
+ */
+export async function demoStoff({ nurDemo = true }: { nurDemo?: boolean } = {}) {
   const [infos, dbThemen] = await Promise.all([
     db.select({ themaId: themaInfo.themaId, besitzerId: themaInfo.besitzerId }).from(themaInfo),
     db.select({ fach: stoffThema.fach, slug: stoffThema.slug }).from(stoffThema),
   ]);
   const frei = demoThemaErlaubtAus(infos, dbThemen);
-  const faecher = (await faecherLesen({ zugang: frei, demo: true })).map((f) => ({
+  const faecher = (await faecherLesen({ zugang: frei, demo: nurDemo })).map((f) => ({
     ...f,
     themen: f.themen.filter((t) => t.quelle === "datei" && frei(t.id)),
   }));
