@@ -70,6 +70,8 @@ export const GRENZEN = {
   warumFalsch: { max: 10, minuten: 1 },
   // „Schritt für Schritt lösen“ (app/uebungen/schritte/aktionen.ts): Schritt prüfen und Tipps zusammen
   schrittLoesen: { max: 20, minuten: 1 },
+  // „Ganzes Beispiel durchrechnen“ (app/ganzes-beispiel-aktion.ts): ein Beispiel ist eine größere Antwort
+  ganzesBeispiel: { max: 10, minuten: 5 },
   // „Erklär's mir zurück“ (lib/erklaer-zurueck.ts): eine Bewertung braucht viel Lernstoff
   erklaerZurueck: { max: 6, minuten: 5 },
   // Gemeinsam lernen (lib/lernraum.ts): Räume starten (KI baut Inhalte), Codes probieren (gegen Raten), „Jetzt du“ (KI)

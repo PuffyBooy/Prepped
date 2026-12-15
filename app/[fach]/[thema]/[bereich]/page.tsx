@@ -64,6 +64,8 @@ import { spracheAktuell } from "@/lib/sprache-server";
 import { reiterTitel, TEXTE as SEITE_TEXTE } from "@/components/seite/texte";
 import { TEXTE } from "../../texte";
 import { TafelKnopf, TafelModus } from "@/components/seite/Tafel";
+import GanzesBeispiel from "@/components/ganzes-beispiel/GanzesBeispiel";
+import { ganzesBeispielDaten } from "@/lib/ganzes-beispiel-server";
 
 type Props = {
   params: Promise<{ fach: string; thema: string; bereich: string }>;
@@ -206,6 +208,8 @@ export default async function BereichSeite({ params, searchParams }: Props) {
   const [bildAntippenAn, bilderQuizAn] = seite ? await Promise.all([schalterAn("bild_antippen", nutzer), schalterAn("bilder_quiz", nutzer)]) : [false, false];
   // Schalter tafel_modus: Knopf „Tafel“ – die Erklärung Schritt für Schritt im Vollbild (nur Bausteinseiten, nicht in einer Challenge)
   const tafel = seite && !challenge && (await schalterAn("tafel_modus", nutzer)) ? { beta: await istBeta("tafel_modus") } : null;
+  // Schalter ganzes_beispiel: Knopf „Ganzes Beispiel durchrechnen“ am Ende des Inhalts (nur wenn die Person die KI darf; nicht in einer Challenge)
+  const ganzesBeispiel = seite && !challenge ? await ganzesBeispielDaten(nutzer) : null;
   // ?chat=12: gespeichertes Gespräch gleich öffnen (von „Meine Tutor-Chats“)
   const startChat = Number.parseInt(sp.chat ?? "", 10) || null;
   const hoerSichtbar = Boolean(hoer?.datei) || (stimmeBereit && lehrkraft);
@@ -340,6 +344,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
                 </ErgebnisSammler>
                 </NaechsterSchrittRahmen>
                 )}
+                {ganzesBeispiel && <GanzesBeispiel bereichId={bereich.id} schrittLoesen={ganzesBeispiel.schrittLoesen} />}
                 {fokusAn && <FehlerSerie />}
               </div>
               <GleichUeben info={info} tutor={!nutzer.ansichtVon && tutorAn} sprachen={sprachen} oben={fokusAn ? <FokusLeiste /> : null} />
