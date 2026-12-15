@@ -97,6 +97,9 @@ async function messen(p) {
   });
 }
 
+/** Promise mit Zeitlimit – ein hängender Browser-Befehl darf den Test nie anhalten (CI-Job-Limit) */
+const frist = (pr, ms, was) => Promise.race([pr, new Promise((_, nein) => setTimeout(() => nein(new Error(`${was}: keine Antwort nach ${ms / 1000}s`)), ms))]);
+
 async function anmelden(b, geraet, login) {
   const ctx = await b.newContext({ ...geraet, locale: 'de-AT', timezoneId: 'Europe/Vienna', reducedMotion: 'reduce' });
   await ctx.addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: B }]);
@@ -143,15 +146,15 @@ async function anmelden(b, geraet, login) {
           const geraet = g;
           console.log(`${ename} · ${rolle.name} · ${gname}`);
           let p;
-          try { p = await anmelden(b, geraet, rolle.login); } catch (e) { pruef(false, `${rolle.name} anmelden (${gname}): ${e.message.split('\n')[0]}`); continue; }
+          try { p = await frist(anmelden(b, geraet, rolle.login), 90000, 'Anmelden'); } catch (e) { pruef(false, `${rolle.name} anmelden (${gname}): ${e.message.split('\n')[0]}`); continue; }
           for (const s of seiten) {
             const wo = `${ename} ${gname} ${rolle.name} ${s}`;
             p.__fehler = [];
             try {
-              const antw = await p.goto(B + s, { waitUntil: 'load', timeout: 30000 });
+              const antw = await frist(p.goto(B + s, { waitUntil: 'load', timeout: 30000 }), 40000, 'Seite laden');
               await p.waitForTimeout(500);
               pruef(antw && antw.status() < 400, `${wo}: Seite lädt (${antw && antw.status()})`);
-              const m = await messen(p);
+              const m = await frist(messen(p), 30000, 'Messen');
               pruef(m.breite <= 1, `${wo}: ${m.breite}px breiter als der Bildschirm – ${m.raus.join(', ')}`);
               pruef(m.klein.length === 0, `${wo}: Felder unter 16 px (iOS zoomt): ${m.klein.join(', ')}`);
               pruef(m.leiste.length === 0, `${wo}: untere Leiste abgeschnitten: ${m.leiste.join(', ')}`);
@@ -160,11 +163,15 @@ async function anmelden(b, geraet, login) {
               // Bildschirmfoto ist nur zum Ansehen (kein Testfehler); über 32767 px Höhe nur der sichtbare Teil
               if (BILDER) {
                 const pfad = `${BILDER}${ename}-${gname.replace(/\s/g, '')}-${rolle.login ? rolle.login[0] : 'gast'}${s.replace(/\//g, '_')}.png`;
-                await p.screenshot({ path: pfad, fullPage: true }).catch(() => p.screenshot({ path: pfad }).catch(() => {}));
+                await frist(p.screenshot({ path: pfad, fullPage: true, timeout: 20000 }), 30000, 'Foto').catch(() => frist(p.screenshot({ path: pfad, timeout: 10000 }), 15000, 'Foto').catch(() => {}));
               }
-            } catch (e) { pruef(false, `${wo}: ${e.message.split('\n')[0]}`); }
+            } catch (e) {
+              pruef(false, `${wo}: ${e.message.split('\n')[0]}`);
+              // nach einem Hänger mit einer frischen Seite weiter (gleiche Anmeldung)
+              if (/keine Antwort/.test(e.message)) { const alt = p; p = await alt.context().newPage(); p.__fehler = []; p.on('pageerror', (x) => p.__fehler.push(String(x).slice(0, 160))); p.on('dialog', (d) => d.accept()); alt.close().catch(() => {}); }
+            }
           }
-          await p.context().close();
+          await frist(p.context().close(), 20000, 'Schließen').catch(() => {});
         }
       }
       await b.close();
