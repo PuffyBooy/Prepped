@@ -81,6 +81,10 @@ async function login(b, n, pw) { const c = await b.newContext(); await c.addCook
   pruef(k['x-frame-options'] === 'SAMEORIGIN' && k['x-content-type-options'] === 'nosniff', 'X-Frame-Options SAMEORIGIN, X-Content-Type-Options nosniff');
   pruef(/max-age=31536000/.test(k['strict-transport-security'] || ''), `Strict-Transport-Security (${k['strict-transport-security']})`);
   pruef(k['cross-origin-resource-policy'] === 'same-origin' && k['cross-origin-opener-policy'] === 'same-origin' && k['referrer-policy'] === 'same-origin' && !!k['permissions-policy'], 'CORP, COOP, Referrer-Policy, Permissions-Policy');
+  for (const bild of ['/bilder/signatur/symbol.png', '/mail/icon-check.png']) {
+    const r = await ctx.get(B + bild);
+    pruef(r.status() === 200 && r.headers()['cross-origin-resource-policy'] === 'cross-origin', `Mail-Bild ${bild}: CORP cross-origin (${r.status()}, ${r.headers()['cross-origin-resource-policy']})`);
+  }
   const api = (await ctx.get(B + '/api/botschutz')).headers();
   pruef(api['content-security-policy'] === "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'", 'API-Antwort: CSP default-src none');
   const adm = await login(b, 'admin', 'testtest1234');

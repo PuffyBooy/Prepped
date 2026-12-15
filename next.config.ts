@@ -55,6 +55,14 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Bilder für E-Mails (/mail/: System-Mails, /bilder/signatur/: E-Mail-Signatur) und Ratgeber-Bilder dürfen fremde
+        // Seiten einbinden: Mail-Programme (Spark, Apple Mail, Outlook im Web …) zeigen die Mail in einer anderen Herkunft
+        // an. Mit „same-origin“ von oben blockt der Browser das Bild, und der Empfänger sieht nur ein Fragezeichen.
+        // Steht nach der Regel oben und überschreibt sie deshalb.
+        source: "/:ordner(mail|bilder)/:pfad*",
+        headers: [{ key: "Cross-Origin-Resource-Policy", value: "cross-origin" }],
+      },
+      {
         // Alles unter /api (auch Lernseiten und Dateien im Rahmen): selbst kein Mikrofon (überschreibt die Regel oben).
         // Achtung, das ist keine harte Grenze: Lernseiten laufen im iframe mit GLEICHER Herkunft und ohne sandbox – ein Skript
         // darin kann über window.parent die umgebende Prepped-Seite (microphone=self) benutzen. Der Browser fragt dann trotzdem
