@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ableitungsregeln – Übungen</title>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/katex/katex.min.css">
+<script defer src="/katex/katex.min.js"></script>
+<script defer src="/katex/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]})"></script>
+<style>
+:root{
+  --paper:#f2f2ec; --grid:transparent; --ink:#111111; --muted:#55554f; --card:#ffffff; --line:#e4e4de;
+  --accent:#111111; --accent-soft:rgba(198,244,50,.55); --lime:#c6f432;
+  --pi:#c2381a; --pi-soft:rgba(255,90,54,.14);
+  --good:#1e7a3c; --good-soft:rgba(30,122,60,.12); --warn:#c8341b; --warn-soft:rgba(200,52,27,.10);
+  --kurve:#111111; --hilfs:#2456c9; --plotgrid:#e4e4de;
+  --f-display:"Inter Tight","Segoe UI",system-ui,sans-serif;
+  --f-body:"Inter","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --radius:20px; --radius-s:12px; color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#121211; --ink:#f2f2ec; --muted:#a8a8a0; --card:#1c1c1a; --line:#2e2e2a;
+  --accent:#c6f432; --accent-soft:rgba(198,244,50,.16); --lime:#c6f432;
+  --pi:#ff8a6b; --pi-soft:rgba(255,138,107,.16); --good:#6fd08c; --good-soft:rgba(111,208,140,.14);
+  --warn:#ff7a5c; --warn-soft:rgba(255,122,92,.14); --kurve:#f2f2ec; --hilfs:#8fb3ff; --plotgrid:#2e2e2a; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --paper:#121211; --ink:#f2f2ec; --muted:#a8a8a0; --card:#1c1c1a; --line:#2e2e2a;
+  --accent:#c6f432; --accent-soft:rgba(198,244,50,.16); --lime:#c6f432;
+  --pi:#ff8a6b; --pi-soft:rgba(255,138,107,.16); --good:#6fd08c; --good-soft:rgba(111,208,140,.14);
+  --warn:#ff7a5c; --warn-soft:rgba(255,122,92,.14); --kurve:#f2f2ec; --hilfs:#8fb3ff; --plotgrid:#2e2e2a; color-scheme:dark;}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:16.5px;line-height:1.6;overflow-wrap:break-word}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.15;margin:0;color:var(--ink)}
+h1{font-size:clamp(34px,6vw,54px);font-weight:800;letter-spacing:-.04em;line-height:1.04}
+h2{font-size:clamp(24px,4vw,30px);font-weight:700;letter-spacing:-.02em}
+h3{font-size:19px;font-weight:700;letter-spacing:-.01em}
+p{margin:0;max-width:65ch}
+ul,ol{margin:0;padding-left:22px;display:grid;gap:6px}
+.wrap{max-width:880px;margin:0 auto;padding:32px 16px 80px;display:grid;gap:22px}
+.kicker{display:block;font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+header .lead{color:var(--muted);font-size:18px;line-height:1.5;margin-top:14px;max-width:60ch}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;display:grid;gap:12px;min-width:0}
+.merke{background:var(--accent-soft);border-radius:var(--radius);padding:18px 20px;display:grid;gap:8px;justify-items:start}
+.achtung{background:var(--warn-soft);border-radius:var(--radius);padding:18px 20px;display:grid;gap:8px;justify-items:start}
+.chip{display:inline-block;background:var(--lime);color:#111;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700;letter-spacing:.02em}
+.achtung .chip{background:var(--warn);color:#fff}
+.leise{color:var(--muted);font-size:15px}
+.formel{overflow-x:auto;max-width:100%}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:2px 0}
+nav.toc{position:sticky;top:0;z-index:2;background:var(--paper);display:flex;gap:16px;overflow-x:auto;padding:10px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+nav.toc a{color:var(--muted);font-size:15px;text-decoration:none;padding-bottom:2px}
+nav.toc a:hover{color:var(--ink);border-bottom:2px solid var(--ink)}
+section.ch{display:grid;gap:12px;scroll-margin-top:56px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{font-family:var(--f-display);font-weight:700;font-size:14px;color:var(--muted);text-align:left}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line)}
+.tabelle{overflow-x:auto}
+svg.graph{width:100%;height:auto;max-width:520px;display:block;margin:0 auto}
+svg .achse{stroke:var(--muted);stroke-width:1.2}
+svg .gitter{stroke:var(--plotgrid);stroke-width:1}
+svg .kurve{stroke:var(--kurve);stroke-width:2.6;fill:none}
+svg .sekante{stroke:var(--pi);stroke-width:2;fill:none}
+svg .tangente{stroke:var(--hilfs);stroke-width:2;fill:none}
+svg .dreieck{stroke:var(--hilfs);stroke-width:1.6;fill:none;stroke-dasharray:5 4}
+svg .punkt{fill:var(--ink)}
+svg text{fill:var(--muted);font:13px var(--f-body)}
+svg text.stark{fill:var(--ink);font-weight:700}
+button{font:inherit;font-size:15px;font-weight:600;border-radius:var(--radius-s);padding:10px 18px;min-height:44px;cursor:pointer;border:1px solid var(--ink);background:var(--ink);color:var(--card)}
+button.zweit{background:transparent;color:var(--ink);border-color:var(--line)}
+button.zweit:hover{border-color:var(--ink)}
+button:focus-visible{outline:3px solid var(--accent-soft);outline-offset:2px}
+button:disabled{opacity:.55;cursor:default}
+input{font:inherit;font-family:var(--f-mono);width:140px;min-height:44px;padding:10px 12px;border-radius:var(--radius-s);border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+input:focus{outline:3px solid var(--accent-soft);border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.opts{display:flex;flex-wrap:wrap;gap:10px}
+.opts button{background:transparent;color:var(--ink);border-color:var(--line);border-radius:999px;font-weight:500}
+.opts button.gewaehlt{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.opts button.right{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+.opts button.wrong{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
+.fb{font-weight:700;padding:6px 14px;border-radius:999px;font-size:15px}
+.fb.ok{background:var(--good-soft);color:var(--good)}
+.fb.no{background:var(--warn-soft);color:var(--warn)}
+details{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 18px}
+details > summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:12px}
+details > summary::-webkit-details-marker{display:none}
+details > summary::after{content:"+";font-weight:700}
+details[open] > summary::after{content:"−"}
+details[open] > summary{border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:10px}
+.panel details{background:transparent;border:0;padding:0}
+.hinweis{border-top:1px solid var(--line);padding-top:12px;color:var(--muted);font-size:14px}
+
+.stand{position:sticky;top:0;z-index:2;background:var(--paper);padding:10px 0;display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+.gen .aufgabe-text{font-family:var(--f-display);font-size:22px;font-weight:700}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <span class="kicker">Mathematik · Ableitungsregeln · Übungen</span>
+  <h1>Übungen</h1>
+  <p class="lead">9 Aufgaben mit Tipp und Lösungsweg, dazu ein Zufallsgenerator zum Weiterüben. Kommazahlen mit Beistrich, Brüche als 1/2.</p>
+</header>
+
+<div class="stand"><span class="chip" id="punkte">0 / 9 richtig</span><button type="button" class="zweit" id="zuruecksetzen">Von vorne</button></div>
+<div class="panel aufgabe" id="a1" data-typ="zahl" data-loesung="80">
+<h3>Aufgabe 1</h3><p>\(f(x) = x^5\). Berechne \(f'(2)\).</p>
+<div class="row"><input type="text" inputmode="decimal" autocomplete="off" aria-label="Antwort zu Aufgabe 1"></div>
+<div class="row"><button type="button" class="pruefen">Prüfen</button><button type="button" class="zweit tipp-knopf">Tipp</button><span class="fb" aria-live="polite"></span></div>
+<p class="leise tipp" hidden>Tipp: \(f'(x) = 5x^4\)</p>
+<details class="weg"><summary>Lösungsweg</summary><p>\(f'(x) = 5x^4\), \(f'(2) = 5 \cdot 16 = 80\)</p></details>
+</div>
+<div class="panel aufgabe" id="a2" data-typ="zahl" data-loesung="8">
+<h3>Aufgabe 2</h3><p>\(f(x) = 4x^3 - 2x^2 + 7\). Berechne \(f'(1)\).</p>
+<div class="row"><input type="text" inputmode="decimal" autocomplete="off" aria-label="Antwort zu Aufgabe 2"></div>
+<div class="row"><button type="button" class="pruefen">Prüfen</button><button type="button" class="zweit tipp-knopf">Tipp</button><span class="fb" aria-live="polite"></span></div>
+<p class="leise tipp" hidden>Tipp: Gliedweise ableiten, die 7 fällt weg.</p>
+<details class="weg"><summary>Lösungsweg</summary><p>\(f'(x) = 12x^2 - 4x\), \(f'(1) = 12 - 4 = 8\)</p></details>
+</div>
+<div class="panel aufgabe" id="a3" data-typ="zahl" data-loesung="-2">
+<h3>Aufgabe 3</h3><p>\(f(x) = \frac{1}{x^2}\). Berechne \(f'(1)\).</p>
+<div class="row"><input type="text" inputmode="decimal" autocomplete="off" aria-label="Antwort zu Aufgabe 3"></div>
+<div class="row"><button type="button" class="pruefen">Prüfen</button><button type="button" class="zweit tipp-knopf">Tipp</button><span class="fb" aria-live="polite"></span></div>
+<p class="leise tipp" hidden>Tipp: \(\frac{1}{x^2} = x^{-2}\)</p>
+<details class="weg"><summary>Lösungsweg</summary><p>\(f'(x) = -2x^{-3} = -\frac{2}{x^3}\), \(f'(1) = -2\)</p></details>
+</div>
+<div class="panel aufgabe" id="a4" data-typ="zahl" data-loesung="0.25">
+<h3>Aufgabe 4</h3><p>\(f(x) = \sqrt{x}\). Berechne \(f'(4)\).</p>
+<div class="row"><input type="text" inputmode="decimal" autocomplete="off" aria-label="Antwort zu Aufgabe 4"></div>
+<div class="row"><button type="button" class="pruefen">Prüfen</button><button type="button" class="zweit tipp-knopf">Tipp</button><span class="fb" aria-live="polite"></span></div>
+<p class="leise tipp" hidden>Tipp: \((\sqrt{x})' = \frac{1}{2\sqrt{x}}\)</p>
+<details class="weg"><summary>Lösungsweg</summary><p>\(f'(4) = \frac{1}{2 \cdot 2} = \frac{1}{4} = 0{,}25\)</p></details>
+</div>
+<div class="panel aufgabe" id="a5" data-typ="zahl" data-loesung="-16">
+<h3>Aufgabe 5</h3><p>Die Tangente an \(f(x) = x^3 - 3x\) bei \(x_0 = 2\) hat die Form \(y = kx + d\). Gib \(d\) an.</p>
+<div class="row"><input type="text" inputmode="decimal" autocomplete="off" aria-label="Antwort zu Aufgabe 5"></div>
+<div class="row"><button type="button" class="pruefen">Prüfen</button><button type="button" class="zweit tipp-knopf">Tipp</button><span class="fb" aria-live="polite"></span></div>
+<p class="leise tipp" hidden>Tipp: \(f(2)\) und \(f'(2)\) ausrechnen, dann \(y = f'(2)(x - 2) + f(2)\).</p>
+<details class="weg"><summary>Lösungsweg</summary><p>\(f(2) = 2\), \(f'(x) = 3x^2 - 3\), \(f'(2) = 9\). \(y = 9(x - 2) + 2 = 9x - 16\), also \(d = -16\)</p></details>
+</div>
+<div class="panel aufgabe" id="a6" data-typ="zahl" data-loesung="12">
+<h3>Aufgabe 6</h3><p>\(f(x) = x^4\). Berechne \(f''(1)\).</p>
+<div class="row"><input type="text" inputmode="decimal" autocomplete="off" aria-label="Antwort zu Aufgabe 6"></div>
+<div class="row"><button type="button" class="pruefen">Prüfen</button><button type="button" class="zweit tipp-knopf">Tipp</button><span class="fb" aria-live="polite"></span></div>
+<p class="leise tipp" hidden>Tipp: Zweimal ableiten.</p>
+<details class="weg"><summary>Lösungsweg</summary><p>\(f'(x) = 4x^3\), \(f''(x) = 12x^2\), \(f''(1) = 12\)</p></details>
+</div>
+<div class="panel aufgabe" id="a7" data-typ="zahl" data-loesung="5">
+<h3>Aufgabe 7</h3><p>\(f(x) = x^2 \cdot (x + 1)\). Berechne \(f'(1)\).</p>
+<div class="row"><input type="text" inputmode="decimal" autocomplete="off" aria-label="Antwort zu Aufgabe 7"></div>
+<div class="row"><button type="button" class="pruefen">Prüfen</button><button type="button" class="zweit tipp-knopf">Tipp</button><span class="fb" aria-live="polite"></span></div>
+<p class="leise tipp" hidden>Tipp: Ausmultiplizieren: \(x^3 + x^2\).</p>
+<details class="weg"><summary>Lösungsweg</summary><p>\(f(x) = x^3 + x^2\), \(f'(x) = 3x^2 + 2x\), \(f'(1) = 5\)</p></details>
+</div>
+<div class="panel aufgabe" id="a8" data-typ="zahl" data-loesung="6">
+<h3>Aufgabe 8</h3><p>\(f(x) = (2x + 1)^3\). Berechne \(f'(0)\) mit der Kettenregel.</p>
+<div class="row"><input type="text" inputmode="decimal" autocomplete="off" aria-label="Antwort zu Aufgabe 8"></div>
+<div class="row"><button type="button" class="pruefen">Prüfen</button><button type="button" class="zweit tipp-knopf">Tipp</button><span class="fb" aria-live="polite"></span></div>
+<p class="leise tipp" hidden>Tipp: Äußere Ableitung mal innere Ableitung (die innere ist 2).</p>
+<details class="weg"><summary>Lösungsweg</summary><p>\(f'(x) = 3(2x + 1)^2 \cdot 2\), \(f'(0) = 3 \cdot 1 \cdot 2 = 6\)</p></details>
+</div>
+<div class="panel aufgabe" id="a9" data-typ="mc">
+<h3>Aufgabe 9</h3><p>Welche Ableitung hat \(f(x) = x^2 + 5\)?</p>
+<div class="opts" role="group" aria-label="Antworten zu Aufgabe 9"><button type="button" data-i="0">\(2x + 5\)</button><button type="button" data-i="1" data-richtig="ja">\(2x\)</button><button type="button" data-i="2">\(x + 5\)</button></div>
+<div class="row"><button type="button" class="pruefen">Prüfen</button><button type="button" class="zweit tipp-knopf">Tipp</button><span class="fb" aria-live="polite"></span></div>
+<p class="leise tipp" hidden>Tipp: Was passiert mit einer Konstanten?</p>
+<details class="weg"><summary>Lösungsweg</summary><p>\((x^2)' = 2x\) und \((5)' = 0\), also \(f'(x) = 2x\).</p></details>
+</div>
+<div class="panel gen" id="gen">
+<h3>Weiterüben: Ableitung an einer Stelle</h3>
+<p class="leise">Leite das Polynom ab und setze die Stelle ein.</p>
+<p class="aufgabe-text" id="genAufgabe">…</p>
+<div class="row"><input id="genAntwort" type="text" inputmode="decimal" autocomplete="off" aria-label="Deine Antwort"><button type="button" id="genPruefen">Prüfen</button><button type="button" class="zweit" id="genNeu">Neue Aufgabe</button><span class="fb" id="genFb" aria-live="polite"></span></div>
+<p class="leise" id="genWeg" hidden></p>
+</div>
+<p class="hinweis">Beispiel-Stoff für die Prepped-Demo (7. Klasse AHS). An deiner Schule siehst du hier den Stoff deiner Lehrkraft.</p>
+</div>
+<script>
+const KATEX = {delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]};
+function formeln(el){ if (window.renderMathInElement) renderMathInElement(el, KATEX); }
+function zahlLesen(t){
+  t = String(t).trim().replace(/\s/g,"").replace(/−/g,"-").replace(",",".");
+  if (!t) return NaN;
+  const b = t.match(/^(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)$/);
+  if (b) return Number(b[1]) / Number(b[2]);
+  return /^-?\d*\.?\d+$/.test(t) ? Number(t) : NaN;
+}
+function gleich(a, b){ return Math.abs(a - b) < 1e-6 + 1e-3 * Math.abs(b); }
+function komma(x){ return String(Math.round(x * 1000) / 1000).replace(".", ",").replace("-", "−"); }
+
+const ALLE = 9;
+const geloest = new Set();
+function stand(){ document.getElementById("punkte").textContent = geloest.size + " / " + ALLE + " richtig"; }
+document.querySelectorAll(".aufgabe").forEach((k) => {
+  const fb = k.querySelector(".fb");
+  let wahl = null;
+  k.querySelectorAll(".opts button").forEach((b) => b.addEventListener("click", () => {
+    if (b.disabled) return;
+    k.querySelectorAll(".opts button").forEach((x) => x.classList.remove("gewaehlt"));
+    b.classList.add("gewaehlt"); wahl = b;
+  }));
+  const tk = k.querySelector(".tipp-knopf");
+  if (tk) tk.addEventListener("click", () => { k.querySelector(".tipp").hidden = false; });
+  const eingabe = k.querySelector("input");
+  function pruefen(){
+    let ok;
+    if (k.dataset.typ === "zahl"){
+      const w = zahlLesen(eingabe.value);
+      if (isNaN(w)){ fb.textContent = "Bitte eine Zahl eingeben"; fb.className = "fb no"; return; }
+      ok = gleich(w, Number(k.dataset.loesung));
+    } else {
+      if (!wahl){ fb.textContent = "Bitte eine Antwort wählen"; fb.className = "fb no"; return; }
+      ok = wahl.dataset.richtig === "ja";
+      k.querySelectorAll(".opts button").forEach((x) => { x.disabled = true; if (x.dataset.richtig === "ja") x.classList.add("right"); });
+      if (!ok) wahl.classList.add("wrong");
+    }
+    fb.textContent = ok ? "Richtig" : "Noch nicht";
+    fb.className = "fb " + (ok ? "ok" : "no");
+    if (ok) geloest.add(k.id);
+    if (!ok && k.dataset.typ !== "zahl") k.querySelector("details.weg").open = true;
+    stand();
+  }
+  k.querySelector(".pruefen").addEventListener("click", pruefen);
+  if (eingabe) eingabe.addEventListener("keydown", (ev) => { if (ev.key === "Enter") pruefen(); });
+});
+document.getElementById("zuruecksetzen").addEventListener("click", () => {
+  geloest.clear(); stand();
+  document.querySelectorAll(".aufgabe").forEach((k) => {
+    const fb = k.querySelector(".fb"); fb.textContent = ""; fb.className = "fb";
+    const i = k.querySelector("input"); if (i) i.value = "";
+    k.querySelectorAll(".opts button").forEach((x) => { x.disabled = false; x.className = ""; });
+    k.querySelectorAll("details").forEach((d) => d.open = false);
+    const tp = k.querySelector(".tipp"); if (tp) tp.hidden = true;
+  });
+});
+// Zufallsaufgaben
+const z = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+let gen;
+function erzeugen(){
+  const a = z(-3, 3) || 1, b = z(-4, 4), c = z(-6, 6), d = z(-9, 9), x0 = z(-2, 3);
+  function glied(k, p){ if (k === 0) return ""; const v = k < 0 ? " - " : " + "; const n = Math.abs(k);
+    return v + (p === 0 ? n : (n === 1 ? "" : n) + (p === 1 ? "x" : "x^" + p)); }
+  let t = glied(a, 3) + glied(b, 2) + glied(c, 1) + glied(d, 0);
+  t = t.replace(/^ \+ /, "").replace(/^ - /, "-");
+  const abl = 3 * a * x0 * x0 + 2 * b * x0 + c;
+  let ta = glied(3 * a, 2) + glied(2 * b, 1) + glied(c, 0); ta = ta.replace(/^ \+ /, "").replace(/^ - /, "-") || "0";
+  return { text: "\\(f(x) = " + t + "\\). Berechne \\(f'(" + x0 + ")\\).", loesung: abl,
+    weg: "\\(f'(x) = " + ta + "\\), also \\(f'(" + x0 + ") = " + abl + "\\)" };
+}
+function genNeu(){ gen = erzeugen(); const el = document.getElementById("genAufgabe"); el.innerHTML = gen.text; formeln(el);
+  document.getElementById("genAntwort").value = ""; const fb = document.getElementById("genFb"); fb.textContent = ""; fb.className = "fb"; document.getElementById("genWeg").hidden = true; }
+function genPruefen(){
+  const w = zahlLesen(document.getElementById("genAntwort").value), fb = document.getElementById("genFb");
+  if (isNaN(w)){ fb.textContent = "Bitte eine Zahl eingeben"; fb.className = "fb no"; return; }
+  const ok = gleich(w, gen.loesung);
+  fb.textContent = ok ? "Richtig" : "Noch nicht"; fb.className = "fb " + (ok ? "ok" : "no");
+  const weg = document.getElementById("genWeg"); weg.innerHTML = gen.weg; weg.hidden = false; formeln(weg);
+}
+document.getElementById("genNeu").addEventListener("click", genNeu);
+document.getElementById("genPruefen").addEventListener("click", genPruefen);
+document.getElementById("genAntwort").addEventListener("keydown", (ev) => { if (ev.key === "Enter") genPruefen(); });
+genNeu();
+</script>
+</body>
+</html>

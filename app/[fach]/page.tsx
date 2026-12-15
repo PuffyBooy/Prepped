@@ -36,7 +36,7 @@ export default async function FachSeite({ params }: Props) {
   const sprache = await spracheAktuell();
   const t = TEXTE[sprache];
   const { fach: fachSlug } = await params;
-  const fach = await fachLesen(fachSlug);
+  const fach = await fachLesen(fachSlug, { demo: Boolean(nutzer.demo) });
   if (!fach) notFound();
   const [optionen, zugang] = await Promise.all([inhaltOptionen(nutzer), zugangLesen(nutzer)]);
   const alle = await themenLesen(fach.slug, optionen);

@@ -139,6 +139,8 @@ export async function inhaltOptionen(nutzer: AktuellerNutzer | null) {
     klassenIds: z.klassenIds,
     gruppenIds: z.gruppenIds,
     nurKurse: Boolean(nutzer?.demo),
+    // Themen mit "nurDemo" (thema.json) gibt es nur in einer Demo
+    demo: Boolean(nutzer?.demo),
     // eigene Prüfungen (lib/pruefungen.ts) nur für die Person selbst – nicht beim „Ansehen als“ und nicht in der Demo
     nutzerId: nutzer && !nutzer.ansichtVon && !nutzer.demo ? nutzer.id : null,
   };

@@ -87,7 +87,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
   const t = TEXTE[sprache];
   const { fach: fachSlug, thema: themaSlug, bereich: bereichSlug } = await params;
   // Leistung: unabhängige Abfragen gleichzeitig statt nacheinander (die Seite hatte ~20 Runden zur Datenbank hintereinander)
-  const [fach, optionen] = await Promise.all([fachLesen(fachSlug), inhaltOptionen(nutzer)]);
+  const [fach, optionen] = await Promise.all([fachLesen(fachSlug, { demo: Boolean(nutzer.demo) }), inhaltOptionen(nutzer)]);
   const gefunden = fach ? await bereichLesen(fach.slug, themaSlug, bereichSlug, optionen) : null;
   if (!fach || !gefunden) notFound();
   const { thema, bereich } = gefunden;

@@ -64,7 +64,7 @@ export async function GET(
   // damit alle Inhaltsseiten wie die restliche Seite aussehen, ohne dass man sie einzeln ändert.
   let koerper: string | Uint8Array<ArrayBuffer> = new Uint8Array(inhalt);
   if (typ.startsWith("text/html")) {
-    const fachInfo = await fachLesen(fach);
+    const fachInfo = await fachLesen(fach, { demo: Boolean(nutzer.demo) });
     const info = fachInfo
       ? await seitenInfo(fachInfo, gefunden.thema, gefunden.bereich, { vorname: nutzer.vorname, nachname: nutzer.nachname, name: nutzer.benutzername }, optionen)
       : null;
