@@ -64,7 +64,10 @@ const A = sql(`select id from "user" where username = 'schueler.a'`);
 const L = sql(`select id from "user" where username = 'lehrerin'`);
 const START = Number(sql(`select coalesce(max(id), 0) from stoff_bau`));
 /** Themen, die es vor dem Test schon gab – die löscht das Aufräumen nie */
-const THEMEN_VORHER = new Set(sql(`select fach || '/' || slug from stoff_thema`).split('\n').filter(Boolean));
+// Themen, die es vorher schon gab – auch Themen aus dem Inhalte-Ordner (ohne Zeile in stoff_thema, z. B. mathematik/integralrechnung
+// mit der Seite „lineare-funktionen“, die p220/p221 brauchen): deren Seiten bleiben, nur neu gebaute Seiten kommen weg.
+const THEMEN_VORHER = new Set(sql(`select fach || '/' || slug from stoff_thema union select thema_id from stoff_seite union select thema_id from thema_info`).split('\n').filter(Boolean));
+const SEITE_START = Number(sql(`select coalesce(max(id), 0) from stoff_seite`));
 /** Stand der beiden Personen vor dem Test (tour_gesehen_am, hinweise_gesehen, mind14) */
 const VORHER = Object.fromEntries([A, L].map((id) => [id, {
   tour: sql(`select coalesce(tour_gesehen_am::text, '') from "user" where id = '${id}'`),
@@ -87,8 +90,12 @@ function frisch(id) {
 
 /** Alles weg, was das Tutorial für diese Person gebaut hat (wie p143) */
 function aufraeumen(id) {
-  const themen = sql(`select string_agg(distinct t->>'themaId', ',') from stoff_bau, jsonb_array_elements(coalesce(plan->'themen','[]'::jsonb)) t where user_id = '${id}' and id > ${START}`)
-    .split(',').filter((t) => t && !THEMEN_VORHER.has(t));
+  const alleThemen = sql(`select string_agg(distinct t->>'themaId', ',') from stoff_bau, jsonb_array_elements(coalesce(plan->'themen','[]'::jsonb)) t where user_id = '${id}' and id > ${START}`)
+    .split(',').filter(Boolean);
+  // in Themen, die es schon gab, nur die neu gebauten Seiten löschen
+  const alt = alleThemen.filter((t) => THEMEN_VORHER.has(t)).map((t) => `'${q(t)}'`).join(',');
+  if (alt) sql(`delete from stoff_seite where id > ${SEITE_START} and thema_id in (${alt})`);
+  const themen = alleThemen.filter((t) => !THEMEN_VORHER.has(t));
   const liste = themen.map((t) => `'${q(t)}'`).join(',');
   const material = sql(`select string_agg(x, ',') from stoff_bau, jsonb_array_elements_text(coalesce(material_ids, '[]'::jsonb)) x where user_id = '${id}' and id > ${START}`).split(',').filter(Boolean);
   const pruefungen = sql(`select string_agg(pruefung_id::text, ',') from stoff_bau where user_id = '${id}' and id > ${START} and pruefung_id is not null`).split(',').filter(Boolean);
