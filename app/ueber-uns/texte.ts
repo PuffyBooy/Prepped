@@ -1,6 +1,6 @@
 /**
  * Sprachdatei (lib/sprache.ts) für /ueber-uns (Englisch: /en/about). Nur belegte Aussagen: Betreiber aus dem Impressum
- * (lib/rechtliches.ts), Daten wie in lib/faq.ts, „keine Werbung“ wie dort. Persönliche Geschichte erst, wenn Alex sie liefert.
+ * (lib/rechtliches.ts), Daten wie in lib/faq.ts, „keine Werbung“ wie dort. Geschichte (seit 2026, allein, warum) von Alex am 15.12.2026.
  */
 import type { Sprachdatei } from "@/lib/sprache";
 import type { InfoKarte, InfoTeil } from "@/components/oeffentlich/info/Teile";
@@ -20,8 +20,8 @@ const de = {
     text: (name: string | null): InfoTeil[][] => [
       [
         name
-          ? `Prepped wird von ${name} gebaut und betrieben, als Privatperson in Österreich. Es steht kein Konzern und kein Verlag dahinter.`
-          : "Prepped wird von einer Privatperson in Österreich gebaut und betrieben. Es steht kein Konzern und kein Verlag dahinter.",
+          ? `Prepped gibt es seit 2026. Gegründet und gebaut hat es ${name}, als Privatperson in Österreich, derzeit allein. Es steht kein Konzern und kein Verlag dahinter.`
+          : "Prepped gibt es seit 2026. Gebaut wird es von einer Privatperson in Österreich, derzeit allein. Es steht kein Konzern und kein Verlag dahinter.",
       ],
       ["Alle Angaben zum Betreiber stehen im ", { text: "Impressum", href: "/impressum" }, "."],
     ],
@@ -30,7 +30,7 @@ const de = {
     kicker: "Warum",
     titel: "Lernen mit dem Stoff, der wirklich drankommt.",
     text: [
-      ["Vor einer Schularbeit zählt der Stoff aus dem eigenen Unterricht, nicht irgendein Lehrbuch. Prepped macht aus diesem Stoff Lernseiten, Lernkarten und Übungen, mit einer Checkliste, damit man sieht, wie bereit man ist."],
+      ["Prepped ist entstanden, weil es keine gute Möglichkeit gab, wirklich mit dem eigenen Stoff aus dem Unterricht zu lernen. Vor einer Schularbeit zählt genau dieser Stoff, nicht irgendein Lehrbuch. Prepped macht aus diesem Stoff Lernseiten, Lernkarten und Übungen, mit einer Checkliste, damit man sieht, wie bereit man ist."],
       ["Gedacht für Schüler:innen von der Unterstufe bis zur Matura und für Lehrkräfte, die ihren Stoff dafür freigeben."],
     ] as InfoTeil[][],
   },
@@ -85,8 +85,8 @@ export const TEXTE: Sprachdatei<UeberUnsTexte> = {
       text: (name: string | null): InfoTeil[][] => [
         [
           name
-            ? `Prepped is built and run by ${name}, as a private individual in Austria. There is no corporation and no publisher behind it.`
-            : "Prepped is built and run by a private individual in Austria. There is no corporation and no publisher behind it.",
+            ? `Prepped has existed since 2026. It was founded and is built by ${name}, as a private individual in Austria, currently alone. There is no corporation and no publisher behind it.`
+            : "Prepped has existed since 2026. It is built by a private individual in Austria, currently alone. There is no corporation and no publisher behind it.",
         ],
         ["All details about the operator are in the ", { text: "imprint", href: "/impressum" }, "."],
       ],
@@ -95,7 +95,7 @@ export const TEXTE: Sprachdatei<UeberUnsTexte> = {
       kicker: "Why",
       titel: "Learning with the material that is actually tested.",
       text: [
-        ["Before a class test, what counts is the material from your own lessons, not some textbook. Prepped turns that material into study pages, flashcards and exercises, with a checklist so you can see how ready you are."],
+        ["Prepped started because there was no good way to actually study with your own material from class. Before a class test, that material is what counts, not some textbook. Prepped turns that material into study pages, flashcards and exercises, with a checklist so you can see how ready you are."],
         ["Made for students from lower secondary school to the Matura, and for teachers who share their material for it."],
       ],
     },
