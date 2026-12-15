@@ -27,8 +27,15 @@ export function cspFuer(nonce: string, produktion = process.env.NODE_ENV === "pr
     "base-uri 'self'",
     // Bezahlen (lib/zahlung-stripe.ts): Formular auf /eltern/plus leitet ohne JavaScript per 303 zur Stripe-Kasse bzw. zum Kundenportal
     "form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
-    ...(produktion ? ["upgrade-insecure-requests"] : []),
+    // Nur wenn die Seite selbst über https läuft: Im Testlauf (http://localhost) würde WebKit sonst CSS und
+    // Skripte auf https umschreiben und die Seite käme ungestylt und ohne JavaScript an (Chromium tut das bei localhost nicht).
+    ...(produktion && !nurHttp() ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
+}
+
+/** Läuft die App ausdrücklich über einfaches http (Testlauf auf localhost)? */
+function nurHttp() {
+  return /^http:\/\//i.test(process.env.BETTER_AUTH_URL ?? "");
 }
 
 /** Zufälliger Nonce (128 Bit, Base64) – funktioniert in Node und im Edge-Laufzeitsystem. */
