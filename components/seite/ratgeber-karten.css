@@ -1,0 +1,23 @@
+/* Schalter ratgeber_karten: „Tipps zum Lernen“ unten auf der Lernseite – ruhig, weiße Karten, kein Schatten */
+.rg-tipps { margin-top: 48px; padding-top: 22px; border-top: 1px solid var(--line); display: grid; gap: 14px; font-size: 15px; line-height: 1.5; }
+.rg-tipps-kopf { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rg-tipps-kopf h2 { margin: 0; font: 700 12px/1 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.rg-tipps-kopf .knopf { color: var(--muted); }
+.rg-tipps-liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.rg-tipps-liste li { display: flex; min-width: 0; }
+.rg-tipp { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: var(--r-karte); border: 1px solid var(--line); background: var(--card); color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.rg-tipp:hover, .rg-tipp:focus-visible { border-color: var(--ink); }
+.rg-tipp:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.rg-tipp b { font-size: 15px; line-height: 1.35; }
+.rg-tipp span { color: var(--muted); font-size: 14px; }
+.rg-tipp small { margin-top: auto; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; padding-top: 4px; }
+.rg-tipp small .pfeil { margin-left: auto; color: var(--ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .rg-tipp { transition: border-color 0.15s ease; }
+}
+/* Handy: nur Titel und Lesezeit – drei lange Karten untereinander wären zu viel */
+@media (max-width: 560px) {
+  .rg-tipps { margin-top: 36px; }
+  .rg-tipp span { display: none; }
+  .rg-tipp { padding: 12px 14px; }
+}
