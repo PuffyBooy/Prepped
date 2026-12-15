@@ -9,6 +9,7 @@
 //   5 am Seitenende verdeckt kein schwebender Knopf (Feedback, Tutor) einen Link oder Knopf
 // WebKit (auf iPhone 13 und iPad hoch): läuft, wenn Playwright-WebKit installiert ist (CI: „npx playwright install --with-deps chromium webkit“), sonst
 // nur Chromium mit Handy-/iPad-Einstellungen (Hinweis in der Ausgabe). P210_BILDER=<ordner>/ speichert Bildschirmfotos.
+// schueler.a wird für den Test Testerin (Schalter selbst_bauen/erste_seite auf „tester“), danach wie vorher.
 // P210_SEITEN=/tutor,/konto  prüft nur diese Seiten (zum Nachsehen nach einer Änderung).
 const DB = process.env.TEST_DATABASE_URL || 'postgres://sl:sl@localhost:5432/sl';
 const { chromium, webkit, devices } = require('playwright');
@@ -50,7 +51,17 @@ async function messen(p) {
       return b.width > 2 && b.height > 2;
     };
     const name = (e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + ' „' + (e.innerText || e.getAttribute('aria-label') || e.getAttribute('placeholder') || '').replace(/\s+/g, ' ').trim().slice(0, 30) + '“';
-    const r = { breite: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - W, klein: [], leiste: [], verdeckt: [] };
+    const r = { breite: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - W, klein: [], leiste: [], verdeckt: [], raus: [] };
+    if (r.breite > 1) {
+      // die äußersten Elemente, die rechts über den Bildschirm ragen (ohne solche in eigenen Scroll-Bereichen)
+      const imScroller = (e) => { for (let x = e.parentElement; x && x !== document.body; x = x.parentElement) if (/(auto|scroll|hidden|clip)/.test(getComputedStyle(x).overflowX)) return true; return false; };
+      for (const e of document.querySelectorAll('body *')) {
+        if (!sichtbar(e) || imScroller(e)) continue;
+        const b = e.getBoundingClientRect();
+        if (b.right > W + 1 && !(e.parentElement && e.parentElement.getBoundingClientRect().right > W + 1)) r.raus.push(name(e) + (typeof e.className === 'string' && e.className ? ' .' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + ` bis ${Math.round(b.right)}px`);
+      }
+      r.raus = r.raus.slice(0, 4);
+    }
     for (const e of document.querySelectorAll('input, select, textarea')) {
       if (/^(checkbox|radio|range|file|hidden|submit|button|color|image)$/.test(e.type) || !sichtbar(e) || e.closest('[aria-hidden="true"]')) continue;
       const b = e.getBoundingClientRect();
@@ -95,9 +106,15 @@ async function anmelden(b, geraet, login) {
   p.on('dialog', (d) => d.accept());
   if (login) {
     sql(`delete from rate_limit; delete from login_fehlversuch`);
-    await p.goto(B + '/login');
+    await p.goto(B + '/login', { waitUntil: 'networkidle' });
     await p.fill('#benutzername', login[0]);
     await p.click('#mit-passwort');
+    // WebKit: kam der Klick vor dem Laden des JavaScripts an, lädt die Seite neu – dann noch einmal
+    if (!(await p.locator('#passwort').waitFor({ timeout: 8000 }).then(() => true, () => false))) {
+      await p.goto(B + '/login', { waitUntil: 'networkidle' });
+      await p.fill('#benutzername', login[0]);
+      await p.click('#mit-passwort');
+    }
     await p.fill('#passwort', login[1]);
     await p.click('button[type=submit]');
     await p.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 });
@@ -106,6 +123,11 @@ async function anmelden(b, geraet, login) {
 }
 
 (async () => {
+  // Schüler-Seiten hinter Schaltern (/hochladen = selbst_bauen, /erste-seite = erste_seite): schueler.a als Testerin, mind. 14
+  const vorher = sql(`select tester::text || '|' || coalesce(mind14::text, '') from "user" where username = 'schueler.a'`);
+  const schalterVorher = sql(`select schluessel || '|' || stufe || '|' || coalesce(schule_id::text, '') from funktion_schalter where schluessel in ('selbst_bauen', 'erste_seite')`).split('\n').filter(Boolean);
+  sql(`update "user" set tester = true, mind14 = true where username = 'schueler.a'`);
+  for (const k of ['selbst_bauen', 'erste_seite']) sql(`insert into funktion_schalter (schluessel, stufe) values ('${k}', 'tester') on conflict (schluessel) do update set stufe = 'tester', schule_id = null`);
   const engines = [['Chromium', chromium]];
   try { const w = await webkit.launch(); await w.close(); engines.push(['WebKit', webkit]); } catch { console.log('(WebKit nicht installiert – nur Chromium mit Handy-/iPad-Einstellungen)'); }
   if (BILDER) fs.mkdirSync(BILDER, { recursive: true });
@@ -130,12 +152,16 @@ async function anmelden(b, geraet, login) {
               await p.waitForTimeout(500);
               pruef(antw && antw.status() < 400, `${wo}: Seite lädt (${antw && antw.status()})`);
               const m = await messen(p);
-              pruef(m.breite <= 1, `${wo}: ${m.breite}px breiter als der Bildschirm`);
+              pruef(m.breite <= 1, `${wo}: ${m.breite}px breiter als der Bildschirm – ${m.raus.join(', ')}`);
               pruef(m.klein.length === 0, `${wo}: Felder unter 16 px (iOS zoomt): ${m.klein.join(', ')}`);
               pruef(m.leiste.length === 0, `${wo}: untere Leiste abgeschnitten: ${m.leiste.join(', ')}`);
               pruef(m.verdeckt.length === 0, `${wo}: schwebender Knopf verdeckt ${m.verdeckt.join(', ')}`);
               pruef(p.__fehler.length === 0, `${wo}: Fehler im Browser ${p.__fehler.slice(0, 2).join(' | ')}`);
-              if (BILDER) await p.screenshot({ path: `${BILDER}${ename}-${gname.replace(/\s/g, '')}-${rolle.login ? rolle.login[0] : 'gast'}${s.replace(/\//g, '_')}.png`, fullPage: true });
+              // Bildschirmfoto ist nur zum Ansehen (kein Testfehler); über 32767 px Höhe nur der sichtbare Teil
+              if (BILDER) {
+                const pfad = `${BILDER}${ename}-${gname.replace(/\s/g, '')}-${rolle.login ? rolle.login[0] : 'gast'}${s.replace(/\//g, '_')}.png`;
+                await p.screenshot({ path: pfad, fullPage: true }).catch(() => p.screenshot({ path: pfad }).catch(() => {}));
+              }
             } catch (e) { pruef(false, `${wo}: ${e.message.split('\n')[0]}`); }
           }
           await p.context().close();
@@ -144,7 +170,13 @@ async function anmelden(b, geraet, login) {
       await b.close();
     }
   } catch (e) { fail++; console.log('  ✗ Abbruch:', e.message); }
-  finally { sql(`delete from rate_limit; delete from login_fehlversuch`); }
+  finally {
+    sql(`delete from rate_limit; delete from login_fehlversuch`);
+    const [t, m] = vorher.split('|');
+    sql(`update "user" set tester = ${t === 'true'}, mind14 = ${m === '' ? 'null' : m === 'true'} where username = 'schueler.a'`);
+    sql(`delete from funktion_schalter where schluessel in ('selbst_bauen', 'erste_seite')`);
+    for (const z of schalterVorher) { const [k, st, sch] = z.split('|'); sql(`insert into funktion_schalter (schluessel, stufe, schule_id) values ('${k}', '${st}', ${sch || 'null'})`); }
+  }
   console.log(`\n${ok} ok, ${fail} fehlgeschlagen`);
   process.exit(fail ? 1 : 0);
 })();
