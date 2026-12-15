@@ -43,7 +43,7 @@ export default async function AdminPruefungenSeite({ searchParams }: Props) {
         <td className="klein">{p.themen.length ? p.themen.map((th) => th.titel).join(", ") : <span className="leise">{t.keine}</span>}</td>
         <td>
           {p.quelle === "admin" ? (
-            <div className="reihe" style={{ gap: 6, flexWrap: "nowrap" }}>
+            <div className="reihe pruefung-knoepfe" style={{ gap: 6 }}>
               <Link href={`/admin/pruefungen?bearbeiten=${p.id}`} className="knopf geist klein">
                 {t.bearbeiten}
               </Link>

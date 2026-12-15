@@ -95,7 +95,7 @@ export default async function KlassenSeite() {
                       <td>
                         <b>{k.name}</b>
                         {k.schuljahr && <span className="leise klein"> · {k.schuljahr}</span>}
-                        <div className="mono leise klein">{kurzIdAnzeigen("G", k.kurzId)}</div>
+                        <div className="mono leise klein kurz-id">{kurzIdAnzeigen("G", k.kurzId)}</div>
                       </td>
                       <td>
                         <StufeWahl klasseId={k.id} wert={k.stufe} label={t.stufeLabel(k.name)} leer={t.keineStufeKurz} />

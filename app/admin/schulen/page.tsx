@@ -138,7 +138,7 @@ export default async function SchulenSeite({ searchParams }: { searchParams: Pro
                       <Link href={`/admin/schulen/${z.id}`}>
                         <b>{z.name}</b>
                       </Link>{" "}
-                      <span className="mono leise klein">{kurzIdAnzeigen("S", z.kurzId)}</span>
+                      <span className="mono leise klein kurz-id">{kurzIdAnzeigen("S", z.kurzId)}</span>
                       {z.ueber && (
                         <>
                           {" "}

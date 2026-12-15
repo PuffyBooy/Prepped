@@ -173,6 +173,7 @@ async function bauAbwarten(p, wer) {
     await s.locator('[data-test="es-fach"]').waitFor({ timeout: 15000 });
     pruef((await text(s.locator('[data-test="es-fort"]'))).includes('1 von 5'), `Fortschritt „1 von 5“ (${await text(s.locator('[data-test="es-fort"]'))})`);
     pruef(await s.locator('[data-test="es-weiter"]').isDisabled(), 'Weiter erst nach der Wahl eines Fachs');
+    pruef((await s.locator('[data-test="es-fach-ki"]').count()) === 1, 'Schüler:in: „Weiß ich nicht – KI erkennt es“ als Wahl (kein Fach nötig)');
     const mathe = s.locator('.ers-chip', { hasText: /^\s*Mathematik\s*$/ });
     const fachChip = (await mathe.count()) ? mathe.first() : s.locator('.ers-chip').first();
     const fachName = await text(fachChip);
@@ -292,6 +293,7 @@ async function bauAbwarten(p, wer) {
     await l.waitForURL((u) => u.pathname === '/erste-seite', { timeout: 15000 });
     await l.locator('[data-test="es-fach"]').waitFor({ timeout: 15000 });
     pruef((await text(l.locator('[data-test="es-fort"]'))).includes('1 von 4'), 'Lehrkraft: 4 Schritte');
+    pruef((await l.locator('[data-test="es-fach-ki"]').count()) === 0, 'Lehrkraft: ohne „Weiß ich nicht“');
     await l.locator('.ers-chip', { hasText: /^\s*Mathematik\s*$/ }).first().click();
     await l.locator('#es-kurs').waitFor({ state: 'attached', timeout: 5000 });
     const kurse = await l.locator('#es-kurs option').evaluateAll((os) => os.map((x) => ({ v: x.value, t: x.textContent || '' })));

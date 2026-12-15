@@ -1,0 +1,44 @@
+/* Handy/iPad-Korrekturen: tutor (15.12.2026) */
+
+/*
+ * Tutor-Seite (/tutor, app/tutor/TutorAnsicht.tsx) auf Handy und iPad.
+ * .tutor-fenster.seite bekam bisher das Innenmaß der allgemeinen Klasse .seite (28 px oben, 64 px unten) – das kostete
+ * dem Gespräch ~90 px Höhe (iPad quer: Vorschlagskarten abgeschnitten). Das Fenster braucht kein eigenes Innenmaß.
+ */
+.tutor-fenster.seite { padding: 0; }
+
+/* iPad hochkant (761–980 px): Leiste unten ist da → Seite endet über ihr; Gesprächsliste schmaler (vorher ~40 %) */
+@media (min-width: 761px) and (max-width: 980px) {
+  .tutor-seite {
+    grid-template-columns: 220px minmax(0, 1fr); gap: 12px;
+    height: calc(100dvh - var(--kopf-hoehe) - env(safe-area-inset-top, 0px) - var(--unten-hoehe) - 8px);
+  }
+}
+
+/* Handy: nichts darf breiter als der Bildschirm werden (vorher 21 px zu breit, bei 320 px ~91 px) */
+@media (max-width: 760px) {
+  .tutor-seite { grid-template-columns: minmax(0, 1fr); }
+  .tutor-seite-liste { flex-wrap: nowrap; gap: 8px; min-width: 0; }
+  .tutor-seite-liste > .knopf { flex: none; padding-inline: 14px; white-space: nowrap; }
+  .tutor-seite-fach { flex: 1 1 0; min-width: 0; }
+  .tutor-seite-fach select, .tutor-seite-fach .eingabe { width: 100%; min-width: 0; }
+  .tutor-fenster.seite, .tutor-seite-chat-bereich { min-width: 0; max-width: 100%; }
+  .tutor-fenster.seite .tutor-kopf { min-width: 0; }
+  .tutor-fenster.seite .tutor-eingabe { grid-template-columns: minmax(0, 1fr); }
+  /* Zähler „heute noch … Fragen“ darf kürzer werden, „Senden“ bleibt in der Zeile */
+  .tutor-fenster.seite .tutor-fuss > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tutor-fenster.seite .tutor-fuss > span:last-child { flex: none; }
+}
+@media (max-width: 360px) {
+  .tutor-seite-liste > .knopf { padding-inline: 10px; font-size: 14px; }
+  .tutor-start .tutor-kacheln { gap: 6px; }
+  .tutor-fenster.seite .tutor-fuss { font-size: 12px; gap: 6px; }
+}
+
+/*
+ * Der runde Feedback-Knopf lag auf /tutor über „Senden“ (Handy) bzw. neben dem Eingabefeld (iPad). Hier sitzt unten
+ * schon das Fragefeld – Feedback bleibt über „Feedback & Wünsche“ in der Fußzeile erreichbar.
+ */
+@media (max-width: 980px), (pointer: coarse) {
+  body:has(.tutor-seite) .feedback-knopf { display: none; }
+}

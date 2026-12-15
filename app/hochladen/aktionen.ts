@@ -37,7 +37,7 @@ import { bremse, warteText } from "@/lib/versuchsbremse";
 type Ergebnis = { ok: boolean; text: string; id?: number };
 
 const startSchema = z.object({
-  /** Ziel „nur für mich“: das Fach (leer, wenn eine Lerngruppe gewählt ist) */
+  /** Ziel „nur für mich“: das Fach (leer: Lerngruppe gewählt oder – ohne Lerngruppe – die KI erkennt das Fach) */
   fach: z.string().trim().max(60).default(""),
   /** Ziel Lerngruppe */
   gruppeId: z.number().int().positive().nullable().default(null),
@@ -89,11 +89,9 @@ export async function selbstStartenAktion(daten: unknown): Promise<Ergebnis> {
     if (eingefuegt && eingefuegt.length < EINGEFUEGT_MIN) return { ok: false, text: `Der eingefügte Text ist zu kurz (mindestens ${EINGEFUEGT_MIN} Zeichen).` };
     if (!d.materialIds.length && !eingefuegt) return { ok: false, text: "Bitte zuerst Dateien hochladen oder Text einfügen." };
     // Ziel: genau eins – eine eigene Lerngruppe (selbstUploadGrund hat sie geprüft) oder ein Fach, das die Person sieht
-    if (!d.gruppeId) {
-      if (!d.fach) return { ok: false, text: "Bitte wählen, wofür du baust (Fach oder Lerngruppe)." };
-      if (!(await hochladenZiele(ich)).faecher.some((f) => f.slug === d.fach)) return { ok: false, text: "Dieses Fach gibt es nicht." };
-    }
-    if (d.pruefungNeu && d.gruppeId) return { ok: false, text: "Eine Prüfung geht nur mit einem Fach." };
+    // Ohne Fach und ohne Lerngruppe: nur für mich, die KI erkennt das Fach selbst (aus den bestehenden Fächern)
+    if (!d.gruppeId && d.fach && !(await hochladenZiele(ich)).faecher.some((f) => f.slug === d.fach)) return { ok: false, text: "Dieses Fach gibt es nicht." };
+    if (d.pruefungNeu && (d.gruppeId || !d.fach)) return { ok: false, text: "Eine Prüfung geht nur mit einem Fach." };
     if (d.pruefungNeu && !pruefungDatumOk(d.pruefungNeu.datum)) return { ok: false, text: "Bitte ein gültiges Datum für die Prüfung wählen (ab heute)." };
     if (!(await tutorEinstellungenLesen()).apiKeyVorhanden) return { ok: false, text: "Die KI ist gerade nicht eingerichtet. Bitte später nochmal versuchen." };
     const ids = [...new Set(d.materialIds)];
@@ -124,7 +122,7 @@ export async function selbstStartenAktion(daten: unknown): Promise<Ergebnis> {
       if (pruefungId) await selbstPruefungLoeschen(ich, pruefungId);
       throw e;
     }
-    await protokollieren("info", "ki", `Stoff-Bau #${id} gestartet (selbst, ${d.gruppeId ? `Gruppe ${d.gruppeId}` : `nur für mich, ${d.fach}`}, ${ids.length} Dateien${pruefungId ? `, Prüfung #${pruefungId}` : ""})`, {
+    await protokollieren("info", "ki", `Stoff-Bau #${id} gestartet (selbst, ${d.gruppeId ? `Gruppe ${d.gruppeId}` : `nur für mich, ${d.fach || "Fach erkennt die KI"}`}, ${ids.length} Dateien${pruefungId ? `, Prüfung #${pruefungId}` : ""})`, {
       id: ich.id,
       name: ich.benutzername,
     });

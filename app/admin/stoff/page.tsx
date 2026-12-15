@@ -46,7 +46,7 @@ export default async function StoffSeite() {
               {f.symbol ? `${f.symbol} ` : ""}
               {f.name}
             </h2>
-            <div className="reihe" style={{ gap: 8 }}>
+            <div className="reihe stoff-fach-wahl" style={{ gap: 8 }}>
               <StufeWahl
                 themaIds={f.themen.filter((t) => !infos.get(t.id)?.besitzerId).map((t) => t.id)}
                 wert={null}
@@ -76,7 +76,7 @@ export default async function StoffSeite() {
                     <tr key={t.id}>
                       <td>
                         {t.titel}
-                        {themaKurz.get(t.id) && <span className="mono leise klein"> {kurzIdAnzeigen("T", themaKurz.get(t.id)!)}</span>}
+                        {themaKurz.get(t.id) && <span className="mono leise klein kurz-id"> {kurzIdAnzeigen("T", themaKurz.get(t.id)!)}</span>}
                       </td>
                       <td>
                         <BesitzerWahl themaIds={[t.id]} wert={info?.besitzerId ?? ""} lehrkraefte={lk} label={tx.lehrkraftFuer(t.titel)} />

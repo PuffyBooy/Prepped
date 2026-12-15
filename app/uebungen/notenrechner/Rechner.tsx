@@ -80,7 +80,7 @@ export default function Rechner({ fach, fachName, start, probeNote }: { fach: st
         >
           <div className="feld">
             <label htmlFor="nr-art">{t.art}</label>
-            <Auswahl id="nr-art" className="eingabe schmal" value={art} onChange={(e) => setArt(e.target.value as NotenArt)}>
+            <Auswahl id="nr-art" className="eingabe schmal" style={{ width: "auto", minWidth: "10.5em" }} value={art} onChange={(e) => setArt(e.target.value as NotenArt)}>
               {ARTEN_LISTE.map((a) => (
                 <option key={a} value={a}>
                   {artName(a)}
@@ -90,7 +90,7 @@ export default function Rechner({ fach, fachName, start, probeNote }: { fach: st
           </div>
           <div className="feld">
             <label htmlFor="nr-note">{t.noteLabel}</label>
-            <Auswahl id="nr-note" className="eingabe schmal" value={note} onChange={(e) => setNote(Number(e.target.value))}>
+            <Auswahl id="nr-note" className="eingabe schmal" style={{ width: "auto", minWidth: "4.5em" }} value={note} onChange={(e) => setNote(Number(e.target.value))}>
               {[1, 2, 3, 4, 5].map((n) => (
                 <option key={n} value={n}>
                   {n}
@@ -108,7 +108,7 @@ export default function Rechner({ fach, fachName, start, probeNote }: { fach: st
             {ARTEN_LISTE.map((a) => (
               <label key={a} className="reihe klein" style={{ gap: 6 }}>
                 {artName(a)}
-                <Auswahl className="eingabe schmal" value={gewichte[a]} onChange={(e) => setGewichte((g) => ({ ...g, [a]: Number(e.target.value) }))} aria-label={t.gewicht(artName(a))}>
+                <Auswahl className="eingabe schmal" style={{ width: "auto", minWidth: "5em" }} value={gewichte[a]} onChange={(e) => setGewichte((g) => ({ ...g, [a]: Number(e.target.value) }))} aria-label={t.gewicht(artName(a))}>
                   {GEWICHT_STUFEN.map((s) => (
                     <option key={s} value={s}>
                       ×{komma(s, s % 1 ? 1 : 0)}

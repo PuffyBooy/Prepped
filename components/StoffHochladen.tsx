@@ -72,8 +72,8 @@ type Datei = { name: string; prozent: number; groesse: number; typ: string; id?:
  * Formular: Fach (oder „KI erkennt das Fach“), Stufe (Admin) bzw. Kurs (Lehrkraft), wofür, Dateien, Hinweis → „Mach daraus Stoff“.
  * Gruppe (gruppeId): ohne Fach, Stufe, Kurs und Prüfung – nur Dateien, „wofür“ und Hinweis; Fotos werden immer im Browser
  * neu gespeichert (ohne Standort- und Kamera-Daten).
- * Selbst bauen (selbst, /hochladen): statt Fach/Stufe/Prüfung nur „Wofür baust du?“ – ein Fach (nur für mich) oder eine
- * eigene Lerngruppe –, „Wofür?“ als Text und freiwillig eine eigene Prüfung (Art, Datum, Uhrzeit). Hochladen mit ?selbst=1.
+ * Selbst bauen (selbst, /hochladen): statt Fach/Stufe/Prüfung nur „Wofür baust du?“ – „KI erkennt das Fach“ (Vorgabe), ein Fach
+ * (beides nur für mich) oder eine eigene Lerngruppe –, „Wofür?“ als Text und freiwillig eine eigene Prüfung (Art, Datum, Uhrzeit). Hochladen mit ?selbst=1.
  */
 export function HochladenFormular({
   faecher,
@@ -124,7 +124,8 @@ export function HochladenFormular({
   const [gleich, setGleich] = useState(false);
   const [dateien, setDateien] = useState<Datei[]>([]);
   // Selbst bauen: Ziel „f:<fach>“ oder „g:<gruppe>“, optional eigene Prüfung
-  const [ziel, setZiel] = useState(selbst && faecher.some((f) => f.slug === startFach) ? `f:${startFach}` : "");
+  // „ki“ (Vorgabe) = nur für mich, die KI erkennt das Fach – niemand muss vorher ein Fach haben oder wissen
+  const [ziel, setZiel] = useState(selbst && faecher.some((f) => f.slug === startFach) ? `f:${startFach}` : "ki");
   const [mitPruefung, setMitPruefung] = useState(false);
   const [art, setArt] = useState(selbst?.arten[0] ?? "");
   const [datum, setDatum] = useState("");
@@ -234,7 +235,7 @@ export function HochladenFormular({
           <div className="feld">
             <label htmlFor="h-ziel">{t.wohin}</label>
             <Auswahl id="h-ziel" className="eingabe" value={ziel} onChange={(e) => setZiel(e.target.value)}>
-              <option value="">{t.wohinWaehlen}</option>
+              <option value="ki">{t.wohinKi}</option>
               <optgroup label={t.nurFuerMich}>
                 {faecher.map((f) => (
                   <option key={f.slug} value={`f:${f.slug}`}>
@@ -365,7 +366,14 @@ export function HochladenFormular({
       </label>
       <div className="feld">
         <label htmlFor="h-dateien">{schueler ? t.dateiartenGruppe : t.dateiarten}</label>
-        <input ref={eingabe} id="h-dateien" className="eingabe" type="file" multiple accept={accept} disabled={!erlaubt || laedt || aus} onChange={(e) => dazu(e.target.files)} />
+        {/* Eigener Knopf statt „Choose Files / No file chosen“ des Browsers; das Feld bleibt (unsichtbar) für Tastatur und Tests */}
+        <div className="datei-wahl">
+          <input ref={eingabe} id="h-dateien" className="sr-only" type="file" multiple accept={accept} disabled={!erlaubt || laedt || aus} onChange={(e) => dazu(e.target.files)} />
+          <label htmlFor="h-dateien" className="knopf hell klein" aria-hidden>
+            {t.dateienWaehlen}
+          </label>
+          <span className="leise klein">{dateien.length ? t.gewaehlt(dateien.length) : t.keineDatei}</span>
+        </div>
       </div>
       {dateien.length > 0 && (
         <ul className="einfach-liste klein bau-dateien">

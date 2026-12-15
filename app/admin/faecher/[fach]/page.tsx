@@ -68,7 +68,7 @@ export default async function FachAdminSeite({ params, searchParams }: Props) {
           <b>{t.titel}</b>
           <span className="leise klein">
             {tx.seiten(t.bereiche.length)}
-            {themaKurz.get(t.id) && <span className="mono"> · {kurzIdAnzeigen("T", themaKurz.get(t.id)!)}</span>}
+            {themaKurz.get(t.id) && <span className="mono kurz-id"> · {kurzIdAnzeigen("T", themaKurz.get(t.id)!)}</span>}
             {lehrkraft && ` · ${lehrkraft}`}
             {ks.length > 0 && tx.imUnterricht(ks.join(", "))}
           </span>

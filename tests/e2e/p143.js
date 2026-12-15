@@ -9,6 +9,7 @@
 //   lehrer.b (Mathematik nur mit der 8c) nicht. „Mein Stoff“ listet es mit „Nur für dich“ und Prüfung. Baukasten geht.
 // 4 Lerngruppe: Ziel „p143-Lerngruppe“ → Themen gleich für die Gruppe freigegeben (thema_info.klasse_id, nicht privat),
 //   schueler.c (Mitglied) sieht es
+// 4b Ohne Fach: Vorgabe „Nur für mich – die KI erkennt das Fach“ → privat, Fach aus den bestehenden (kein neues Fach)
 // 5 Admin gibt für die Klasse frei (per SQL wie sb-admin: privat = false, klasse_id = 9a) → schueler.a sieht es weiter,
 //   schueler.c (8c) nicht; lehrer.b als Lehrkraft schon
 // Mit P143_BILDER=<ordner>/ macht der Test Bildschirmfotos der neuen Seiten. Am Ende ist alles wieder weg.
@@ -197,6 +198,20 @@ async function bauen(p, ziel, extra = async () => {}) {
     pruef(sql(`select t->>'status' from stoff_bau, jsonb_array_elements(plan->'themen') t where id=${bau2} and t->>'themaId'='${T2}'`) === 'freigegeben', 'ohne Klick für die Gruppe freigegeben');
     pruef((await status(c, `/${T2}`)) === 200, 'schueler.c (Mitglied) sieht es');
     pruef((await status(lb, `/${T2}`)) === 404, 'lehrer.b (kein Mitglied) nicht');
+
+    console.log('4b Ohne Fach: „Nur für mich – die KI erkennt das Fach“ ist vorgewählt, kein eigenes Fach nötig');
+    sql(`delete from rate_limit`);
+    await a.goto(B + '/hochladen');
+    pruef((await a.locator('#h-ziel').inputValue()) === 'ki', 'Vorgabe: „Nur für mich – die KI erkennt das Fach“');
+    pruef(await a.locator('#h-mit-pruefung').isDisabled(), 'eigene Prüfung erst mit einem Fach');
+    const bau3 = await bauen(a, 'ki');
+    pruef(sql(`select privat::text || '|' || coalesce(fach,'-') || '|' || (klasse_id is null)::text from stoff_bau where id=${bau3}`) === 'true|-|true', 'stoff_bau: privat, ohne Fach, ohne Gruppe');
+    pruef(await warte(() => ['fertig', 'erledigt'].includes(bauStatus(bau3)), 120000), `gebaut (Status ${bauStatus(bau3)})`);
+    const T3 = themenVon(bau3).find((t) => Number(sql(`select count(*) from stoff_seite where thema_id='${t}'`)) > 0) || 'x/x';
+    pruef(T3.startsWith('mathematik/'), `KI hat das Fach erkannt (${T3})`);
+    pruef(sql(`select privat::text || '|' || coalesce(besitzer_id,'') from thema_info where thema_id='${T3}'`) === `true|${A}`, 'Thema privat, gehört schueler.a');
+    pruef(sql(`select count(*) from fach_info where name like 'P74 Astronomie%'`) === '0', 'kein neues Fach für die ganze Plattform angelegt');
+    pruef((await status(c, `/${T3}`)) === 404, 'schueler.c sieht es nicht');
 
     console.log('5 Für die Klasse freigegeben (wie im Admin)');
     sql(`update thema_info set privat = false, klasse_id = ${K9A} where thema_id = '${T}'`);
