@@ -65,7 +65,7 @@ function codeAus(c: unknown): string {
 /** Thema im Namen des Erstellers lesen (für die KI) */
 async function themaFuer(ich: AktuellerNutzer, themaId: string) {
   const [fachSlug, slug] = themaId.split("/");
-  const fach = await fachLesen(fachSlug ?? "");
+  const fach = await fachLesen(fachSlug ?? "", { demo: Boolean(ich.demo) });
   const thema = fach ? await themaLesen(fach.slug, slug ?? "", await inhaltOptionen(ich)) : null;
   if (!fach || !thema) throw new NutzerFehler("Dieses Thema gibt es für dich nicht.");
   return { fach, thema, meta: { titel: thema.titel, fachName: fach.name, sprache: (await fachTypLesen(fach)).typ === "sprache" } };

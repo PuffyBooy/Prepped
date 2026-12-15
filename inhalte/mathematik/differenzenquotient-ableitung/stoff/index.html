@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Differenzenquotient und Ableitung – Stoff</title>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/katex/katex.min.css">
+<script defer src="/katex/katex.min.js"></script>
+<script defer src="/katex/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]})"></script>
+<style>
+:root{
+  --paper:#f2f2ec; --grid:transparent; --ink:#111111; --muted:#55554f; --card:#ffffff; --line:#e4e4de;
+  --accent:#111111; --accent-soft:rgba(198,244,50,.55); --lime:#c6f432;
+  --pi:#c2381a; --pi-soft:rgba(255,90,54,.14);
+  --good:#1e7a3c; --good-soft:rgba(30,122,60,.12); --warn:#c8341b; --warn-soft:rgba(200,52,27,.10);
+  --kurve:#111111; --hilfs:#2456c9; --plotgrid:#e4e4de;
+  --f-display:"Inter Tight","Segoe UI",system-ui,sans-serif;
+  --f-body:"Inter","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --radius:20px; --radius-s:12px; color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#121211; --ink:#f2f2ec; --muted:#a8a8a0; --card:#1c1c1a; --line:#2e2e2a;
+  --accent:#c6f432; --accent-soft:rgba(198,244,50,.16); --lime:#c6f432;
+  --pi:#ff8a6b; --pi-soft:rgba(255,138,107,.16); --good:#6fd08c; --good-soft:rgba(111,208,140,.14);
+  --warn:#ff7a5c; --warn-soft:rgba(255,122,92,.14); --kurve:#f2f2ec; --hilfs:#8fb3ff; --plotgrid:#2e2e2a; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --paper:#121211; --ink:#f2f2ec; --muted:#a8a8a0; --card:#1c1c1a; --line:#2e2e2a;
+  --accent:#c6f432; --accent-soft:rgba(198,244,50,.16); --lime:#c6f432;
+  --pi:#ff8a6b; --pi-soft:rgba(255,138,107,.16); --good:#6fd08c; --good-soft:rgba(111,208,140,.14);
+  --warn:#ff7a5c; --warn-soft:rgba(255,122,92,.14); --kurve:#f2f2ec; --hilfs:#8fb3ff; --plotgrid:#2e2e2a; color-scheme:dark;}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:16.5px;line-height:1.6;overflow-wrap:break-word}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.15;margin:0;color:var(--ink)}
+h1{font-size:clamp(34px,6vw,54px);font-weight:800;letter-spacing:-.04em;line-height:1.04}
+h2{font-size:clamp(24px,4vw,30px);font-weight:700;letter-spacing:-.02em}
+h3{font-size:19px;font-weight:700;letter-spacing:-.01em}
+p{margin:0;max-width:65ch}
+ul,ol{margin:0;padding-left:22px;display:grid;gap:6px}
+.wrap{max-width:880px;margin:0 auto;padding:32px 16px 80px;display:grid;gap:22px}
+.kicker{display:block;font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+header .lead{color:var(--muted);font-size:18px;line-height:1.5;margin-top:14px;max-width:60ch}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;display:grid;gap:12px;min-width:0}
+.merke{background:var(--accent-soft);border-radius:var(--radius);padding:18px 20px;display:grid;gap:8px;justify-items:start}
+.achtung{background:var(--warn-soft);border-radius:var(--radius);padding:18px 20px;display:grid;gap:8px;justify-items:start}
+.chip{display:inline-block;background:var(--lime);color:#111;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700;letter-spacing:.02em}
+.achtung .chip{background:var(--warn);color:#fff}
+.leise{color:var(--muted);font-size:15px}
+.formel{overflow-x:auto;max-width:100%}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:2px 0}
+nav.toc{position:sticky;top:0;z-index:2;background:var(--paper);display:flex;gap:16px;overflow-x:auto;padding:10px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+nav.toc a{color:var(--muted);font-size:15px;text-decoration:none;padding-bottom:2px}
+nav.toc a:hover{color:var(--ink);border-bottom:2px solid var(--ink)}
+section.ch{display:grid;gap:12px;scroll-margin-top:56px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{font-family:var(--f-display);font-weight:700;font-size:14px;color:var(--muted);text-align:left}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line)}
+.tabelle{overflow-x:auto}
+svg.graph{width:100%;height:auto;max-width:520px;display:block;margin:0 auto}
+svg .achse{stroke:var(--muted);stroke-width:1.2}
+svg .gitter{stroke:var(--plotgrid);stroke-width:1}
+svg .kurve{stroke:var(--kurve);stroke-width:2.6;fill:none}
+svg .sekante{stroke:var(--pi);stroke-width:2;fill:none}
+svg .tangente{stroke:var(--hilfs);stroke-width:2;fill:none}
+svg .dreieck{stroke:var(--hilfs);stroke-width:1.6;fill:none;stroke-dasharray:5 4}
+svg .punkt{fill:var(--ink)}
+svg text{fill:var(--muted);font:13px var(--f-body)}
+svg text.stark{fill:var(--ink);font-weight:700}
+button{font:inherit;font-size:15px;font-weight:600;border-radius:var(--radius-s);padding:10px 18px;min-height:44px;cursor:pointer;border:1px solid var(--ink);background:var(--ink);color:var(--card)}
+button.zweit{background:transparent;color:var(--ink);border-color:var(--line)}
+button.zweit:hover{border-color:var(--ink)}
+button:focus-visible{outline:3px solid var(--accent-soft);outline-offset:2px}
+button:disabled{opacity:.55;cursor:default}
+input{font:inherit;font-family:var(--f-mono);width:140px;min-height:44px;padding:10px 12px;border-radius:var(--radius-s);border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+input:focus{outline:3px solid var(--accent-soft);border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.opts{display:flex;flex-wrap:wrap;gap:10px}
+.opts button{background:transparent;color:var(--ink);border-color:var(--line);border-radius:999px;font-weight:500}
+.opts button.gewaehlt{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.opts button.right{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+.opts button.wrong{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
+.fb{font-weight:700;padding:6px 14px;border-radius:999px;font-size:15px}
+.fb.ok{background:var(--good-soft);color:var(--good)}
+.fb.no{background:var(--warn-soft);color:var(--warn)}
+details{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 18px}
+details > summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:12px}
+details > summary::-webkit-details-marker{display:none}
+details > summary::after{content:"+";font-weight:700}
+details[open] > summary::after{content:"−"}
+details[open] > summary{border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:10px}
+.panel details{background:transparent;border:0;padding:0}
+.hinweis{border-top:1px solid var(--line);padding-top:12px;color:var(--muted);font-size:14px}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <span class="kicker">Mathematik · Differenzenquotient und Ableitung · Stoff</span>
+  <h1>Differenzenquotient und Ableitung</h1>
+  <p class="lead">Wie schnell ändert sich etwas? Einmal im Durchschnitt über ein Intervall, einmal genau in einem Punkt. Das ist der Start der Differentialrechnung.</p>
+</header>
+
+<nav class="toc" aria-label="Inhalt"><a href="#mittlere">1 · Mittlere Änderung</a><a href="#momentan">2 · Momentane Änderung</a><a href="#graph">3 · Am Graphen</a><a href="#ableitungsfunktion">4 · Ableitungsfunktion</a><a href="#bewegung">5 · Bewegung</a><a href="#fehler">6 · Typische Fehler</a><a href="#kurz">Auf einen Blick</a></nav>
+<section class="ch" id="mittlere">
+<h2>1 · Mittlere Änderungsrate</h2>
+
+<p>Eine Funktion \(f\) ändert sich zwischen \(x = a\) und \(x = b\) um \(f(b) - f(a)\). Teilt man durch die Länge des Intervalls, bekommt man die <b>mittlere Änderungsrate</b>. Dieser Bruch heißt <b>Differenzenquotient</b>:</p>
+<div class="merke"><span class="chip">MERKE</span><div class="formel">\[\frac{f(b) - f(a)}{b - a}\]</div><p>Geometrisch ist das die Steigung der <b>Sekante</b> durch die Punkte \(A(a \mid f(a))\) und \(B(b \mid f(b))\).</p></div>
+<div class="panel"><h3>Beispiel</h3><p>\(f(x) = x^2\) im Intervall \([1; 3]\): \(\frac{f(3) - f(1)}{3 - 1} = \frac{9 - 1}{2} = 4\). Im Schnitt steigt der Graph dort um 4 Einheiten pro 1 Einheit nach rechts.</p></div>
+<p>Im Alltag: Ist es um 8 Uhr 12 °C und um 14 Uhr 24 °C, dann ist die mittlere Änderungsrate \(\frac{24 - 12}{14 - 8} = 2\) °C pro Stunde. Ob es zwischendurch schneller oder langsamer warm wurde, verrät diese Zahl nicht.</p>
+
+</section>
+<section class="ch" id="momentan">
+<h2>2 · Momentane Änderungsrate</h2>
+
+<p>Jetzt lassen wir das Intervall immer kleiner werden. Statt \(b\) schreiben wir \(x_0 + h\) und lassen \(h\) gegen 0 gehen. Aus der Sekante wird die <b>Tangente</b>, aus der mittleren die <b>momentane Änderungsrate</b>:</p>
+<div class="merke"><span class="chip">MERKE</span><div class="formel">\[f'(x_0) = \lim_{h \to 0} \frac{f(x_0 + h) - f(x_0)}{h}\]</div><p>Dieser Grenzwert heißt <b>Differentialquotient</b> oder <b>Ableitung</b> von \(f\) an der Stelle \(x_0\). Er ist die Steigung der Tangente.</p></div>
+<div class="panel"><h3>Beispiel: \(f(x) = x^2\) bei \(x_0 = 1\)</h3>
+<p>\(\frac{(1 + h)^2 - 1^2}{h} = \frac{1 + 2h + h^2 - 1}{h} = \frac{2h + h^2}{h} = 2 + h\). Für \(h \to 0\) bleibt \(f'(1) = 2\).</p>
+<div class="tabelle"><table><thead><tr><th>\(h\)</th><th>1</th><th>0,1</th><th>0,01</th><th>0,001</th></tr></thead>
+<tbody><tr><td>Differenzenquotient \(2 + h\)</td><td>3</td><td>2,1</td><td>2,01</td><td>2,001</td></tr></tbody></table></div>
+<p class="leise">Die Werte nähern sich immer mehr der 2.</p></div>
+
+</section>
+<section class="ch" id="graph">
+<h2>3 · Sekante, Tangente und die Steigung am Graphen</h2>
+<svg class="graph" viewBox="0 0 520 360" role="img" aria-label="Parabel y = x² mit Sekante durch A(1|1) und B(3|9) (Steigung 4) und Tangente in A (Steigung 2) mit Steigungsdreieck">
+<line class="gitter" x1="28.0" y1="332.0" x2="28.0" y2="28.0"/>
+<line class="gitter" x1="120.8" y1="332.0" x2="120.8" y2="28.0"/>
+<line class="gitter" x1="213.6" y1="332.0" x2="213.6" y2="28.0"/>
+<line class="gitter" x1="306.4" y1="332.0" x2="306.4" y2="28.0"/>
+<line class="gitter" x1="399.2" y1="332.0" x2="399.2" y2="28.0"/>
+<line class="gitter" x1="492.0" y1="332.0" x2="492.0" y2="28.0"/>
+<line class="gitter" x1="28.0" y1="332.0" x2="492.0" y2="332.0"/>
+<line class="gitter" x1="28.0" y1="306.7" x2="492.0" y2="306.7"/>
+<line class="gitter" x1="28.0" y1="281.3" x2="492.0" y2="281.3"/>
+<line class="gitter" x1="28.0" y1="256.0" x2="492.0" y2="256.0"/>
+<line class="gitter" x1="28.0" y1="230.7" x2="492.0" y2="230.7"/>
+<line class="gitter" x1="28.0" y1="205.3" x2="492.0" y2="205.3"/>
+<line class="gitter" x1="28.0" y1="180.0" x2="492.0" y2="180.0"/>
+<line class="gitter" x1="28.0" y1="154.7" x2="492.0" y2="154.7"/>
+<line class="gitter" x1="28.0" y1="129.3" x2="492.0" y2="129.3"/>
+<line class="gitter" x1="28.0" y1="104.0" x2="492.0" y2="104.0"/>
+<line class="gitter" x1="28.0" y1="78.7" x2="492.0" y2="78.7"/>
+<line class="gitter" x1="28.0" y1="53.3" x2="492.0" y2="53.3"/>
+<line class="gitter" x1="28.0" y1="28.0" x2="492.0" y2="28.0"/>
+<line class="achse" x1="28.0" y1="281.3" x2="492.0" y2="281.3"/>
+<line class="achse" x1="120.8" y1="332.0" x2="120.8" y2="28.0"/>
+<text x="482.0" y="275.3">x</text><text x="126.8" y="40.0">y</text>
+<clipPath id="feld"><rect x="28" y="28" width="464" height="304"/></clipPath>
+<polyline class="kurve" clip-path="url(#feld)" points="28.0,256.0 29.9,257.0 31.9,258.1 33.8,259.1 35.7,260.0 37.7,261.0 39.6,261.9 41.5,262.9 43.5,263.7 45.4,264.6 47.3,265.5 49.3,266.3 51.2,267.1 53.1,267.9 55.1,268.6 57.0,269.4 58.9,270.1 60.9,270.8 62.8,271.4 64.7,272.1 66.7,272.7 68.6,273.3 70.5,273.9 72.5,274.5 74.4,275.0 76.3,275.5 78.3,276.0 80.2,276.5 82.1,276.9 84.1,277.4 86.0,277.8 87.9,278.2 89.9,278.5 91.8,278.9 93.7,279.2 95.7,279.5 97.6,279.8 99.5,280.0 101.5,280.2 103.4,280.4 105.3,280.6 107.3,280.8 109.2,280.9 111.1,281.1 113.1,281.2 115.0,281.2 116.9,281.3 118.9,281.3 120.8,281.3 122.7,281.3 124.7,281.3 126.6,281.2 128.5,281.2 130.5,281.1 132.4,280.9 134.3,280.8 136.3,280.6 138.2,280.4 140.1,280.2 142.1,280.0 144.0,279.8 145.9,279.5 147.9,279.2 149.8,278.9 151.7,278.5 153.7,278.2 155.6,277.8 157.5,277.4 159.5,276.9 161.4,276.5 163.3,276.0 165.3,275.5 167.2,275.0 169.1,274.5 171.1,273.9 173.0,273.3 174.9,272.7 176.9,272.1 178.8,271.4 180.7,270.8 182.7,270.1 184.6,269.4 186.5,268.6 188.5,267.9 190.4,267.1 192.3,266.3 194.3,265.5 196.2,264.6 198.1,263.7 200.1,262.9 202.0,261.9 203.9,261.0 205.9,260.0 207.8,259.1 209.7,258.1 211.7,257.0 213.6,256.0 215.5,254.9 217.5,253.8 219.4,252.7 221.3,251.6 223.3,250.4 225.2,249.3 227.1,248.1 229.1,246.9 231.0,245.6 232.9,244.3 234.9,243.1 236.8,241.8 238.7,240.4 240.7,239.1 242.6,237.7 244.5,236.3 246.5,234.9 248.4,233.4 250.3,232.0 252.3,230.5 254.2,229.0 256.1,227.5 258.1,225.9 260.0,224.3 261.9,222.7 263.9,221.1 265.8,219.5 267.7,217.8 269.7,216.1 271.6,214.4 273.5,212.7 275.5,211.0 277.4,209.2 279.3,207.4 281.3,205.6 283.2,203.8 285.1,201.9 287.1,200.0 289.0,198.1 290.9,196.2 292.9,194.2 294.8,192.3 296.7,190.3 298.7,188.3 300.6,186.2 302.5,184.2 304.5,182.1 306.4,180.0 308.3,177.9 310.3,175.7 312.2,173.6 314.1,171.4 316.1,169.2 318.0,166.9 319.9,164.7 321.9,162.4 323.8,160.1 325.7,157.8 327.7,155.4 329.6,153.1 331.5,150.7 333.5,148.3 335.4,145.9 337.3,143.4 339.3,140.9 341.2,138.4 343.1,135.9 345.1,133.4 347.0,130.8 348.9,128.2 350.9,125.6 352.8,123.0 354.7,120.4 356.7,117.7 358.6,115.0 360.5,112.3 362.5,109.5 364.4,106.8 366.3,104.0 368.3,101.2 370.2,98.4 372.1,95.5 374.1,92.6 376.0,89.8 377.9,86.8 379.9,83.9 381.8,80.9 383.7,78.0 385.7,75.0 387.6,71.9 389.5,68.9 391.5,65.8 393.4,62.7 395.3,59.6 397.3,56.5 399.2,53.3 401.1,50.2 403.1,47.0 405.0,43.7 406.9,40.5 408.9,37.2 410.8,33.9 412.7,30.6 414.7,27.3 416.6,23.9 418.5,20.6 420.5,17.2 422.4,13.8 424.3,10.3 426.3,6.8 428.2,3.4 430.1,2.7 432.1,2.7 434.0,2.7 435.9,2.7 437.9,2.7 439.8,2.7 441.7,2.7"/>
+<line class="sekante" clip-path="url(#feld)" x1="28.0" y1="458.7" x2="492.0" y2="-48.0"/>
+<line class="tangente" clip-path="url(#feld)" x1="28.0" y1="357.3" x2="492.0" y2="104.0"/>
+<line class="dreieck" clip-path="url(#feld)" x1="213.6" y1="256.0" x2="306.4" y2="256.0"/>
+<line class="dreieck" clip-path="url(#feld)" x1="306.4" y1="256.0" x2="306.4" y2="205.3"/>
+<text class="" x="246.1" y="272.5">1</text>
+<text class="" x="315.7" y="228.1">2</text>
+<circle class="punkt" cx="213.6" cy="256.0" r="4.5"/><text class="stark" x="223.6" y="270.0">A(1|1)</text>
+<circle class="punkt" cx="399.2" cy="53.3" r="4.5"/><text class="stark" x="321.2" y="53.3">B(3|9)</text>
+<text class="stark" x="431.7" y="78.7">Sekante k = 4</text>
+<text class="stark" x="357.4" y="195.2">Tangente k = 2</text>
+</svg>
+<p>Die rote Sekante verbindet zwei Punkte des Graphen, ihre Steigung ist der Differenzenquotient (hier 4). Die blaue Tangente berührt den Graphen nur im Punkt \(A\), ihre Steigung ist die Ableitung \(f'(1) = 2\).</p>
+<div class="merke"><span class="chip">SO ERKENNST DU DIE STEIGUNG</span>
+<ul>
+<li>Graph <b>steigt</b> an der Stelle (von links nach rechts gelesen): \(f'(x_0) &gt; 0\).</li>
+<li>Graph <b>fällt</b>: \(f'(x_0) &lt; 0\).</li>
+<li><b>Waagrechte Tangente</b> (ganz oben auf einem Hügel, ganz unten in einem Tal): \(f'(x_0) = 0\).</li>
+<li>Je <b>steiler</b> der Graph, desto größer ist \(|f'(x_0)|\).</li>
+</ul></div>
+<div class="panel"><h3>Steigung ablesen mit dem Steigungsdreieck</h3>
+<ol><li>Tangente an der Stelle möglichst genau einzeichnen.</li>
+<li>Von einem Punkt der Tangente 1 Kästchen (oder 1 Einheit) nach rechts gehen.</li>
+<li>Zählen, wie viele Einheiten du nach oben (+) oder unten (−) musst, um wieder auf die Tangente zu kommen. Das ist die Steigung \(k\).</li></ol>
+<p>Im Bild: 1 nach rechts, 2 nach oben, also \(k = 2\). Gehst du \(\Delta x\) nach rechts und \(\Delta y\) nach oben, gilt \(k = \frac{\Delta y}{\Delta x}\).</p></div>
+
+</section>
+<section class="ch" id="ableitungsfunktion">
+<h2>4 · Die Ableitungsfunktion</h2>
+
+<p>Rechnet man den Differentialquotienten nicht nur bei einer Stelle, sondern allgemein bei \(x\) aus, bekommt man eine neue Funktion: die <b>Ableitungsfunktion</b> \(f'\).</p>
+<div class="panel"><p>Für \(f(x) = x^2\): \(\frac{(x + h)^2 - x^2}{h} = \frac{2xh + h^2}{h} = 2x + h \;\to\; 2x\). Also ist \(f'(x) = 2x\).</p>
+<p>Damit geht jede Stelle sofort: \(f'(1) = 2\), \(f'(3) = 6\), \(f'(-2) = -4\) (dort fällt die Parabel).</p></div>
+<p>Schneller geht es mit den Ableitungsregeln im nächsten Thema.</p>
+
+</section>
+<section class="ch" id="bewegung">
+<h2>5 · Anwendung: Weg und Geschwindigkeit</h2>
+
+<p>Beschreibt \(s(t)\) den zurückgelegten Weg nach \(t\) Sekunden, dann ist</p>
+<ul><li>der Differenzenquotient \(\frac{s(t_2) - s(t_1)}{t_2 - t_1}\) die <b>mittlere Geschwindigkeit</b>,</li>
+<li>die Ableitung \(s'(t)\) die <b>Momentangeschwindigkeit</b> (das, was der Tacho anzeigt).</li></ul>
+<div class="panel"><h3>Beispiel: Ein Stein fällt</h3><p>Näherungsweise gilt \(s(t) = 5t^2\) (in Metern). Zwischen 1 s und 3 s: \(\frac{45 - 5}{3 - 1} = 20\) m/s. Mit \(s'(t) = 10t\) ist die Geschwindigkeit genau nach 3 s: \(s'(3) = 30\) m/s.</p></div>
+
+</section>
+<section class="ch" id="fehler">
+<h2>6 · Typische Fehler</h2>
+
+<div class="achtung"><span class="chip">ACHTUNG</span><ul>
+<li>Reihenfolge vertauscht: oben \(f(b) - f(a)\), unten \(b - a\), beide Male „hinten minus vorne“.</li>
+<li>Durch die Funktionswerte statt durch die Intervalllänge dividiert.</li>
+<li>Bei \((x_0 + h)^2\) das Mittelglied vergessen: \((1 + h)^2 = 1 + 2h + h^2\), nicht \(1 + h^2\).</li>
+<li>\(h\) zu früh 0 gesetzt: Erst kürzen, dann \(h \to 0\). Sonst steht \(\frac{0}{0}\) da.</li>
+<li>Steigung beim Ablesen ohne Vorzeichen: Fällt der Graph, ist die Steigung negativ.</li>
+</ul></div>
+
+</section>
+<section class="ch" id="kurz">
+<h2>Das Wichtigste auf einen Blick</h2>
+<div class="panel"><ul><li>Differenzenquotient \(\frac{f(b) - f(a)}{b - a}\) = mittlere Änderungsrate = Sekantensteigung.</li><li>Differentialquotient \(f'(x_0) = \lim_{h \to 0} \frac{f(x_0 + h) - f(x_0)}{h}\) = momentane Änderungsrate = Tangentensteigung.</li><li>Graph steigt: \(f' &gt; 0\). Graph fällt: \(f' &lt; 0\). Waagrechte Tangente: \(f' = 0\).</li><li>Steigungsdreieck: 1 nach rechts, so viel nach oben oder unten ist die Steigung.</li><li>Weg \(s(t)\): Ableitung \(s'(t)\) ist die Momentangeschwindigkeit.</li></ul></div>
+</section>
+<p class="hinweis">Beispiel-Stoff für die Prepped-Demo (7. Klasse AHS). An deiner Schule siehst du hier den Stoff deiner Lehrkraft.</p>
+</div>
+
+</body>
+</html>

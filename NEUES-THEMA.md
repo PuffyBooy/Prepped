@@ -76,6 +76,7 @@ Ordnernamen werden zur Adresse: `inhalte/mathe/prozentrechnung/uebungen/` → `h
 | `sichtbar` | `false` = nur Admins sehen es (gut für Entwürfe). Im Admin-Bereich umschaltbar. |
 | `demo` | *(optional)* `true` = das Thema erscheint auch in der **öffentlichen** Klick-Demo auf GitHub Pages. Weglassen oder `false` = nur auf der echten Seite mit Login. |
 | `nachschlagen` | *(optional)* `true` = Nachschlage-Seite wie eine Formelsammlung, siehe unten. |
+| `nurDemo` | *(optional)* `true` = das Thema sehen **nur** Besucher:innen der Demo (`/demo`). Für alle anderen (Schüler:innen, Lehrkräfte, Admin, Suche, Tutor) gibt es das Thema nicht; ein Fach mit nur solchen Themen taucht außerhalb der Demo gar nicht auf. Die Demo nimmt solche Themen bevorzugt. Beispiel: `inhalte/mathematik/`. |
 
 ## 5. `meta.json` in jedem Bereich-Ordner
 
