@@ -441,6 +441,18 @@ export const SCHALTER = {
     vorgabe: "tester",
     gruppe: "neu",
   },
+  ratgeber_karten: {
+    name: "Lern-Tipps aus dem Ratgeber auf der Lernseite",
+    beschreibung: "Unten auf Lernseiten aus dem Baukasten ein ruhiger Bereich „Tipps zum Lernen“ mit 2–3 kleinen Karten aus dem Ratgeber (Titel, ein Satz, Lesezeit, Link zum Artikel). Auswahl ohne KI nach nächster Prüfung zum Thema, Fach und Art der Seite (lib/ratgeber/passend.ts), in der Sprache der Person. Ausblenden merkt sich der Browser 30 Tage.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
+  seite_ruhiger: {
+    name: "Ruhigere Lernseite",
+    beschreibung: "Weniger Doppeltes auf Lernseiten aus dem Baukasten: am breiten Schirm keine Karte „Gleich üben“ rechts (dieselben Links stehen als Reiter oben; unter dem Inhalt am Handy und Tablet bleibt sie), keine Tutor-Karte (der Tutor-Knopf bleibt), ohne rechte Spalte eine ruhige Lesespalte; kein Chip „N Abschnitte“ neben der Prep-Liste; am Handy „Seite nachbessern“ in der Leiste nur als Stift (überdeckte sonst den Weg).",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
   // ---- Ältere, fertige Funktionen (Vorgabe „fertig“): stehen hier, damit man sie im Notfall abschalten kann. ----
   // Was zu welchem Schalter gehört (Seiten, Server-Funktionen, Links): lib/funktion-pfade.ts und lib/funktion-pflicht.ts.
   pruefungen: {

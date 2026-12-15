@@ -106,7 +106,7 @@ export default function SeitenKopf({ fach, kicker, titel, vorspann, frist, schlu
         {vorspann && <p className="vorspann">{vorspann}</p>}
         <div className="meta">
           {minuten && <span className="chip"><Ikon name="uhr" groesse={15} /> {t.minuten(minuten)}</span>}
-          {punkte.length > 0 && <span className="chip"><Ikon name="haken" groesse={15} /> {t.abschnitte(punkte.length)}</span>}
+          {punkte.length > 0 && <span className="chip chip-abschnitte"><Ikon name="haken" groesse={15} /> {t.abschnitte(punkte.length)}</span>}
           {frist && <span className="chip frist"><Ikon name="kalender" groesse={15} /> {frist}</span>}
         </div>
       </div>
