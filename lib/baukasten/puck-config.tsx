@@ -5,6 +5,7 @@ import type { ComponentConfig, Config, CustomField, Field, Fields, SlotComponent
 import TextEditor from "@/components/baukasten/TextEditor";
 import BildSuche from "@/components/baukasten/BildSuche";
 import { AntippStellenAusPuck } from "@/components/baukasten/AntippStellenFeld";
+import { UnklarAbzeichen } from "@/components/baukasten/unklar-kontext";
 import { BlockAnzeige, type MaterialInfo } from "@/components/bloecke/BloeckeAnzeige";
 import { LayoutAbschnitt, LayoutAufklappen, LayoutRaster, LayoutSpalten, LayoutTabs } from "@/components/bloecke/Layouts";
 import { BLOCK_TYPEN, FAECHER_TYPEN, PHYSIK_TYPEN, SIMULATION_TYPEN, KASTEN_ARTEN, KASTEN_NAME, KETTEN_ARTEN, KETTEN_NAME, LAYOUT_TYPEN, leererBlock, MATHE_TYPEN, SCHEMA_FORMEN, SCHEMA_NAME, type Block, type BlockTyp, MOLEKUEL_TYPEN, REAKTION_TYPEN, CODE_TYPEN, BEGRIFFSNETZ_TYPEN, KARTE_TYPEN, BILDER_TYPEN, type AntippStelle } from "@/lib/bloecke";
@@ -851,6 +852,8 @@ function inhaltsKomponente(typ: BlockTyp, materialien: Record<number, MaterialIn
               ⚠ Alt-Text fehlt (Pflicht): {fehlt.join("; ")}
             </p>
           )}
+          {/* Schalter unklar_markieren: „3× unklar“ (nur im Baukasten, components/baukasten/unklar-kontext.tsx) */}
+          {(props.puck as { isEditing?: boolean } | undefined)?.isEditing && <UnklarAbzeichen blockId={b.id} />}
           {typ === "code" && code ? <CodeBaustein b={b as CodeBlock} /> : <BlockAnzeige b={b} materialien={materialien} />}
         </>
       );

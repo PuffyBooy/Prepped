@@ -59,6 +59,7 @@ import { NaechsterSchrittRahmen } from "@/components/ueben/NaechsterSchritt";
 import { naechsterSchrittDaten } from "@/lib/naechster-schritt-server";
 import { FehlerSerie, FokusLeiste, FokusSitzung } from "@/components/ueben/FokusSitzung";
 import { kiSperre } from "@/lib/eltern";
+import { unklarMarkiert } from "@/lib/unklar";
 import { kiFuerSchuleErlaubt } from "@/lib/schul-verwaltung";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { reiterTitel, TEXTE as SEITE_TEXTE } from "@/components/seite/texte";
@@ -210,6 +211,10 @@ export default async function BereichSeite({ params, searchParams }: Props) {
   const tafel = seite && !challenge && (await schalterAn("tafel_modus", nutzer)) ? { beta: await istBeta("tafel_modus") } : null;
   // Schalter ganzes_beispiel: Knopf „Ganzes Beispiel durchrechnen“ am Ende des Inhalts (nur wenn die Person die KI darf; nicht in einer Challenge)
   const ganzesBeispiel = seite && !challenge ? await ganzesBeispielDaten(nutzer) : null;
+  // Schalter unklar_markieren: „Unklar?“ unter Bausteinen (nur echte Lernseite, nicht „Ansehen als“/Demo/Challenge) – mit
+  // den Bausteinen, die die Person schon markiert hat (lib/unklar.ts)
+  const unklar =
+    seite && !challenge && !nutzer.ansichtVon && !nutzer.demo && (await schalterAn("unklar_markieren", nutzer)) ? { seiteId: seite.id, markiert: await unklarMarkiert(nutzer.id, seite.id) } : null;
   // ?chat=12: gespeichertes Gespräch gleich öffnen (von „Meine Tutor-Chats“)
   const startChat = Number.parseInt(sp.chat ?? "", 10) || null;
   const hoerSichtbar = Boolean(hoer?.datei) || (stimmeBereit && lehrkraft);
@@ -261,7 +266,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
         <CodeAn an={codeAn}>
         <KarteNetzAn karte={karteAn} begriffsnetz={begriffsnetzAn}>
         <BilderBausteineAn antippen={bildAntippenAn} quiz={bilderQuizAn}>
-        <LernenInteraktiv an={lernen.an} tutor={lernen.ki ? { fach: fach.slug, thema: thema.titel } : null}>
+        <LernenInteraktiv an={lernen.an} tutor={lernen.ki ? { fach: fach.slug, thema: thema.titel } : null} unklar={unklar} ganzesBeispiel={Boolean(ganzesBeispiel)}>
         {tafel && <TafelModus bloecke={seite.bloecke} materialien={materialien} titel={bereich.titel} beta={tafel.beta} />}
         <div className="bk-scroll">
           <div className="lern-seite">

@@ -1100,6 +1100,24 @@ tbody tr:hover { background: color-mix(in srgb, var(--accent-soft) 35%, transpar
 .bk-anders-menue button { all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; display: flex; align-items: center; padding: 8px 12px; border-radius: 8px; font-size: 15px; color: var(--ink); }
 .bk-anders-menue button:hover, .bk-anders-menue button:focus-visible { background: var(--paper); }
 .bk-anders-menue button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* Schalter unklar_markieren: „Unklar?“ statt „Erklär's mir anders“ – noch ruhiger, am Desktop erst beim Zeigen deutlich */
+.bk-unklar-knopf { opacity: 0.75; }
+.bk-unklar-knopf[data-markiert="ja"] { opacity: 1; color: var(--ink); }
+.bk-unklar-knopf[data-markiert="ja"] svg { color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 1px; }
+@media (hover: hover) and (pointer: fine) {
+  .bk-unklar-knopf { opacity: 0.3; }
+  .bk-unklar-knopf[data-markiert="ja"] { opacity: 0.8; }
+  .bk-unklar:hover .bk-unklar-knopf, .bk-unklar:focus-within .bk-unklar-knopf, .bk-unklar-knopf[aria-expanded="true"] { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) { .bk-unklar-knopf { transition: opacity 0.15s ease; } }
+.bk-unklar-menue { width: min(280px, 86vw); gap: 2px; }
+.bk-unklar-kopf { display: grid; gap: 2px; padding: 6px 10px 8px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.bk-unklar-kopf p { margin: 0; font-size: 14px; color: var(--ink); }
+.bk-unklar-kopf p:empty { display: none; }
+.bk-anders-menue .bk-unklar-rueck { justify-self: start; min-height: 36px; padding: 4px 0; font-size: 13px; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
+.bk-anders-menue .bk-unklar-rueck:hover { background: none; color: var(--ink); }
+.bk-unklar-gruppe { display: grid; }
+.bk-anders-menue .bk-unklar-beispiel { gap: 6px; }
 @container bk-seite (max-width: 640px) {
   .bk-spalten-2, .bk-spalten-3 { grid-template-columns: minmax(0, 1fr); }
 }

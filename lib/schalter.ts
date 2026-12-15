@@ -205,6 +205,12 @@ export const SCHALTER = {
     vorgabe: "tester",
     gruppe: "neu",
   },
+  unklar_markieren: {
+    name: "„Unklar?“ markieren",
+    beschreibung: "Ersetzt den Knopf „Erklär's mir anders“ unter Bausteinen der Lernseite durch einen kleinen Knopf „Unklar?“ – für alle (auch ohne KI): Ein Klick markiert die Stelle (einmal pro Person, rückgängig machbar), mit KI gibt es danach die Arten von „Anders erklären“. Bearbeiter:innen der Seite sehen im Baukasten „3× unklar“ (ohne Namen), können es auf „Erledigt“ setzen und den Baustein besser erklären lassen. Markierungen werden nach 12 Monaten gelöscht.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
   baukasten_modi: {
     name: "Baukasten Einfach/Profi und Plus-Abzeichen",
     beschreibung: "Umschalter im Baukasten: Einfach (wenige Bausteine, große Knöpfe, KI-Knopf „Mach daraus eine Lernseite“) oder Profi (alles); Schüler:innen starten in Einfach, Lehrkräfte in Profi, die Wahl wird gemerkt. Dazu Abzeichen „Plus · gerade gratis“ an späteren Plus-Funktionen und der KI-Zähler „heute noch X von Y“.",

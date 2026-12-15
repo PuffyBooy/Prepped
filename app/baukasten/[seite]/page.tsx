@@ -12,6 +12,7 @@ import { physikSchalter } from "@/lib/physik-schalter";
 import { kiZaehler, modusBeimOeffnen, plusPhase } from "@/lib/baukasten-modus";
 import { nutzerPflicht } from "@/lib/session";
 import { seiteRohLesen, versionenLesen } from "@/lib/stoff";
+import { unklarZaehlen } from "@/lib/unklar";
 import { datumMitZeit } from "@/lib/zeit";
 import SeitenTour from "@/components/SeitenTour";
 import { hinweisOffen, startStand } from "@/lib/start";
@@ -93,6 +94,8 @@ export default async function BaukastenSeite({ params }: Props) {
     ...Object.values(extra).map((m) => [m.id, m] as const),
   ]);
   const freieBilder = await schalterAn("freie_bilder", ich);
+  // Schalter unklar_markieren: „3× unklar“ an Bausteinen (Anzahl verschiedener Personen, ohne Namen – lib/unklar.ts)
+  const unklar = (await schalterAn("unklar_markieren", ich)) ? await unklarZaehlen(s.id) : null;
 
   // Mini-Tour beim ersten Öffnen (neue Lehrkräfte) – erst nach der Einführung auf der Startseite, nie gleichzeitig
   const tour = zugang.art !== "gruppe" && (await hinweisOffen(ich, "baukasten")) && !(await startStand(ich.id)).tourOffen;
@@ -121,6 +124,7 @@ export default async function BaukastenSeite({ params }: Props) {
       bilderQuiz={bilderQuiz}
       freieBilder={freieBilder}
       modi={modi}
+      unklar={unklar}
     />
     {tour && <SeitenTour id="baukasten" />}
     </>
