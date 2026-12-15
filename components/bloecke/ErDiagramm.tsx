@@ -409,6 +409,19 @@ function Rueckmeldung({ p }: { p: Pruefung }) {
   const { vergleich: v, fehler } = p;
   const ok = v.tabellen.filter((x) => x.status === "ok").length;
   const alleOk = v.alleOk && !fehler;
+  // ein Fehler im Skript rollt alles zurück (eine Anfrage = eine Transaktion): dann keine Liste „fehlt, fehlt, fehlt“
+  const nichts = !!fehler && v.tabellen.every((x) => x.status === "fehlt") && !v.zusaetzlich.length;
+  if (nichts)
+    return (
+      <div className="er-ergebnis">
+        <p className="er-schlecht" data-er="sqlfehler">
+          {t.sqlFehler(fehler.text, fehler.zeile)}
+        </p>
+        <p className="er-leise" data-er="ergebnis">
+          {t.sqlFehlerNichts}
+        </p>
+      </div>
+    );
   return (
     <div className="er-ergebnis">
       <b className={alleOk ? "er-gut" : undefined} data-er="ergebnis">
