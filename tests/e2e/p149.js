@@ -62,7 +62,7 @@ function aufraeumen() {
     delete from stoff_thema where fach = 'biologie' and slug = 'p149-gruppe';
     delete from klasse where name = 'p149-Lerngruppe';
     delete from "user" where username like 'p149.%';
-    delete from funktion_schalter where schluessel = 'lernen_interaktiv';
+    insert into funktion_schalter (schluessel, stufe) values ('lernen_interaktiv', 'tester') on conflict (schluessel) do update set stufe = 'tester', schule_id = null;
     delete from rate_limit; delete from login_fehlversuch`);
 }
 
