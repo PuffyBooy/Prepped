@@ -10,6 +10,7 @@ import { sozialSichtbar } from "@/lib/sozial-login";
 import { istSchulInstallation } from "@/lib/schul-installation";
 import { installationsSchule } from "@/lib/schulen";
 import { spracheAktuell } from "@/lib/sprache-server";
+import { schalterStufe } from "@/lib/schalter";
 import { TEXTE } from "./texte";
 
 // nicht in Suchmaschinen, aber Links von hier dürfen verfolgt werden
@@ -28,6 +29,9 @@ export default async function RegistrierenSeite() {
   // Etappe 9: neues Konto mit Google/Apple nur, wenn Registrieren ohne Code offen ist (lib/auth.ts prüft es nochmal)
   const anbieter = offen ? await sozialSichtbar() : [];
   const t = TEXTE[await spracheAktuell()];
+  // Schalter „schulform“: ohne Schule einmal nach der Schulform fragen (bei „Nur Tester“ auch – neue Konten sind noch
+  // keine Tester; gemerkt wird nur die Wahl, vorsortiert wird erst, wenn der Schalter für die Person an ist)
+  const schulformFrage = !istSchulInstallation() && (await schalterStufe("schulform")) !== "aus";
   return (
     <AuthRahmen
       liste={[{ text: t.liste[0], stand: "jetzt" }, { text: t.liste[1] }, { text: t.liste[2] }]}
@@ -38,7 +42,7 @@ export default async function RegistrierenSeite() {
         </>
       }
     >
-      <RegistrierenFormular codeNoetig={!offen} festeSchule={istSchulInstallation() ? ((await installationsSchule())?.name ?? "") : undefined} />
+      <RegistrierenFormular codeNoetig={!offen} schulformFrage={schulformFrage} festeSchule={istSchulInstallation() ? ((await installationsSchule())?.name ?? "") : undefined} />
       {anbieter.length > 0 && (
         <div className="stapel" style={{ gap: 10, marginTop: 16 }}>
           <div className="auth-oder">{t.oderSchneller}</div>

@@ -109,6 +109,7 @@ export async function meineDatenSammeln(userId: string) {
       lernenZeigen: user.lernenZeigen,
       klassenPulsAus: user.klassenPulsAus,
       baukastenModus: user.baukastenModus,
+      schulform: user.schulform,
       tester: user.tester,
       zweiFaktorAktiv: user.twoFactorEnabled,
       hauptSchule: schule.name,

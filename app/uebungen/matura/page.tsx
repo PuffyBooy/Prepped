@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { budgetStand } from "@/lib/ki-bau";
-import { MATURA_FAECHER, MATURA_LINK } from "@/lib/matura";
+import { MATURA_FAECHER, MATURA_LINK, maturaReihenfolge } from "@/lib/matura";
+import { schulformFuer } from "@/lib/schulform-server";
 import { nutzerPflicht } from "@/lib/session";
 import MaturaFormular from "./MaturaFormular";
 import PlusAbzeichen from "@/components/PlusAbzeichen";
@@ -24,7 +25,7 @@ export default async function MaturaSeite() {
   const ich = await nutzerPflicht();
   const sprache = await spracheAktuell();
   const t = TEXTE[sprache];
-  const [budget, plus, pmAn] = await Promise.all([budgetStand(ich), plusAnzeige(ich), funktionAn("probe_matura")]);
+  const [budget, plus, pmAn, schulform] = await Promise.all([budgetStand(ich), plusAnzeige(ich), funktionAn("probe_matura"), schulformFuer(ich)]);
   const gesperrt = ich.demo ? t.demo : ich.ansichtVon ? t.ansicht : !budget.aktiv ? meldung(budget.grund, sprache) : null;
   const links = (
     <>
@@ -112,7 +113,7 @@ export default async function MaturaSeite() {
       ) : (
         <PlusSperre funktion="matura" erlaubt={plus.frei.matura} titel={plus.titel}>
         <MaturaFormular
-          faecher={MATURA_FAECHER.map((f) => maturaFachIn({
+          faecher={maturaReihenfolge(MATURA_FAECHER, schulform).map((f) => maturaFachIn({
             id: f.id,
             name: f.name,
             kurz: f.kurz,

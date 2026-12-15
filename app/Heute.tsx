@@ -27,6 +27,7 @@ import { fehlerOffen, gruss, jetztMs, startStand, zuletztGelernt } from "@/lib/s
 import { setsLesen } from "@/lib/uebungen";
 import { datumKurz } from "@/lib/zeit";
 import { inhaltOptionen } from "@/lib/zugang";
+import { schulformFuer } from "@/lib/schulform-server";
 import TageszielRing from "@/components/TageszielRing";
 import ErsteSchritte from "@/components/ErsteSchritte";
 import { ersteSchritteStand } from "@/lib/erste-schritte";
@@ -247,6 +248,12 @@ async function FuerSchueler({ ich, oben, app, sprache, tour }: { ich: AktuellerN
     naechste ? t.vorschlag.pruefung(naechste.titel || artIn(naechste.art, sprache), naechste.fachName) : null,
     zuletzt[0] ? t.vorschlag.erklaer(zuletzt[0].thema.titel) : null,
   ].filter((x): x is string => Boolean(x));
+  // Schulform (lib/schulform.ts): höchstens ein Vorschlag dazu und nur, wenn noch Platz ist – die Seite soll ruhig bleiben
+  if (vorschlaege.length < 2) {
+    const schulform = await schulformFuer(ich);
+    const extra = schulform === "htl" || schulform === "hak" ? t.vorschlag.programmieren : schulform === "ahs" ? t.vorschlag.matura : null;
+    if (extra) vorschlaege.push(extra);
+  }
 
   return (
     <main className="seite seite-breit heute heute-schueler">

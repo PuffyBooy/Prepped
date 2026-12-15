@@ -7,6 +7,10 @@ import CodeEinloesen from "../CodeEinloesen";
 import EinladeLink from "../EinladeLink";
 import KontoSymbol from "../KontoSymbol";
 import MeineSchulen from "../MeineSchulen";
+import SchulformWahl from "../SchulformWahl";
+import { istBeta, schalterAn } from "@/lib/schalter";
+import { schulformStand } from "@/lib/schulform-server";
+import "../../heute-dran.css";
 import { kontoKlassen, kontoNutzer, kontoSchulen } from "../konto-daten";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -20,6 +24,8 @@ export default async function SchulSeite() {
   const l = TEXTE[sprache].lehrkraft;
   const [schulen, klassen] = await Promise.all([kontoSchulen(nutzer.id), kontoKlassen(nutzer)]);
   const lehrkraft = nutzer.rolle !== "mitglied";
+  // Schalter „schulform“ (lib/schulform.ts): nicht in der Demo
+  const schulform = !nutzer.demo && (await schalterAn("schulform", nutzer)) ? await schulformStand(nutzer.id) : null;
   return (
     <div className="konto-seite">
       {nutzer.ansichtVon && <NurAnsehenHinweis benutzername={nutzer.benutzername} />}
@@ -37,6 +43,9 @@ export default async function SchulSeite() {
           mailDomains: m.schule.mailDomains,
         }))}
       />
+      {schulform && (
+        <SchulformWahl gewaehlt={schulform.gewaehlt} ausSchule={schulform.ausSchule} beta={await istBeta("schulform")} nurAnsehen={Boolean(nutzer.ansichtVon)} />
+      )}
       <section className="konto-karte" id="klassen">
         <h2>{lehrkraft ? l.klassenTitel : t.klassenTitel}</h2>
         {klassen.length === 0 ? (

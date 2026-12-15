@@ -441,6 +441,12 @@ export const SCHALTER = {
     vorgabe: "tester",
     gruppe: "neu",
   },
+  schulform: {
+    name: "Nach Schulform vorsortieren",
+    beschreibung: "Prepped sortiert je nach Schulform vor, nimmt aber nichts weg: an HTL/HAK Informatik-Fächer und Programmieraufgaben zuerst (die KI baut in Informatik eher Code-Aufgaben ein), an der AHS die Matura zuerst, an der Mittelschule die Matura nach hinten; ohne Schulform alles wie bisher. Die Schulform kommt aus der Hauptschule; ohne Schule fragt die Registrierung einmal danach („weiß nicht“ geht auch), ändern unter Mein Konto → Schule.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
   // ---- Ältere, fertige Funktionen (Vorgabe „fertig“): stehen hier, damit man sie im Notfall abschalten kann. ----
   // Was zu welchem Schalter gehört (Seiten, Server-Funktionen, Links): lib/funktion-pfade.ts und lib/funktion-pflicht.ts.
   pruefungen: {

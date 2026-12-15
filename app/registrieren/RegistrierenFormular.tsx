@@ -3,7 +3,8 @@ import Link from "next/link";
 import { startTransition, useActionState, useRef, useState } from "react";
 import { benutzernameFrei, type NamePruefungLive, type NameStand, registrieren, type RegistrierenStatus } from "./aktionen";
 import { useBotSchutz } from "@/lib/browser/botschutz";
-import SchulWahl from "@/components/SchulWahl";
+import SchulWahl, { type SchulVorschlag } from "@/components/SchulWahl";
+import { SCHULFORM_NAME, SCHULFORMEN } from "@/lib/schulform";
 import { nutzungEreignis, nutzungStoppen, REGISTRIERUNG_NEU } from "@/lib/browser/nutzung";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
@@ -21,14 +22,17 @@ const SCHRITT1 = ["vorname", "nachname", "benutzername", "email", "passwort"];
  * (Name der Schule; leer, wenn sie noch nicht angelegt ist).
  * `lehrkraft`: der Einladungslink macht die Person zur Lehrkraft – dann ohne „Bist du mindestens 14?“ (sonst Pflicht,
  * der Server prüft es auch: app/registrieren/aktionen.ts).
+ * `schulformFrage` (Schalter „schulform“): solange keine Schule gewählt ist, freiwillig die Schulform (Vorsortieren).
  */
 export default function RegistrierenFormular({
   einladung,
   codeNoetig = true,
   festeSchule,
   lehrkraft = false,
-}: { einladung?: string; codeNoetig?: boolean; festeSchule?: string; lehrkraft?: boolean } = {}) {
-  const t = TEXTE[useSprache()];
+  schulformFrage = false,
+}: { einladung?: string; codeNoetig?: boolean; festeSchule?: string; lehrkraft?: boolean; schulformFrage?: boolean } = {}) {
+  const sprache = useSprache();
+  const t = TEXTE[sprache];
   const m = useMeldung();
   const botLoesung = useBotSchutz();
   const formRef = useRef<HTMLFormElement>(null);
@@ -39,6 +43,8 @@ export default function RegistrierenFormular({
   const [nameFeld, setNameFeld] = useState("");
   // Etappe 4: „Bist du mindestens 14?“ – Pflicht (fast alles in Prepped ist KI; unter 14 braucht sie das OK der Eltern)
   const [mind14, setMind14] = useState<"" | "ja" | "nein">("");
+  // gewählte Schule – mit Schule kommt die Schulform automatisch, die Frage verschwindet
+  const [schulWahl, setSchulWahl] = useState<SchulVorschlag | null>(null);
   const uhr = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // vor dem Absenden die Bot-Schutz-Aufgabe lösen (meist schon fertig) und mitschicken – geprüft wird am Server
@@ -288,9 +294,25 @@ export default function RegistrierenFormular({
               <label htmlFor="schulSuche">
                 {t.deineSchule} <span className="leise klein">{t.optional}</span>
               </label>
-              <SchulWahl id="schulSuche" name="schuleId" ohneSchule />
+              <SchulWahl id="schulSuche" name="schuleId" ohneSchule onWahl={setSchulWahl} />
               <span className="hilfe">{t.schuleHilfe}</span>
             </div>
+            {schulformFrage && !schulWahl && (
+              <div className="feld" data-test="reg-schulform">
+                <label htmlFor="schulform">
+                  {t.schulformLabel} <span className="leise klein">{t.optional}</span>
+                </label>
+                <select className="eingabe" id="schulform" name="schulform" defaultValue="">
+                  <option value="">{t.schulformWeissNicht}</option>
+                  {SCHULFORMEN.map((f) => (
+                    <option key={f} value={f}>
+                      {SCHULFORM_NAME[sprache][f]}
+                    </option>
+                  ))}
+                </select>
+                <span className="hilfe">{t.schulformHilfe}</span>
+              </div>
+            )}
             <div className="feld">
               <label htmlFor="schulCode">
                 {t.schulCode} <span className="leise klein">{t.fallsCode}</span>

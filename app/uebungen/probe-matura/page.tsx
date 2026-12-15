@@ -7,7 +7,8 @@ import PlusSperre from "@/components/PlusSperre";
 import { funktionAn } from "@/lib/funktion-pflicht";
 import { plusAnzeige } from "@/lib/plaene";
 import { pmAufgaben, pmFaecher, pmKiSperre, pmListe, pmMax, pmMinuten, type PmErgebnisGanz } from "@/lib/probe-matura";
-import { maturaFach } from "@/lib/matura";
+import { maturaFach, maturaReihenfolge } from "@/lib/matura";
+import { schulformFuer } from "@/lib/schulform-server";
 import { nutzerPflicht } from "@/lib/session";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { meldung } from "@/lib/texte/meldungen";
@@ -26,11 +27,11 @@ export default async function ProbeMaturaStart({ searchParams }: Props) {
   const ich = await nutzerPflicht();
   const sprache = await spracheAktuell();
   const t = TEXTE[sprache];
-  const [plus, liste, sperre, trainingAn] = await Promise.all([plusAnzeige(ich), ich.ansichtVon ? Promise.resolve([]) : pmListe(ich.id), ich.demo || ich.ansichtVon ? Promise.resolve(null) : pmKiSperre(ich), funktionAn("matura")]);
+  const [plus, liste, sperre, trainingAn, schulform] = await Promise.all([plusAnzeige(ich), ich.ansichtVon ? Promise.resolve([]) : pmListe(ich.id), ich.demo || ich.ansichtVon ? Promise.resolve(null) : pmKiSperre(ich), funktionAn("matura"), schulformFuer(ich)]);
   const gesperrt = ich.demo ? t.demo : ich.ansichtVon ? t.ansicht : sperre ? meldung(sperre, sprache) : null;
   const q = await searchParams;
   const pz = (x: number) => (Number.isInteger(x) ? String(x) : zahl(x, sprache, 1));
-  const faecher = pmFaecher().map(({ fach, b }) => ({
+  const faecher = maturaReihenfolge(pmFaecher().map((x) => ({ ...x, id: x.fach.id })), schulform).map(({ fach, b }) => ({
     id: fach.id,
     name: fach.name,
     kurz: fach.kurz,
@@ -74,7 +75,7 @@ export default async function ProbeMaturaStart({ searchParams }: Props) {
         </p>
       ) : (
         <PlusSperre funktion="matura" erlaubt={plus.frei.matura} titel={plus.titel}>
-          <StartFormular faecher={faecher} start={faecher.some((f) => f.id === q.fach) ? q.fach! : "mathematik-ahs"} />
+          <StartFormular faecher={faecher} start={faecher.some((f) => f.id === q.fach) ? q.fach! : (faecher[0]?.id ?? "mathematik-ahs")} />
         </PlusSperre>
       )}
 

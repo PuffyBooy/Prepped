@@ -118,6 +118,11 @@ export const user = pgTable("user", {
   klassenPulsAus: boolean("klassen_puls_aus").notNull().default(false),
   /** Etappe 15 (Schalter baukasten_modi): Baukasten „einfach“ oder „profi“; null = Vorgabe (Lehrkraft/Admin Profi, sonst Einfach) */
   baukastenModus: text("baukasten_modus"),
+  /**
+   * Schalter „schulform“ (lib/schulform.ts): selbst gewählte Schulform (ahs, htl, hak, bhs, ms, andere); null = keine Wahl –
+   * dann gilt die Schulform der Hauptschule, ohne Schule ist alles neutral. Prepped sortiert danach nur vor.
+   */
+  schulform: text("schulform"),
   /** Mehrsprachigkeit Etappe 2 (lib/sprache.ts): Sprache der App und der Mails, "de" oder "en" */
   sprache: text("sprache").notNull().default("de"),
   /** Etappe 5 (Schalter einladungslinks): persönlicher Einladungscode für /e/<code> (wird beim ersten Anzeigen erzeugt) */

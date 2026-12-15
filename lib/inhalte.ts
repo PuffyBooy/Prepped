@@ -6,6 +6,8 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { themaSichtbarkeit } from "@/lib/db/schema";
 import { dbStoffLaden, type DbSeiteKurz, type DbThema } from "@/lib/stoff";
+import { fachTypLesen } from "@/lib/fach-typ-speicher";
+import { technikZuerst, vorneZuerst, type Schulform } from "@/lib/schulform";
 
 /**
  * Liest die Lerninhalte aus dem Ordner inhalte/. Drei Ebenen:
@@ -141,6 +143,8 @@ type Optionen = {
   kursIds?: Set<number> | null;
   /** auch Fächer ohne Themen (für den Admin, z. B. gerade angelegte Fächer) */
   auchLeere?: boolean;
+  /** Schulform der Person (lib/schulform.ts): sortiert nur vor, z. B. Informatik-Fächer zuerst an HTL/HAK */
+  schulform?: Schulform | null;
 };
 
 /**
@@ -352,9 +356,15 @@ async function alleFachSlugs() {
 export async function faecherLesen(optionen: Optionen = {}): Promise<(Fach & { themen: Thema[] })[]> {
   const slugs = await alleFachSlugs();
   const faecher = await Promise.all(slugs.map(async (slug) => ({ ...(await fachAusOrdner(slug)), themen: await themenLesen(slug, optionen) })));
-  return faecher
+  const sortiert = faecher
     .filter((f) => f.themen.length > 0 || optionen.auchLeere)
     .sort((a, b) => a.reihenfolge - b.reihenfolge || a.name.localeCompare(b.name, "de"));
+  if (!technikZuerst(optionen.schulform)) return sortiert;
+  // HTL/HAK: Informatik-Fächer nach vorn (stabil, es fällt nichts weg)
+  const informatik = new Set(
+    (await Promise.all(sortiert.map(async (f) => ((await fachTypLesen(f)).typ === "informatik" ? f.slug : null)))).filter((s): s is string => s !== null),
+  );
+  return vorneZuerst(sortiert, (f) => informatik.has(f.slug));
 }
 
 export async function fachLesen(slug: string): Promise<Fach | null> {

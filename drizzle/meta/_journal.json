@@ -554,6 +554,13 @@
       "when": 1797283522325,
       "tag": "0078_dranbleiben_woche",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1797283722325,
+      "tag": "0080_schulform",
+      "breakpoints": true
     }
   ]
 }

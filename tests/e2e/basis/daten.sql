@@ -2593,6 +2593,10 @@ ON CONFLICT (schluessel) DO NOTHING;
 -- setzen mind14 selbst auf null und danach zurück.
 UPDATE public."user" SET mind14 = true WHERE role = 'mitglied' AND demo_welt IS NULL AND username IN ('schueler.a', 'schueler.c') AND mind14 IS NULL;
 
+-- Schalter „schulform“ (lib/schulform.ts) in der Test-Welt aus: er sortiert Fächer, Matura und Übungen für Tester je
+-- nach Schulform der Hauptschule um – die älteren Tests erwarten die bisherige Reihenfolge. p211 schaltet ihn selbst an.
+INSERT INTO public.funktion_schalter (schluessel, stufe) VALUES ('schulform', 'aus') ON CONFLICT (schluessel) DO NOTHING;
+
 --
 -- PostgreSQL database dump complete
 --

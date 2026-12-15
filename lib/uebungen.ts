@@ -22,6 +22,8 @@ import { FEHLERARTEN, fehlerartErkennen, istFehlerart, type Fehlerart } from "@/
 import { maturaAusFokus, maturaFach, maturaFokus, maturaTitel, type MaturaWahl } from "@/lib/matura";
 import { kiKostenMelden } from "@/lib/nutzung-server";
 import { fehlerFuerTraining, istTrainingFokus, WIEDER_VON_VORNE } from "@/lib/fehler-training";
+import { schulformKiZeile } from "@/lib/schulform";
+import { schulformFuer } from "@/lib/schulform-server";
 
 /** Was man sich bauen lassen kann (Reihenfolge = Anzeige im Formular) */
 export const SET_ARTEN: { typ: BlockTyp; name: string }[] = [
@@ -176,6 +178,8 @@ export async function maturaSetAnlegen(ich: AktuellerNutzer, w: MaturaWahl) {
 
 /** KI baut das Set (oder ergänzt es mit „mehr“). Läuft im Hintergrund (after) im Namen der Person. */
 export async function setBauen(ich: AktuellerNutzer, id: number, mehr = false) {
+  // Schulform (Schalter „schulform“) vor alsNutzer lesen: ein Fehler dort soll die Transaktion nicht abbrechen
+  const schulform = await schulformFuer(ich);
   return alsNutzer({ id: ich.id, rolle: ich.rolle }, async () => {
     const set = await setLesen(ich.id, id);
     if (!set) return;
@@ -242,6 +246,8 @@ export async function setBauen(ich: AktuellerNutzer, id: number, mehr = false) {
         zf ? "" : matura ? "Schwierigkeit: wie bei der echten Matura, von leichteren zu schwereren Aufgaben." : `Schwierigkeit: ${SCHWIERIGKEITEN[set.schwierigkeit as Schwierigkeit] ?? "gemischt"}.`,
         zf ? "" : `Anzahl: etwa ${mehr ? Math.min(20, set.anzahl) : set.anzahl} Aufgaben insgesamt.`,
         set.pruefungId ? `Das Set dient zur Vorbereitung auf die Prüfung „${datenAttribut(set.titel.split(":")[0])}“ – so üben, wie es dort drankommen kann.` : "",
+        // Schulform: Beispiele und Bezüge passend wählen (bei Matura-Training keine „keine Matura“-Zeile der Mittelschule)
+        matura && schulform === "ms" ? "" : schulformKiZeile(schulform),
         mehr ? `Das Set gibt es schon. Erstelle NEUE Aufgaben, die sich nicht wiederholen. Bisherige Aufgaben:\n<bisher>\n${datenText(bloeckeZuText(set.bloecke)).slice(0, 15_000)}\n</bisher>` : "",
       ]
         .filter(Boolean)
