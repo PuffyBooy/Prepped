@@ -1,7 +1,7 @@
 import "server-only";
-import { eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { user } from "@/lib/db/schema";
+import { stoffSeite, stoffThema, themaInfo, user } from "@/lib/db/schema";
 import { kiSperreStreng } from "@/lib/eltern";
 import { schalterAn } from "@/lib/schalter";
 import { selbstBauenAn } from "@/lib/selbst-bauen";
@@ -73,3 +73,41 @@ export async function standMerken(userId: string, eintrag: string) {
 }
 
 export const bauEintrag = (id: number) => `${ES_BAU}${id}`;
+
+/**
+ * Wohin „Lernseite öffnen“ führt (PA-004): die echte Lernseite (/fach/thema/seite), sobald Thema und Seite sichtbar sind
+ * (Selbst bauen gibt sie gleich frei) – sonst die Vorschau unter /hochladen (auch Entwürfe, nur für die Person selbst).
+ */
+export async function seitenHref(seiteId: number): Promise<string> {
+  const [z] = await db
+    .select({ slug: stoffSeite.slug, themaId: stoffSeite.themaId, sichtbar: stoffSeite.sichtbar, themaSichtbar: stoffThema.sichtbar })
+    .from(stoffSeite)
+    .leftJoin(stoffThema, sql`${stoffThema.fach} || '/' || ${stoffThema.slug} = ${stoffSeite.themaId}`)
+    .where(eq(stoffSeite.id, seiteId));
+  return z?.sichtbar && z.themaSichtbar ? `/${z.themaId}/${z.slug}` : `/hochladen/vorschau/${seiteId}`;
+}
+
+export type EigeneSeite = { titel: string; href: string; themaId: string; fach: string };
+
+/**
+ * Die zuletzt selbst gebaute Lernseite (Selbst bauen: Thema gehört der Person, privat oder in einer Lerngruppe) – für die
+ * Karte „Deine Seite … ist fertig“ und „Weiterlernen“ auf Heute. Vom Thema die erste Seite (Reihenfolge), null = noch keine.
+ */
+export async function eigeneLernseite(userId: string): Promise<EigeneSeite | null> {
+  const [t] = await db
+    .select({ themaId: stoffSeite.themaId })
+    .from(stoffSeite)
+    .innerJoin(themaInfo, eq(themaInfo.themaId, stoffSeite.themaId))
+    .where(and(eq(themaInfo.besitzerId, userId), or(eq(themaInfo.privat, true), isNotNull(themaInfo.klasseId))))
+    .groupBy(stoffSeite.themaId)
+    .orderBy(desc(sql`max(${stoffSeite.erstelltAm})`))
+    .limit(1);
+  if (!t) return null;
+  const [fach, slug] = t.themaId.split("/");
+  const [[seite], [thema]] = await Promise.all([
+    db.select({ id: stoffSeite.id }).from(stoffSeite).where(eq(stoffSeite.themaId, t.themaId)).orderBy(asc(stoffSeite.reihenfolge), asc(stoffSeite.id)).limit(1),
+    db.select({ titel: stoffThema.titel }).from(stoffThema).where(and(eq(stoffThema.fach, fach), eq(stoffThema.slug, slug ?? ""))),
+  ]);
+  if (!seite) return null;
+  return { titel: thema?.titel ?? slug ?? t.themaId, href: await seitenHref(seite.id), themaId: t.themaId, fach };
+}

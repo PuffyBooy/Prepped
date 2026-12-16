@@ -25,6 +25,7 @@ import type { Funktion } from "@/lib/plaene-katalog";
 import type { BlockTyp } from "@/lib/bloecke";
 import { funktionAn, funktionPflicht } from "@/lib/funktion-pflicht";
 import { lernAktivitaet } from "@/lib/dranbleiben";
+import { ERSTE_FRAGEN_ID, schrittMerken } from "@/lib/erste-schritte";
 
 type Ergebnis = { ok: boolean; text: string; id?: number };
 
@@ -255,6 +256,8 @@ export async function ergebnisseMelden(quelle: string, liste: unknown): Promise<
   // Etappe 14: zählt fürs Tagesziel (nur mit Schalter „tagesziel“, lib/dranbleiben.ts)
   if (!ich.ansichtVon) await lernAktivitaet(ich, { aufgaben: g.data.length });
   if (ich.rolle !== "mitglied") return { neu: 0 };
+  // „Erste Fragen beantworten“ auf Heute abhaken (lib/erste-schritte.ts) – unabhängig von Fehlerheft und Antworten-Sammeln
+  if (!ich.ansichtVon && !ich.demo) await schrittMerken(ich.id, ERSTE_FRAGEN_ID);
   // Ausbau interaktiv (lehrer_live, stolperstellen): je Aufgabe richtig/falsch beim ersten Versuch merken, ohne Antworttext
   await antwortenMerken(ich, quelle, g.data);
   // Fehlerheft abgeschaltet (lib/schalter.ts): still nichts sammeln, die Lernseite läuft normal weiter

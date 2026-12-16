@@ -13,6 +13,7 @@ import { user } from "@/lib/db/schema";
 import { kiEinwilligungErteilen } from "@/lib/einwilligung";
 import { pruefeText, pruefeZahl } from "@/lib/eingaben";
 import { bauEintrag, ersteSeiteMoeglich, ersteSeiteStand, ES_FERTIG, ES_SPAETER, standMerken } from "@/lib/erste-seite";
+import { ERSTE_FRAGEN_ID, SEITE_FERTIG_WEG_ID, schrittMerken } from "@/lib/erste-schritte";
 import { nutzerPflicht } from "@/lib/session";
 
 type Ergebnis = { ok: boolean; text: string; id?: number };
@@ -54,6 +55,24 @@ export async function ersteSeiteFertig() {
   if (!n) return;
   await tourGesehen(n.id);
   await standMerken(n.id, ES_FERTIG);
+  revalidatePath("/");
+}
+
+/**
+ * Kurz-Check o. ä. in der Vorschau der eigenen Seite (/hochladen/vorschau) beantwortet: Dort geht nichts ins Fehlerheft,
+ * aber „Erste Fragen beantworten“ auf Heute (lib/erste-schritte.ts) soll abgehakt sein.
+ */
+export async function ersteFragenBeantwortet() {
+  const n = await ich();
+  if (!n || n.rolle !== "mitglied") return;
+  await schrittMerken(n.id, ERSTE_FRAGEN_ID);
+}
+
+/** Karte „Deine Seite … ist fertig“ auf Heute wegklicken */
+export async function seiteFertigKarteWeg() {
+  const n = await ich();
+  if (!n) return;
+  await schrittMerken(n.id, SEITE_FERTIG_WEG_ID);
   revalidatePath("/");
 }
 

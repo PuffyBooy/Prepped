@@ -1,10 +1,12 @@
 // Schüler:innen anfängerfreundlich: eigene Prüfungen („Nur für dich“), „Erste Schritte“ auf Heute, Leerzustände.
 // Zwei eigene Personen: p126.a (neu, ohne Klasse), p126.b (in den Klassen von schueler.a).
-// 1 Erste Schritte bei p126.a: 4 Schritte, Klasse/Mitschrift/Übung offen, nächster Schritt mit lime Knopf, Untertitel
+// 1 Erste Schritte bei p126.a: 4 Schritte, Lernseite/Fragen/Klasse offen; nächster Schritt „Lernseite aus deinem Heft“ mit
+//   lime Knopf (nicht /mitschriften, außer „Selbst bauen“ ist aus), „Klasse beitreten“ zuletzt und nie hervorgehoben (PA-005)
 // 2 /pruefungen leer → „Prüfung eintragen“ → Formular → eigene Prüfung „P126 Eigene SA“ (in 6 Tagen, mit Thema)
 //   → „Nur für dich“ auf /pruefungen, Detailseite, Heute (Als Nächstes, Countdown), Schritt „Prüfung“ abgehakt
 // 3 Ändern (Titel, Datum) und gegen fremden Zugriff: p126.b sieht sie nirgends (Liste, Detail 404, Heute, Ändern-Seite)
-// 4 Erste Schritte: Mitschrift + Übungsset (per SQL) + Klasse → Karte verschwindet; vorher „Ausblenden“ merkt sich das Konto
+// 4 Erste Schritte: eigene Lernseite + Mitschrift + Übungsset (per SQL) + Klasse → Karte verschwindet; vorher „Ausblenden“
+//   merkt sich das Konto
 // 5 Lehrkraft (lehrerin) und Admin: weder /pruefungen, /unterricht/termine, /admin/pruefungen noch Detailseite zeigen sie –
 //   auch nicht, nachdem p126.a in der Klasse 9a ist
 // 6 Löschen → weg
@@ -45,6 +47,9 @@ const TOUREN = '["tutor","tutor-knopf","thema","kurs","abgabe","fehlerheft","mat
 function aufraeumen() {
   sql(`delete from pruefung where titel like 'P126%';
     delete from mitschrift where dateiname like 'p126%';
+    delete from stoff_seite where thema_id = 'mathematik/p126-eigen';
+    delete from thema_info where thema_id = 'mathematik/p126-eigen';
+    delete from stoff_thema where fach = 'mathematik' and slug = 'p126-eigen';
     delete from "user" where username like 'p126.%';
     delete from rate_limit; delete from login_fehlversuch`);
 }
@@ -77,11 +82,17 @@ function aufraeumen() {
       const es = a.locator('[data-test="erste-schritte"]');
       pruef((await es.count()) === 1, 'Heute: „Erste Schritte“ da');
       pruef((await es.locator('.es-schritt').count()) === 4, '4 Schritte');
-      pruef((await schritt(a, 'klasse')) === 'nein' && (await schritt(a, 'foto')) === 'nein' && (await schritt(a, 'uebung')) === 'nein', 'Klasse, Mitschrift, Übung offen');
-      pruef((await es.locator('.es-schritt.jetzt').getAttribute('data-test')) === 'es-klasse' && (await es.locator('.es-schritt.jetzt a.knopf.lime').count()) === 1, 'nächster Schritt „Klasse beitreten“ mit lime Knopf');
+      pruef((await schritt(a, 'klasse')) === 'nein' && (await schritt(a, 'foto')) === 'nein' && (await schritt(a, 'uebung')) === 'nein', 'Klasse, Lernseite, Fragen offen');
+      pruef((await es.locator('.es-schritt.jetzt').getAttribute('data-test')) === 'es-foto' && (await es.locator('.es-schritt.jetzt a.knopf.lime').count()) === 1, 'nächster Schritt „Lernseite aus deinem Heft“ mit lime Knopf');
+      pruef((await es.locator('a.knopf.lime').count()) === 1, 'nur ein lime Knopf in „Erste Schritte“');
+      const reihe = await es.locator('.es-schritt').evaluateAll((els) => els.map((e) => e.getAttribute('data-test')));
+      pruef(reihe.join(',') === 'es-foto,es-pruefung,es-uebung,es-klasse', `Reihenfolge Lernseite → Prüfung → Fragen → Klasse (${reihe})`);
+      const fotoZiel = await es.locator('[data-test="es-foto"] a').getAttribute('href');
+      const fotoTitel = await text(a, '[data-test="es-foto"] .es-titel');
+      pruef(fotoZiel === '/mitschriften' ? fotoTitel.includes('Mitschrift') : ['/erste-seite', '/hochladen'].includes(fotoZiel) && fotoTitel.includes('Lernseite aus deinem Heft'), `Schritt „Lernseite aus deinem Heft“ → Lernseiten-Bau (${fotoZiel}; /mitschriften nur ohne Selbst bauen)`);
       const pruefungVorher = (await schritt(a, 'pruefung')) === 'ja';
       const unter = await text(a, '.heute-kopf .lead');
-      pruef(pruefungVorher || unter.includes('Vier kurze Schritte'), `Untertitel: ${unter}`);
+      pruef(pruefungVorher || unter.includes('Vier kurze Schritte') || unter.includes('Seite aus deinem Heft'), `Untertitel: ${unter}`);
       pruef((await es.locator('[data-test="es-stand"]').innerText()).includes(`${pruefungVorher ? 1 : 0} von 4`), 'Stand „x von 4 erledigt“');
 
       // 2 eigene Prüfung eintragen
@@ -147,8 +158,13 @@ function aufraeumen() {
       sql(`update "user" set hinweise_gesehen = '${TOUREN}'::jsonb where id = '${A}'`);
       sql(`insert into mitschrift (user_id, dateiname, datei, groesse, typ) values ('${A}', 'p126.pdf', 'p126.pdf', 10, 'application/pdf')`);
       await a.goto(B + '/');
-      pruef((await schritt(a, 'foto')) === 'ja' && (await schritt(a, 'klasse')) === 'nein', 'Mitschrift → Schritt abgehakt');
-      pruef((await a.locator('.es-schritt.jetzt').getAttribute('data-test')) === 'es-klasse', 'nächster bleibt „Klasse“');
+      // mit „Selbst bauen“ zählt erst eine eigene Lernseite (PA-005) – die hier per SQL
+      sql(`insert into stoff_thema (fach, slug, titel, datum, sichtbar) values ('mathematik', 'p126-eigen', 'P126 Heftseite', '${tag(0)}', true);
+        insert into thema_info (thema_id, besitzer_id, privat, ki) values ('mathematik/p126-eigen', '${A}', true, true);
+        insert into stoff_seite (thema_id, slug, titel, sichtbar, bloecke) values ('mathematik/p126-eigen', 'lernseite', 'P126 Lernseite', true, '[]'::jsonb)`);
+      await a.goto(B + '/');
+      pruef((await schritt(a, 'foto')) === 'ja' && (await schritt(a, 'klasse')) === 'nein', 'eigene Lernseite → Schritt abgehakt');
+      pruef((await a.locator('.es-schritt.jetzt').getAttribute('data-test')) === 'es-uebung', 'nächster: „Erste Fragen beantworten“ (nicht „Klasse“)');
       pruef((await text(a, '.heute-kopf .lead')).length > 0, 'Untertitel da');
       sql(`insert into uebungsset (user_id, titel, fach, status) values ('${A}', 'P126 Set', 'mathematik', 'fertig')`);
       sql(`insert into klassen_mitglied (klasse_id, user_id, rolle) select klasse_id, '${A}', rolle from klassen_mitglied where user_id = (select id from "user" where username = 'schueler.a')`);
