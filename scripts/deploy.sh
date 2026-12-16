@@ -177,6 +177,9 @@ docker compose up -d --remove-orphans
 
 # Alte, nicht mehr benutzte Container-Images wegräumen (die vorige Version bleibt als „vorher“)
 docker image prune -f >/dev/null
+# Build-Cache, der seit 3 Tagen nicht mehr gebraucht wurde, wegräumen (sonst wächst er mit jedem Update um GBs).
+# Betrifft nur Zwischenstände vom Bauen – keine Volumes, keine Datenbank, keine Uploads. Ein Fehler hier bricht das Update nicht ab.
+docker builder prune -f --filter until=72h >/dev/null 2>&1 || echo "(Build-Cache aufräumen hat nicht geklappt – Update ist trotzdem fertig)"
 
 trap - ERR
 if [[ $VORHER_MODUS == 1 ]]; then
