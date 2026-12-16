@@ -6,6 +6,7 @@ import { teilenStand } from "@/lib/klasse-teilen";
 import { meinStoff, selbstBauenAn } from "@/lib/selbst-bauen";
 import { nutzerPflicht } from "@/lib/session";
 import { spracheAktuell } from "@/lib/sprache-server";
+import DemoHochladen from "../DemoHochladen";
 import { TEXTE } from "../texte";
 import LoeschenKnopf from "./LoeschenKnopf";
 import { NichtMehrTeilenKnopf, TeilenKnopf } from "./TeilenKnopf";
@@ -20,6 +21,8 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function MeinStoffSeite() {
   const ich = await nutzerPflicht();
+  // Demo: Hochladen ist aus – dieselbe kurze Erklärung wie unter /hochladen statt 404
+  if (ich.demo) return <DemoHochladen />;
   if (!(await selbstBauenAn(ich))) notFound();
   const [liste, sprache, teilen] = await Promise.all([meinStoff(ich), spracheAktuell(), teilenStand(ich)]);
   const t = TEXTE[sprache];

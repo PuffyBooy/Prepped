@@ -166,8 +166,8 @@ export default async function Landing({ lage, fragen, sprache = "de" }: { lage: 
             <span className="o-vorn">{h.lernkarte}</span>
             <b>{h.karteFrage}</b>
             <div className="o-wisch">
-              <span>{h.nochmal}</span>
-              <span>{h.kannIch}</span>
+              <span>{h.umdrehen}</span>
+              <span>{h.weiter}</span>
             </div>
           </div>
           <div className="o-sticker o-note" aria-hidden="true">

@@ -84,8 +84,8 @@ function Szene({ id, t }: { id: string; t: Tour }) {
             </div>
           </div>
           <div className="dm-knoepfe">
-            <span>{t.karten.nochmal}</span>
-            <span className="an">{t.karten.wusste}</span>
+            <span>{t.karten.umdrehen}</span>
+            <span className="an">{t.karten.weiter}</span>
           </div>
           <div className="dm-faecher">
             {[5, 3, 2, 1].map((n, i) => (

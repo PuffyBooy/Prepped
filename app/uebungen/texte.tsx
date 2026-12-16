@@ -139,7 +139,7 @@ const de = {
     erklaerLabel: "Erklär's mir",
     erklaerTitel: "Erklär's mir",
     erklaerText:
-      "Dreh den Spieß um: Du erklärst ein Thema, Mia aus deiner Klasse (die KI) versteht es noch nicht und fragt nach. Am Ende sagt sie dir, was gut war und was gefehlt hat. Wer erklären kann, hat's verstanden.",
+      "Dreh den Spieß um: Du erklärst ein Thema, die KI fragt nach wie jemand, der die Stunde verpasst hat. Am Ende sagt sie dir, was gut war und was gefehlt hat. Wer erklären kann, hat's verstanden.",
     erklaerLeer: (faecher: ReactNode): ReactNode => <>Öffne zuerst ein Thema unter {faecher} – dort gibt es den Knopf auch.</>,
     faecher: "Fächer",
     meineSets: "Meine Übungssets",
@@ -295,7 +295,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
       erklaerLabel: "Explain it to me",
       erklaerTitel: "Explain it to me",
       erklaerText:
-        "Turn the tables: you explain a topic, and Mia from your class (the AI) doesn't get it yet and asks questions. At the end she tells you what was good and what was missing. If you can explain it, you've understood it.",
+        "Turn the tables: you explain a topic, and the AI asks questions like someone who missed the lesson. At the end it tells you what was good and what was missing. If you can explain it, you've understood it.",
       erklaerLeer: (faecher) => <>First open a topic under {faecher}. You&apos;ll find the button there too.</>,
       faecher: "Subjects",
       meineSets: "My practice sets",

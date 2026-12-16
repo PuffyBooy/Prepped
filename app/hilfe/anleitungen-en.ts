@@ -54,10 +54,10 @@ export const ANLEITUNGEN_EN: Record<string, Uebersetzung> = {
   },
   erklaeren: {
     titel: "Explain it to me",
-    kurz: "You explain a topic, and Mia (the AI) asks questions like a classmate would.",
+    kurz: "You explain a topic, and the AI asks questions until it sticks.",
     schritte: [
       "On a topic page, tap “🗣️ Explain it to me”, or choose a topic under “Practice”.",
-      "Explain it in your own words and answer Mia's questions.",
+      "Explain it in your own words and answer the AI's questions.",
       "With “Done, how did I do?” you get feedback: explained well, what was missing, what's not right.",
     ],
     linkText: "Go to Practice",

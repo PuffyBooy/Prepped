@@ -50,6 +50,21 @@ const de = {
   nichtMehrFrage: "Nicht mehr mit der Klasse teilen? Dann siehst nur noch du die Lernseiten.",
   unter14: "Mit der Klasse teilen geht ab 14. Zeig deine Lernseiten gern deiner Lehrkraft – sie kann sie für die Klasse freigeben.",
   keineKlasse: "Mit der Klasse teilen geht, sobald du in einer Klasse bist.",
+  /** Demo-Konto: statt Hochladen eine kurze Erklärung (DemoHochladen.tsx) */
+  demo: {
+    kicker: "Demo",
+    titel: "In der Demo ist Hochladen aus.",
+    lead: "So sieht es in deinem eigenen Konto aus, wenn du dein Heft fotografierst:",
+    schritte: [
+      "Du fotografierst eine Seite aus dem Heft oder ein Arbeitsblatt. PDF und Word gehen auch.",
+      "Du wählst das Fach, zum Beispiel Mathematik.",
+      "Prepped baut daraus eine Lernseite und Lernkarten, mit Plus auch Übungen und einen Probetest. Das dauert ein paar Minuten.",
+    ],
+    hinweis: "Fertige Lernseiten zum Ausprobieren findest du in der Demo unter „Lernen“.",
+    starten: "Kostenlos starten",
+    startenKlein: "Beendet die Demo und öffnet die Registrierung.",
+    zurueck: "Zurück zu Heute",
+  },
 };
 
 export const TEXTE: Sprachdatei<typeof de> = {
@@ -100,5 +115,19 @@ export const TEXTE: Sprachdatei<typeof de> = {
     nichtMehrFrage: "Stop sharing with your class? Then only you can see the study pages.",
     unter14: "Sharing with your class is possible from age 14. Feel free to show your study pages to your teacher, who can share them with the class.",
     keineKlasse: "You can share with your class as soon as you're in a class.",
+    demo: {
+      kicker: "Demo",
+      titel: "Uploading is turned off in the demo.",
+      lead: "This is what it looks like in your own account when you take a photo of your exercise book:",
+      schritte: [
+        "You take a photo of a page from your exercise book or a worksheet. PDF and Word work too.",
+        "You choose the subject, for example maths.",
+        "Prepped turns it into a study page and flashcards, with Plus also exercises and a practice test. It takes a few minutes.",
+      ],
+      hinweis: "You'll find ready-made study pages to try out under “Learn” in the demo.",
+      starten: "Start for free",
+      startenKlein: "Ends the demo and opens sign-up.",
+      zurueck: "Back to Today",
+    },
   },
 };

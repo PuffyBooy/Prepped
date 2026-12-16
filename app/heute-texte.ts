@@ -355,7 +355,7 @@ export const NEUIGKEITEN_EN: Record<string, { titel: string; text: string; link?
   },
   erklaeren: {
     titel: "Let me explain",
-    text: "Turn the tables: you explain a topic, and Mia from your class asks questions. At the end she tells you what was missing.",
+    text: "Turn the tables: you explain a topic, and the AI asks questions like someone who missed the lesson. At the end it tells you what was missing.",
     link: "Try it",
   },
   heute: {

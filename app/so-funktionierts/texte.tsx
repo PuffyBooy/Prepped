@@ -68,9 +68,9 @@ const de = {
     s2: {
       kicker: "Schritt 2 · Die KI baut",
       titel: { vor: "Lernseite, Karten, ", hl: "Übungen." },
-      lead: "Aus deinem Stoff entstehen eine kurze Lernseite mit sauberen Formeln und Lernkarten zum Wischen. Mit Plus baut die KI beim Hochladen auch gleich Übungen und Probetests.",
+      lead: "Aus deinem Stoff entstehen eine kurze Lernseite mit sauberen Formeln und Lernkarten zum Umdrehen. Mit Plus baut die KI beim Hochladen auch gleich Übungen und Probetests.",
       punkte: [
-        "Nur dein Stoff, nicht irgendwas aus dem Internet",
+        "Aus deinem Stoff, nicht aus einem fremden Lehrbuch",
         "Übungen mit jedes Mal neuen Zahlen und Lösungsweg",
         "Passt was nicht? Mit Plus baust du ein Thema mit eigenem Hinweis neu",
       ],
@@ -83,7 +83,7 @@ const de = {
         titel: "Quadratische Gleichungen",
         text: "Die Diskriminante sagt dir vorher, wie viele Lösungen rauskommen.",
         karten: "Lernkarten",
-        kartenText: "Karten zum Wischen",
+        kartenText: "Karten zum Umdrehen",
         uebung: "Übung 3 von 12",
         frage: "Löse: x² + 6x + 9 = 0",
         neu: "neue Zahlen",
@@ -282,9 +282,9 @@ export const TEXTE: Sprachdatei<typeof de> = {
       s2: {
         kicker: "Step 2 · The AI builds",
         titel: { vor: "Study page, cards, ", hl: "exercises." },
-        lead: "Your material becomes a short study page with neat formulas and flashcards to swipe. With Plus, the AI also builds exercises and practice tests straight away when you upload.",
+        lead: "Your material becomes a short study page with neat formulas and flashcards to flip through. With Plus, the AI also builds exercises and practice tests straight away when you upload.",
         punkte: [
-          "Only your material, not random stuff from the internet",
+          "From your material, not from someone else's textbook",
           "Exercises with new numbers every time and a worked solution",
           "Something not right? With Plus you can rebuild a topic with your own instructions",
         ],
@@ -297,7 +297,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
           titel: "Quadratic equations",
           text: "The discriminant tells you in advance how many solutions you will get.",
           karten: "Flashcards",
-          kartenText: "cards to swipe",
+          kartenText: "cards to flip",
           uebung: "Exercise 3 of 12",
           frage: "Solve: x² + 6x + 9 = 0",
           neu: "new numbers",
