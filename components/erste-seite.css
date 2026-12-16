@@ -39,7 +39,7 @@
 .ers-kachel.an { border-color: var(--rand); box-shadow: 3px 3px 0 var(--rand); }
 .ers-kachel.an .ers-sym { background: var(--lime); color: #111111; border-color: #111111; }
 .ers-kachel.aus, .ers-kachel:disabled { opacity: 0.5; cursor: not-allowed; }
-.ers-ki { display: grid; gap: 6px; border: 1.5px dashed var(--rand); border-radius: 14px; padding: 12px 14px; }
+
 .ers-knoepfe { margin-top: 4px; }
 
 /* Bauen */

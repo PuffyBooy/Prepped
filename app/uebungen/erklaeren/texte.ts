@@ -41,7 +41,6 @@ const de = {
     ansicht: "Beim „Als Nutzer ansehen“ geht das nicht.",
     sperre: "",
   },
-  zumTutor: "Zum Tutor",
   // Fehler beim Abschicken
   limit: (n: string) => (/^\d+$/.test(n) ? `Du hast heute schon alle ${n} KI-Fragen gestellt – morgen geht es wieder.` : n),
   kiFehler: "Der Tutor ist gerade nicht erreichbar. Bitte versuch es gleich nochmal – dein Text bleibt stehen.",
@@ -119,7 +118,6 @@ export const TEXTE: Sprachdatei<typeof de> = {
       ansicht: "This doesn't work while viewing as another user.",
       sperre: "",
     },
-    zumTutor: "Go to tutor",
     limit: (n) => (/^\d+$/.test(n) ? `You've already asked all ${n} AI questions today – try again tomorrow.` : n),
     kiFehler: "The tutor can't be reached right now. Please try again in a moment – your text stays here.",
     stoffFehlt: "There isn't enough material on this topic to compare with yet.",

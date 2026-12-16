@@ -7,7 +7,8 @@
 //   „Weitermachen“ [data-test=es-karte] → /erste-seite
 // 3 Assistent (Schüler:in): Fach → Stoff (Recht, Text einfügen) → Wofür (Schularbeit in ~3 Wochen) → Bauen: Tipps während
 //   des Bauens, ein Punkt der Leiste leuchtet (.ers-leuchtet); fertig: stoff_bau ohne Fehler, eigene Prüfung (nur_fuer);
-//   „Seite ansehen“ lädt; „Zur Startseite“ → /, hinweise_gesehen „erste-seite-fertig“, keine Karte mehr
+//   ein Hauptknopf „Lernseite öffnen“ (echte Seite oder Vorschau) lädt, „Zur Startseite“/„Noch eine Seite bauen“ nur leise
+//   (PA-004); „Zur Startseite“ → /, hinweise_gesehen „erste-seite-fertig“, keine Karte mehr
 // 4 Frisch zurückgesetzt: „Nur kurz umschauen“ startet die bisherige Tour (.tour-karte)
 // 5 Handy-Breite (390 px): Start-Fenster ohne waagrechtes Scrollen; Assistent im dunklen Modus
 // 6 Schalter „aus“: neue Person bekommt die Tour wie bisher, kein Start-Fenster, /erste-seite → 404
@@ -151,7 +152,7 @@ async function bauAbwarten(p, wer) {
   aufraeumen(A);
   aufraeumen(L);
   sql(`update "user" set mind14 = true where id = '${A}'`);
-  sql(`insert into ki_einwilligung (user_id, version) values ('${A}', '2026-12-03') on conflict (user_id) do nothing`);
+  sql(`insert into ki_einwilligung (user_id, version) values ('${A}', '2026-12-03') on conflict (user_id) do update set version = excluded.version`);
   const b = await chromium.launch();
   const seiten = [];
   try {
@@ -241,9 +242,11 @@ async function bauAbwarten(p, wer) {
     await shot(s, 'fertig', true);
     const ansehen = s.locator('[data-test="es-ansehen"]');
     const href = (await ansehen.count()) ? await ansehen.getAttribute('href') : '';
-    pruef(/^\/hochladen\/vorschau\/\d+$/.test(href || ''), `„Seite ansehen“ verlinkt die Vorschau (${href})`);
+    pruef(/^\/(hochladen\/vorschau\/\d+|[^/]+\/[^/]+\/[^/]+)$/.test(href || ''), `„Lernseite öffnen“ verlinkt die Seite (echte Lernseite oder Vorschau: ${href})`);
+    pruef((await text(ansehen)) === 'Lernseite öffnen', `ein Hauptknopf „Lernseite öffnen“ (${await text(ansehen)})`);
+    pruef((await s.locator('[data-test="es-fertig"] .knopf.lime').count()) === 0 && (await s.locator('[data-test="es-abschluss"].ers-spaeter').count()) === 1 && (await s.locator('[data-test="es-mehr"].ers-spaeter').count()) === 1, '„Zur Startseite“ und „Noch eine Seite bauen“ nur als leise Links');
     await ansehen.click();
-    await s.waitForURL((u) => u.pathname.startsWith('/hochladen/vorschau/'), { timeout: 15000 });
+    await s.waitForURL((u) => u.pathname === href, { timeout: 15000 });
     pruef((await s.locator('.bk-seite').count()) >= 1, 'Seite wird angezeigt');
     pruef(href ? (await status(s, href)) === 200 : false, 'Seite lädt (200, kein 404)');
     await s.goto(B + '/erste-seite');

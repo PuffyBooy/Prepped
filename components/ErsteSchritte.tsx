@@ -21,18 +21,39 @@ import { HINWEIS_TEXTE } from "@/components/hinweise-texte";
 
 export type SchrittName = "klasse" | "foto" | "uebung" | "pruefung";
 
-export const SCHRITTE: { k: SchrittName; titel: string; text: string; knopf: string; href: string }[] = [
-  { k: "klasse", titel: "Klasse beitreten", text: "Mit dem Code deiner Lehrkraft siehst du euren Stoff, Prüfungen und Abgaben.", knopf: "Code eingeben", href: "/gruppen/beitreten" },
-  { k: "foto", titel: "Mitschrift hochladen", text: "Foto vom Heft oder ein PDF – daraus übst du später.", knopf: "Hochladen", href: "/mitschriften" },
-  { k: "uebung", titel: "Erste Übung machen", text: "Die KI baut dir ein paar Fragen zu einem Thema.", knopf: "Übung starten", href: "/uebungen/neu" },
-  { k: "pruefung", titel: "Prüfung eintragen", text: "Dann zählt Heute runter und der Tutor weiß, was drankommt.", knopf: "Eintragen", href: "/pruefungen/eintragen" },
+/**
+ * Reihenfolge (PA-005, Product Audit 16.12.2026): zuerst die eigene Lernseite aus dem Heft, dann Prüfung, dann erste
+ * Fragen, „Klasse beitreten“ zuletzt und nie hervorgehoben (nicht jede:r hat einen Code). Texte: components/hinweise-texte.ts.
+ */
+export const SCHRITTE: { k: SchrittName; href: string }[] = [
+  { k: "foto", href: "/hochladen" },
+  { k: "pruefung", href: "/pruefungen/eintragen" },
+  { k: "uebung", href: "/uebungen/neu" },
+  { k: "klasse", href: "/gruppen/beitreten" },
 ];
+
+/**
+ * Wie der Schritt „foto“ aussieht: bauen = „Lernseite aus deinem Heft“ (Selbst bauen), laeuft = die Seite wird gerade
+ * gebaut, mitschrift = ohne Selbst bauen wie früher „Mitschrift hochladen“ (Datei geht an die Lehrkraft).
+ */
+export type FotoArt = "bauen" | "laeuft" | "mitschrift";
 
 const standSchluessel = (nutzer: string) => `prepped:erste-schritte:${nutzer}`;
 /** Konten, bei denen „alles erledigt“ in diesem Seitenleben schon gezeigt wurde (siehe useEffect) */
 const FERTIG_GEZEIGT = new Set<string>();
 
-export default function ErsteSchritte({ erledigt, nutzer }: { erledigt: Record<SchrittName, boolean>; nutzer: string }) {
+export default function ErsteSchritte({
+  erledigt,
+  nutzer,
+  ziele = {},
+  fotoArt = "bauen",
+}: {
+  erledigt: Record<SchrittName, boolean>;
+  nutzer: string;
+  /** Ziel-Links, die vom Stand abhängen (Lernseite bauen → /erste-seite oder /hochladen; Fragen → die eigene Seite) */
+  ziele?: Partial<Record<SchrittName, string>>;
+  fotoArt?: FotoArt;
+}) {
   const router = useRouter();
   const t = HINWEIS_TEXTE[useSprache()].ersteSchritte;
   const feier = t.feier;
@@ -79,7 +100,8 @@ export default function ErsteSchritte({ erledigt, nutzer }: { erledigt: Record<S
   }, [nutzer, stand, feier]);
 
   if (weg || (fertig === SCHRITTE.length && !geradeFertig)) return null;
-  const jetzt = SCHRITTE.find((s) => !erledigt[s.k]);
+  // hervorgehoben ist nur der nächste offene Schritt vor „Klasse beitreten“; läuft der Bau gerade, ist dort nichts zu tun
+  const jetzt = SCHRITTE.find((s) => !erledigt[s.k] && s.k !== "klasse" && !(s.k === "foto" && fotoArt === "laeuft"));
   return (
     <section ref={karte} className={`heute-karte es-karte${geradeFertig ? " es-fertig" : ""}`} aria-label={t.titel} data-test="erste-schritte">
       <div className="es-kopf">
@@ -95,7 +117,8 @@ export default function ErsteSchritte({ erledigt, nutzer }: { erledigt: Record<S
         {SCHRITTE.map((s) => {
           const f = erledigt[s.k];
           const j = s === jetzt;
-          const st = t.schritte[s.k];
+          const st = s.k === "foto" && fotoArt !== "bauen" ? t[fotoArt === "laeuft" ? "fotoLaeuft" : "fotoMitschrift"] : t.schritte[s.k];
+          const href = s.k === "foto" && fotoArt === "mitschrift" ? "/mitschriften" : (ziele[s.k] ?? s.href);
           return (
             <li key={s.k} className={`es-schritt${f ? " fertig" : ""}${j ? " jetzt" : ""}`} data-test={`es-${s.k}`} data-erledigt={f ? "ja" : "nein"}>
               <span className="es-titel">
@@ -109,7 +132,7 @@ export default function ErsteSchritte({ erledigt, nutzer }: { erledigt: Record<S
               </span>
               {!f && <p>{st.text}</p>}
               {!f && (
-                <Link href={s.href} className={`knopf ${j ? "lime" : "geist"} klein`}>
+                <Link href={href} className={`knopf ${j ? "lime" : "geist"} klein`}>
                   {st.knopf}
                 </Link>
               )}

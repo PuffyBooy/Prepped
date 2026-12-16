@@ -37,7 +37,7 @@ export const EN: Record<string, string> = {
   "Bitte gib deinen Nachnamen ein.": "Please enter your last name.",
   "Nachname: bitte nur Buchstaben.": "Last name: letters only, please.",
   "Der Code ist zu lang.": "The code is too long.",
-  "Bitte bestätige den Hinweis zur Statistik.": "Please confirm the note about statistics.",
+  "Bitte setz den Haken: Ohne dein OK zu den Nutzungsbedingungen können wir dein Konto nicht anlegen.": "Please tick the box: we can't create your account without your OK to the terms of use.",
   "Die beiden Passwörter sind nicht gleich.": "The two passwords don't match.",
   "Bitte beantworte noch die Frage, ob du mindestens 14 Jahre alt bist.": "Please answer the question whether you're at least 14 years old.",
   "E-Mail deiner Eltern: Bitte eine gültige E-Mail-Adresse angeben.": "Your parents' email: Please enter a valid email address.",

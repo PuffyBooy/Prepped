@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import SchalterBeta from "@/components/SchalterBeta";
 import StoffBauKarten from "@/components/StoffBauKarten";
+import { KiZustimmenHier } from "@/components/KiZustimmen";
 import { HochladenFormular } from "@/components/StoffHochladen";
 import { schuelerKiEinwilligungGrund } from "@/lib/einwilligung";
 import { kiSperreStreng } from "@/lib/eltern";
@@ -15,6 +16,7 @@ import { spracheAktuell } from "@/lib/sprache-server";
 import { stapelAnzeige, stoffBauListe } from "@/lib/stoff-bau";
 import { meldung } from "@/lib/texte/meldungen";
 import { selbstChatAktion, selbstEntscheidenAktion, selbstStartenAktion, selbstThemaAktion } from "./aktionen";
+import DemoHochladen from "./DemoHochladen";
 import { TEXTE } from "./texte";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -36,6 +38,8 @@ const ACCEPT = Object.entries(MATERIAL_TYPEN)
  */
 export default async function SelbstHochladenSeite({ searchParams }: { searchParams: Promise<{ fach?: string }> }) {
   const ich = await nutzerPflicht();
+  // Demo: „+ Hochladen“ steht in der Leiste, Hochladen ist aber aus – kurze Erklärung statt 404
+  if (ich.demo) return <DemoHochladen />;
   if (!(await selbstBauenAn(ich))) notFound();
   const { fach: startFach } = await searchParams;
   const [ziele, liste, grenzen, maxMb, eltern, einwilligung, sperre, mitschriften] = await Promise.all([
@@ -85,19 +89,16 @@ export default async function SelbstHochladenSeite({ searchParams }: { searchPar
         </ul>
       </section>
 
-      {gesperrt && (
+      {/* Nur die KI-Einwilligung fehlt: gleich hier zustimmen (dieselbe Einwilligung wie im Tutor), statt nur einer Meldung */}
+      {gesperrt && gesperrt === einwilligung && !eltern ? (
+        <KiZustimmenHier />
+      ) : gesperrt && (
         <p className="meldung fehler" data-test="upload-gesperrt">
           {meldung(gesperrt, sprache)}
           {eltern && gesperrt === eltern && (
             <>
               {" "}
               <Link href="/konto/daten#eltern">{t.zumKonto}</Link>
-            </>
-          )}
-          {!eltern && einwilligung && (
-            <>
-              {" "}
-              <Link href="/tutor">{t.zumTutor}</Link>
             </>
           )}
         </p>

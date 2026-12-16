@@ -335,8 +335,8 @@ export default async function DemoSeite() {
                         <span className="o-klabel">{v.karten.label}</span>
                         <b>{v.karten.frage}</b>
                         <div className="o-wisch">
-                          <span>{v.karten.nochmal}</span>
-                          <span>{v.karten.kannIch}</span>
+                          <span>{v.karten.umdrehen}</span>
+                          <span>{v.karten.weiter}</span>
                         </div>
                       </div>
                     </div>

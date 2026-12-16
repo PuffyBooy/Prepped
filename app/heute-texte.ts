@@ -17,6 +17,8 @@ const de = {
     naechste: (name: string, fach: string, abstand: string) => `Nächste Prüfung: ${name} in ${fach}. ${abstand.charAt(0).toUpperCase() + abstand.slice(1)}.`,
     blaetter: (n: number) => `${n === 1 ? "Ein Aufgabenblatt ist" : `${n} Aufgabenblätter sind`} noch offen.`,
     willkommen: "Schön, dass du da bist. Vier kurze Schritte, dann ist Prepped startklar.",
+    /** neues Konto mit „Selbst bauen“: die erste Aufgabe ist die Lernseite aus dem Heft (PA-005) */
+    willkommenBauen: "Fang mit einer Seite aus deinem Heft an – daraus baut Prepped deine erste Lernseite.",
     nochSchritte: (n: number) => `Noch ${n === 1 ? "ein Schritt" : `${n} Schritte`}, dann ist alles startklar.`,
     nichts: "Keine Prüfung in Sicht. Gute Zeit zum Wiederholen.",
   },
@@ -44,6 +46,8 @@ const de = {
   nochNichtsAngefangenText: "Öffne ein Thema – hier machst du dann weiter, wo du aufgehört hast.",
   fachAussuchen: "Fach aussuchen",
   weiterBei: (titel: string) => ` · weiter bei „${titel}“`,
+  /** Weiterlernen: die selbst gebaute Seite, solange noch nichts anderes geöffnet wurde */
+  selbstGebaut: "Selbst gebaut",
   ueben: "Üben",
   alleUebungen: "Alle Übungen",
   neuesSet: "Neues Übungsset",
@@ -170,6 +174,7 @@ export const HEUTE_TEXTE: Sprachdatei<typeof de> = {
       naechste: (name, fach, abstand) => `Next exam: ${name} in ${fach}. ${abstand.charAt(0).toUpperCase() + abstand.slice(1)}.`,
       blaetter: (n) => (n === 1 ? "One worksheet is still open." : `${n} worksheets are still open.`),
       willkommen: "Great to have you here. Four quick steps and Prepped is ready to go.",
+      willkommenBauen: "Start with a page from your exercise book. Prepped turns it into your first study page.",
       nochSchritte: (n) => `${n === 1 ? "One more step" : `${n} more steps`}, then you're all set.`,
       nichts: "No exams in sight. A good time to revise.",
     },
@@ -196,6 +201,7 @@ export const HEUTE_TEXTE: Sprachdatei<typeof de> = {
     nochNichtsAngefangenText: "Open a topic, then you can pick up here where you left off.",
     fachAussuchen: "Choose a subject",
     weiterBei: (titel) => ` · continue at “${titel}”`,
+    selbstGebaut: "Built by you",
     ueben: "Practice",
     alleUebungen: "All practice",
     neuesSet: "New practice set",
@@ -349,7 +355,7 @@ export const NEUIGKEITEN_EN: Record<string, { titel: string; text: string; link?
   },
   erklaeren: {
     titel: "Let me explain",
-    text: "Turn the tables: you explain a topic, and Mia from your class asks questions. At the end she tells you what was missing.",
+    text: "Turn the tables: you explain a topic, and the AI asks questions like someone who missed the lesson. At the end it tells you what was missing.",
     link: "Try it",
   },
   heute: {

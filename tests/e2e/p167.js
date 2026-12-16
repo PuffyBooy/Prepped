@@ -2,7 +2,7 @@
 //   components/AlterFrageFenster.tsx in app/layout.tsx, components/ElternBereich.tsx, lib/eltern.ts, app/konto/eltern-aktionen.ts).
 //   Regel: Schüler:innen ohne mind14 = true zählen für die KI wie unter 14 (kiSperreStreng), außer die Eltern haben zugestimmt.
 // 1 Registrieren als Schüler:in: Frage im Schritt „Schule und Klasse“, ohne „optional“; ohne Antwort (Browser-Prüfung
-//   umgangen) lehnt der Server ab – Fehler im Schritt 2, kein Konto; „Ja“ → mind14 = true
+//   umgangen) lehnt die Seite selbst bzw. der Server ab – Fehler im Schritt 2, kein Konto; „Ja“ → mind14 = true
 // 2 Registrieren mit „Nein“ + E-Mail der Eltern → mind14 = false, Mail mit Zustimmungs-Link geht gleich (Schalter
 //   „eltern_zustimmung“ steht auf „tester“, die neue Person ist keiner)
 // 3 Einladungslink als Lehrkraft: keine Frage, Konto ohne Antwort, danach kein Fenster
@@ -116,7 +116,7 @@ async function schritt1(p, name) {
     await r.getByRole('button', { name: /Account anlegen/ }).click();
     const fehler1 = r.locator('[data-schritt="2"] .meldung.fehler');
     await fehler1.waitFor({ timeout: 15000 }).catch(() => {});
-    pruef((await text(fehler1)).includes('ob du mindestens 14'), `ohne Antwort: Fehler im Schritt 2 („${await text(fehler1)}“)`);
+    pruef(/ob du mindestens 14|Frage zu deinem Alter/.test(await text(fehler1)), `ohne Antwort: Fehler im Schritt 2 (Browser oder Server) („${await text(fehler1)}“)`);
     pruef(sql(`select count(*) from "user" where username = 'p167.ja'`) === '0', 'kein Konto angelegt');
     await r.locator('input[name=mind14][value=ja]').check();
     await r.getByRole('button', { name: /Account anlegen/ }).click();

@@ -49,6 +49,16 @@ export async function demoWechseln(): Promise<void> {
   redirect(zurLehrkraft ? "/unterricht" : "/");
 }
 
+/** „Kostenlos starten“ aus der Demo (z. B. /hochladen): Demo beenden und zur Registrierung – angemeldet ginge das nicht. */
+export async function demoZurRegistrierung(): Promise<void> {
+  const ich = await nutzerLesen();
+  if (ich?.demo) {
+    await auth.api.signOut({ headers: await headers() }).catch(() => {});
+    await demoBeenden(ich.demo);
+  }
+  redirect("/registrieren");
+}
+
 /** Demo beenden: abmelden und alles löschen. */
 export async function demoBeendenAktion(): Promise<void> {
   const ich = await nutzerLesen();

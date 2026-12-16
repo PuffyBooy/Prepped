@@ -9,7 +9,7 @@
 // 4 Lernseite: Knopf an einer Rechen-Aufgabe (Zufallszahlen) → Seite mit derselben Aufgabe; Lösung nicht in Adresse
 //   und Seite, der Server rechnet das Ergebnis selbst (steht im Prompt); falsche Zahlen in der Adresse zählen nicht;
 //   auch an Übungsaufgaben; „Zurück zur Übung“
-// 5 Tageslimit erreicht → freundlicher Satz; ohne KI-Einwilligung → Hinweis mit Link zum Tutor
+// 5 Tageslimit erreicht → freundlicher Satz; ohne KI-Einwilligung → Hinweis mit „Jetzt zustimmen“ (/ki-hinweis)
 // 6 mind14 = null → freundliche Sperre (Kinderschutz, kiSperreStreng)
 // 7 Handy (390 px) und dunkel: kein waagrechtes Scrollen, lesbare Farben; Screenshots nach tests/e2e/shots/p161-*.png
 // 8 Schalter aus: kein Knopf, keine Kachel, Seite gesperrt
@@ -229,7 +229,7 @@ async function freieAufgabe(p, text) {
     sql(`delete from ki_einwilligung where user_id = '${A}'`);
     await s.goto(B + '/uebungen/schritte');
     const sperreE = s.locator('[data-schritte-sperre="einwilligung"]');
-    pruef((await sperreE.count()) === 1 && (await sperreE.innerText()).includes('stimme zuerst im Tutor') && (await sperreE.locator('a[href="/tutor"]').count()) === 1, 'ohne KI-Einwilligung: Hinweis mit Link zum Tutor');
+    pruef((await sperreE.count()) === 1 && (await sperreE.innerText()).includes('stimme zuerst im Tutor') && (await sperreE.locator('a[href^="/ki-hinweis?zurueck="]', { hasText: 'Jetzt zustimmen' }).count()) === 1, 'ohne KI-Einwilligung: Hinweis mit „Jetzt zustimmen“ (Rücksprung)');
     einwilligungDa();
 
     console.log('6 mind14 = null: Kinderschutz');

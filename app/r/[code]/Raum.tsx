@@ -13,6 +13,7 @@ import KopfAnKopf from "./KopfAnKopf";
 import FehlerFinden from "./FehlerFinden";
 import Teamaufgabe from "./Teamaufgabe";
 import Probetest from "./Probetest";
+import { KiZustimmenLink } from "@/components/KiZustimmen";
 
 type Kontext = {
   sicht: RaumSicht;
@@ -171,6 +172,7 @@ export default function Raum({ start, link, qr, melden }: { start: RaumSicht; li
       {fehler && (
         <p className="meldung fehler" role="alert" data-test="raum-fehler">
           {fehler}
+          <KiZustimmenLink text={fehler} />
         </p>
       )}
       {inhalt}
@@ -208,6 +210,7 @@ function Beitreten({ sicht, ersteller }: { sicht: RaumSicht; ersteller: string }
       {text && (
         <p className="meldung fehler" role="alert">
           {text}
+          <KiZustimmenLink text={text} />
         </p>
       )}
       <button

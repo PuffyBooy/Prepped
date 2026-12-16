@@ -1,13 +1,17 @@
 "use client";
 /**
  * Mitmach-Tutorial „Deine erste Seite“ (lib/erste-seite.ts): Schritt für Schritt mit der Person ihre erste Lernseite
- * bauen. Schüler:in: Fach → Stoff (Datei/Foto oder Text, Pflicht) → Wofür (freiwillig, mit Prüfung) → KI-Hinweis →
- * Bauen → Fertig. Lehrkraft: Fach + Kurs → Material → Bauen → Fertig mit Freigeben für den Kurs.
+ * bauen. Schüler:in: Fach → Stoff (fehlt die KI-Einwilligung, zuerst der kurze KI-Hinweis, dann Datei/Foto oder Text,
+ * Pflicht) → Wofür (freiwillig, mit Prüfung) → Bauen → Fertig. Der Hinweis kommt VOR dem Dateiwähler, weil schon das
+ * Hochladen die Einwilligung braucht (app/api/material/hochladen → lib/selbst-bauen.ts). Lehrkraft: Fach + Kurs → Material → Bauen → Fertig mit Freigeben für den Kurs.
  *
  * Während die KI baut (ein paar Minuten), zeigt das Tutorial die wichtigsten Stellen der App: der jeweilige Punkt in
  * der Leiste oben (bzw. unten am Handy) leuchtet. Den Stand des Stapels bringt die Seite vom Server mit; solange gebaut
  * wird, lädt sie alle 4 Sekunden neu (wie components/StoffBauKarten). „Später“ führt zurück auf Heute (Karte
  * „Weitermachen“) – der Stapel baut am Server weiter.
+ *
+ * Bis gebaut wird, merkt sich der Server den Stand (Schritt, Fach, Wofür, hochgeladene Dateien – lib/erste-seite.ts
+ * Entwurf): nach dem Neuladen oder einem Umweg geht es im selben Schritt weiter.
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,9 +19,11 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { hochladen } from "@/app/unterricht/stoff/MaterialHochladen";
 import Auswahl from "@/components/Auswahl";
 import Ikon from "@/components/Ikon";
+import KiZustimmen, { KiZustimmenLink } from "@/components/KiZustimmen";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { verkleinern } from "@/lib/browser/bild";
-import { ersteSeiteFertig, ersteSeiteFreigeben, ersteSeiteKiZustimmen, ersteSeiteSpaeter, ersteSeiteStarten } from "./aktionen";
+import type { ErsteSeiteEntwurf } from "@/lib/erste-seite";
+import { ersteSeiteEntwurfMerken, ersteSeiteFertig, ersteSeiteFreigeben, ersteSeiteSpaeter, ersteSeiteStarten } from "./aktionen";
 import { TEXTE } from "./texte";
 import "@/components/erste-seite.css";
 
@@ -33,8 +39,8 @@ export type BauStand = {
   geplant: boolean;
   seitenAlle: number;
   seitenFertig: number;
-  /** erste fertige Seite und ihr Thema */
-  ersteSeite: { id: number; titel: string; themaId: string; themaStatus: string; kursId: number | null } | null;
+  /** erste fertige Seite und ihr Thema; href = die echte Lernseite, wenn sie schon sichtbar ist (sonst die Vorschau) */
+  ersteSeite: { id: number; titel: string; themaId: string; themaStatus: string; kursId: number | null; href?: string } | null;
 };
 
 type Datei = { name: string; prozent: number; id?: number; fehler?: string };
@@ -65,6 +71,16 @@ function useLeuchten(ziel: string | null) {
   }, [ziel]);
 }
 
+/** Gemerkter Schritt – aber nie weiter als der Stand trägt (z. B. langer Text wird nicht gemerkt: dann beim Stoff) */
+function startSchritt(e: ErsteSeiteEntwurf | null, lehrkraft: boolean, faecher: Fach[]): number {
+  if (!e) return 0;
+  const letzter = lehrkraft ? 1 : 2;
+  const fachOk = e.fach === KI_FACH ? !lehrkraft : faecher.some((f) => f.slug === e.fach);
+  if (!fachOk) return 0;
+  const stoffOk = e.erlaubt && (e.dateien.length > 0 || (e.mitText && e.text.trim().length >= TEXT_MIN));
+  return Math.min(e.schritt, stoffOk ? letzter : 1);
+}
+
 export default function Assistent({
   lehrkraft,
   faecher,
@@ -75,6 +91,7 @@ export default function Assistent({
   einwilligungFehlt,
   gesperrt,
   bau,
+  entwurf,
   seitenLink,
 }: {
   lehrkraft: boolean;
@@ -87,23 +104,27 @@ export default function Assistent({
   /** Grund, warum gerade nicht gebaut werden kann (Limit, Kostenbremse …) */
   gesperrt: string | null;
   bau: BauStand | null;
+  /** gemerkter Stand des Assistenten (nach dem Neuladen dort weitermachen) */
+  entwurf: ErsteSeiteEntwurf | null;
   seitenLink: string;
 }) {
   const router = useRouter();
   const t = TEXTE[useSprache()];
   const m = useMeldung();
   const sie = lehrkraft;
-  const [schritt, setSchritt] = useState(0);
-  const [fach, setFach] = useState("");
-  const [kurs, setKurs] = useState("");
-  const [erlaubt, setErlaubt] = useState(false);
-  const [dateien, setDateien] = useState<Datei[]>([]);
+  const ent = entwurf;
+  const [schritt, setSchritt] = useState(() => startSchritt(ent, lehrkraft, faecher));
+  const [fach, setFach] = useState(ent && (ent.fach === KI_FACH || faecher.some((f) => f.slug === ent.fach)) ? ent.fach : "");
+  const [kurs, setKurs] = useState(ent && kurse.some((k) => String(k.id) === ent.kurs) ? ent.kurs : "");
+  const [erlaubt, setErlaubt] = useState(ent?.erlaubt ?? false);
+  const [dateien, setDateien] = useState<Datei[]>(() => (ent?.dateien ?? []).map((d) => ({ name: d.name, prozent: 100, id: d.id })));
   const [laedt, setLaedt] = useState(false);
-  const [text, setText] = useState("");
-  const [mitText, setMitText] = useState(false);
-  const [wofuer, setWofuer] = useState("");
-  const [datum, setDatum] = useState("");
-  const [zeit, setZeit] = useState("");
+  const [text, setText] = useState(ent?.text ?? "");
+  const [mitText, setMitText] = useState(ent?.mitText ?? false);
+  const [wofuer, setWofuer] = useState(ent?.wofuer ?? "");
+  const [datum, setDatum] = useState(ent?.datum ?? "");
+  const [zeit, setZeit] = useState(ent?.zeit ?? "");
+  // KI-Einwilligung da (oder eben im Hinweis vor dem Dateiwähler gegeben)
   const [ki, setKi] = useState(!einwilligungFehlt);
   const [fehler, setFehler] = useState("");
   const [tipp, setTipp] = useState(0);
@@ -123,10 +144,21 @@ export default function Assistent({
     return () => clearInterval(i);
   }, [bauLaeuft, neuStart, router]);
 
+  // Stand merken (kurz nach jeder Änderung), solange noch nicht gebaut wird – auch gleich beim Öffnen, damit Heute
+  // nicht wieder mit dem Start-Fenster von vorn beginnt
+  const merken = !zeigeBau && !gesperrt;
+  const ids = dateien.filter((d) => d.id).map((d) => d.id!);
+  const fertigeDateien = dateien.filter((d) => d.id).map((d) => ({ id: d.id!, name: d.name }));
+  const entwurfJetzt = JSON.stringify({ schritt, fach, kurs, erlaubt, dateien: fertigeDateien, mitText, text: text.length <= 4000 ? text : "", wofuer, datum, zeit });
+  useEffect(() => {
+    if (!merken) return;
+    const z = setTimeout(() => void ersteSeiteEntwurfMerken(JSON.parse(entwurfJetzt) as ErsteSeiteEntwurf).catch(() => {}), 600);
+    return () => clearTimeout(z);
+  }, [merken, entwurfJetzt]);
+
   const tipps = lehrkraft ? t.tippsLehrkraft : t.tippsSchueler;
   useLeuchten(zeigeBau && bauLaeuft ? tipps[tipp % tipps.length].ziel : null);
 
-  const ids = dateien.filter((d) => d.id).map((d) => d.id!);
   const textOk = text.trim().length >= TEXT_MIN;
   const stoffOk = erlaubt && !laedt && (ids.length > 0 || (mitText && textOk));
   const kursWahl = kurse.filter((k) => !fach || k.fach === fach);
@@ -159,10 +191,6 @@ export default function Assistent({
     setFehler("");
     starten(async () => {
       if (!ki) return;
-      if (einwilligungFehlt) {
-        const z = await ersteSeiteKiZustimmen();
-        if (!z.ok) return setFehler(z.text);
-      }
       const r = await ersteSeiteStarten({
         // „Weiß ich nicht“ (nur Schüler:innen): ohne Fach – die KI erkennt es aus dem Material
         fach: fach === KI_FACH ? "" : fach,
@@ -276,11 +304,25 @@ export default function Assistent({
             <Ikon name="haken" groesse={16} strich={2.6} />
           </span>
           <h1 className="ers-frage">{sie ? t.fertig.titelSie : t.fertig.titel}</h1>
+          {s && (
+            <p className="ers-fertig-titel" data-test="es-fertig-titel">
+              <b>{s.titel}</b>
+            </p>
+          )}
           <p>{sie ? t.fertig.textSie : t.fertig.text}</p>
           {s && (
             <div className="reihe">
-              <Link href={`${seitenLink}${s.id}`} className="knopf" data-test="es-ansehen">
-                {t.fertig.ansehen}: {s.titel}
+              {/* PA-004: ein Hauptknopf – die Seite selbst; „Zur Startseite“ und „Noch eine“ stehen leise darunter */}
+              <Link
+                href={s.href ?? `${seitenLink}${s.id}`}
+                className="knopf"
+                data-test="es-ansehen"
+                aria-label={`${t.fertig.ansehen}: ${s.titel}`}
+                onClick={() => {
+                  if (!lehrkraft) void ersteSeiteFertig();
+                }}
+              >
+                {t.fertig.ansehen}
               </Link>
               {lehrkraft && (
                 <Link href={`/baukasten/${s.id}`} className="knopf hell">
@@ -321,10 +363,10 @@ export default function Assistent({
           </div>
         )}
         <div className="reihe">
-          <button type="button" className="knopf lime" data-test="es-abschluss" onClick={() => starten(async () => (await ersteSeiteFertig(), router.push("/")))}>
+          <button type="button" className="ers-spaeter" data-test="es-abschluss" onClick={() => starten(async () => (await ersteSeiteFertig(), router.push("/")))}>
             {t.fertig.zuHeute}
           </button>
-          <Link href={lehrkraft ? "/unterricht/stoff/hochladen" : "/hochladen"} className="knopf geist" onClick={() => void ersteSeiteFertig()}>
+          <Link href={lehrkraft ? "/unterricht/stoff/hochladen" : "/hochladen"} className="ers-spaeter" data-test="es-mehr" onClick={() => void ersteSeiteFertig()}>
             {t.fertig.mehr}
           </Link>
         </div>
@@ -348,16 +390,12 @@ export default function Assistent({
   );
   const startKnopf = (
     <>
-      {einwilligungFehlt && (
-        <div className="ers-ki">
-          <b>{t.ki.titel}</b>
-          <label className="haken">
-            <input type="checkbox" id="es-ki" checked={ki} onChange={(e) => setKi(e.target.checked)} />
-            <span>{t.ki.zustimmen}</span>
-          </label>
-        </div>
+      {fehler && (
+        <p className="meldung fehler" data-test="es-meldung">
+          {fehler}
+          <KiZustimmenLink text={fehler} />
+        </p>
       )}
-      {fehler && <p className="meldung fehler" data-test="es-meldung">{fehler}</p>}
       <div className="reihe ers-knoepfe">
         <button type="button" className="knopf geist" onClick={() => setSchritt((x) => x - 1)}>
           {t.zurueck}
@@ -415,6 +453,8 @@ export default function Assistent({
         <>
           <h1 className="ers-frage">{sie ? t.stoff.frageSie : t.stoff.frage}</h1>
           <p className="leise">{sie ? t.stoff.subSie : t.stoff.sub}</p>
+          {/* KI-Hinweis VOR dem Dateiwähler: schon das Hochladen braucht die Einwilligung (danach nicht mehr) */}
+          {!ki && <KiZustimmen testId="es-ki-zustimmen" fertig={() => setKi(true)} />}
           <label className="haken">
             <input type="checkbox" id="es-recht" checked={erlaubt} onChange={(e) => setErlaubt(e.target.checked)} />
             <span>
@@ -422,15 +462,15 @@ export default function Assistent({
             </span>
           </label>
           <div className="ers-kacheln">
-            <label className={`ers-kachel${ids.length ? " an" : ""}${!erlaubt ? " aus" : ""}`}>
+            <label className={`ers-kachel${ids.length ? " an" : ""}${!erlaubt || !ki ? " aus" : ""}`}>
               <span className="ers-sym">
                 <Ikon name="kamera" />
               </span>
               <b>{t.stoff.foto}</b>
               <small>{sie ? t.stoff.fotoKleinSie : t.stoff.fotoKlein}</small>
-              <input ref={eingabe} id="es-dateien" type="file" multiple accept={accept} disabled={!erlaubt || laedt} className="sr-only" onChange={(e) => dazu(e.target.files)} />
+              <input ref={eingabe} id="es-dateien" type="file" multiple accept={accept} disabled={!erlaubt || !ki || laedt} className="sr-only" onChange={(e) => dazu(e.target.files)} />
             </label>
-            <button type="button" className={`ers-kachel${mitText ? " an" : ""}`} aria-pressed={mitText} disabled={!erlaubt} onClick={() => setMitText((x) => !x)}>
+            <button type="button" className={`ers-kachel${mitText ? " an" : ""}`} aria-pressed={mitText} disabled={!erlaubt || !ki} onClick={() => setMitText((x) => !x)}>
               <span className="ers-sym">
                 <Ikon name="stift" />
               </span>
@@ -442,7 +482,12 @@ export default function Assistent({
             <ul className="einfach-liste klein" data-test="es-dateiliste">
               {dateien.map((d, i) => (
                 <li key={i}>
-                  {d.name}: {d.fehler ? <span className="fehler-text">{m(d.fehler)}</span> : d.id ? `✓ ${t.stoff.fertig}` : t.stoff.laedt(d.prozent)}
+                  {d.name}: {d.fehler ? (
+                    <span className="fehler-text">
+                      {m(d.fehler)}
+                      <KiZustimmenLink text={d.fehler} />
+                    </span>
+                  ) : d.id ? `✓ ${t.stoff.fertig}` : t.stoff.laedt(d.prozent)}
                 </li>
               ))}
             </ul>

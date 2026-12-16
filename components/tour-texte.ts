@@ -81,7 +81,7 @@ const de = {
   ueben: {
     titel: "Üben",
     text: (matura: boolean, fehlerheft: boolean, tagesziel: boolean) =>
-      `Übungssets aus deinem Stoff${matura ? ", Matura-Training" : ""}${fehlerheft ? " und dein Fehlerheft, das deine typischen Fehler erkennt" : ""}. Oder erklär ein Thema Mia – sie fragt nach, bis es sitzt.${tagesziel ? " Hier siehst du auch, wie weit du mit deinem Tagesziel bist." : ""}`,
+      `Übungssets aus deinem Stoff${matura ? ", Matura-Training" : ""}${fehlerheft ? " und dein Fehlerheft, das deine typischen Fehler erkennt" : ""}. Oder erklär ein Thema der KI – sie fragt nach, bis es sitzt.${tagesziel ? " Hier siehst du auch, wie weit du mit deinem Tagesziel bist." : ""}`,
   },
   postfach: {
     titel: "Postfach",
@@ -217,7 +217,7 @@ export const TOUR_TEXTE: Sprachdatei<typeof de> = {
     ueben: {
       titel: "Practice",
       text: (matura, fehlerheft, tagesziel) =>
-        `Practice sets from your material${matura ? ", Matura training" : ""}${fehlerheft ? " and your mistake log, which spots your typical mistakes" : ""}. Or explain a topic to Mia: she asks questions until it sticks.${tagesziel ? " Here you can also see how far you are with your daily goal." : ""}`,
+        `Practice sets from your material${matura ? ", Matura training" : ""}${fehlerheft ? " and your mistake log, which spots your typical mistakes" : ""}. Or explain a topic to the AI: it asks questions until it sticks.${tagesziel ? " Here you can also see how far you are with your daily goal." : ""}`,
     },
     postfach: {
       titel: "Inbox",
@@ -292,7 +292,7 @@ export const SEITEN_TOUREN_EN: Partial<Record<string, Teil[]>> = {
   ],
   thema: [
     { titel: "The sections", text: "Every topic has sections: full material, flashcards, practice, practice test. Start with the material." },
-    { titel: "Practise on your own", text: "Get practice built for exactly this topic, or explain it to Mia and see what's still missing." },
+    { titel: "Practise on your own", text: "Get practice built for exactly this topic, or explain it to the AI and see what's still missing." },
   ],
   abgabe: [
     { titel: "Tick off", text: "Tap every exercise you've done. It's saved straight away. The “?” sends a question about that exercise to your teacher." },

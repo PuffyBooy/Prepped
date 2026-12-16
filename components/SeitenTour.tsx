@@ -21,7 +21,7 @@ export const SEITEN_TOUREN = {
   ],
   thema: [
     { titel: "Die Bereiche", text: "Jedes Thema hat Bereiche: kompletter Stoff, Lernkarten, Übungen, Probetest. Fang mit dem Stoff an.", ziele: [{ sel: "main .kacheln" }] },
-    { titel: "Selbst üben", text: "Lass dir Übungen zu genau diesem Thema bauen – oder erklär es Mia und schau, was noch fehlt.", ziele: [{ sel: 'main a[href^="/uebungen/neu"]' }] },
+    { titel: "Selbst üben", text: "Lass dir Übungen zu genau diesem Thema bauen – oder erklär es der KI und schau, was noch fehlt.", ziele: [{ sel: 'main a[href^="/uebungen/neu"]' }] },
   ],
   abgabe: [
     { titel: "Abhaken", text: "Tipp auf jedes Beispiel, das du gerechnet hast – es wird sofort gespeichert. Das „?“ schickt eine Frage zu dem Beispiel an deine Lehrkraft.", ziele: [{ sel: ".beispiel-raster" }] },

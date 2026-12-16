@@ -9,6 +9,7 @@ import type { PlusPhase } from "@/lib/plus-funktionen";
 import { baukastenKiZaehlerAktion, baukastenLernseiteAktion, baukastenModusAktion } from "./modus-aktionen";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
+import { KiZustimmenLink } from "@/components/KiZustimmen";
 
 /**
  * Etappe 15 (Schalter „baukasten_modi“): Teile des Baukastens für Einfach/Profi – Umschalter oben, der KI-Knopf
@@ -142,7 +143,12 @@ export function EinfachKi({
       >
         {laeuft ? t.kiBaut : t.machLernseite}
       </button>
-      {!ki.aktiv && <p className="leise klein">{m(ki.grund)}</p>}
+      {!ki.aktiv && (
+        <p className="leise klein">
+          {m(ki.grund)}
+          <KiZustimmenLink text={ki.grund} />
+        </p>
+      )}
       {ki.aktiv && aus && <p className="leise klein">{t.verbraucht}</p>}
     </section>
   );

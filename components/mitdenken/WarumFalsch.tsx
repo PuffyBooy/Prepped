@@ -8,6 +8,7 @@ import { bewegungAn } from "@/components/wow/bewegung";
 import { useMitdenken } from "./an";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
+import { KiZustimmenLink } from "@/components/KiZustimmen";
 
 /**
  * „Warum falsch?“ (Schalter „mitdenken“) neben einer falschen Antwort – nach dem Prüfen und im Fehlerheft.
@@ -50,7 +51,10 @@ export default function WarumFalsch({ frage, deine, richtig, formel, werte, stel
               <Md text={antwort.text} inline kiAntwort /> <small className="leise">{t.ki}</small>
             </>
           ) : (
-            antwort.text
+            <>
+              {antwort.text}
+              {!antwort.ok && <KiZustimmenLink text={antwort.text} />}
+            </>
           ))}
       </span>
     </span>

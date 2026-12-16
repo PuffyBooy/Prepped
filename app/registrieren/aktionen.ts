@@ -95,7 +95,7 @@ const eingabeSchema = z
     // leer = ohne Code (nur bei offener Registrierung, siehe unten)
     klassenCode: z.string().trim().max(60, "Der Code ist zu lang."),
     hinweisGelesen: z.literal("ja", {
-      message: "Bitte bestätige den Hinweis zur Statistik.",
+      message: "Bitte setz den Haken: Ohne dein OK zu den Nutzungsbedingungen können wir dein Konto nicht anlegen.",
     }),
   })
   .refine((d) => d.passwort2 === undefined || d.passwort === d.passwort2, {

@@ -93,10 +93,10 @@ export default {
     {
       nachAbschnitt: 3,
       titel: "Ein Lernstapel pro Themenbereich",
-      text: "Fotografier deine Zusammenfassung zu einem Thema, Prepped macht daraus Lernkarten. Was du noch nicht kannst, kommt öfter dran.",
+      text: "Fotografier deine Zusammenfassung zu einem Thema, Prepped macht daraus Lernkarten. Antwort überlegen, umdrehen, prüfen.",
       bild: "/bilder/ratgeber/lernkarten.webp",
-      bildHoehe: 1229,
-      alt: "Umgedrehte Lernkarte in Prepped, darunter die Knöpfe „Wusste ich nicht“, „Wackelig“ und „Wusste ich“",
+      bildHoehe: 930,
+      alt: "Umgedrehte Lernkarte in Prepped: Auf der Rückseite steht die Antwort",
       knopf: { text: "Kostenlos ausprobieren", href: "/registrieren" },
     },
     {

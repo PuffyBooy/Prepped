@@ -77,15 +77,15 @@ export default {
   ],
   verwandt: ["spaced-repetition", "notes-to-flashcards", "study-for-a-test-in-a-week"],
   prepped:
-    "Prepped is a study app built for schools in Austria, and the app works in English too. It makes flashcards from your notes, you rate each answer honestly, and the cards you missed come back sooner.",
+    "Prepped is a study app built for schools in Austria, and the app works in English too. It makes flashcards from your notes: think of the answer first, then flip the card and check.",
   inPrepped: [
     {
       nachAbschnitt: 2,
       titel: "Flashcards from a photo of your notes",
-      text: "Take a photo of your notes and Prepped turns them into flashcards. Think of the answer, flip the card and rate yourself honestly.",
+      text: "Take a photo of your notes and Prepped turns them into flashcards. Think of the answer, flip the card and check honestly whether you knew it.",
       bild: "/bilder/ratgeber/lernkarten.webp",
-      bildHoehe: 1229,
-      alt: "A flipped flashcard in Prepped (German interface) with three buttons below it: “didn't know”, “shaky” and “knew it”",
+      bildHoehe: 930,
+      alt: "A flipped flashcard in Prepped (German interface) showing the answer on the back",
       knopf: { text: "Try the demo (in German)", href: "/demo" },
     },
   ],

@@ -17,6 +17,7 @@ import { NaechsterSchritt } from "@/components/ueben/NaechsterSchritt";
 import { vorschlagWaehlen } from "@/lib/naechster-schritt";
 import type { NaechsterSchrittDaten } from "@/lib/naechster-schritt-server";
 import { probeAbgebenAktion, probeLoeschenAktion, probeNochmalAktion, probeStartenAktion, probeStatusAktion } from "../aktionen";
+import { KiZustimmenLink } from "@/components/KiZustimmen";
 
 type Props = {
   probe: { id: number; status: string; fach: string; minuten: number; gestartetAm: string | null; maxPunkte: number; punkte: number | null; note: number | null; schluessel: number[]; pruefungRef: string | null };
@@ -309,7 +310,12 @@ function Ergebnis({ probe, set, ergebnis, vorige, rechnerAn, schritt }: Pick<Pro
             </div>
           ))}
         </div>
-        {ergebnis.hinweis && <p className="meldung klein">{m(ergebnis.hinweis)}</p>}
+        {ergebnis.hinweis && (
+          <p className="meldung klein">
+            {m(ergebnis.hinweis)}
+            <KiZustimmenLink text={ergebnis.hinweis} />
+          </p>
+        )}
         <div className="reihe" style={{ gap: 8 }}>
           {rechnerAn && (
             <Link href={`/uebungen/notenrechner?fach=${probe.fach}&probe=${note}`} className="knopf klein" data-test="zum-rechner">

@@ -13,7 +13,7 @@ export async function kiEinwilligungLesen(userId: string): Promise<{ erteilt: bo
   return { erteilt: z?.version === EINWILLIGUNG_FASSUNG, am: z?.erteiltAm ?? null };
 }
 
-/** Dieselbe Meldung wie bei Übungen/Probeschularbeit: zugestimmt wird im Tutor (components/Tutor.tsx) */
+/** Dieselbe Meldung wie bei Übungen/Probeschularbeit. Zustimmen: im Tutor oder über „Jetzt zustimmen“ daneben (components/KiZustimmen.tsx → /ki-hinweis) */
 export const KI_EINWILLIGUNG_FEHLT = "Bitte stimme zuerst im Tutor dem Hinweis zur KI zu.";
 
 /** null = Einwilligung da, sonst die Meldung KI_EINWILLIGUNG_FEHLT */

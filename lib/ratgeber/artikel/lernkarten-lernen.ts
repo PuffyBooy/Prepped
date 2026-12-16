@@ -67,7 +67,7 @@ export default {
     {
       h2: "Papier oder App?",
       absaetze: [
-        "Beides funktioniert. Papierkarten zu schreiben ist selbst schon eine Wiederholung, kostet aber Zeit. Apps sortieren die Karten automatisch und du hast sie immer dabei. Prepped macht aus deinem hochgeladenen Stoff Lernkarten, und was du noch nicht kannst, kommt öfter. Egal womit: Lies die Karten vor dem Lernen kurz durch und vergleich sie mit deinem Heft, damit nichts Falsches drinsteht.",
+        "Beides funktioniert. Papierkarten zu schreiben ist selbst schon eine Wiederholung, kostet aber Zeit. Apps sortieren die Karten automatisch und du hast sie immer dabei. Prepped macht aus deinem hochgeladenen Stoff Lernkarten. Egal womit: Lies die Karten vor dem Lernen kurz durch und vergleich sie mit deinem Heft, damit nichts Falsches drinsteht.",
       ],
     },
     {
@@ -102,15 +102,15 @@ export default {
   ],
   verwandt: ["vokabeln-lernen", "aus-mitschrift-lernen", "schularbeit-vorbereiten", "biologie"],
   prepped:
-    "Prepped macht aus deinen Heftfotos, PDFs oder Word-Dateien Lernkarten. Du wischst durch, und was du noch nicht kannst, kommt öfter.",
+    "Prepped macht aus deinen Heftfotos, PDFs oder Word-Dateien Lernkarten. Du drehst sie um und gehst sie durch, so oft du willst.",
   inPrepped: [
     {
       nachAbschnitt: 2,
       titel: "Lernkarten aus deinem Heftfoto",
-      text: "Fotografier dein Heft, Prepped macht daraus Lernkarten. Antwort überlegen, umdrehen, ehrlich bewerten: Was du nicht wusstest, kommt heute nochmal, sichere Karten erst später.",
+      text: "Fotografier dein Heft, Prepped macht daraus Lernkarten. Antwort überlegen, umdrehen, ehrlich prüfen. Was du nicht wusstest, merkst du dir für die nächste Runde.",
       bild: "/bilder/ratgeber/lernkarten.webp",
-      bildHoehe: 1229,
-      alt: "Umgedrehte Lernkarte in Prepped, darunter die Knöpfe „Wusste ich nicht“, „Wackelig“ und „Wusste ich“",
+      bildHoehe: 930,
+      alt: "Umgedrehte Lernkarte in Prepped: Auf der Rückseite steht die Antwort",
       knopf: { text: "In der Demo ausprobieren", href: "/demo" },
     },
   ],

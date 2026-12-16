@@ -45,6 +45,9 @@ export default function RegistrierenFormular({
   const [mind14, setMind14] = useState<"" | "ja" | "nein">("");
   // gewählte Schule – mit Schule kommt die Schulform automatisch, die Frage verschwindet
   const [schulWahl, setSchulWahl] = useState<SchulVorschlag | null>(null);
+  // Pflichtangaben in Schritt 2, die beim Absenden fehlen: sichtbare Meldung direkt am Feld (nicht nur die Browser-Blase,
+  // die auf manchen Handys gar nicht erscheint – dann „tat der Knopf nichts“)
+  const [fehlt, setFehlt] = useState<{ alter?: boolean; zustimmung?: boolean }>({});
   const uhr = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // vor dem Absenden die Bot-Schutz-Aufgabe lösen (meist schon fertig) und mitschicken – geprüft wird am Server
@@ -141,6 +144,14 @@ export default function RegistrierenFormular({
     // Enter in Schritt 1 = „Weiter“
     if (schritt === 1) return weiter();
     if (!(await schritt1Pruefen())) return;
+    // Pflicht in Schritt 2: Alter (Schüler:innen) und der Haken bei den Nutzungsbedingungen – beide mit eigener Meldung
+    const alterFehlt = Boolean(form.querySelector("input[name=mind14]")) && !form.querySelector("input[name=mind14]:checked");
+    const zustimmungFehlt = !(form.elements.namedItem("hinweisGelesen") as HTMLInputElement | null)?.checked;
+    setFehlt({ alter: alterFehlt, zustimmung: zustimmungFehlt });
+    if (alterFehlt || zustimmungFehlt) {
+      form.querySelector<HTMLInputElement>(alterFehlt ? "input[name=mind14]" : "input[name=hinweisGelesen]")?.focus();
+      return;
+    }
     for (const el of Array.from(form.querySelectorAll<HTMLInputElement>("[data-schritt='2'] input"))) {
       if (!el.reportValidity()) return;
     }
@@ -327,13 +338,18 @@ export default function RegistrierenFormular({
             <legend style={{ padding: 0, fontWeight: 700, marginBottom: 6 }}>{t.alterFrage}</legend>
             <div className="reihe" style={{ gap: 16, justifyContent: "flex-start" }}>
               <label className="reihe" style={{ gap: 6, fontWeight: 500, justifyContent: "flex-start" }}>
-                <input type="radio" name="mind14" value="ja" required checked={mind14 === "ja"} onChange={() => setMind14("ja")} /> {t.ja}
+                <input type="radio" name="mind14" value="ja" required checked={mind14 === "ja"} onChange={() => (setMind14("ja"), setFehlt((f) => ({ ...f, alter: false })))} aria-describedby={fehlt.alter ? "reg-alter-fehlt" : undefined} /> {t.ja}
               </label>
               <label className="reihe" style={{ gap: 6, fontWeight: 500, justifyContent: "flex-start" }}>
-                <input type="radio" name="mind14" value="nein" required checked={mind14 === "nein"} onChange={() => (setMind14("nein"), nutzungStoppen())} /> {t.nein}
+                <input type="radio" name="mind14" value="nein" required checked={mind14 === "nein"} onChange={() => (setMind14("nein"), setFehlt((f) => ({ ...f, alter: false })), nutzungStoppen())} aria-describedby={fehlt.alter ? "reg-alter-fehlt" : undefined} /> {t.nein}
               </label>
             </div>
             <span className="hilfe">{t.alterHilfe}</span>
+            {fehlt.alter && (
+              <p className="meldung fehler" role="alert" id="reg-alter-fehlt" data-test="reg-alter-fehlt">
+                {t.alterFehlt}
+              </p>
+            )}
           </fieldset>
         )}
         {!lehrkraft && mind14 === "nein" && (
@@ -345,35 +361,50 @@ export default function RegistrierenFormular({
             <span className="hilfe">{t.elternHilfe}</span>
           </div>
         )}
-        <div className="hinweis stapel" style={{ gap: 8 }}>
-          <b>{t.statistikTitel}</b>
-          <span>
-            {t.statistikText}{" "}
-            <a href="/datenschutz" target="_blank" rel="noopener">
-              {t.datenschutzerklaerung}
-            </a>
-            .
-          </span>
-          <label className="reihe" style={{ gap: 8, fontWeight: 700 }}>
-            <input type="checkbox" name="hinweisGelesen" value="ja" required /> {t.verstanden}
-          </label>
-        </div>
-        {status.fehler && (status.schritt ?? 2) === 2 && schritt === 2 && (
-          <p className="meldung fehler" role="alert">
-            {m(status.fehler)}
-          </p>
-        )}
-        <p className="leise klein reg-zustimmung">
-          {t.akzeptierst}{" "}
-          <a href="/nutzungsbedingungen" target="_blank" rel="noopener">
-            {t.nutzungsbedingungen}
-          </a>
-          {t.datenUmgang}{" "}
+        {/* nur zur Info, kein Haken: die Statistik braucht keine Zustimmung */}
+        <p className="leise klein" data-test="reg-statistik">
+          <b>{t.statistikTitel}:</b> {t.statistikText}{" "}
           <a href="/datenschutz" target="_blank" rel="noopener">
             {t.datenschutzerklaerung}
           </a>
           .
         </p>
+        {status.fehler && (status.schritt ?? 2) === 2 && schritt === 2 && (
+          <p className="meldung fehler" role="alert">
+            {m(status.fehler)}
+          </p>
+        )}
+        {/* Pflicht-Haken (Feld hinweisGelesen, am Server geprüft): sichtbar als Checkbox, mit Meldung direkt darunter */}
+        <div className="feld reg-zustimmung" data-test="reg-zustimmung">
+          <label className="reihe" style={{ gap: 8, fontWeight: 600, justifyContent: "flex-start", alignItems: "flex-start" }}>
+            <input
+              type="checkbox"
+              name="hinweisGelesen"
+              value="ja"
+              required
+              style={{ marginTop: 3 }}
+              aria-invalid={fehlt.zustimmung || undefined}
+              aria-describedby={fehlt.zustimmung ? "reg-zustimmung-fehlt" : undefined}
+              onChange={(e) => e.target.checked && setFehlt((f) => ({ ...f, zustimmung: false }))}
+            />
+            <span>
+              {t.zustimmungVor}{" "}
+              <a href="/nutzungsbedingungen" target="_blank" rel="noopener">
+                {t.nutzungsbedingungen}
+              </a>{" "}
+              {t.zustimmungMitte}{" "}
+              <a href="/datenschutz" target="_blank" rel="noopener">
+                {t.datenschutzerklaerung}
+              </a>
+              {t.zustimmungNach} <span className="leise klein">({t.pflicht})</span>
+            </span>
+          </label>
+          {fehlt.zustimmung && (
+            <p className="meldung fehler" role="alert" id="reg-zustimmung-fehlt" data-test="reg-zustimmung-fehlt">
+              {t.zustimmungFehlt}
+            </p>
+          )}
+        </div>
         <button className="auth-knopf" type="submit" disabled={laeuft}>
           {laeuft ? (
             t.moment

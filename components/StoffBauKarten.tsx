@@ -10,6 +10,7 @@ import { dollarText } from "@/lib/dollar-text";
 import Kaestchen from "@/components/wow/Kaestchen";
 import "@/components/wow/tutor.css";
 import { BauChat, BauEntscheiden, NeuLaden, ThemaKnoepfe, type ChatAktion, type EntscheidenAktion, type KursWahl, type ThemaAktion } from "./StoffHochladen";
+import { KiZustimmenLink } from "@/components/KiZustimmen";
 
 type T = (typeof STOFF_TEXTE)["de"];
 
@@ -125,7 +126,12 @@ export default async function StoffBauKarten({
               {datumMitZeit(b.erstelltAm)} · {tx.dateien(b.dateien)}
               {themen.length > 0 && tx.themen(themen.length)}
             </p>
-            {b.fehler && <p className="meldung fehler klein">{meldung(b.fehler, sprache)}</p>}
+            {b.fehler && (
+              <p className="meldung fehler klein">
+                {meldung(b.fehler, sprache)}
+                <KiZustimmenLink text={b.fehler} />
+              </p>
+            )}
             {(b.status === "denkt" || b.status === "klaert") && (
               <BauChat
                 id={b.id}

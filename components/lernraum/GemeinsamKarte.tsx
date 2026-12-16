@@ -8,6 +8,7 @@ import Ikon, { type IkonName } from "@/components/Ikon";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { codeNormalisieren, MODI, type Modus } from "@/lib/lernraum-teile";
 import "./lernraum.css";
+import { KiZustimmenLink } from "@/components/KiZustimmen";
 
 export const MODUS_IKON: Record<Modus, IkonName> = { kopf: "pfeil", fehler: "suche", team: "personen", probe: "stift" };
 
@@ -78,6 +79,7 @@ export default function GemeinsamKarte({ themaId, kiGrund, beta }: { themaId: st
       {kiGrund && (
         <p className="leise klein" data-test="gemeinsam-ohne-ki">
           {t.ohneKi(kiGrund)}
+          <KiZustimmenLink text={kiGrund} />
         </p>
       )}
       <div className="reihe" style={{ gap: 10 }}>
@@ -114,6 +116,7 @@ export default function GemeinsamKarte({ themaId, kiGrund, beta }: { themaId: st
       {fehler && (
         <p className="meldung fehler klein" role="alert">
           {fehler}
+          <KiZustimmenLink text={fehler} />
         </p>
       )}
       <p className="leise klein">{t.karteHinweis}</p>

@@ -11,6 +11,7 @@ import { vokabelnAlsText, vokabelnAusText, type SprachInfo } from "@/lib/sprache
 import type { ListeDaten } from "./typen";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
+import { KiZustimmenLink } from "@/components/KiZustimmen";
 
 type Meldung = { ok: boolean; text: string } | null;
 
@@ -19,6 +20,7 @@ function MeldungZeile({ m }: { m: Meldung }) {
   return m ? (
     <p className={`meldung ${m.ok ? "ok" : "fehler"}`} role="status">
       {uebersetzen(m.text)}
+      {!m.ok && <KiZustimmenLink text={m.text} />}
     </p>
   ) : null;
 }

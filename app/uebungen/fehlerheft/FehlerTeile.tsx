@@ -9,6 +9,7 @@ import type { Block } from "@/lib/bloecke";
 import { fehlerGeuebtAktion, fehlerLoeschenAktion, fehlerSetAktion } from "../aktionen";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "../texte";
+import { KiZustimmenLink } from "@/components/KiZustimmen";
 
 /** Die offenen Fehler nochmal üben. Jede Aufgabe meldet sich; alles darin richtig → erledigt. */
 export function FehlerUeben({ eintraege, fach = null }: { eintraege: { id: number; block: Block; titel: string }[]; /** Etappe 14: gefiltert auf ein Fach */ fach?: string | null }) {
@@ -112,7 +113,7 @@ export function FehlerSetKnopf({ art, faecher, text, plus }: { art: string | nul
         {laeuft ? t.angelegt : text}
         {plus && !laeuft && <PlusAbzeichen titel={plus} />}
       </button>
-      {meldung && <span className="meldung fehler klein">{m(meldung)}</span>}
+      {meldung && <span className="meldung fehler klein">{m(meldung)}<KiZustimmenLink text={meldung} /></span>}
     </div>
   );
 }

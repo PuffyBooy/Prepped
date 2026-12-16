@@ -333,7 +333,6 @@ const de = {
       "Eine KI prüft die Dateien zuerst. Passt etwas nicht, wird der Stapel nicht gebaut.",
       "Die Lernseiten erstellt eine KI. Sie können Fehler enthalten – vergleich sie mit deinen Unterlagen.",
     ],
-    zumTutor: "Zum Tutor",
     zumKonto: "Alter und Eltern im Konto",
     // vorschau
     metaVorschau: "Vorschau",
@@ -643,7 +642,6 @@ const en: typeof de = {
       "An AI checks the files first. If something isn't right, the batch won't be built.",
       "The study pages are made by an AI. They can contain mistakes, so compare them with your materials.",
     ],
-    zumTutor: "Go to Tutor",
     zumKonto: "Age and parents in your account",
     metaVorschau: "Preview",
     zurueck: "← Upload material",

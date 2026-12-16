@@ -10,6 +10,7 @@ import { useSprache } from "@/components/SprachKontext";
 import { GANZES_BEISPIEL_EREIGNIS, kontextKuerzen, type Beispiel, type BeispielFehlerArt } from "@/lib/ganzes-beispiel";
 import { schrittePfad } from "@/lib/schritt-loesen";
 import { BEISPIEL_TEXTE } from "./texte";
+import { KiJetztZustimmen } from "@/components/KiZustimmen";
 
 export { ganzesBeispielOeffnen } from "@/lib/ganzes-beispiel";
 
@@ -141,9 +142,7 @@ export default function GanzesBeispiel({ bereichId, schrittLoesen }: { bereichId
             <p>{sprache === "de" && zustand.text && SERVER_TEXT.includes(zustand.fehler) ? zustand.text : t.fehler[zustand.fehler]}</p>
             <div className="gb-knoepfe">
               {zustand.fehler === "einwilligung" && (
-                <Link className="knopf klein" href="/tutor">
-                  {t.zumTutor}
-                </Link>
+                <KiJetztZustimmen className="knopf klein" />
               )}
               {zustand.fehler === "eltern" && (
                 <Link className="knopf geist klein" href="/konto">

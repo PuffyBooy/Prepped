@@ -10,9 +10,9 @@ import { selbstStartenAktion } from "@/app/hochladen/aktionen";
 import { lehrerStoffBauStartenAktion, lehrerStoffBauThemaAktion } from "@/app/unterricht/stoff/aktionen";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/schema";
-import { kiEinwilligungErteilen } from "@/lib/einwilligung";
 import { pruefeText, pruefeZahl } from "@/lib/eingaben";
-import { bauEintrag, ersteSeiteMoeglich, ersteSeiteStand, ES_FERTIG, ES_SPAETER, standMerken } from "@/lib/erste-seite";
+import { bauEintrag, entwurfEintrag, entwurfPruefen, ersteSeiteMoeglich, ersteSeiteStand, ES_FERTIG, ES_SPAETER, standMerken, type ErsteSeiteEntwurf } from "@/lib/erste-seite";
+import { ERSTE_FRAGEN_ID, SEITE_FERTIG_WEG_ID, schrittMerken } from "@/lib/erste-schritte";
 import { nutzerPflicht } from "@/lib/session";
 
 type Ergebnis = { ok: boolean; text: string; id?: number };
@@ -57,12 +57,35 @@ export async function ersteSeiteFertig() {
   revalidatePath("/");
 }
 
-/** KI-Hinweis direkt im Tutorial bestätigen (wie Konto → KI-Einwilligung) */
-export async function ersteSeiteKiZustimmen(): Promise<Ergebnis> {
+/**
+ * Kurz-Check o. ä. in der Vorschau der eigenen Seite (/hochladen/vorschau) beantwortet: Dort geht nichts ins Fehlerheft,
+ * aber „Erste Fragen beantworten“ auf Heute (lib/erste-schritte.ts) soll abgehakt sein.
+ */
+export async function ersteFragenBeantwortet() {
   const n = await ich();
-  if (!n) return { ok: false, text: "Nur ansehen: Ändern geht hier nicht." };
-  await kiEinwilligungErteilen(n.id);
-  return { ok: true, text: "" };
+  if (!n || n.rolle !== "mitglied") return;
+  await schrittMerken(n.id, ERSTE_FRAGEN_ID);
+}
+
+/** Karte „Deine Seite … ist fertig“ auf Heute wegklicken */
+export async function seiteFertigKarteWeg() {
+  const n = await ich();
+  if (!n) return;
+  await schrittMerken(n.id, SEITE_FERTIG_WEG_ID);
+  revalidatePath("/");
+}
+
+/**
+ * Stand des offenen Assistenten merken (Schritt, Fach, Wofür, hochgeladene Dateien …): nach dem Neuladen oder einem
+ * Umweg geht es dort weiter. Ab jetzt kein Start-Fenster mehr auf Heute, stattdessen die Karte „Weitermachen“.
+ */
+export async function ersteSeiteEntwurfMerken(entwurf: ErsteSeiteEntwurf): Promise<void> {
+  const n = await ich();
+  if (!n) return;
+  const e = entwurfPruefen(entwurf);
+  if (!e || !(await ersteSeiteMoeglich(n))) return;
+  await tourGesehen(n.id);
+  await standMerken(n.id, entwurfEintrag(e));
 }
 
 /** Bauen starten – Schüler:in über Selbst bauen, Lehrkraft über Stoff hochladen; immer ohne Klär-Chat */
