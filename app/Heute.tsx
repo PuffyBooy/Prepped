@@ -16,8 +16,9 @@ import { postfachLesen } from "@/lib/postfach";
 import { abstandText, ART_KURZ, aufteilen, pruefungenLesen, type Pruefung } from "@/lib/pruefungen";
 import type { AktuellerNutzer } from "@/lib/session";
 import Tour from "@/components/Tour";
-import { ErsteSeiteKarte, ErsteSeiteStart } from "@/components/ErsteSeiteStart";
-import { ersteSeiteStand } from "@/lib/erste-seite";
+import { ErsteSeiteKarte, ErsteSeiteStart, SeiteFertigKarte } from "@/components/ErsteSeiteStart";
+import { eigeneLernseite, ersteSeiteStand } from "@/lib/erste-seite";
+import { selbstBauenAn } from "@/lib/selbst-bauen";
 import { stoffBauListe } from "@/lib/stoff-bau";
 import AppHinweis from "@/components/AppHinweis";
 import { aktiveFunktionen, schalterAn } from "@/lib/schalter";
@@ -168,23 +169,38 @@ export default async function Heute({ ich, tourZeigen = false }: { ich: Aktuelle
   // Ein offener Assistent (Entwurf gemerkt) startet nicht wieder von vorn mit dem Fenster, sondern zeigt die Karte.
   const ersteStart = Boolean(erste?.an && tour && !tourZeigen && !erste.fertig && !erste.spaeter && !erste.bauId && !erste.entwurf);
   const ersteKarte = Boolean(erste?.an && !erste.fertig && !ersteStart && (erste.spaeter || erste.bauId || erste.entwurf));
-  const ersteLaeuft =
-    ersteKarte && erste?.bauId
-      ? (await stoffBauListe(ich.id, ich.rolle === "lehrkraft" ? {} : { selbst: true })).some((b) => b.id === erste.bauId && ["plant", "baut", "denkt"].includes(b.status))
-      : false;
+  // Schüler:innen auch ohne Karte: läuft der im Tutorial gestartete Bau noch? (Heute zeigt dann „Wird gerade gebaut“)
+  const ersteBau =
+    (ersteKarte || ich.rolle === "mitglied") && erste?.bauId
+      ? (await stoffBauListe(ich.id, ich.rolle === "lehrkraft" ? {} : { selbst: true })).find((b) => b.id === erste.bauId)?.status
+      : undefined;
+  const ersteLaeuft = Boolean(ersteBau && ["plant", "baut", "denkt"].includes(ersteBau));
+  const ersteGebaut = Boolean(ersteBau && !ersteLaeuft && ersteBau !== "fehler" && ersteBau !== "verworfen");
   // „Was ist neu?“ nicht gleichzeitig mit der Einführung
   const neu = ich.ansichtVon || tour ? [] : neuigkeitenFuer(ich.rolle, stand.erstelltAm, stand.neuigkeitenGelesen);
   const oben = neu.length ? <Neuigkeiten liste={neu} /> : null;
+  const appHinweis = appAn ? <AppHinweis /> : null;
   const app = (
     <>
       {ersteKarte && <ErsteSeiteKarte lehrkraft={ich.rolle === "lehrkraft"} laeuft={ersteLaeuft} />}
-      {appAn ? <AppHinweis /> : null}
+      {appHinweis}
     </>
   );
   const sprache = await spracheAktuell();
   return (
     <>
-      {ich.rolle === "mitglied" ? <FuerSchueler ich={ich} oben={oben} app={app} sprache={sprache} tour={tour} /> : <FuerLehrkraft ich={ich} oben={oben} app={app} sprache={sprache} />}
+      {ich.rolle === "mitglied" ? (
+        <FuerSchueler
+          ich={ich}
+          oben={oben}
+          app={appHinweis}
+          erste={{ karte: ersteKarte, laeuft: ersteLaeuft, gebaut: ersteGebaut, assistent: Boolean(erste?.an && !erste.fertig) }}
+          sprache={sprache}
+          tour={tour}
+        />
+      ) : (
+        <FuerLehrkraft ich={ich} oben={oben} app={app} sprache={sprache} />
+      )}
       {ersteStart && (ich.rolle === "mitglied" || ich.rolle === "lehrkraft") ? (
         <ErsteSeiteStart rolle={ich.rolle} vorname={ich.vorname ?? ""} wissen={await tourWissen(ich)} />
       ) : (
@@ -200,12 +216,32 @@ async function tourWissen(ich: AktuellerNutzer) {
   return { funktionen: [...an], mitLehrkraft };
 }
 
-async function FuerSchueler({ ich, oben, app, sprache, tour }: { ich: AktuellerNutzer; oben: React.ReactNode; app: React.ReactNode; sprache: Sprache; tour: boolean }) {
+/** Stand des Tutorials „Deine erste Seite“ für Heute: Karte „Weitermachen“ fällig, Bau läuft bzw. fertig, Assistent noch offen */
+type ErsteSeiteHeute = { karte: boolean; laeuft: boolean; gebaut: boolean; assistent: boolean };
+
+async function FuerSchueler({
+  ich,
+  oben,
+  app,
+  erste,
+  sprache,
+  tour,
+}: {
+  ich: AktuellerNutzer;
+  oben: React.ReactNode;
+  app: React.ReactNode;
+  erste: ErsteSeiteHeute;
+  sprache: Sprache;
+  tour: boolean;
+}) {
   const t = HEUTE_TEXTE[sprache];
+  const eigenesKonto = !ich.ansichtVon && !ich.demo;
+  // Selbst bauen (lib/selbst-bauen.ts): die erste Aufgabe ist die Lernseite aus dem Heft, danach die Karte „… ist fertig“
+  const selbstBauen = eigenesKonto && (await selbstBauenAn(ich));
   // alles gleichzeitig; was voneinander abhängt, hängt mit .then direkt dran
   const faecherUndPruefungen = inhaltOptionen(ich).then((optionen) => Promise.all([faecherLesen(optionen), pruefungenLesen(optionen)]));
   const kurseListe = kurseDesSchuelers(ich.id);
-  const [[faecher, pruefungen], blaetter, kurse, fehler, sets, zuletzt, mitteilungen, ziel, fehlerDran] = await Promise.all([
+  const [[faecher, pruefungen], blaetter, kurse, fehler, sets, zuletzt, mitteilungen, ziel, fehlerDran, eigene] = await Promise.all([
     faecherUndPruefungen,
     meineBlaetter(ich.id),
     kurseListe,
@@ -217,6 +253,8 @@ async function FuerSchueler({ ich, oben, app, sprache, tour }: { ich: AktuellerN
     ich.ansichtVon ? null : schalterAn("tagesziel", ich).then((an) => (an ? dranbleibenStand(ich.id) : null)),
     // Fehler-Training (Schalter „fehler_training“): wie viele Fehler heute wieder dran sind
     ich.ansichtVon ? 0 : schalterAn("fehler_training", ich).then((an) => (an ? faelligZahl(ich.id) : 0)),
+    // PA-004: die zuletzt selbst gebaute Lernseite (Karte „… ist fertig“, Weiterlernen, Schritt „Erste Fragen“)
+    selbstBauen ? eigeneLernseite(ich.id) : null,
   ]);
   // Ausbau interaktives Lernen (heute_gestern, plan_anpassen, fehler_revanche): app/heute-interaktiv-laden.tsx
   const interaktiv = await heuteInteraktivLaden(ich, { zuletzt, fehlerDran, tour, sprache });
@@ -232,7 +270,18 @@ async function FuerSchueler({ ich, oben, app, sprache, tour }: { ich: AktuellerN
   const naechste = kommend[0];
   const abstand = naechste ? abstandIn(naechste.datum, sprache) : "";
   // „Erste Schritte“ (lib/erste-schritte.ts): nur für das eigene Konto, bis alles erledigt oder ausgeblendet ist
-  const schritte = ich.ansichtVon || ich.demo ? null : await ersteSchritteStand(ich.id, { sets: sets.length, kommendePruefungen: kommend.length });
+  const schritte = eigenesKonto ? await ersteSchritteStand(ich.id, { sets: sets.length, kommendePruefungen: kommend.length, selbstBauen }) : null;
+  const schritteZeigen = Boolean(schritte && !schritte.ausgeblendet);
+  // Karte „Deine Seite … ist fertig“ (PA-004): sobald eine eigene Seite da ist und nichts mehr gebaut wird – bis die ersten
+  // Fragen beantwortet sind oder sie weggeklickt wird. Nicht für ältere Konten („*“).
+  const fertigKarte = Boolean(eigene && schritte && !schritte.alt && !schritte.uebung && !schritte.fertigKarteWeg && !erste.laeuft);
+  // Karte „Weitermachen“ nur, bis die Seite aus dem Tutorial fertig ist (dann „… ist fertig“); neben „Erste Schritte“ ohne lime Knopf
+  const weiterKarte = erste.karte && !(erste.gebaut && eigene);
+  // Schritt „Lernseite aus deinem Heft“: zum Assistenten, solange er offen ist, sonst zu „+ Hochladen“
+  const fotoArt = !selbstBauen ? "mitschrift" : erste.laeuft && !schritte?.foto ? "laeuft" : "bauen";
+  const schrittZiele = { foto: erste.assistent ? "/erste-seite" : "/hochladen", ...(eigene ? { uebung: eigene.href } : {}) };
+  // noch nichts gelernt (kein Thema geöffnet, kein Set, keine Frage beantwortet): leere Statistik nicht als ersten Block
+  const nichtsGelernt = zuletzt.length === 0 && sets.length === 0 && !schritte?.uebung;
   const schritteOffen = schritte && !schritte.ausgeblendet ? [schritte.klasse, schritte.foto, schritte.uebung, schritte.pruefung].filter((x) => !x).length : 0;
   // Dranbleiben (zeit_plan, bereit_tests, wochenziel): app/heute-dran-laden.tsx – ohne Plan, solange fast alle „Erste Schritte“ offen sind
   const dran = await heuteDranLaden(ich, { kommend: aufteilen(pruefungen).kommend, zuletzt, faecher, sets, revanche: interaktiv.revanche, sprache, neuesKonto: schritteOffen >= 3 });
@@ -241,7 +290,9 @@ async function FuerSchueler({ ich, oben, app, sprache, tour }: { ich: AktuellerN
     : offen.length
       ? t.unter.blaetter(offen.length)
       : schritteOffen === 4
-        ? t.unter.willkommen
+        ? selbstBauen
+          ? t.unter.willkommenBauen
+          : t.unter.willkommen
         : schritteOffen > 0
           ? t.unter.nochSchritte(schritteOffen)
           : t.unter.nichts;
@@ -260,11 +311,13 @@ async function FuerSchueler({ ich, oben, app, sprache, tour }: { ich: AktuellerN
     <main className="seite seite-breit heute heute-schueler">
       <Kopf ich={ich} unter={unter} rechts={naechste ? <Countdown p={naechste} sprache={sprache} /> : null} sprache={sprache} gestern={interaktiv.gestern} />
       {puls && <KlassenPuls {...puls} tag={heuteInWien()} />}
+      {fertigKarte && eigene && <SeiteFertigKarte titel={eigene.titel} href={eigene.href} />}
+      {weiterKarte && <ErsteSeiteKarte lehrkraft={false} laeuft={erste.laeuft} leise={schritteZeigen} />}
       {app}
       {interaktiv.hinweis}
-      {dran}
+      {!nichtsGelernt && dran}
       {/* auch bei 0 offenen Schritten: die Karte zeigt sich dann nur einmal, wenn der letzte Schritt gerade erst erledigt wurde (Idee 2) */}
-      {schritte && !schritte.ausgeblendet && <ErsteSchritte erledigt={schritte} nutzer={ich.id} />}
+      {schritte && schritteZeigen && <ErsteSchritte erledigt={schritte} nutzer={ich.id} ziele={schrittZiele} fotoArt={fotoArt} />}
       {!ich.ansichtVon && (
         <section className="heute-tutor" aria-label={t.fragTutor}>
           <div className="heute-karte-kopf">
@@ -310,7 +363,21 @@ async function FuerSchueler({ ich, oben, app, sprache, tour }: { ich: AktuellerN
         </Karte>
 
         <Karte titel={t.weiterlernen} mehr={{ href: "/faecher", text: t.alleFaecher }}>
-          {zuletzt.length === 0 ? (
+          {zuletzt.length === 0 && eigene ? (
+            // PA-004: die selbst gebaute Seite, auch wenn sie noch nie als Lernseite geöffnet wurde
+            <div className="heute-liste" data-test="heute-weiter-eigene">
+              <Link href={eigene.href} className="heute-zeile">
+                <span className="heute-symbol" aria-hidden>
+                  {faecher.find((f) => f.slug === eigene.fach)?.symbol || <Ikon name="faecher" />}
+                </span>
+                <span className="heute-was">
+                  <b>{eigene.titel}</b>
+                  <small>{[faecher.find((f) => f.slug === eigene.fach)?.name, t.selbstGebaut].filter(Boolean).join(" · ")}</small>
+                </span>
+                <Ikon name="weiter" className="heute-pfeil" />
+              </Link>
+            </div>
+          ) : zuletzt.length === 0 ? (
             <LeerZustand ikon="faecher" titel={t.nochNichtsAngefangen} text={t.nochNichtsAngefangenText} knopf={{ href: "/faecher", text: t.fachAussuchen }} />
           ) : (
             <div className="heute-liste">
@@ -425,6 +492,8 @@ async function FuerSchueler({ ich, oben, app, sprache, tour }: { ich: AktuellerN
           </Karte>
         )}
       </div>
+      {/* PA-005: für ganz neue Konten (noch nichts gelernt) stehen Wochenziel und Co. unten statt als erster Block */}
+      {nichtsGelernt && dran}
       {oben}
     </main>
   );

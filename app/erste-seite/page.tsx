@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { schuelerKiEinwilligungGrund } from "@/lib/einwilligung";
 import { elternAnzeige } from "@/lib/eltern";
-import { entwurfDateienPruefen, ersteSeiteElternSperre, ersteSeiteMoeglich, ersteSeiteStand } from "@/lib/erste-seite";
+import { entwurfDateienPruefen, ersteSeiteElternSperre, ersteSeiteMoeglich, ersteSeiteStand, seitenHref } from "@/lib/erste-seite";
 import { fachNamen } from "@/lib/inhalte";
 import { budgetStand } from "@/lib/ki-bau";
 import { uploadSperre } from "@/lib/kostenbremse";
@@ -95,6 +95,10 @@ export default async function ErsteSeite() {
       (!lehrkraft && !(await tutorEinstellungenLesen()).apiKeyVorhanden ? "Die KI ist gerade nicht eingerichtet. Bitte später nochmal versuchen." : null);
   }
 
+  // Schüler:innen: „Lernseite öffnen“ führt auf die echte Seite, sobald sie sichtbar ist (sonst die Vorschau)
+  const bauAnzeige = b ? bauStand(b) : null;
+  if (bauAnzeige?.ersteSeite && !lehrkraft) bauAnzeige.ersteSeite.href = await seitenHref(bauAnzeige.ersteSeite.id);
+
   return (
     <main className="seite es-seite">
       <Assistent
@@ -106,7 +110,7 @@ export default async function ErsteSeite() {
         maxMb={maxMb}
         einwilligungFehlt={Boolean(einwilligung)}
         gesperrt={gesperrt}
-        bau={b ? bauStand(b) : null}
+        bau={bauAnzeige}
         entwurf={!b && stand.entwurf ? await entwurfDateienPruefen(ich.id, stand.entwurf) : null}
         seitenLink={lehrkraft ? "/unterricht/stoff/seite/" : "/hochladen/vorschau/"}
       />

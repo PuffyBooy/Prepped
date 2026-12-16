@@ -3,12 +3,15 @@
  * Mitmach-Tutorial „Deine erste Seite“ (lib/erste-seite.ts) auf Heute:
  *   - ErsteSeiteStart: das Fenster beim ersten Login statt der Tour – „Ja, erste Seite bauen“ (→ /erste-seite), „Nur kurz
  *     umschauen“ (die bisherige Tour, components/Tour.tsx) oder „Später“ (Karte „Weitermachen“).
- *   - ErsteSeiteKarte: die Karte „Weitermachen“ oben auf Heute, bis die Seite fertig ist oder man sie ausblendet.
+ *   - ErsteSeiteKarte: die Karte „Weitermachen“ oben auf Heute, bis die Seite fertig ist oder man sie ausblendet. Während
+ *     des Baus ehrlich „Wird gerade gebaut“, ohne Minutenversprechen (PA-004).
+ *   - SeiteFertigKarte (Schüler:innen): sobald die erste eigene Seite fertig ist „Deine Seite ‚…‘ ist fertig.“ mit Link auf
+ *     die Seite – bis die ersten Fragen beantwortet sind oder man sie ausblendet.
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { ersteSeiteFertig, ersteSeiteSpaeter } from "@/app/erste-seite/aktionen";
+import { ersteSeiteFertig, ersteSeiteSpaeter, seiteFertigKarteWeg } from "@/app/erste-seite/aktionen";
 import { TEXTE } from "@/app/erste-seite/texte";
 import Ikon from "@/components/Ikon";
 import { useSprache } from "@/components/SprachKontext";
@@ -67,7 +70,8 @@ export function ErsteSeiteStart({ rolle, vorname, wissen }: { rolle: "mitglied" 
   );
 }
 
-export function ErsteSeiteKarte({ lehrkraft, laeuft }: { lehrkraft: boolean; laeuft: boolean }) {
+/** leise: „Erste Schritte“ steht auch auf Heute und hebt dort schon den nächsten Schritt hervor – dann kein zweiter lime Knopf */
+export function ErsteSeiteKarte({ lehrkraft, laeuft, leise = false }: { lehrkraft: boolean; laeuft: boolean; leise?: boolean }) {
   const router = useRouter();
   const t = TEXTE[useSprache()].karte;
   const [weg, setWeg] = useState(false);
@@ -83,8 +87,8 @@ export function ErsteSeiteKarte({ lehrkraft, laeuft }: { lehrkraft: boolean; lae
         <span className="leise klein">{laeuft ? (lehrkraft ? t.laeuftSie : t.laeuft) : lehrkraft ? t.textSie : t.text}</span>
       </div>
       <div className="reihe">
-        <Link href="/erste-seite" className="knopf lime klein" data-test="es-karte-weiter">
-          {t.weiter}
+        <Link href="/erste-seite" className={`knopf ${leise || laeuft ? "hell" : "lime"} klein`} data-test="es-karte-weiter">
+          {laeuft ? t.ansehen : t.weiter}
         </Link>
         <button
           type="button"
@@ -93,6 +97,43 @@ export function ErsteSeiteKarte({ lehrkraft, laeuft }: { lehrkraft: boolean; lae
             starten(async () => {
               setWeg(true);
               await ersteSeiteFertig();
+              router.refresh();
+            })
+          }
+        >
+          {t.weg}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+export function SeiteFertigKarte({ titel, href }: { titel: string; href: string }) {
+  const router = useRouter();
+  const t = TEXTE[useSprache()].fertigKarte;
+  const [weg, setWeg] = useState(false);
+  const [, starten] = useTransition();
+  if (weg) return null;
+  return (
+    <section className="ers-weiter-karte" data-test="es-seite-fertig" aria-label={t.titel(titel)}>
+      <span className="ers-sym">
+        <Ikon name="haken" />
+      </span>
+      <div className="stapel" style={{ gap: 2 }}>
+        <b>{t.titel(titel)}</b>
+        <span className="leise klein">{t.text}</span>
+      </div>
+      <div className="reihe">
+        <Link href={href} className="knopf lime klein" data-test="es-seite-fertig-link">
+          {t.oeffnen}
+        </Link>
+        <button
+          type="button"
+          className="knopf geist klein"
+          onClick={() =>
+            starten(async () => {
+              setWeg(true);
+              await seiteFertigKarteWeg();
               router.refresh();
             })
           }

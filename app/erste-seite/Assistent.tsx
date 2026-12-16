@@ -39,8 +39,8 @@ export type BauStand = {
   geplant: boolean;
   seitenAlle: number;
   seitenFertig: number;
-  /** erste fertige Seite und ihr Thema */
-  ersteSeite: { id: number; titel: string; themaId: string; themaStatus: string; kursId: number | null } | null;
+  /** erste fertige Seite und ihr Thema; href = die echte Lernseite, wenn sie schon sichtbar ist (sonst die Vorschau) */
+  ersteSeite: { id: number; titel: string; themaId: string; themaStatus: string; kursId: number | null; href?: string } | null;
 };
 
 type Datei = { name: string; prozent: number; id?: number; fehler?: string };
@@ -304,11 +304,25 @@ export default function Assistent({
             <Ikon name="haken" groesse={16} strich={2.6} />
           </span>
           <h1 className="ers-frage">{sie ? t.fertig.titelSie : t.fertig.titel}</h1>
+          {s && (
+            <p className="ers-fertig-titel" data-test="es-fertig-titel">
+              <b>{s.titel}</b>
+            </p>
+          )}
           <p>{sie ? t.fertig.textSie : t.fertig.text}</p>
           {s && (
             <div className="reihe">
-              <Link href={`${seitenLink}${s.id}`} className="knopf" data-test="es-ansehen">
-                {t.fertig.ansehen}: {s.titel}
+              {/* PA-004: ein Hauptknopf – die Seite selbst; „Zur Startseite“ und „Noch eine“ stehen leise darunter */}
+              <Link
+                href={s.href ?? `${seitenLink}${s.id}`}
+                className="knopf"
+                data-test="es-ansehen"
+                aria-label={`${t.fertig.ansehen}: ${s.titel}`}
+                onClick={() => {
+                  if (!lehrkraft) void ersteSeiteFertig();
+                }}
+              >
+                {t.fertig.ansehen}
               </Link>
               {lehrkraft && (
                 <Link href={`/baukasten/${s.id}`} className="knopf hell">
@@ -349,10 +363,10 @@ export default function Assistent({
           </div>
         )}
         <div className="reihe">
-          <button type="button" className="knopf lime" data-test="es-abschluss" onClick={() => starten(async () => (await ersteSeiteFertig(), router.push("/")))}>
+          <button type="button" className="ers-spaeter" data-test="es-abschluss" onClick={() => starten(async () => (await ersteSeiteFertig(), router.push("/")))}>
             {t.fertig.zuHeute}
           </button>
-          <Link href={lehrkraft ? "/unterricht/stoff/hochladen" : "/hochladen"} className="knopf geist" onClick={() => void ersteSeiteFertig()}>
+          <Link href={lehrkraft ? "/unterricht/stoff/hochladen" : "/hochladen"} className="ers-spaeter" data-test="es-mehr" onClick={() => void ersteSeiteFertig()}>
             {t.fertig.mehr}
           </Link>
         </div>
