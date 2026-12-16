@@ -43,6 +43,7 @@ export type ChatNachrichtAnzeige = { von: "ki" | "ich"; text: string; fragen?: s
 export type SchaetzungAktion = (dateien: { groesse: number; typ: string }[]) => Promise<{ vonMikro: number; bisMikro: number }>;
 
 import { dollarText } from "@/lib/dollar-text";
+import { KiZustimmenLink } from "@/components/KiZustimmen";
 
 type Fach = { slug: string; name: string };
 
@@ -379,7 +380,7 @@ export function HochladenFormular({
         <ul className="einfach-liste klein bau-dateien">
           {dateien.map((d, i) => (
             <li key={i}>
-              {d.name}: {d.fehler ? <span className="fehler-text">{m(d.fehler)}</span> : d.id ? "✓" : `${d.prozent} %`}
+              {d.name}: {d.fehler ? <span className="fehler-text">{m(d.fehler)}<KiZustimmenLink text={d.fehler} /></span> : d.id ? "✓" : `${d.prozent} %`}
             </li>
           ))}
         </ul>
@@ -437,7 +438,7 @@ export function HochladenFormular({
         </p>
       )}
       {selbst && !ziel && anzahl > 0 && <p className="leise klein">{t.wohinFehlt}</p>}
-      {ergebnis && <p className={`meldung ${ergebnis.ok ? "ok" : "fehler"} klein`}>{m(ergebnis.text)}</p>}
+      {ergebnis && <p className={`meldung ${ergebnis.ok ? "ok" : "fehler"} klein`}>{m(ergebnis.text)}{!ergebnis.ok && <KiZustimmenLink text={ergebnis.text} />}</p>}
       <div className="reihe">
         <button
           className="knopf"

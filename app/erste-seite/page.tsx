@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { schuelerKiEinwilligungGrund } from "@/lib/einwilligung";
-import { ersteSeiteMoeglich, ersteSeiteStand } from "@/lib/erste-seite";
+import { elternAnzeige } from "@/lib/eltern";
+import { entwurfDateienPruefen, ersteSeiteElternSperre, ersteSeiteMoeglich, ersteSeiteStand } from "@/lib/erste-seite";
 import { fachNamen } from "@/lib/inhalte";
 import { budgetStand } from "@/lib/ki-bau";
 import { uploadSperre } from "@/lib/kostenbremse";
@@ -13,6 +14,7 @@ import { spracheAktuell } from "@/lib/sprache-server";
 import { stapelStartGrund, stoffBauListe, type StoffBauEintrag } from "@/lib/stoff-bau";
 import { tutorEinstellungenLesen } from "@/lib/tutor";
 import Assistent, { type BauStand } from "./Assistent";
+import ElternHinweis from "./ElternHinweis";
 import { TEXTE } from "./texte";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -50,7 +52,17 @@ function bauStand(b: StoffBauEintrag): BauStand {
  */
 export default async function ErsteSeite() {
   const ich = await nutzerPflicht();
-  if (!(await ersteSeiteMoeglich(ich))) notFound();
+  if (!(await ersteSeiteMoeglich(ich))) {
+    // unter 14 ohne Eltern-OK bzw. Alter offen: kein 404, sondern ehrlich sagen warum – und der Weg über Alter und Eltern
+    // (Kinderschutz bleibt: gebaut wird erst, wenn lib/eltern.ts kiSperreStreng frei gibt)
+    const eltern = await ersteSeiteElternSperre(ich);
+    if (!eltern) notFound();
+    return (
+      <main className="seite es-seite">
+        <ElternHinweis text={eltern.text} stand={await elternAnzeige(ich.id)} />
+      </main>
+    );
+  }
   const lehrkraft = ich.rolle === "lehrkraft";
   const [stand, maxMb, sperre, einwilligung] = await Promise.all([ersteSeiteStand(ich), maxDateiMb(ich.rolle), uploadSperre(ich), schuelerKiEinwilligungGrund(ich)]);
 
@@ -95,6 +107,7 @@ export default async function ErsteSeite() {
         einwilligungFehlt={Boolean(einwilligung)}
         gesperrt={gesperrt}
         bau={b ? bauStand(b) : null}
+        entwurf={!b && stand.entwurf ? await entwurfDateienPruefen(ich.id, stand.entwurf) : null}
         seitenLink={lehrkraft ? "/unterricht/stoff/seite/" : "/hochladen/vorschau/"}
       />
     </main>

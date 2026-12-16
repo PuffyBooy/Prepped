@@ -21,6 +21,7 @@ import { NaechsterSchritt } from "@/components/ueben/NaechsterSchritt";
 import { einschaetzungLesen, einschaetzungMerken, SelbstFrage, SelbstVergleich } from "@/components/ueben/SelbstEinschaetzen";
 import { TEXTE as UEBEN_TEXTE } from "@/components/ueben/texte";
 import { useFokusAus } from "@/components/ueben/FokusSitzung";
+import { KiZustimmenLink } from "@/components/KiZustimmen";
 
 type Props = {
   set: { id: number; status: string; fehler: string | null; bloecke: Block[]; anzahl: number; fokus?: string | null; fach?: string | null };
@@ -249,9 +250,15 @@ export default function SetAnsicht({ set, versuche, warten = null, schritt = nul
       <section className="panel stapel">
         <p className="meldung fehler" style={{ margin: 0 }}>
           {m(set.fehler) || t.nichtGeklappt}
+          <KiZustimmenLink text={set.fehler} />
         </p>
         <div className="reihe">{mehrKnopf}</div>
-        {meldung && <p className="leise klein">{m(meldung)}</p>}
+        {meldung && (
+          <p className="leise klein">
+            {m(meldung)}
+            <KiZustimmenLink text={meldung} />
+          </p>
+        )}
       </section>
     );
   }
@@ -330,7 +337,7 @@ export default function SetAnsicht({ set, versuche, warten = null, schritt = nul
           {m(meldung)}
         </p>
       )}
-      {set.status === "fehler" && set.fehler && <p className="meldung fehler klein">{m(set.fehler)}</p>}
+      {set.status === "fehler" && set.fehler && <p className="meldung fehler klein">{m(set.fehler)}<KiZustimmenLink text={set.fehler} /></p>}
 
       {pruefung && abgegeben && (
         <section className="panel uebung-ergebnis" role="status">

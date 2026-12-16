@@ -16,6 +16,7 @@ import { useSprache } from "@/components/SprachKontext";
 import { MAX_AUFGABE, MAX_SCHRITT, MAX_SCHRITTE, MAX_TIPP_STUFE, SCHRITTE_PFAD, type SchrittReferenz, type Stimmt } from "@/lib/schritt-loesen";
 import { schrittPruefen, tippHolen } from "./aktionen";
 import { TEXTE } from "./texte";
+import { KiZustimmenLink } from "@/components/KiZustimmen";
 
 type Zeile = {
   text: string;
@@ -285,6 +286,7 @@ export default function Loesen({
         {hinweis && (
           <p className="meldung fehler" role="status" data-test="schritte-hinweis">
             {hinweis}
+            <KiZustimmenLink text={hinweis} />
           </p>
         )}
         {!fertig && (

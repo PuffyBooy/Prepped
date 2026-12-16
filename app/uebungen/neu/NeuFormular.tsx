@@ -7,6 +7,7 @@ import { useState, useTransition } from "react";
 import { setNeuAktion } from "../aktionen";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { datumZahlen, TEXTE } from "../texte";
+import { KiZustimmenLink } from "@/components/KiZustimmen";
 
 /** informatik: Fach-Typ „informatik“ (lib/fach-typ-speicher.ts) */
 type Fach = { slug: string; name: string; informatik?: boolean; themen: { id: string; titel: string }[] };
@@ -177,6 +178,7 @@ export default function NeuFormular({
       {meldung && (
         <p className="meldung fehler klein" role="status">
           {m(meldung)}
+          <KiZustimmenLink text={meldung} />
         </p>
       )}
       <button className="knopf lime gross" type="submit" disabled={laeuft || !themen.length || !gewaehlt.length} style={{ justifySelf: "start" }}>

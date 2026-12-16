@@ -18,6 +18,7 @@ import { SchrittLoesenBeiAufgabe } from "@/components/schritt-loesen/SchrittLoes
 import { FeldHinweis, useFeldSofort } from "@/components/ueben/FeldSofort";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
+import { KiZustimmenLink } from "@/components/KiZustimmen";
 
 type B<T extends Block["typ"]> = Extract<Block, { typ: T }>;
 
@@ -603,6 +604,7 @@ export function Erklaeren({ b }: { b: B<"erklaeren"> }) {
               <div className="bk-erklaerung" role="status">
                 {rueck[i].punkte !== undefined && <b>{t.stufen[rueck[i].punkte!]} ({t.vonDrei(rueck[i].punkte!)})</b>}
                 <Md text={m(rueck[i].text) ?? ""} kiAntwort />
+                <KiZustimmenLink text={rueck[i].text} />
               </div>
             )}
             {(!pruefung || abgegeben) && (

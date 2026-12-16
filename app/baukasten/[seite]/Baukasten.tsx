@@ -31,6 +31,7 @@ import { funktionGenutzt } from "@/lib/browser/nutzung";
 import { unklarErledigtAktion } from "./unklar-aktionen";
 import { UNKLAR_BAUKASTEN_TEXTE, UnklarZahlenAn, useUnklarZahlen } from "@/components/baukasten/unklar-kontext";
 import { baukastenKiAktion, baukastenKlaerenAktion, baukastenSpeichernAktion, baukastenVersionenAktion, baukastenVersionHolenAktion, type Versionen } from "./aktionen";
+import { KiZustimmenLink } from "@/components/KiZustimmen";
 
 /**
  * Der Baukasten (Puck): Palette | Leinwand | Eigenschaften, oben Geräte-Vorschau, Rückgängig/Wiederholen,
@@ -950,7 +951,12 @@ function KiBereich({
           <KiZaehlerAnzeige zaehler={zaehler} />
         </span>
       )}
-      {!ki.aktiv && <p className="leise klein">{m(ki.grund)}</p>}
+      {!ki.aktiv && (
+        <p className="leise klein">
+          {m(ki.grund)}
+          <KiZustimmenLink text={ki.grund} />
+        </p>
+      )}
       {nurMedien && ki.aktiv && <p className="leise klein">{t.nurMedien}</p>}
       <UnklarBereich besser={ki.aktiv && !nurMedien && !layout ? { los: () => void los("einfacher"), laeuft: Boolean(laeuft) } : undefined} />
       {knopf("verbessern", t.verbessern)}

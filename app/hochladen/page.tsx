@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import SchalterBeta from "@/components/SchalterBeta";
 import StoffBauKarten from "@/components/StoffBauKarten";
+import { KiZustimmenHier } from "@/components/KiZustimmen";
 import { HochladenFormular } from "@/components/StoffHochladen";
 import { schuelerKiEinwilligungGrund } from "@/lib/einwilligung";
 import { kiSperreStreng } from "@/lib/eltern";
@@ -85,19 +86,16 @@ export default async function SelbstHochladenSeite({ searchParams }: { searchPar
         </ul>
       </section>
 
-      {gesperrt && (
+      {/* Nur die KI-Einwilligung fehlt: gleich hier zustimmen (dieselbe Einwilligung wie im Tutor), statt nur einer Meldung */}
+      {gesperrt && gesperrt === einwilligung && !eltern ? (
+        <KiZustimmenHier />
+      ) : gesperrt && (
         <p className="meldung fehler" data-test="upload-gesperrt">
           {meldung(gesperrt, sprache)}
           {eltern && gesperrt === eltern && (
             <>
               {" "}
               <Link href="/konto/daten#eltern">{t.zumKonto}</Link>
-            </>
-          )}
-          {!eltern && einwilligung && (
-            <>
-              {" "}
-              <Link href="/tutor">{t.zumTutor}</Link>
             </>
           )}
         </p>

@@ -12,6 +12,7 @@ import type { PmAufgabe, PmErgebnisGanz, PmZwischen } from "@/lib/probe-matura";
 import { noteName, noteText, zahl } from "../../texte";
 import { pmAbgebenAktion, pmLoeschenAktion, pmNeuBauenAktion, pmNochmalNeuAktion, pmPauseAktion, pmSpeichernAktion, pmStartenAktion, pmStatusAktion } from "../aktionen";
 import { TEXTE } from "../texte";
+import { KiZustimmenLink } from "@/components/KiZustimmen";
 
 type Teil = { id: string; name: string; punkte: number };
 type Props = {
@@ -176,6 +177,7 @@ export default function MaturaAnsicht({ probe, set, aufgaben, teile, schluessel,
       <section className="panel stapel">
         <p className="meldung fehler" style={{ margin: 0 }}>
           {m(set.fehler) || t.nichtGeklappt}
+          <KiZustimmenLink text={set.fehler} />
         </p>
         <div className="reihe">
           <button
@@ -304,6 +306,7 @@ export default function MaturaAnsicht({ probe, set, aufgaben, teile, schluessel,
       {meldung && (
         <p className="meldung fehler klein" role="alert">
           {m(meldung)}
+          <KiZustimmenLink text={meldung} />
         </p>
       )}
       {pauseSeit ? (
@@ -448,8 +451,13 @@ function Ergebnis({ probe, set, aufgaben, teile, schluessel, ergebnis }: Omit<Pr
             {schluessel.offiziell ? t.offiziell : t.schaetzung} · {t.quelle(schluessel.quelle, schluessel.stand)}
           </p>
         </div>
-        {ergebnis.hinweis && <p className="meldung klein">{m(ergebnis.hinweis)}</p>}
-        {meldung && <p className="meldung fehler klein">{m(meldung)}</p>}
+        {ergebnis.hinweis && (
+          <p className="meldung klein">
+            {m(ergebnis.hinweis)}
+            <KiZustimmenLink text={ergebnis.hinweis} />
+          </p>
+        )}
+        {meldung && <p className="meldung fehler klein">{m(meldung)}<KiZustimmenLink text={meldung} /></p>}
         <div className="reihe" style={{ gap: 8 }}>
           <button
             type="button"

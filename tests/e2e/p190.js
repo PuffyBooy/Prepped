@@ -151,7 +151,7 @@ async function bauAbwarten(p, wer) {
   aufraeumen(A);
   aufraeumen(L);
   sql(`update "user" set mind14 = true where id = '${A}'`);
-  sql(`insert into ki_einwilligung (user_id, version) values ('${A}', '2026-12-03') on conflict (user_id) do nothing`);
+  sql(`insert into ki_einwilligung (user_id, version) values ('${A}', '2026-12-03') on conflict (user_id) do update set version = excluded.version`);
   const b = await chromium.launch();
   const seiten = [];
   try {

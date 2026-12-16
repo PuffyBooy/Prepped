@@ -14,6 +14,7 @@ import { MAX_ZEICHEN, MIN_WOERTER_ANTWORT, woerterZaehlen, type ErklaerErgebnis,
 import { datumMitZeitIn } from "../texte";
 import { erklaerungPruefen, nachfrageAntworten, versuchEntfernen } from "./aktionen";
 import { TEXTE } from "./texte";
+import { KiJetztZustimmen } from "@/components/KiZustimmen";
 
 type Props = {
   themaId: string;
@@ -246,7 +247,7 @@ export default function ErklaerTeile({ themaId, fach, themaTitel, hindernis, ein
           </p>
           {hindernis && (
             <p className="meldung fehler" data-test="erklaer-sperre">
-              {hindernis} {einwilligungFehlt && <Link href="/tutor">{t.zumTutor}</Link>}
+              {hindernis} {einwilligungFehlt && <KiJetztZustimmen />}
             </p>
           )}
           <label htmlFor="ez-text" className="sr-only">

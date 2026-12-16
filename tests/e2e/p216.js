@@ -8,7 +8,7 @@
 //   Prompt mit Seiteninhalt vom Server; „Anderes Beispiel“ schickt die vorige Angabe mit; Schließen → wieder der Knopf
 // 2 Ereignis "prepped-ganzes-beispiel" mit kontext → Beispiel zum Abschnitt, Karte im Bild; kontext gekürzt und entschärft
 // 3 Dunkel (Desktop) und Handy hell/dunkel: kein waagrechtes Scrollen
-// 4 Hinweise: ohne Einwilligung (Link zum Tutor), Tageslimit, Alter nachträglich unter 14 (Link zum Konto) – nichts gezählt
+// 4 Hinweise: ohne Einwilligung („Jetzt zustimmen“ → /ki-hinweis), Tageslimit, Alter nachträglich unter 14 (Link zum Konto) – nichts gezählt
 // 5 Unter 14 ohne Eltern-OK: kein Knopf; kein Tester: kein Knopf, Ereignis ohne Wirkung
 // Mit SHOTS=1 Bilder nach /mnt/project-files/bessere-erklaerungen/beispiel/. Am Ende: Personen, Gruppe, Thema, Seite weg.
 const DB = process.env.TEST_DATABASE_URL || 'postgres://sl:sl@localhost:5432/sl';
@@ -223,7 +223,7 @@ async function oeffnen(p) {
     await oeffnen(t);
     const hinweis = t.locator('.gb-fehler');
     pruef((await hinweis.getAttribute('data-fehler')) === 'einwilligung' && (await text(hinweis)).includes('stimme zuerst im Tutor'), 'ohne Einwilligung: freundlicher Hinweis');
-    pruef((await hinweis.getByRole('link', { name: 'Zum Tutor' }).getAttribute('href')) === '/tutor', 'mit Link zum Tutor');
+    pruef(((await hinweis.getByRole('link', { name: 'Jetzt zustimmen' }).getAttribute('href')) || '').startsWith('/ki-hinweis?zurueck='), 'mit „Jetzt zustimmen“ (Rücksprung über /ki-hinweis)');
     sql(`insert into ki_einwilligung (user_id, version) values ('${T}', '2026-12-03')`);
     sql(`update tutor_freischaltung set eigenes_limit = 0 where user_id = '${T}'`);
     await t.goto(B + SEITE);

@@ -17,6 +17,7 @@ import { NaechsterSchritt } from "@/components/ueben/NaechsterSchritt";
 import { TEXTE as UEBEN_TEXTE } from "@/components/ueben/texte";
 import { vorschlagWaehlen } from "@/lib/naechster-schritt";
 import type { NaechsterSchrittDaten } from "@/lib/naechster-schritt-server";
+import { KiZustimmenLink } from "@/components/KiZustimmen";
 
 export type TrainingKarte = { id: number; block: Block; titel: string; stufe: number };
 type Ausgang = "gelernt" | "weiter" | "morgen" | "uebersprungen";
@@ -225,6 +226,7 @@ export function AehnlicheKnopf({ id = null, fach = null, text, plus = null, klei
       {meldung && (
         <span className="meldung fehler klein" role="status" data-test="ft-ki-hinweis">
           {m(meldung)}
+          <KiZustimmenLink text={meldung} />
         </span>
       )}
     </div>

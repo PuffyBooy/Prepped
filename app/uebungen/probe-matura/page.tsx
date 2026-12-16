@@ -15,6 +15,7 @@ import { meldung } from "@/lib/texte/meldungen";
 import { datumKurzIn, noteText, zahl } from "../texte";
 import StartFormular from "./StartFormular";
 import { TEXTE } from "./texte";
+import { KiZustimmenLink } from "@/components/KiZustimmen";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: TEXTE[await spracheAktuell()].titel };
@@ -72,6 +73,7 @@ export default async function ProbeMaturaStart({ searchParams }: Props) {
       {gesperrt ? (
         <p className="panel meldung fehler" data-test="pm-gesperrt">
           {gesperrt}
+          <KiZustimmenLink text={gesperrt} />
         </p>
       ) : (
         <PlusSperre funktion="matura" erlaubt={plus.frei.matura} titel={plus.titel}>

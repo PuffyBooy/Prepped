@@ -21,6 +21,7 @@ import WarumFalsch from "@/components/mitdenken/WarumFalsch";
 import { SchrittLoesenBeiAufgabe } from "@/components/schritt-loesen/SchrittLoesenKnopf";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
+import { KiZustimmenLink } from "@/components/KiZustimmen";
 
 type B<T extends Block["typ"]> = Extract<Block, { typ: T }>;
 
@@ -128,7 +129,10 @@ export function FotoPruefen({ blockId, nr, werte }: { blockId: string; nr: numbe
               {erg.status === "fehler" && <small className="leise">{t.imFehlerheft}</small>}
             </>
           ) : (
-            <span>{m(erg.text)}</span>
+            <span>
+              {m(erg.text)}
+              <KiZustimmenLink text={erg.text} />
+            </span>
           )}
         </div>
       )}
@@ -377,6 +381,7 @@ export function Schreiben({ b }: { b: B<"schreiben"> }) {
       {meldung && (
         <p className="meldung fehler klein" role="alert">
           {m(meldung)}
+          <KiZustimmenLink text={meldung} />
         </p>
       )}
       {korrektur && <KorrekturAnzeige k={korrektur} />}

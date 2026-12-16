@@ -71,10 +71,9 @@ const de = {
     datum: "Datum",
     zeit: "Uhrzeit (freiwillig)",
   },
-  ki: {
-    titel: "Bevor ich baue",
-    zustimmen: "Ich weiß, dass Prepped dafür eine KI nutzt. Sie kann Fehler machen, darum schaue ich die Seite kurz durch.",
-    mehr: "Mehr zur KI",
+  // /erste-seite ohne „mindestens 14“ bzw. Eltern-OK (statt 404)
+  eltern: {
+    titel: "Deine erste Seite geht ab 14 oder mit dem OK deiner Eltern",
   },
   bauen: "Jetzt bauen",
   bauenLaeuft: "Startet …",
@@ -192,10 +191,8 @@ const en: typeof de = {
     datum: "Date",
     zeit: "Time (optional)",
   },
-  ki: {
-    titel: "Before I build",
-    zustimmen: "I know Prepped uses AI for this. It can make mistakes, so I'll check the page.",
-    mehr: "More about the AI",
+  eltern: {
+    titel: "Your first page needs you to be 14 or your parents' OK",
   },
   bauen: "Build now",
   bauenLaeuft: "Starting …",

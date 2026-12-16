@@ -23,7 +23,6 @@ const de = {
   anderes: "Anderes Beispiel",
   schliessen: "Beispiel schließen",
   nochmal: "Nochmal versuchen",
-  zumTutor: "Zum Tutor",
   zumKonto: "Zu Mein Konto",
   kiHinweis: "Von der KI erstellt – kann Fehler enthalten.",
   fehler: {
@@ -63,7 +62,6 @@ export const BEISPIEL_TEXTE: Sprachdatei<typeof de> = {
     anderes: "Another example",
     schliessen: "Close example",
     nochmal: "Try again",
-    zumTutor: "Go to the tutor",
     zumKonto: "Go to My account",
     kiHinweis: "Created by AI – may contain mistakes.",
     fehler: {

@@ -44,7 +44,6 @@ const de = {
   geschafftText: "Super gemacht – du hast die Aufgabe selbst gelöst.",
   naechste: "Nächste Aufgabe",
   zaehlt: "Jede Prüfung und jeder Tipp zählt als eine Tutor-Frage.",
-  zumTutor: "Zum Tutor",
   zumKonto: "Zu „Mein Konto“",
 };
 
@@ -88,7 +87,6 @@ export const TEXTE: Sprachdatei<typeof de> = {
     geschafftText: "Well done – you solved it yourself.",
     naechste: "Next task",
     zaehlt: "Each check and each hint counts as one tutor question.",
-    zumTutor: "Go to the tutor",
     zumKonto: "Go to “My account”",
   },
 };

@@ -9,6 +9,7 @@ import { MAX_AUFGABE, referenzLesen, schrittePfad } from "@/lib/schritt-loesen";
 import { aufgabeLaden, kiSperre } from "@/lib/schritt-loesen-server";
 import Loesen from "./Loesen";
 import { TEXTE } from "./texte";
+import { KiJetztZustimmen } from "@/components/KiZustimmen";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: TEXTE[await spracheAktuell()].titel };
@@ -68,9 +69,7 @@ export default async function SchritteSeite({ searchParams }: Props) {
           <p style={{ margin: 0 }}>{sperre.text}</p>
           {sperre.art === "einwilligung" && (
             <div className="reihe">
-              <Link className="knopf" href="/tutor">
-                {t.zumTutor}
-              </Link>
+              <KiJetztZustimmen className="knopf" />
             </div>
           )}
           {sperre.art === "eltern" && (

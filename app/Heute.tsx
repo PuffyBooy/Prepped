@@ -165,8 +165,9 @@ export default async function Heute({ ich, tourZeigen = false }: { ich: Aktuelle
   // ein Fenster mit „erste Seite bauen / kurz umschauen / später“; danach eine Karte „Weitermachen“, bis es fertig ist.
   // „Tour ansehen“ im Konto (/?tour=1) zeigt weiter die Tour.
   const erste = !ich.ansichtVon && !ich.demo ? await ersteSeiteStand(ich) : null;
-  const ersteStart = Boolean(erste?.an && tour && !tourZeigen && !erste.fertig && !erste.spaeter && !erste.bauId);
-  const ersteKarte = Boolean(erste?.an && !erste.fertig && !ersteStart && (erste.spaeter || erste.bauId));
+  // Ein offener Assistent (Entwurf gemerkt) startet nicht wieder von vorn mit dem Fenster, sondern zeigt die Karte.
+  const ersteStart = Boolean(erste?.an && tour && !tourZeigen && !erste.fertig && !erste.spaeter && !erste.bauId && !erste.entwurf);
+  const ersteKarte = Boolean(erste?.an && !erste.fertig && !ersteStart && (erste.spaeter || erste.bauId || erste.entwurf));
   const ersteLaeuft =
     ersteKarte && erste?.bauId
       ? (await stoffBauListe(ich.id, ich.rolle === "lehrkraft" ? {} : { selbst: true })).some((b) => b.id === erste.bauId && ["plant", "baut", "denkt"].includes(b.status))

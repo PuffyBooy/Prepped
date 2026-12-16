@@ -4,6 +4,7 @@ import { useState, useTransition, type ReactNode } from "react";
 import { maturaSetAktion } from "../aktionen";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
+import { KiZustimmenLink } from "@/components/KiZustimmen";
 
 type Fach = {
   id: string;
@@ -109,7 +110,7 @@ export default function MaturaFormular({ faecher, rand }: { faecher: Fach[]; ran
             <span>{t.format}</span>
             <b>{t.wieZentral}</b>
           </div>
-          {meldung && <p className="meldung fehler klein">{m(meldung)}</p>}
+          {meldung && <p className="meldung fehler klein">{m(meldung)}<KiZustimmenLink text={meldung} /></p>}
           <button className="knopf lime haupt-aktion" type="submit" disabled={laeuft || (Boolean(fach.thema?.pflicht) && !thema.trim())}>
             {laeuft ? t.angelegt : t.bauen}
           </button>
