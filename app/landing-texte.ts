@@ -82,6 +82,14 @@ const de = {
     offen: "Noch 2 offen",
     dauer: "ca. 26 min",
   },
+  video: {
+    kicker: "Prepped in 28 Sekunden",
+    titel: "Dein Stoff rein. ",
+    titelHl: "Alles zum Lernen raus.",
+    lead: "Mitschrift oder Arbeitsblatt hochladen, Prepped baut Lernseite, Lernkarten, Übungen und Probetest – und plant dich bis zur Prüfung.",
+    label: "Video: So funktioniert Prepped, 28 Sekunden, ohne Ton",
+    abspielen: "Video abspielen",
+  },
   schritte: {
     kicker: "So funktioniert's",
     titel: "Drei Schritte. ",
@@ -314,6 +322,14 @@ export const LANDING_TEXTE: Sprachdatei<typeof de> = {
       ],
       offen: "2 still to do",
       dauer: "about 26 min",
+    },
+    video: {
+      kicker: "Prepped in 28 seconds",
+      titel: "Your material in. ",
+      titelHl: "Everything to study out.",
+      lead: "Upload notes or a worksheet, Prepped builds a study page, flashcards, exercises and a practice test – and plans your way to the exam.",
+      label: "Video: how Prepped works, 28 seconds, no sound (in German)",
+      abspielen: "Play video",
     },
     schritte: {
       kicker: "How it works",
