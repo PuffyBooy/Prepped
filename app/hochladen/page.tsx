@@ -15,6 +15,7 @@ import { spracheAktuell } from "@/lib/sprache-server";
 import { stapelAnzeige, stoffBauListe } from "@/lib/stoff-bau";
 import { meldung } from "@/lib/texte/meldungen";
 import { selbstChatAktion, selbstEntscheidenAktion, selbstStartenAktion, selbstThemaAktion } from "./aktionen";
+import DemoHochladen from "./DemoHochladen";
 import { TEXTE } from "./texte";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -36,6 +37,8 @@ const ACCEPT = Object.entries(MATERIAL_TYPEN)
  */
 export default async function SelbstHochladenSeite({ searchParams }: { searchParams: Promise<{ fach?: string }> }) {
   const ich = await nutzerPflicht();
+  // Demo: „+ Hochladen“ steht in der Leiste, Hochladen ist aber aus – kurze Erklärung statt 404
+  if (ich.demo) return <DemoHochladen />;
   if (!(await selbstBauenAn(ich))) notFound();
   const { fach: startFach } = await searchParams;
   const [ziele, liste, grenzen, maxMb, eltern, einwilligung, sperre, mitschriften] = await Promise.all([

@@ -43,7 +43,7 @@ const de = {
     },
     lernkarten: {
       titel: "Lernkarten",
-      text: "Wischen, wiederholen, merken. Was du noch nicht kannst, kommt öfter.",
+      text: "Umdrehen, prüfen, weiter. Die Karten kommen aus deinem Stoff.",
       karten: ["Ablativus absolutus?", "Mitose: 4 Phasen?", "Was sagt D < 0?"],
     },
     podcast: {
@@ -74,7 +74,7 @@ const de = {
       gratisWert: "10/Tag",
       plusWert: "50/Tag",
     },
-    stoff: { titel: "Kennt deinen Stoff", text: "Er antwortet mit dem, was in deinem Heft steht. Nicht mit irgendwas aus dem Internet." },
+    stoff: { titel: "Kennt deinen Stoff", text: "Er antwortet aus deinem Stoff. Sieht er für Aktuelles im Internet nach, zeigt er dir die Quellen." },
     tipps: { titel: "Tipps statt Lösungen", text: "Schritt für Schritt, bis du es selbst hast." },
     foto: { titel: "Foto prüfen", text: "Fotografier deine Rechnung. Der Tutor zeigt dir, wo der Fehler steckt." },
     muendlich: { titel: "Mündlich abfragen", text: "Sprich mit dem Tutor und lass dich mündlich prüfen. Ideal für Vokabeln." },
@@ -227,7 +227,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
       },
       lernkarten: {
         titel: "Flashcards",
-        text: "Swipe, repeat, remember. What you don't know yet comes up more often.",
+        text: "Flip, check, next. The cards come from your own material.",
         karten: ["Ablativus absolutus?", "Mitosis: 4 phases?", "What does D < 0 tell you?"],
       },
       podcast: {
@@ -258,7 +258,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
         gratisWert: "10/day",
         plusWert: "50/day",
       },
-      stoff: { titel: "Knows your material", text: "It answers with what is in your exercise book. Not with random stuff from the internet." },
+      stoff: { titel: "Knows your material", text: "It answers from your material. If it looks something up online, it shows you the sources." },
       tipps: { titel: "Hints instead of answers", text: "Step by step, until you get it yourself." },
       foto: { titel: "Photo check", text: "Take a photo of your working. The tutor shows you where the mistake is." },
       muendlich: { titel: "Spoken quiz", text: "Talk to the tutor and let it quiz you out loud. Perfect for vocabulary." },
