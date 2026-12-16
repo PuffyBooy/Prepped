@@ -566,3 +566,9 @@
 /* mit Demo-Link darunter rückt „Probier's gleich“ etwas näher (Startbild bleibt so hoch wie die Bühne) */
 .oe .o-demo-link + .o-probier{margin-top:6px}
 .oe .o-held .o-aktionen:has(+ .o-demo-link){margin-top:20px}
+
+/* Startseiten-Video (components/oeffentlich/StartVideo.tsx) */
+.oe .o-video-rahmen{position:relative;margin:0;border:2px solid var(--tinte);border-radius:24px;overflow:hidden;background:var(--flaeche);box-shadow:10px 12px 0 var(--tinte);aspect-ratio:16/9}
+.oe .o-video-rahmen video{display:block;width:100%;height:100%;object-fit:cover}
+.oe .o-video-start{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:inherit;font-weight:700;font-size:18px;padding:14px 26px;border-radius:999px;border:2px solid var(--tinte);background:var(--lime);color:var(--schwarz);cursor:pointer;box-shadow:4px 5px 0 var(--schwarz)}
+@media (max-width:640px){.oe .o-video-rahmen{border-radius:16px;box-shadow:6px 7px 0 var(--tinte)}}

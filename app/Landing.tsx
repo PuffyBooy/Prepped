@@ -4,6 +4,7 @@ import Fragen from "@/components/oeffentlich/Fragen";
 import M from "@/components/oeffentlich/Markiert";
 import ProbierGleich from "@/components/oeffentlich/ProbierGleich";
 import StartLeiste from "@/components/oeffentlich/StartLeiste";
+import StartVideo from "@/components/oeffentlich/StartVideo";
 import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
 import { MarkHaken, Ok, Pfeil } from "@/components/oeffentlich/Symbole";
 import { Randnotiz } from "@/components/wow/Textmarker";
@@ -188,6 +189,24 @@ export default async function Landing({ lage, fragen, sprache = "de" }: { lage: 
             </span>
           ))}
         </div>
+      </div>
+    </section>
+    <section className="o-abschnitt o-video" id="video" aria-labelledby="t-video">
+      <div className="o-innen">
+        <div className="o-kopfzeile">
+          <div>
+            <span className="o-kicker">
+              <Ok />
+              {t.video.kicker}
+            </span>
+            <h2 id="t-video">
+              {t.video.titel}
+              <span className="o-hl">{t.video.titelHl}</span>
+            </h2>
+          </div>
+          <p className="o-lead">{t.video.lead}</p>
+        </div>
+        <StartVideo label={t.video.label} abspielen={t.video.abspielen} />
       </div>
     </section>
     <section className="o-nacht o-nacht-band" id="cockpit" aria-labelledby="t-cockpit">
