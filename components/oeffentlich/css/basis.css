@@ -572,3 +572,15 @@
 .oe .o-video-rahmen video{display:block;width:100%;height:100%;object-fit:cover}
 .oe .o-video-start{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:inherit;font-weight:700;font-size:18px;padding:14px 26px;border-radius:999px;border:2px solid var(--tinte);background:var(--lime);color:var(--schwarz);cursor:pointer;box-shadow:4px 5px 0 var(--schwarz)}
 @media (max-width:640px){.oe .o-video-rahmen{border-radius:16px;box-shadow:6px 7px 0 var(--tinte)}}
+
+/* iPad hochkant und kleine Laptops (761–1100px): Text und Bühne wieder nebeneinander statt untereinander –
+   sonst bleibt rechts neben dem kurzen Text eine große leere Fläche. Die Bühne ist für ≈ 540px Breite gebaut
+   (Sticker absolut gesetzt) und wird mit zoom als Ganzes verkleinert; zoom verkleinert auch den Platz, den sie belegt. */
+@media (min-width:761px) and (max-width:1100px){
+  .oe .o-held .o-innen{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+  .oe .o-held h1{font-size:clamp(50px,7.2vw,78px)}
+  .oe .o-held .o-buehne{width:540px;max-width:none;height:600px;margin:40px 0 0;justify-self:center;zoom:.6}
+}
+@media (min-width:901px) and (max-width:1100px){
+  .oe .o-held .o-buehne{zoom:.74}
+}
