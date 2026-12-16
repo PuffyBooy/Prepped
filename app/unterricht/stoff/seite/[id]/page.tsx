@@ -123,6 +123,8 @@ export default async function SeiteBearbeiten({ params }: Props) {
         laufenderAuftrag={laufend?.id ?? null}
         vorschlag={vorschlag}
         code={await schalterAn("code_feld", ich)}
+        sql={await schalterAn("sql_uebung", ich)}
+        er={await schalterAn("er_diagramm", ich)}
       />
       </FaecherBausteineAn>
       {(await hinweisOffen(ich, "editor")) && <SeitenTour id="editor" />}

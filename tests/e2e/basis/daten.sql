@@ -2563,6 +2563,7 @@ INSERT INTO public.funktion_schalter (schluessel, stufe) VALUES
   ('feedback_knopf', 'tester'),
   ('schueler_upload', 'tester'),
   ('selbst_bauen', 'tester'),
+  ('klasse_teilen', 'tester'),
   ('fehler_melden', 'tester'),
   ('eltern_zustimmung', 'tester'),
   ('teilen', 'tester'),
@@ -2585,13 +2586,57 @@ INSERT INTO public.funktion_schalter (schluessel, stufe) VALUES
   ('notenrechner', 'tester'),
   ('tagesziel', 'tester'),
   ('mitdenken', 'tester'),
-  ('umfragen', 'tester')
+  ('umfragen', 'tester'),
+  ('erste_seite', 'tester'),
+  ('freie_bilder', 'tester'),
+  ('lernen_interaktiv', 'tester'),
+  ('simulationen', 'tester'),
+  ('schritt_loesen', 'tester'),
+  ('erklaer_zurueck', 'tester'),
+  ('fehler_training', 'tester'),
+  ('wissenslandkarte', 'tester'),
+  ('probe_matura', 'tester'),
+  ('bewegung', 'tester'),
+  ('kraefte', 'tester'),
+  ('welle', 'tester'),
+  ('karte', 'tester'),
+  ('molekuel', 'tester'),
+  ('code_feld', 'tester'),
+  ('reaktionsgleichung', 'tester'),
+  ('begriffsnetz', 'tester'),
+  ('bild_antippen', 'tester'),
+  ('bilder_quiz', 'tester'),
+  ('feld_sofort', 'tester'),
+  ('heute_gestern', 'tester'),
+  ('fehler_revanche', 'tester'),
+  ('plan_anpassen', 'tester'),
+  ('naechster_schritt', 'tester'),
+  ('selbst_einschaetzen', 'tester'),
+  ('klassen_puls', 'tester'),
+  ('lehrer_live', 'tester'),
+  ('stolperstellen', 'tester'),
+  ('gemeinsam_lernen', 'tester'),
+  ('zeit_plan', 'tester'),
+  ('bereit_tests', 'tester'),
+  ('wochenziel', 'tester'),
+  ('fokus_sitzung', 'tester'),
+  ('unklar_markieren', 'tester'),
+  ('tafel_modus', 'tester'),
+  ('ganzes_beispiel', 'tester'),
+  ('ratgeber_karten', 'tester'),
+  ('seite_ruhiger', 'tester'),
+  ('sql_uebung', 'tester'),
+  ('er_diagramm', 'tester')
 ON CONFLICT (schluessel) DO NOTHING;
 
 -- Test-Schüler:innen haben „Bist du mindestens 14?“ schon beantwortet (seit 12/2026 Pflicht beim Registrieren; ohne
 -- Antwort käme nach dem Anmelden das Fenster components/AlterFrageFenster.tsx). Tests, die „ohne Antwort“ brauchen,
 -- setzen mind14 selbst auf null und danach zurück.
 UPDATE public."user" SET mind14 = true WHERE role = 'mitglied' AND demo_welt IS NULL AND username IN ('schueler.a', 'schueler.c') AND mind14 IS NULL;
+
+-- Schalter „schulform“ (lib/schulform.ts) in der Test-Welt aus: er sortiert Fächer, Matura und Übungen für Tester je
+-- nach Schulform der Hauptschule um – die älteren Tests erwarten die bisherige Reihenfolge. p211 schaltet ihn selbst an.
+INSERT INTO public.funktion_schalter (schluessel, stufe) VALUES ('schulform', 'aus') ON CONFLICT (schluessel) DO NOTHING;
 
 --
 -- PostgreSQL database dump complete

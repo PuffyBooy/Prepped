@@ -4,7 +4,7 @@ import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
 import { MarkHaken, Pfeil } from "@/components/oeffentlich/Symbole";
 import { artikelListe } from "@/lib/ratgeber";
 import { datumKurz, heuteWien, naechstesZiel } from "@/lib/ratgeber/matura-termine";
-import type { RatgeberArtikel } from "@/lib/ratgeber/typ";
+import { RATGEBER_THEMEN, type RatgeberArtikel } from "@/lib/ratgeber/typ";
 import { link } from "@/lib/sprache";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
@@ -19,7 +19,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Ratgeber-Übersicht (öffentlich): alle Artikel der Sprache aus lib/ratgeber, getrennt nach Lern-Tipps und Fächern.
+ * Ratgeber-Übersicht (öffentlich): alle Artikel der Sprache aus lib/ratgeber, in Themen-Gruppen (Matura, Schularbeit
+ * & Tests, Lernmethoden, Eltern & Schule – Feld `thema`) und „Nach Fach“. Dazu die Werkzeuge (Matura-Countdown, Notenrechner).
  * Gruppen ohne Artikel (Englisch: noch keine Fach-Seiten) fallen weg.
  */
 export default async function RatgeberUebersicht() {
@@ -28,8 +29,14 @@ export default async function RatgeberUebersicht() {
   const ARTIKEL = artikelListe(sprache);
   // hervorgehobene Karte oben (nur Deutsch): Matura-Countdown (app/ratgeber/matura-countdown) mit Tagen bis zur nächsten Prüfung
   const ziel = naechstesZiel(heuteWien());
+  // Gruppen nach Thema (Feld `thema` am Artikel, ohne Thema: „Lernmethoden“), danach die Fach-Seiten
   const gruppen: { id: string; titel: string; text: string; artikel: RatgeberArtikel[] }[] = [
-    { id: "lern-tipps", ...t.gruppen.tipps, artikel: ARTIKEL.filter((a) => a.art === "ratgeber") },
+    ...RATGEBER_THEMEN.map((th) => ({
+      id: t.gruppen[th].id,
+      titel: t.gruppen[th].titel,
+      text: t.gruppen[th].text,
+      artikel: ARTIKEL.filter((a) => a.art === "ratgeber" && (a.thema ?? "lernen") === th),
+    })),
     { id: "nach-fach", ...t.gruppen.fach, artikel: ARTIKEL.filter((a) => a.art === "fach") },
   ].filter((g) => g.artikel.length > 0);
   return (
@@ -65,9 +72,9 @@ export default async function RatgeberUebersicht() {
         </div>
       </section>
 
-      {sprache === "de" && (
-      <section className="o-rg-hervor-bereich" aria-label="Matura 2027">
-        <div className="o-innen">
+      <section className="o-rg-hervor-bereich" aria-label={t.werkzeugeLabel}>
+        <div className="o-innen o-rg-hervor-liste">
+          {sprache === "de" && (
           <Link className="o-rg-hervor" href="/ratgeber/matura-countdown">
             <span className="o-rg-hervor-zahl" aria-hidden={!ziel}>
               {ziel ? (
@@ -93,9 +100,24 @@ export default async function RatgeberUebersicht() {
               <Pfeil />
             </span>
           </Link>
+          )}
+          <Link className="o-rg-hervor" href={link(sprache, "/notenrechner")} data-test="rg-notenrechner">
+            <span className="o-rg-hervor-zahl" aria-hidden="true">
+              <b>1–5</b>
+              <small>{t.rechner.etikett}</small>
+            </span>
+            <span className="o-rg-hervor-text">
+              <span className="o-rg-etikett">{t.rechner.etikett}</span>
+              <b>{t.rechner.titel}</b>
+              <span className="o-rg-auszug">{t.rechner.text}</span>
+            </span>
+            <span className="o-rg-mehr">
+              {t.rechner.mehr}
+              <Pfeil />
+            </span>
+          </Link>
         </div>
       </section>
-      )}
 
       {gruppen.map((g) => (
         <section key={g.id} id={g.id} className="o-rg-gruppe" aria-labelledby={`t-${g.id}`}>

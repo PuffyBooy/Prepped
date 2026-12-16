@@ -472,13 +472,13 @@ export async function stoffBauStarten(
     gleich?: boolean;
     /** Etappe 4: Schüler-Upload in dieser Gruppe (die aufrufende Aktion prüft Recht und Schalter) */
     klasseId?: number | null;
-    /** Selbst bauen „nur für mich“ (Fach fest, ohne Gruppe): Themen werden privat und gleich freigegeben */
+    /** Selbst bauen „nur für mich“ (ohne Gruppe; Fach fest oder von der KI erkannt): Themen werden privat und gleich freigegeben */
     privat?: boolean;
     /** Selbst bauen in einer Gruppe: fertige Themen gleich für die Gruppe freigeben (plan.sofort) */
     sofort?: boolean;
   },
 ): Promise<number> {
-  if (d.privat && (d.klasseId || !d.fach)) throw new NutzerFehler("Bitte ein Fach wählen.");
+  if (d.privat && d.klasseId) throw new NutzerFehler("Nur für mich oder für eine Lerngruppe – nicht beides.");
   // Kostenbremse: bei 100 % und „Uploads pausieren“ keine neuen Stapel (lib/kostenbremse.ts)
   const sperre = await (await import("@/lib/kostenbremse")).uploadSperre(ich);
   if (sperre) throw new NutzerFehler(sperre);
@@ -730,7 +730,10 @@ async function rundeKontext(b: typeof stoffBau.$inferSelect, plan: Plan, ich: Ak
   const gruppe = b.klasseId ?? null;
   const schueler = schuelerStapel(b);
   const admin = ich.rolle === "admin" && !schueler;
-  const faecher = await faecherLesen({ auchUnsichtbare: true, auchLeere: true });
+  // Selbst bauen „nur für mich“ ohne Fach: die KI wählt nur unter den Fächern, die die Person selbst sieht
+  const faecher = await faecherLesen(
+    b.privat && !b.fach ? { ...(await (await import("@/lib/zugang")).inhaltOptionen(ich)), auchLeere: true } : { auchUnsichtbare: true, auchLeere: true },
+  );
   const fachName = new Map(faecher.map((f) => [f.slug, f.name]));
   const fest = b.fach && fachName.has(b.fach) ? b.fach : null;
   if (b.fach && !fest) throw new NutzerFehler("Dieses Fach gibt es nicht mehr.");
@@ -808,8 +811,8 @@ function kopfText(b: typeof stoffBau.$inferSelect, k: RundeKontext, dateienText:
   return [
     fest
       ? `Fach: ${fachName.get(fest)} (${fest}) – alle Themen in dieses Fach.`
-      : b.klasseId
-        ? // Schüler-Upload: keine neuen Fächer (ein Fach gilt für die ganze Plattform) – immer das am besten passende wählen
+      : schuelerStapel(b)
+        ? // Schüler-Upload und Selbst bauen: keine neuen Fächer (ein Fach gilt für die ganze Plattform) – immer das am besten passende wählen
           `Fächer (Ordnername: Name):\n${faecher.map((f) => `- ${f.slug}: ${f.name}`).join("\n")}\nWähle immer das am besten passende Fach aus dieser Liste, „fachNeu“ bleibt leer.`
         : `Fächer (Ordnername: Name):\n${faecher.map((f) => `- ${f.slug}: ${f.name}`).join("\n")}\nPasst keins, lass „fach“ leer und schlag in „fachNeu“ ein neues Fach vor.`,
     b.stufe ? `Für die ${b.stufe}. Klasse Gymnasium (AHS)` : "",

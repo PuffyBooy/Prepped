@@ -3,6 +3,7 @@ import type { RatgeberArtikel } from "../typ";
 export default {
   slug: "nachpruefung-lernen",
   art: "ratgeber",
+  thema: "eltern",
   titel: "Nachprüfung im Herbst: Regeln und Lernplan",
   h1: "Wiederholungsprüfung („Nachprüfung“) im Herbst: Regeln und Lernplan für den Sommer",
   beschreibung:

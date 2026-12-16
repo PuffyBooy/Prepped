@@ -554,6 +554,41 @@
       "when": 1797283522325,
       "tag": "0078_dranbleiben_woche",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1797283622325,
+      "tag": "0079_schalter_fertig_2",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1797283722325,
+      "tag": "0080_schulform",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1797283822325,
+      "tag": "0081_klasse_teilen",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1797283922325,
+      "tag": "0082_schalter_fertig_3",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1797284022325,
+      "tag": "0083_unklar_markierung",
+      "breakpoints": true
     }
   ]
 }

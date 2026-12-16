@@ -8,7 +8,7 @@ import { herkunftAus, sandboxCsp, sandboxHtml } from "@/lib/code/sandbox";
 export const dynamic = "force-dynamic";
 
 export function GET(anfrage: Request) {
-  const basis = `${herkunftAus(anfrage)}/api/code/pyodide/`;
+  const basis = `${herkunftAus(anfrage)}/api/code/`;
   return new Response(sandboxHtml(basis), {
     headers: {
       "Content-Type": "text/html; charset=utf-8",

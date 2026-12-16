@@ -128,16 +128,19 @@ jobs:
         with:
           path: uploads/.modelle
           key: modell-multilingual-e5-small-q8
-      - name: Playwright mit Chromium
+      - name: Playwright mit Chromium und WebKit
+        # WebKit = die Engine von Safari auf iPhone und iPad – p210 (Handy-/iPad-Rundgang) läuft damit zusätzlich
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.63.0
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
       - name: Tests
         env:
           TEIL: ${{ matrix.teil }}/${{ needs.auswahl.outputs.anzahl }}
           NUMMERN: ${{ needs.auswahl.outputs.nummern }}
           # p114 schreibt dann seine Referenzbilder neu statt zu vergleichen (tests/e2e/p114.js)
           BILDER_NEU: ${{ inputs.bilder_neu && '1' || '' }}
+          # p210 legt Bildschirmfotos aller Seiten auf iPhone/iPad ab (unten als Download „handy-ipad-bilder“)
+          P210_BILDER: tests/e2e/shots/p210/
         run: |
           # $NUMMERN ohne Anführungszeichen: eine Nummer pro Argument
           # shellcheck disable=SC2086
@@ -150,6 +153,13 @@ jobs:
         with:
           name: p114-bilder
           path: tests/e2e/bilder/p114/
+          retention-days: 7
+      - name: Handy-/iPad-Bilder (p210)
+        if: always() && hashFiles('tests/e2e/shots/p210/*.png') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: handy-ipad-bilder
+          path: tests/e2e/shots/p210/
           retention-days: 7
       - name: Logs bei Fehlern
         if: failure()

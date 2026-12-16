@@ -11,7 +11,9 @@ import { listeAendern, ListenKnoepfe, Textfeld, Zeile } from "./EditorTeile";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
 import type { Sprachdatei } from "@/lib/sprache";
+import ErFelder from "./ErFelder";
 import { CODE_SPRACHE_NAME, CODE_SPRACHEN, MAX_TESTS, type CodeBlock, type CodeSprache } from "@/lib/code/baustein";
+import type { SqlBlock } from "@/lib/code/sql-baustein";
 
 type Props = { b: Block; setze: (b: Block) => void };
 
@@ -167,6 +169,55 @@ function CodeFelder({ b, setze, titel }: { b: CodeBlock; setze: (b: Block) => vo
       <span className="hilfe">{tc.tipps}</span>
       <TippFelder tipps={b.tipps} setze={(tipps) => setze({ ...b, tipps })} platzhalter={tu.tipp1} />
       <Textfeld kurz label={tc.eingabe} wert={b.eingabe} setze={(eingabe) => setze({ ...b, eingabe })} />
+    </>
+  );
+}
+
+/** Schalter sql_uebung: Texte der Felder der SQL-Übung */
+const SQL_DE = {
+  aufgabe: "Aufgabe (Markdown)",
+  aufgabePlatzhalter: "Wie viele Schüler:innen sind in jeder Klasse? …",
+  schema: "Beispiel-Datenbank (CREATE TABLE und INSERT – läuft vor jedem Ausführen in einer frischen Datenbank)",
+  start: "Start-SQL (steht am Anfang im Feld der Schüler:innen, darf leer sein)",
+  loesung: "Musterlösung (Pflicht; ihr Ergebnis ist der Maßstab, sichtbar nach 3 Prüf-Versuchen)",
+  pruefung: "Prüf-Abfrage (optional, für UPDATE/INSERT/DELETE-Aufgaben: ein SELECT, das danach läuft und verglichen wird)",
+  reihenfolge: "Die Reihenfolge der Zeilen zählt (ORDER BY verlangt)",
+  tipps: "Gestufte Tipps (höchstens 3, ohne die Lösung)",
+  ohneLoesung: "Die Musterlösung fehlt – ohne sie gibt es kein „Prüfen“.",
+};
+const SQL_FELD_TEXTE: Sprachdatei<typeof SQL_DE> = {
+  de: SQL_DE,
+  en: {
+    aufgabe: "Task (Markdown)",
+    aufgabePlatzhalter: "How many students are in each class? …",
+    schema: "Sample database (CREATE TABLE and INSERT – runs in a fresh database before every run)",
+    start: "Starter SQL (shown in the students' editor at first, may be empty)",
+    loesung: "Model solution (required; its result is the benchmark, visible after 3 checks)",
+    pruefung: "Check query (optional, for UPDATE/INSERT/DELETE tasks: a SELECT that runs afterwards and is compared)",
+    reihenfolge: "The order of the rows matters (ORDER BY required)",
+    tipps: "Graded hints (at most 3, without the solution)",
+    ohneLoesung: "The model solution is missing – without it there is no “Check”.",
+  },
+};
+
+/** Schalter sql_uebung: Felder der SQL-Übung */
+function SqlFelder({ b, setze, titel }: { b: SqlBlock; setze: (b: Block) => void; titel: ReactNode }) {
+  const ts = SQL_FELD_TEXTE[useSprache()];
+  const tu = TEXTE[useSprache()].uebung;
+  return (
+    <>
+      {titel}
+      <Textfeld label={ts.aufgabe} wert={b.text} setze={(text) => setze({ ...b, text })} platzhalter={ts.aufgabePlatzhalter} />
+      <CodeTextfeld label={ts.schema} wert={b.schema} setze={(schema) => setze({ ...b, schema })} />
+      <CodeTextfeld label={ts.start} wert={b.start} setze={(start) => setze({ ...b, start })} />
+      <CodeTextfeld label={ts.loesung} wert={b.loesung} setze={(loesung) => setze({ ...b, loesung })} />
+      {!b.loesung.trim() && <span className="meldung fehler klein">{ts.ohneLoesung}</span>}
+      <CodeTextfeld label={ts.pruefung} wert={b.pruefung} setze={(pruefung) => setze({ ...b, pruefung })} />
+      <label className="haken">
+        <input type="checkbox" checked={b.reihenfolge} onChange={(e) => setze({ ...b, reihenfolge: e.target.checked })} /> {ts.reihenfolge}
+      </label>
+      <span className="hilfe">{ts.tipps}</span>
+      <TippFelder tipps={b.tipps} setze={(tipps) => setze({ ...b, tipps })} platzhalter={tu.tipp1} />
     </>
   );
 }
@@ -486,6 +537,12 @@ export default function UebungFelder({ b, setze }: Props) {
     // Schalter code_feld
     case "code":
       return <CodeFelder b={b} setze={setze} titel={titel} />;
+    // Schalter sql_uebung
+    case "sql":
+      return <SqlFelder b={b} setze={setze} titel={titel} />;
+    // Schalter er_diagramm
+    case "er":
+      return <ErFelder b={b} setze={setze} titel={titel} />;
     case "rechenweg":
     case "variante":
     case "graph":

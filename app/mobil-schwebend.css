@@ -1,0 +1,46 @@
+/* Handy/iPad-Korrekturen: schwebend (15.12.2026) */
+
+/* ---------- Leiste unten: bei 320–360 px passt „Hochladen“ sonst nicht ganz (wurde zu „Hochlad…“) ---------- */
+@media (max-width: 360px) {
+  .unten-text { padding: 0; font-size: 10.5px; letter-spacing: -0.02em; }
+  .unten-leiste-innen { padding-left: max(2px, env(safe-area-inset-left, 0px)); padding-right: max(2px, env(safe-area-inset-right, 0px)); }
+  .unten-symbol { width: 46px; }
+}
+
+/*
+ * ---------- Schwebende Knöpfe (Feedback-Knopf, Seitenchat „Tutor“) ----------
+ * Am Handy/iPad (bis 980 px) und auf Touch-Bildschirmen: Feedback-Knopf kleiner, mit Abstand zu den sicheren Rändern.
+ * Wo der Seitenchat-Knopf schon unten rechts sitzt (/mathematik, /uebungen), stapeln sich nicht zwei Knöpfe über dem
+ * Inhalt: der runde Feedback-Knopf fällt dort weg (Feedback bleibt über „Feedback & Wünsche“ in der Fußzeile).
+ * Unten bekommt die Seite so viel Platz wie Knopf + Leiste + sicherer Rand, damit am Seitenende nichts verdeckt ist
+ * (letzte Karten, Knöpfe, Links der Fußzeile).
+ */
+@media (max-width: 980px) {
+  .feedback-knopf {
+    width: 40px; height: 40px;
+    right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: calc(var(--unten-hoehe) + 12px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  }
+  .feedback-knopf svg { width: 16px; height: 16px; }
+  body:has(.tutor-knopf.seitenchat) .feedback-knopf { display: none; }
+  /* Platz unter dem letzten Inhalt (body hat schon padding-bottom = Leiste) */
+  /* nicht auf /tutor (dort steht unten das Fragefeld, der Feedback-Knopf ist aus) und nicht auf Lernseiten (volle Höhe) */
+  body:has(.feedback-knopf, .tutor-knopf.seitenchat):not(:has(.thema-layout, .tutor-seite)) {
+    padding-bottom: calc(var(--unten-hoehe) + 64px);
+  }
+  button.tutor-knopf.seitenchat { right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(var(--unten-hoehe) + 12px); }
+}
+
+/* iPad quer und andere Touch-Bildschirme mit breiter Ansicht: statt der Pille „Feedback“ ein kleiner runder Knopf */
+@media (min-width: 981px) and (pointer: coarse) {
+  .feedback-knopf {
+    width: 42px; height: 42px; padding: 0;
+    right: max(16px, env(safe-area-inset-right, 0px));
+    bottom: max(16px, env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  }
+  .feedback-knopf-text { display: none; }
+  body:has(.tutor-knopf.seitenchat) .feedback-knopf { display: none; }
+  body:has(.feedback-knopf, .tutor-knopf.seitenchat):not(:has(.thema-layout, .tutor-seite)) { padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px)); }
+}

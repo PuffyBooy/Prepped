@@ -106,7 +106,7 @@ export default function MaterialListe({ liste, themen }: { liste: MaterialEintra
               {m.art === "datei" && <MitschriftZeile m={m} />}
               {m.typ === "application/pdf" && <PdfOnline m={m} />}
             </div>
-            <div className="reihe" style={{ gap: 6 }}>
+            <div className="reihe material-aktionen" style={{ gap: 6 }}>
               {themen && (
                 <Auswahl
                   className="eingabe klein-eingabe"

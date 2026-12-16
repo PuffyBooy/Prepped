@@ -3,6 +3,7 @@ import type { RatgeberArtikel } from "../typ";
 export default {
   slug: "deutsch-matura-textsorten",
   art: "ratgeber",
+  thema: "matura",
   titel: "Textsorten Deutsch-Matura: alle 9 mit Aufbau",
   h1: "Textsorten der Deutsch-Matura: alle neun im Überblick, mit Aufbau und typischen Fehlern",
   beschreibung:

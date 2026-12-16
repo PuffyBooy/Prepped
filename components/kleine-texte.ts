@@ -37,6 +37,7 @@ const de = {
   melden: {
     gruende: { falsch: "Inhalt ist falsch", unpassend: "Unpassend oder verletzend", urheberrecht: "Urheberrecht verletzt", anderes: "Etwas anderes" },
     kiHinweis: "Von KI erstellt – kann Fehler enthalten.",
+    geteiltHinweis: "Von einer Mitschülerin oder einem Mitschüler selbst gebaut und mit der Klasse geteilt – nicht von einer Lehrkraft geprüft. Unpassendes kannst du melden.",
     keineVerbindung: "Keine Verbindung. Bitte versuch es nochmal.",
     knopfTitel: "Fehler auf dieser Seite melden",
     knopf: "Fehler melden",
@@ -129,6 +130,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
     melden: {
       gruende: { falsch: "The content is wrong", unpassend: "Inappropriate or offensive", urheberrecht: "Copyright infringement", anderes: "Something else" },
       kiHinweis: "Made by AI, may contain mistakes.",
+      geteiltHinweis: "Built by a classmate and shared with the class, not checked by a teacher. You can report anything inappropriate.",
       keineVerbindung: "No connection. Please try again.",
       knopfTitel: "Report a mistake on this page",
       knopf: "Report a mistake",

@@ -3,6 +3,7 @@ import type { RatgeberArtikel } from "../typ";
 export default {
   slug: "learn-vocabulary-fast",
   art: "ratgeber",
+  thema: "lernen",
   titel: "How to learn vocabulary fast (and actually keep it)",
   h1: "How to learn vocabulary fast, and still remember it next month",
   beschreibung:

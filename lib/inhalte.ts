@@ -6,6 +6,8 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { themaSichtbarkeit } from "@/lib/db/schema";
 import { dbStoffLaden, type DbSeiteKurz, type DbThema } from "@/lib/stoff";
+import { fachTypLesen } from "@/lib/fach-typ-speicher";
+import { technikZuerst, vorneZuerst, type Schulform } from "@/lib/schulform";
 
 /**
  * Liest die Lerninhalte aus dem Ordner inhalte/. Drei Ebenen:
@@ -53,6 +55,8 @@ export const RESERVIERT = new Set([
   "wissenslandkarte",
   // Gemeinsam lernen: Lernräume (/r/<code>, Schalter „gemeinsam_lernen“)
   "r",
+  // Für Eltern, Über uns, Zusammenarbeit & Sponsoring, öffentlicher Notenrechner (öffentliche Seiten)
+  "fuer-eltern", "ueber-uns", "fuer-firmen", "notenrechner",
 ]);
 
 const fachSchema = z.object({
@@ -72,6 +76,8 @@ const themaSchema = z.object({
   demo: z.boolean().default(false),
   // true = Nachschlage-Seite (z. B. Formelsammlung): steht im Fach oben als Knopf, nicht in der nummerierten Themenliste
   nachschlagen: z.boolean().default(false),
+  // true = nur für Demo-Konten (/demo) sichtbar. Alle anderen (auch Admin, Suche, Sitemap, Tutor) sehen es nie.
+  nurDemo: z.boolean().default(false),
 });
 
 const bereichSchema = z.object({
@@ -129,6 +135,8 @@ export type Thema = Sichtbarkeit & {
   beschreibung: string;
   /** Nachschlage-Seite wie die Formelsammlung (nicht in der nummerierten Themenliste) */
   nachschlagen: boolean;
+  /** Nur in der Demo sichtbar (thema.json "nurDemo") – Datenbank-Themen nie */
+  nurDemo: boolean;
   /** Die Bereiche (bei Mitgliedern nur die sichtbaren), sortiert */
   bereiche: Bereich[];
 };
@@ -141,6 +149,10 @@ type Optionen = {
   kursIds?: Set<number> | null;
   /** auch Fächer ohne Themen (für den Admin, z. B. gerade angelegte Fächer) */
   auchLeere?: boolean;
+  /** Schulform der Person (lib/schulform.ts): sortiert nur vor, z. B. Informatik-Fächer zuerst an HTL/HAK */
+  schulform?: Schulform | null;
+  /** true = Person ist in einer Demo: dann zählen auch Themen mit "nurDemo". Sonst bleiben die unsichtbar (für alle, auch den Admin). */
+  demo?: boolean;
 };
 
 /**
@@ -278,13 +290,14 @@ async function themaAusDb(t: DbThema, schalter: Map<string, boolean>, { auchUnsi
     titel: t.titel,
     datum: /^\d{4}-\d{2}-\d{2}$/.test(t.datum) ? t.datum : "2000-01-01",
     nachschlagen: t.nachschlagen,
+    nurDemo: false,
     beschreibung: t.beschreibung,
     bereiche: bereicheSortieren(await dbBereiche(t.fach, t.slug, schalter, new Set(), 0), auchUnsichtbare),
     ...sichtbarkeit(id, t.sichtbar, schalter),
   };
 }
 
-async function themaAusOrdner(fach: string, slug: string, schalter: Map<string, boolean>, { auchUnsichtbare = false }: Optionen): Promise<Thema | null> {
+async function themaAusOrdner(fach: string, slug: string, schalter: Map<string, boolean>, { auchUnsichtbare = false, demo = false }: Optionen): Promise<Thema | null> {
   const ordner = path.join(INHALTE_ORDNER, fach, slug);
   const roh = await jsonLesen(path.join(ordner, "thema.json"));
   if (roh === null) return null; // ohne thema.json ist es kein Thema
@@ -294,6 +307,8 @@ async function themaAusOrdner(fach: string, slug: string, schalter: Map<string, 
     return null;
   }
   const m = geprueft.data;
+  // Nur-Demo-Themen gibt es außerhalb einer Demo schlicht nicht (keine Liste, keine Adresse, keine Suche)
+  if (m.nurDemo && !demo) return null;
   const id = `${fach}/${slug}`;
   const ordnerNamen = await unterordner(ordner);
   const ausDateien = (await Promise.all(ordnerNamen.map((b) => bereichAusOrdner(fach, slug, b, schalter)))).filter((b): b is Bereich => b !== null);
@@ -309,6 +324,7 @@ async function themaAusOrdner(fach: string, slug: string, schalter: Map<string, 
     titel: m.titel,
     datum: m.datum,
     nachschlagen: m.nachschlagen,
+    nurDemo: m.nurDemo,
     beschreibung: m.beschreibung,
     bereiche,
     ...sichtbarkeit(id, m.sichtbar, schalter),
@@ -341,25 +357,55 @@ export async function themenLesen(fach: string, optionen: Optionen = {}): Promis
   return [...ausDateien, ...ausDb].filter((t) => fuerNutzerDa(t, optionen.auchUnsichtbare ?? false, optionen.zugang)).sort(themenSortieren);
 }
 
-/** Alle Fächer, jeweils mit ihren Themen. Fächer ohne (sichtbare) Themen werden ausgeblendet. */
-/** Alle Fach-Kürzel: Ordner in inhalte/ und im Browser angelegte Fächer */
-async function alleFachSlugs() {
+/**
+ * Hat ein Fach-Ordner mindestens ein Thema, das nicht "nurDemo" ist (oder gar keine Themen – leer angelegt)?
+ * Ein Ordner, der NUR Demo-Themen enthält, ist außerhalb der Demo kein Fach.
+ */
+async function ordnerAuchOhneDemo(fach: string): Promise<boolean> {
+  return merken(`ohneDemo:${fach}`, async () => {
+    const themen = await unterordner(path.join(INHALTE_ORDNER, fach));
+    let nurDemo = 0;
+    for (const t of themen) {
+      const roh = await jsonLesen(path.join(INHALTE_ORDNER, fach, t, "thema.json"));
+      if (roh === null) continue;
+      const g = themaSchema.safeParse(roh);
+      if (g.success && g.data.nurDemo) nurDemo++;
+      else return true;
+    }
+    return nurDemo === 0;
+  });
+}
+
+/** Alle Fach-Kürzel: Ordner in inhalte/ und im Browser angelegte Fächer. Ordner mit nur Demo-Themen nur in der Demo. */
+async function alleFachSlugs(demo = false) {
   const d = await dbStoffLaden();
-  const slugs = new Set([...(await unterordner(INHALTE_ORDNER)), ...d.faecher.map((f) => f.slug), ...d.themen.map((t) => t.fach)]);
+  const ausDb = new Set([...d.faecher.map((f) => f.slug), ...d.themen.map((t) => t.fach)]);
+  const ordner = await unterordner(INHALTE_ORDNER);
+  const ausOrdner = demo ? ordner : (await Promise.all(ordner.map(async (o) => ((await ordnerAuchOhneDemo(o)) || ausDb.has(o) ? o : null)))).filter((o): o is string => o !== null);
+  const slugs = new Set([...ausOrdner, ...ausDb]);
   return [...slugs].filter((s) => SLUG.test(s) && !RESERVIERT.has(s));
 }
 
+/** Alle Fächer, jeweils mit ihren Themen. Fächer ohne (sichtbare) Themen werden ausgeblendet. */
+
 export async function faecherLesen(optionen: Optionen = {}): Promise<(Fach & { themen: Thema[] })[]> {
-  const slugs = await alleFachSlugs();
+  const slugs = await alleFachSlugs(optionen.demo);
   const faecher = await Promise.all(slugs.map(async (slug) => ({ ...(await fachAusOrdner(slug)), themen: await themenLesen(slug, optionen) })));
-  return faecher
+  const sortiert = faecher
     .filter((f) => f.themen.length > 0 || optionen.auchLeere)
     .sort((a, b) => a.reihenfolge - b.reihenfolge || a.name.localeCompare(b.name, "de"));
+  if (!technikZuerst(optionen.schulform)) return sortiert;
+  // HTL/HAK: Informatik-Fächer nach vorn (stabil, es fällt nichts weg)
+  const informatik = new Set(
+    (await Promise.all(sortiert.map(async (f) => ((await fachTypLesen(f)).typ === "informatik" ? f.slug : null)))).filter((s): s is string => s !== null),
+  );
+  return vorneZuerst(sortiert, (f) => informatik.has(f.slug));
 }
 
-export async function fachLesen(slug: string): Promise<Fach | null> {
+/** Ein Fach. In der Demo { demo: true } übergeben, sonst gibt es Fächer mit nur Demo-Themen nicht. */
+export async function fachLesen(slug: string, { demo = false }: { demo?: boolean } = {}): Promise<Fach | null> {
   if (!SLUG.test(slug) || RESERVIERT.has(slug)) return null;
-  if (!(await alleFachSlugs()).includes(slug)) return null;
+  if (!(await alleFachSlugs(demo)).includes(slug)) return null;
   return fachAusOrdner(slug);
 }
 

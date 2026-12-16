@@ -3,6 +3,7 @@ import type { RatgeberArtikel } from "../typ";
 export default {
   slug: "nachhilfe-kosten",
   art: "ratgeber",
+  thema: "eltern",
   titel: "Nachhilfe in Österreich: Kosten und Gratis-Angebote",
   h1: "Nachhilfe in Österreich: Was sie kostet, welche Gratis-Angebote es gibt und was du selbst tun kannst",
   beschreibung:

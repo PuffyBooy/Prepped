@@ -1,0 +1,5 @@
+-- Fertige Funktionen dauerhaft für alle, zweite Runde (Entscheidung Alex 15.12.2026): alle Schalter aus Dezember,
+-- die noch auf „Nur Tester“, „Eine Schule“ oder „Alle“ (mit Beta) standen, auf „Dauerhaft für alle“.
+-- Ausgenommen: Bezahlen, Mit Google/Apple anmelden. Bewusst abgeschaltete Schalter („aus“) bleiben aus.
+-- Zurück: im Admin → Tester & Schalter einzeln auf „Nur Tester“ stellen.
+UPDATE "funktion_schalter" SET "stufe" = 'fertig', "schule_id" = NULL, "geaendert_am" = now() WHERE "stufe" IN ('tester', 'schule', 'alle') AND "schluessel" IN ('erste_seite','freie_bilder','lernen_interaktiv','simulationen','schritt_loesen','erklaer_zurueck','fehler_training','wissenslandkarte','probe_matura','bewegung','kraefte','welle','karte','molekuel','code_feld','reaktionsgleichung','begriffsnetz','bild_antippen','bilder_quiz','feld_sofort','heute_gestern','fehler_revanche','plan_anpassen','naechster_schritt','selbst_einschaetzen','klassen_puls','lehrer_live','stolperstellen','gemeinsam_lernen','zeit_plan','bereit_tests','wochenziel','fokus_sitzung');

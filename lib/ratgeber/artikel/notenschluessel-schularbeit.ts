@@ -3,6 +3,7 @@ import type { RatgeberArtikel } from "../typ";
 export default {
   slug: "notenschluessel-schularbeit",
   art: "ratgeber",
+  thema: "schularbeit",
   titel: "Notenschlüssel Schularbeit: Punkte in Noten umrechnen",
   h1: "Notenschlüssel bei der Schularbeit: Wie aus Punkten eine Note wird",
   beschreibung:
@@ -92,6 +93,12 @@ export default {
       a: "Dann wird die Schularbeit einmal mit neuer Aufgabenstellung wiederholt, und es zählt die bessere Leistung (§ 7 Abs. 11 LBVO).",
     },
   ],
+  werkzeug: {
+    titel: "Notenrechner",
+    text: "Punkte eingeben, Schlüssel deiner Lehrkraft einstellen, Note sehen. Ohne Anmeldung.",
+    href: "/notenrechner",
+    knopf: "Zum Notenrechner",
+  },
   verwandt: ["schularbeit-vorbereiten", "nachpruefung-lernen", "mathematik", "pruefungsangst"],
   prepped:
     "Mit dem Probetest in Prepped schreibst du vorab eine Probe-Schularbeit mit Zeitlimit und siehst eine ungefähre Note von 1 bis 5. Der Probetest gehört zu Plus.",

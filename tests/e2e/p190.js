@@ -64,7 +64,10 @@ const A = sql(`select id from "user" where username = 'schueler.a'`);
 const L = sql(`select id from "user" where username = 'lehrerin'`);
 const START = Number(sql(`select coalesce(max(id), 0) from stoff_bau`));
 /** Themen, die es vor dem Test schon gab – die löscht das Aufräumen nie */
-const THEMEN_VORHER = new Set(sql(`select fach || '/' || slug from stoff_thema`).split('\n').filter(Boolean));
+// Themen, die es vorher schon gab – auch Themen aus dem Inhalte-Ordner (ohne Zeile in stoff_thema, z. B. mathematik/integralrechnung
+// mit der Seite „lineare-funktionen“, die p220/p221 brauchen): deren Seiten bleiben, nur neu gebaute Seiten kommen weg.
+const THEMEN_VORHER = new Set(sql(`select fach || '/' || slug from stoff_thema union select thema_id from stoff_seite union select thema_id from thema_info`).split('\n').filter(Boolean));
+const SEITE_START = Number(sql(`select coalesce(max(id), 0) from stoff_seite`));
 /** Stand der beiden Personen vor dem Test (tour_gesehen_am, hinweise_gesehen, mind14) */
 const VORHER = Object.fromEntries([A, L].map((id) => [id, {
   tour: sql(`select coalesce(tour_gesehen_am::text, '') from "user" where id = '${id}'`),
@@ -87,8 +90,12 @@ function frisch(id) {
 
 /** Alles weg, was das Tutorial für diese Person gebaut hat (wie p143) */
 function aufraeumen(id) {
-  const themen = sql(`select string_agg(distinct t->>'themaId', ',') from stoff_bau, jsonb_array_elements(coalesce(plan->'themen','[]'::jsonb)) t where user_id = '${id}' and id > ${START}`)
-    .split(',').filter((t) => t && !THEMEN_VORHER.has(t));
+  const alleThemen = sql(`select string_agg(distinct t->>'themaId', ',') from stoff_bau, jsonb_array_elements(coalesce(plan->'themen','[]'::jsonb)) t where user_id = '${id}' and id > ${START}`)
+    .split(',').filter(Boolean);
+  // in Themen, die es schon gab, nur die neu gebauten Seiten löschen
+  const alt = alleThemen.filter((t) => THEMEN_VORHER.has(t)).map((t) => `'${q(t)}'`).join(',');
+  if (alt) sql(`delete from stoff_seite where id > ${SEITE_START} and thema_id in (${alt})`);
+  const themen = alleThemen.filter((t) => !THEMEN_VORHER.has(t));
   const liste = themen.map((t) => `'${q(t)}'`).join(',');
   const material = sql(`select string_agg(x, ',') from stoff_bau, jsonb_array_elements_text(coalesce(material_ids, '[]'::jsonb)) x where user_id = '${id}' and id > ${START}`).split(',').filter(Boolean);
   const pruefungen = sql(`select string_agg(pruefung_id::text, ',') from stoff_bau where user_id = '${id}' and id > ${START} and pruefung_id is not null`).split(',').filter(Boolean);
@@ -109,6 +116,15 @@ function aufraeumen(id) {
 /** Stufe eines Schalters über die Admin-Seite setzen (leert auch den Zwischenspeicher am Server, wie p165) */
 async function stufe(admin, k, wert) {
   await admin.goto(B + '/admin/tester');
+  // Vorgabe „fertig“: auf „Aus“ steht der Schalter unter „Dauerhaft freigegeben“ ohne Auswahlfeld – erst über
+  // „Wieder einschalten“ und „Zurück in den Test“ zurück nach „Im Test“ (wie p110)
+  for (const aktion of ['wieder', 'test']) {
+    const z = admin.locator(`#schalter-fertig tr[data-schalter="${k}"] [data-aktion="${aktion}"]`);
+    if (!(await z.count())) continue;
+    await z.locator('button').first().click();
+    await z.locator('button[data-bestaetigen]').click();
+    await z.waitFor({ state: 'detached', timeout: 10000 });
+  }
   const sel = admin.locator(`select[name="stufe-${k}"]`);
   if ((await sel.inputValue()) === wert) {
     await sel.selectOption(wert === 'alle' ? 'tester' : 'alle');
@@ -173,6 +189,7 @@ async function bauAbwarten(p, wer) {
     await s.locator('[data-test="es-fach"]').waitFor({ timeout: 15000 });
     pruef((await text(s.locator('[data-test="es-fort"]'))).includes('1 von 5'), `Fortschritt „1 von 5“ (${await text(s.locator('[data-test="es-fort"]'))})`);
     pruef(await s.locator('[data-test="es-weiter"]').isDisabled(), 'Weiter erst nach der Wahl eines Fachs');
+    pruef((await s.locator('[data-test="es-fach-ki"]').count()) === 1, 'Schüler:in: „Weiß ich nicht – KI erkennt es“ als Wahl (kein Fach nötig)');
     const mathe = s.locator('.ers-chip', { hasText: /^\s*Mathematik\s*$/ });
     const fachChip = (await mathe.count()) ? mathe.first() : s.locator('.ers-chip').first();
     const fachName = await text(fachChip);
@@ -292,6 +309,7 @@ async function bauAbwarten(p, wer) {
     await l.waitForURL((u) => u.pathname === '/erste-seite', { timeout: 15000 });
     await l.locator('[data-test="es-fach"]').waitFor({ timeout: 15000 });
     pruef((await text(l.locator('[data-test="es-fort"]'))).includes('1 von 4'), 'Lehrkraft: 4 Schritte');
+    pruef((await l.locator('[data-test="es-fach-ki"]').count()) === 0, 'Lehrkraft: ohne „Weiß ich nicht“');
     await l.locator('.ers-chip', { hasText: /^\s*Mathematik\s*$/ }).first().click();
     await l.locator('#es-kurs').waitFor({ state: 'attached', timeout: 5000 });
     const kurse = await l.locator('#es-kurs option').evaluateAll((os) => os.map((x) => ({ v: x.value, t: x.textContent || '' })));

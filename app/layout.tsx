@@ -43,6 +43,11 @@ import "./globals.css";
 import "./lehrkraft-admin.css";
 import "./app-schueler.css";
 import "@/components/wow/wow.css";
+// Handy/iPad-Korrekturen (Rundgang 15.12.2026, tests/e2e/p210.js) – nach allen anderen Stilen
+import "./mobil-schwebend.css";
+import "./mobil-tutor.css";
+import "./mobil-konto.css";
+import "./mobil-admin.css";
 import { inhaltOptionen } from "@/lib/zugang";
 import { hatLehrkraft } from "@/lib/kurse";
 import { STANDARD_STIL } from "@/lib/stile";

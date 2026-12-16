@@ -42,6 +42,8 @@ const de = {
     kurs: "Kurs",
     keinKurs: "Noch kein Kurs – erst nur für mich",
     keineFaecher: "Es gibt noch keine Fächer. Frag deine Lehrkraft oder schau später nochmal.",
+    weissNicht: "Weiß ich nicht – KI erkennt es",
+    weissNichtText: "Passt. Die KI schaut sich deinen Stoff an und ordnet ihn selbst einem Fach zu.",
   },
   stoff: {
     frage: "Woraus soll ich bauen?",
@@ -161,6 +163,8 @@ const en: typeof de = {
     kurs: "Course",
     keinKurs: "No course yet – just for me",
     keineFaecher: "There are no subjects yet. Ask your teacher or check back later.",
+    weissNicht: "Not sure – the AI will figure it out",
+    weissNichtText: "Fine. The AI looks at your material and picks the subject itself.",
   },
   stoff: {
     frage: "What should I build it from?",

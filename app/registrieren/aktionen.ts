@@ -32,6 +32,9 @@ import { ALTER_FEHLT, elternEmailMerken, elternEmailPruefen, elternMailAnfordern
 import { einladungZuordnen } from "@/lib/einladungslinks";
 import { hauptSchuleSetzen, installationsSchule, schuleBeitreten, type SchulRolle } from "@/lib/schulen";
 import { istSchulInstallation } from "@/lib/schul-installation";
+import { schalterStufe } from "@/lib/schalter";
+import { istSchulform } from "@/lib/schulform";
+import { schulformMerken } from "@/lib/schulform-server";
 import {
   offeneRegistrierungLesen,
   schulCodeAusFormular,
@@ -348,6 +351,17 @@ export async function registrieren(
     );
   } catch (e) {
     console.error("[registrieren] Schule:", e);
+  }
+
+  // Schalter „schulform“ (lib/schulform.ts): ohne Schule einmal die Schulform – mit Schule kommt sie automatisch aus der
+  // Schule. Leer = „weiß ich nicht“. Nur gemerkt, nie Pflicht; scheitert es, bleibt der Account trotzdem.
+  const schulformRoh = String(formular.get("schulform") ?? "");
+  if (!schuleId && !eigene && istSchulform(schulformRoh)) {
+    try {
+      if ((await schalterStufe("schulform")) !== "aus") await schulformMerken(neueId, schulformRoh);
+    } catch (e) {
+      console.error("[registrieren] Schulform:", e);
+    }
   }
 
   // Etappe 4: Alter und Eltern (nur Schüler:innen). Unter 14 mit Adresse der Eltern: die Mail mit dem Zustimmungs-Link

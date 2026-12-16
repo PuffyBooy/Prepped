@@ -9,6 +9,7 @@ import { useSprache } from "@/components/SprachKontext";
 import { LayoutAbschnitt } from "./Layouts";
 import Md from "./Md";
 import { LERNEN_TEXTE, type AndersArt } from "./lernen-texte";
+import { unklarAktion } from "@/app/[fach]/[thema]/[bereich]/unklar-aktion";
 
 /**
  * Schalter lernen_interaktiv: „Erst raten, dann aufdecken“ (Layout-Block vorhersage) und der Knopf „Erklär's mir anders“.
@@ -17,14 +18,25 @@ import { LERNEN_TEXTE, type AndersArt } from "./lernen-texte";
  *   an    – Schalter an: Vorhersage interaktiv (sonst ein offener Abschnitt mit der Frage als Überschrift)
  *   tutor – nur wenn die Person die KI jetzt nutzen darf (Tutor-Schalter, Eltern-OK unter 14, Schule, nicht „Ansehen als“,
  *           nicht in der Demo/Challenge): Fach und Thema für den Tutor. Sonst null – dann gibt es keine Tutor-Knöpfe.
- * Ohne Rahmen (Baukasten, Vorschau, Fehlerheft …) ist beides aus. Die Sperren selbst (Tageslimit, Einwilligung, Alter)
+ *   unklar – Schalter unklar_markieren (nur echte Lernseite, nicht „Ansehen als“/Demo/Challenge): Seite und die Bausteine,
+ *           die die Person schon als unklar markiert hat. Dann ersetzt „Unklar?“ den Knopf „Erklär's mir anders“ – auch
+ *           ohne KI (dann nur markieren). Unabhängig von `an`.
+ *   ganzesBeispiel – Schalter ganzes_beispiel: im „Unklar?“-Menü „Ganzes Beispiel dazu“ (Ereignis prepped-ganzes-beispiel)
+ * Ohne Rahmen (Baukasten, Vorschau, Fehlerheft …) ist alles aus. Die Sperren selbst (Tageslimit, Einwilligung, Alter)
  * prüft wie immer die Tutor-API.
  */
-type Kontext = { an: boolean; tutor: { fach: string; thema: string } | null };
-const LernenKontext = createContext<Kontext>({ an: false, tutor: null });
+type Unklar = { seiteId: number; markiert?: string[] };
+type Kontext = { an: boolean; tutor: { fach: string; thema: string } | null; unklar: Unklar | null; ganzesBeispiel: boolean };
+const LernenKontext = createContext<Kontext>({ an: false, tutor: null, unklar: null, ganzesBeispiel: false });
 
-export function LernenInteraktiv({ an, tutor, children }: Kontext & { children: ReactNode }) {
-  return <LernenKontext.Provider value={{ an, tutor: an ? tutor : null }}>{children}</LernenKontext.Provider>;
+export function LernenInteraktiv({
+  an,
+  tutor,
+  unklar = null,
+  ganzesBeispiel = false,
+  children,
+}: Pick<Kontext, "an" | "tutor"> & Partial<Pick<Kontext, "unklar" | "ganzesBeispiel">> & { children: ReactNode }) {
+  return <LernenKontext.Provider value={{ an, tutor: an ? tutor : null, unklar, ganzesBeispiel }}>{children}</LernenKontext.Provider>;
 }
 
 export function useLernenInteraktiv() {
@@ -246,6 +258,12 @@ function andersInhalt(b: Block): string {
   return sauber.length > 1100 ? `${sauber.slice(0, 1100)} …` : sauber;
 }
 
+/** Startnachricht an den Tutor für eine Art von „Anders erklären“ */
+function andersNachricht(b: Block, art: AndersArt, t: (typeof LERNEN_TEXTE)["de"]["anders"], s: (typeof LERNEN_TEXTE)["de"]["start"]) {
+  const teile = [`${s.anfang} – ${t.arten[art]}`, s.verstehe, `"""\n${andersInhalt(b)}\n"""`, s.wunsch[art], ...(b.typ === "aufgaben" ? [s.keineLoesung] : []), s.schluss];
+  return teile.join("\n");
+}
+
 /** Hat der Baustein genug Inhalt für den Knopf? (kurze Sätze bekommen keinen) */
 function lohntSich(b: Block) {
   if (!ANDERS_TYPEN.has(b.typ)) return false;
@@ -254,9 +272,19 @@ function lohntSich(b: Block) {
   return true;
 }
 
-/** Legt den Knopf „Erklär's mir anders“ unter den Baustein – nur auf der Lernseite und nur, wenn die KI erlaubt ist */
+/**
+ * Legt den Knopf „Erklär's mir anders“ unter den Baustein – nur auf der Lernseite und nur, wenn die KI erlaubt ist.
+ * Mit Schalter unklar_markieren stattdessen „Unklar?“ (auch ohne KI).
+ */
 export function MitErklaerAnders({ b, children }: { b: Block; children: ReactNode }) {
-  const { tutor } = useLernenInteraktiv();
+  const { tutor, unklar } = useLernenInteraktiv();
+  if (unklar && b.id && lohntSich(b))
+    return (
+      <div className="bk-anders bk-unklar">
+        {children}
+        <UnklarKnopf b={b} blockId={b.id} unklar={unklar} />
+      </div>
+    );
   if (!tutor || !lohntSich(b)) return children;
   return (
     <div className="bk-anders">
@@ -288,8 +316,7 @@ function ErklaerAnders({ b }: { b: Block }) {
 
   const waehlen = (art: AndersArt) => {
     setOffen(false);
-    const teile = [`${s.anfang} – ${t.arten[art]}`, s.verstehe, `"""\n${andersInhalt(b)}\n"""`, s.wunsch[art], ...(b.typ === "aufgaben" ? [s.keineLoesung] : []), s.schluss];
-    tutorStarten(teile.join("\n"));
+    tutorStarten(andersNachricht(b, art, t, s));
   };
 
   return (
@@ -333,6 +360,149 @@ function ErklaerAnders({ b }: { b: Block }) {
               {t.arten[art]}
             </button>
           ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------ Unklar? ------------------------------ */
+
+/**
+ * Schalter unklar_markieren: kleiner, ruhiger Knopf „Unklar?“ statt „Erklär's mir anders“. Ein Klick speichert die
+ * Markierung (einmal pro Person/Seite/Baustein, app/[fach]/[thema]/[bereich]/unklar-aktion.ts) und öffnet ein kleines
+ * Menü: Dank + „Rückgängig“; mit KI darunter die Arten von „Anders erklären“, mit Schalter ganzes_beispiel „Ganzes
+ * Beispiel dazu“ (Ereignis prepped-ganzes-beispiel mit dem Text des Bausteins).
+ */
+function UnklarKnopf({ b, blockId, unklar }: { b: Block; blockId: string; unklar: Unklar }) {
+  const sprache = useSprache();
+  const t = LERNEN_TEXTE[sprache].unklar;
+  const a = LERNEN_TEXTE[sprache].anders;
+  const s = LERNEN_TEXTE[sprache].start;
+  const { tutor, ganzesBeispiel } = useLernenInteraktiv();
+  const [markiert, setMarkiert] = useState(() => Boolean(unklar.markiert?.includes(blockId)));
+  const [offen, setOffen] = useState(false);
+  const [fehler, setFehler] = useState(false);
+  const basis = useId();
+  const rahmenRef = useRef<HTMLDivElement>(null);
+  const knopfRef = useRef<HTMLButtonElement>(null);
+  const tutorStarten = useTutorStarten();
+
+  useEffect(() => {
+    if (!offen) return;
+    rahmenRef.current?.querySelector<HTMLButtonElement>(".bk-unklar-menue button")?.focus();
+    const weg = (e: PointerEvent) => {
+      if (!rahmenRef.current?.contains(e.target as Node)) setOffen(false);
+    };
+    document.addEventListener("pointerdown", weg);
+    return () => document.removeEventListener("pointerdown", weg);
+  }, [offen]);
+
+  // nacheinander speichern: „Rückgängig“ gleich nach dem Markieren darf das Markieren nicht überholen
+  const kette = useRef<Promise<unknown>>(Promise.resolve());
+  const speichern = (an: boolean) => {
+    setFehler(false);
+    setMarkiert(an);
+    const schritt = kette.current.then(() => unklarAktion(unklar.seiteId, blockId, an).catch(() => ({ ok: false })));
+    kette.current = schritt;
+    void schritt.then((r) => {
+      if (r.ok || kette.current !== schritt) return;
+      setMarkiert(!an);
+      setFehler(true);
+    });
+  };
+
+  const klick = () => {
+    if (offen) return setOffen(false);
+    setOffen(true);
+    // schon markiert: nichts Neues speichern, nur das Menü
+    if (!markiert) speichern(true);
+  };
+
+  const schliessen = () => {
+    setOffen(false);
+    knopfRef.current?.focus();
+  };
+
+  return (
+    <div
+      className="bk-anders-rahmen"
+      ref={rahmenRef}
+      onKeyDown={(e) => {
+        if (!offen) return;
+        const punkte = [...(rahmenRef.current?.querySelectorAll<HTMLButtonElement>(".bk-unklar-menue button") ?? [])];
+        const i = punkte.indexOf(document.activeElement as HTMLButtonElement);
+        if (e.key === "Escape") {
+          e.preventDefault();
+          schliessen();
+        } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          e.preventDefault();
+          punkte[(i + (e.key === "ArrowDown" ? 1 : punkte.length - 1)) % punkte.length]?.focus();
+        }
+      }}
+    >
+      <button
+        ref={knopfRef}
+        type="button"
+        className="bk-anders-knopf bk-unklar-knopf"
+        data-markiert={markiert ? "ja" : "nein"}
+        title={markiert ? t.titelMarkiert : t.titel}
+        aria-haspopup="dialog"
+        aria-expanded={offen}
+        aria-controls={`${basis}-m`}
+        onClick={klick}
+      >
+        <Ikon name={markiert ? "haken" : "frage"} groesse={15} />
+        <span>{markiert ? t.markiert : t.knopf}</span>
+      </button>
+      {offen && (
+        <div className="bk-anders-menue bk-unklar-menue" role="dialog" id={`${basis}-m`} aria-label={t.menue}>
+          <div className="bk-unklar-kopf">
+            <p role="status">{fehler ? t.fehler : markiert ? t.danke : ""}</p>
+            {markiert && (
+              <button
+                type="button"
+                className="bk-unklar-rueck"
+                onClick={() => {
+                  speichern(false);
+                  schliessen();
+                }}
+              >
+                {t.rueckgaengig}
+              </button>
+            )}
+          </div>
+          {tutor && (
+            <div role="group" aria-label={a.menue} className="bk-unklar-gruppe">
+              <span className="bk-anders-menue-titel" aria-hidden>
+                {t.anders}
+              </span>
+              {ARTEN.map((art) => (
+                <button
+                  key={art}
+                  type="button"
+                  onClick={() => {
+                    setOffen(false);
+                    tutorStarten(andersNachricht(b, art, a, s));
+                  }}
+                >
+                  {a.arten[art]}
+                </button>
+              ))}
+            </div>
+          )}
+          {ganzesBeispiel && (
+            <button
+              type="button"
+              className="bk-unklar-beispiel"
+              onClick={() => {
+                setOffen(false);
+                window.dispatchEvent(new CustomEvent("prepped-ganzes-beispiel", { detail: { kontext: andersInhalt(b) } }));
+              }}
+            >
+              <Ikon name="formel" groesse={15} /> {t.ganzesBeispiel}
+            </button>
+          )}
         </div>
       )}
     </div>

@@ -1,0 +1,81 @@
+/* Handy/iPad-Korrekturen: admin (15.12.2026) */
+
+/* ---------- Wischbare Reihen und Tabellen: weicher Rand zeigt „da ist noch mehr“ ----------
+   Die Ränder hängen an der Scrollposition (scroll-driven animation): am Anfang nur rechts ausgeblendet,
+   in der Mitte beide Seiten, am Ende nur links. Passt alles hinein, gibt es keine Zeitleiste und damit keinen Rand. */
+@property --wisch-links { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --wisch-rechts { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes wisch-rand {
+  0% { --wisch-links: 0px; --wisch-rechts: 36px; }
+  8% { --wisch-links: 22px; }
+  92% { --wisch-rechts: 36px; }
+  100% { --wisch-links: 22px; --wisch-rechts: 0px; }
+}
+.tabelle-wrap, .admin-tabs, .la-admin-pillen, .la-reiter, .wisch-rand {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--wisch-links), #000 calc(100% - var(--wisch-rechts)), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 var(--wisch-links), #000 calc(100% - var(--wisch-rechts)), transparent 100%);
+  animation: wisch-rand linear both;
+  animation-timeline: scroll(self inline);
+}
+/* Direkte Kinder von main.seite haben sonst die Einblend-Animation (globals.css) – die Pillen bekommen dafür den Rand */
+main.seite > :is(.la-admin-pillen, .la-reiter, .admin-tabs) { animation: wisch-rand linear both; animation-timeline: scroll(self inline); }
+/* Ältere Browser ohne scroll-gesteuerte Animation: Reiter- und Pillenreihen bekommen einen festen, schmalen Rand rechts
+   (bei Tabellen nicht – dort würde er die letzte Spalte dauerhaft verdecken) */
+@supports not (animation-timeline: scroll()) {
+  .tabelle-wrap, .wisch-rand { -webkit-mask-image: none; mask-image: none; }
+  @media (max-width: 900px) {
+    .admin-tabs, .la-admin-pillen, .la-reiter {
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+      mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+    }
+  }
+}
+
+/* ---------- Tabellen: lieber waagrecht wischen als Spalten Buchstabe für Buchstabe umbrechen ----------
+   „overflow-wrap: anywhere“ aus .panel macht die Mindestbreite jeder Zelle fast null – in Tabellen gilt wieder
+   break-word (bricht nur, wenn ein einzelnes Wort wirklich nicht passt, und zählt nicht zur Mindestbreite). */
+.tabelle-wrap :is(td, th), .panel .tabelle-wrap :is(p, label, li, .leise, .meldung) { overflow-wrap: break-word; word-break: normal; }
+/* Kurz-IDs (G-…, T-…, S-…, P-…) nie umbrechen */
+.kurz-id { white-space: nowrap; overflow-wrap: normal; }
+@media (max-width: 900px) {
+  /* Textspalten bekommen eine lesbare Mindestbreite; Auswahllisten in Zellen werden nicht zusammengedrückt */
+  .admin-inhalt .tabelle-wrap td:not(.zahl, .mitte):not(:empty) { min-width: 5.5rem; }
+  .tabelle-wrap td > .auswahl:not(.schmal) { min-width: 9rem; }
+}
+
+/* ---------- Admin → E-Mail ---------- */
+/* Auswahl der Vorschau-Mail: so breit wie Platz ist, nie breiter als die Kachel */
+.mail-vorschau-feld { flex: 1 1 220px; max-width: 100%; }
+
+/* ---------- Admin → Prüfungen ---------- */
+/* Hinweis im Klassen-Kasten über die ganze Breite, die Häkchen darunter im Raster */
+.themen-auswahl > p { grid-column: 1 / -1; }
+/* Bearbeiten/Löschen dürfen untereinander rutschen, damit die Spalte schmal bleibt */
+.pruefung-knoepfe .knopf { white-space: nowrap; }
+
+/* ---------- Admin → Stoff: Fach-Auswahl am Handy in voller Breite ---------- */
+@media (max-width: 600px) {
+  .panel .stoff-fach-wahl { flex: 1 1 100%; }
+  /* !important: die Lehrkraft-Auswahl hat width/maxWidth im style-Attribut (StoffZeile.tsx, für den Desktop) */
+  .panel .stoff-fach-wahl > .auswahl { flex: 1 1 100%; width: 100% !important; max-width: none !important; }
+}
+
+/* ---------- Lehrkraft: Themenliste auf /unterricht ----------
+   Der Text (Titel, Hinweis „sehen das noch nicht“) bekommt die ganze Breite; Zuweisung und „Bearbeiten“ rutschen darunter */
+@media (max-width: 900px) {
+  .la-stoff-liste li > div { grid-column: 2 / -1; }
+  .la-stoff-liste li .la-zuweisung { grid-row: 2; grid-column: 2; }
+  .la-stoff-liste li > .knopf { grid-row: 2; grid-column: 3; align-self: start; }
+}
+/* Handy: neben „Bearbeiten“ wird die Zuweisung zu schmal („Für Kurs freigeben“ ragt raus, p114) – „Bearbeiten“ darunter */
+@media (max-width: 600px) {
+  .la-stoff-liste li .la-zuweisung { grid-column: 2 / -1; }
+  .la-stoff-liste li > .knopf { grid-row: 3; grid-column: 2; justify-self: start; }
+}
+
+/* ---------- Material-Liste: Themen-Auswahl am Handy in voller Breite ---------- */
+@media (max-width: 600px) {
+  .material-aktionen { flex: 1 1 100%; }
+  /* !important: die Auswahl hat ein festes flex im style-Attribut (200px am Desktop) */
+  .material-aktionen > .auswahl { flex: 1 1 0 !important; min-width: 0; }
+}

@@ -3,6 +3,7 @@ import type { RatgeberArtikel } from "../typ";
 export default {
   slug: "exam-anxiety",
   art: "ratgeber",
+  thema: "schularbeit",
   titel: "Exam anxiety: what helps before and during a test",
   h1: "Exam anxiety: what actually helps, and when to get support",
   beschreibung:

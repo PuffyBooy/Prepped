@@ -81,6 +81,8 @@ type Optionen = {
   nutzerId?: string | null;
   /** Demo: keine Termine aus dem Ordner inhalte/ (das sind die echten Termine der Schule) */
   nurKurse?: boolean;
+  /** Demo: Themen mit "nurDemo" zählen mit (siehe lib/inhalte.ts) */
+  demo?: boolean;
 };
 
 async function dateiLesen(fach: string): Promise<z.infer<typeof pruefungSchema>[]> {

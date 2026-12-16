@@ -12,6 +12,7 @@ import { physikSchalter } from "@/lib/physik-schalter";
 import { kiZaehler, modusBeimOeffnen, plusPhase } from "@/lib/baukasten-modus";
 import { nutzerPflicht } from "@/lib/session";
 import { seiteRohLesen, versionenLesen } from "@/lib/stoff";
+import { unklarZaehlen } from "@/lib/unklar";
 import { datumMitZeit } from "@/lib/zeit";
 import SeitenTour from "@/components/SeitenTour";
 import { hinweisOffen, startStand } from "@/lib/start";
@@ -70,6 +71,10 @@ export default async function BaukastenSeite({ params }: Props) {
   const reaktion = await schalterAn("reaktionsgleichung", ich);
   // Schalter code_feld: Baustein „Code ausführen“ (Gruppe „Informatik“) in der Palette
   const code = await schalterAn("code_feld", ich);
+  // Schalter sql_uebung: SQL-Übung (Gruppe „Informatik“) in der Palette
+  const sql = await schalterAn("sql_uebung", ich);
+  // Schalter er_diagramm: Baustein „ER-Diagramm“ (Gruppe „Informatik“) in der Palette
+  const er = await schalterAn("er_diagramm", ich);
   // Schalter karte und begriffsnetz (Paket D): Bausteine in der Palette
   const karte = await schalterAn("karte", ich);
   const begriffsnetz = await schalterAn("begriffsnetz", ich);
@@ -93,6 +98,8 @@ export default async function BaukastenSeite({ params }: Props) {
     ...Object.values(extra).map((m) => [m.id, m] as const),
   ]);
   const freieBilder = await schalterAn("freie_bilder", ich);
+  // Schalter unklar_markieren: „3× unklar“ an Bausteinen (Anzahl verschiedener Personen, ohne Namen – lib/unklar.ts)
+  const unklar = (await schalterAn("unklar_markieren", ich)) ? await unklarZaehlen(s.id) : null;
 
   // Mini-Tour beim ersten Öffnen (neue Lehrkräfte) – erst nach der Einführung auf der Startseite, nie gleichzeitig
   const tour = zugang.art !== "gruppe" && (await hinweisOffen(ich, "baukasten")) && !(await startStand(ich.id)).tourOffen;
@@ -115,12 +122,15 @@ export default async function BaukastenSeite({ params }: Props) {
       molekuel={molekuel}
       reaktion={reaktion}
       code={code}
+      sql={sql}
+      er={er}
       karte={karte}
       begriffsnetz={begriffsnetz}
       bildAntippen={bildAntippen}
       bilderQuiz={bilderQuiz}
       freieBilder={freieBilder}
       modi={modi}
+      unklar={unklar}
     />
     {tour && <SeitenTour id="baukasten" />}
     </>

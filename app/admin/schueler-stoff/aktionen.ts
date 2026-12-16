@@ -2,13 +2,17 @@
 /**
  * Server-Funktionen für Admin → Inhalte → Von Schüler:innen (Selbst bauen, lib/schueler-stoff-admin.ts). Jede prüft
  * zuerst grosseAktionPflicht() (Admin + Pflicht-2FA, lib/grosse-aktion.ts – freigeben und löschen sind große Aktionen) und schreibt ins Protokoll (Bereich „Stoff“, mit der Schüler:in als ziel_id).
+ * Ausnahme: „Zurückziehen“ von selbst mit der Klasse geteiltem Stoff (Schalter klasse_teilen, lib/klasse-teilen.ts) schützt
+ * nur – dafür reicht adminPflicht().
  */
 import { revalidatePath } from "next/cache";
-import { pruefeTexte, pruefeZahl, pruefeZahlOderNull } from "@/lib/eingaben";
+import { pruefeText, pruefeTexte, pruefeZahl, pruefeZahlOderNull } from "@/lib/eingaben";
 import { fehlerText } from "@/lib/fehler";
 import { klassenBezug, protokollieren } from "@/lib/protokoll";
 import { besitzerDerThemen, schuelerStoffFuerAlle, schuelerStoffFuerKlasse, schuelerStoffLoeschen } from "@/lib/schueler-stoff-admin";
 import { grosseAktionPflicht } from "@/lib/grosse-aktion";
+import { geteiltesThemaZurueckziehen } from "@/lib/klasse-teilen";
+import { adminPflicht } from "@/lib/session";
 
 export type Ergebnis = { ok: boolean; text: string };
 
@@ -73,6 +77,25 @@ export async function loeschenAktion(themaIdsRoh: string[]): Promise<Ergebnis> {
     await protokollieren("warnung", "stoff", `Schüler-Stoff gelöscht: ${themaIds.join(", ")}`, wer(ich), { zielId: person });
     neuLaden();
     return { ok: true, text: `${anzahl(n)} gelöscht.` };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e, "admin") };
+  }
+}
+
+/**
+ * Selbst mit der Klasse geteiltes Thema zurückziehen (Schalter klasse_teilen): wieder nur für die Person sichtbar. Schützt
+ * nur, deshalb ohne Pflicht-2FA. Danach steht das Thema wieder oben in der Liste – dort kann der Admin es löschen.
+ */
+export async function geteiltZurueckziehenAktion(themaIdRoh: string): Promise<Ergebnis> {
+  const themaId = pruefeText(themaIdRoh, "themaId", 200);
+  try {
+    const ich = await adminPflicht();
+    if (!(await geteiltesThemaZurueckziehen(themaId))) return { ok: false, text: "Dieses Thema ist nicht (mehr) mit der Klasse geteilt." };
+    // erst danach: besitzerDerThemen liest nur private Themen
+    const person = await besitzerDerThemen([themaId]);
+    await protokollieren("info", "stoff", `Selbst geteilten Schüler-Stoff zurückgezogen: ${themaId}`, wer(ich), { zielId: person });
+    neuLaden();
+    return { ok: true, text: "Zurückgezogen – die Lernseiten sieht jetzt wieder nur die Person selbst." };
   } catch (e) {
     return { ok: false, text: fehlerText(e, "admin") };
   }

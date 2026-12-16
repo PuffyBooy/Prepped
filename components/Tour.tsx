@@ -92,6 +92,10 @@ export function schritte(rolle: Rolle, vorname: string, { funktionen, mitLehrkra
       [eins("molekuel", "reaktionsgleichung"), t.neues.chemie],
       // Schalter code_feld
       [an("code_feld"), t.neues.code],
+      // Schalter sql_uebung
+      [an("sql_uebung"), t.neues.sql],
+      // Schalter er_diagramm
+      [an("er_diagramm"), t.neues.er],
       [eins("karte", "begriffsnetz"), t.neues.karteNetz],
       [eins("bild_antippen", "bilder_quiz"), t.neues.bilder],
       [eins("feld_sofort", "naechster_schritt", "selbst_einschaetzen"), t.neues.ueben],
@@ -225,6 +229,10 @@ export function schritte(rolle: Rolle, vorname: string, { funktionen, mitLehrkra
     [eins("molekuel", "reaktionsgleichung"), l.bauNeu.chemie],
     // Schalter code_feld
     [an("code_feld"), l.bauNeu.code],
+    // Schalter sql_uebung
+    [an("sql_uebung"), l.bauNeu.sql],
+    // Schalter er_diagramm
+    [an("er_diagramm"), l.bauNeu.er],
     [eins("karte", "begriffsnetz"), l.bauNeu.karteNetz],
     [eins("bild_antippen", "bilder_quiz"), l.bauNeu.bilder],
   ]);

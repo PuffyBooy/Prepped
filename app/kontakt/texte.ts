@@ -4,6 +4,13 @@
  */
 import type { Sprachdatei } from "@/lib/sprache";
 
+/** Themen der Auswahl im Formular; ?thema=… in der Adresse wählt vor (z. B. /kontakt?thema=firmen von /fuer-firmen) */
+export const THEMEN = ["allgemein", "eltern", "schule", "firmen", "presse", "fehler"] as const;
+export type Thema = (typeof THEMEN)[number];
+export function istThema(wert: unknown): wert is Thema {
+  return typeof wert === "string" && (THEMEN as readonly string[]).includes(wert);
+}
+
 const de = {
   meta: {
     titel: "Kontakt · Prepped",
@@ -21,8 +28,19 @@ const de = {
   beantwortet: "Vielleicht schon beantwortet: ",
   faq: "FAQ",
   hilfe: "Hilfe",
+  mehr: "Mehr über Prepped",
+  mehrLinks: { eltern: "Für Eltern", firmen: "Zusammenarbeit & Sponsoring", ueberUns: "Über uns" },
   formular: {
     angekommen: "Angekommen.",
+    thema: "Worum geht's?",
+    themen: {
+      allgemein: "Allgemein",
+      eltern: "Als Elternteil",
+      schule: "Schule oder Lehrkraft",
+      firmen: "Firmen & Sponsoring",
+      presse: "Presse",
+      fehler: "Fehler melden",
+    } as Record<Thema, string>,
     name: "Name",
     email: "E-Mail",
     nachricht: "Nachricht",
@@ -69,8 +87,19 @@ export const TEXTE: Sprachdatei<KontaktTexte> = {
     beantwortet: "Maybe already answered: ",
     faq: "FAQ",
     hilfe: "Help",
+    mehr: "More about Prepped",
+    mehrLinks: { eltern: "For parents", firmen: "Partnerships & sponsoring", ueberUns: "About us" },
     formular: {
       angekommen: "Received.",
+      thema: "What is it about?",
+      themen: {
+        allgemein: "General",
+        eltern: "As a parent",
+        schule: "School or teacher",
+        firmen: "Companies & sponsoring",
+        presse: "Press",
+        fehler: "Report a bug",
+      },
       name: "Name",
       email: "Email",
       nachricht: "Message",

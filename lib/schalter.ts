@@ -73,6 +73,12 @@ export const SCHALTER = {
     vorgabe: "fertig",
     gruppe: "neu",
   },
+  klasse_teilen: {
+    name: "Selbst gebaute Seiten mit der Klasse teilen",
+    beschreibung: "Auf „Mein Stoff“ können Schüler:innen (ab 14) eigene Lernseiten mit einem Knopf selbst mit ihrer Klasse teilen – ohne Freigabe, auf eigene Verantwortung. Zurückziehen jederzeit; eine Meldung „unpassend“ oder „Urheberrecht“ zieht automatisch zurück; Admin sieht alles unter Inhalte → Von Schüler:innen.",
+    vorgabe: "fertig",
+    gruppe: "neu",
+  },
   fehler_melden: {
     name: "Fehler melden",
     beschreibung: "Knopf „Fehler melden“ und Hinweis „Von KI erstellt“ auf Lernseiten; Meldungen landen im Admin unter Postfach → Meldungen.",
@@ -184,13 +190,13 @@ export const SCHALTER = {
   erste_seite: {
     name: "Mitmach-Tutorial „Deine erste Seite“",
     beschreibung: "Beim ersten Login fragt Prepped statt der Rundgang-Tour, ob es gleich die erste Lernseite mit der Person baut: Schüler:innen aus eigenem Material (Fach, Datei/Foto/Text, optional Prüfung), Lehrkräfte aus Material für einen Kurs inklusive Freigeben. Während die KI baut, zeigt es die wichtigsten Stellen der App. „Kurz umschauen“ startet die bisherige Tour, „Später“ legt eine Karte „Weitermachen“ auf Heute. Wer die KI nicht nutzen darf (unter 14), bekommt die Tour. Aus = die Tour wie bisher.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   freie_bilder: {
     name: "Freie Bilder aus dem Internet",
     beschreibung: "Baukasten und KI-Seitenbau holen passende Bilder aus freien Quellen (Wikimedia Commons, NASA, Openverse): nur PD/CC0/CC BY/CC BY-SA, Lizenz aus den Metadaten, Prüfung durch die KI, Kopie auf dem eigenen Server. Unter dem Bild steht die Lizenzzeile, dazu „Bild melden“.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   faecher_bausteine: {
@@ -202,7 +208,13 @@ export const SCHALTER = {
   lernen_interaktiv: {
     name: "Interaktiver lernen: Erst raten, „Erklär's mir anders“",
     beschreibung: "Neuer Lernseiten-Baustein „Erst raten, dann aufdecken“: Schüler:innen tippen erst ihre Vermutung („Was passiert, wenn …?“), dann gehen Versuch, Grafik oder Video und die Erklärung auf – mit kurzer „Warum?“-Frage. Die KI setzt ihn sparsam ein (v. a. Naturwissenschaften). Dazu ein kleiner Knopf „Erklär's mir anders“ an Texten, Kästen, Funktionen, Rechenwegen und Übungen: Vergleich, Alltagsbeispiel, einfacher oder als Zeichnung – öffnet den Tutor (nur für Personen, die die KI nutzen dürfen). Aus = der Baustein steht offen als normaler Abschnitt da, kein Knopf.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
+    gruppe: "neu",
+  },
+  unklar_markieren: {
+    name: "„Unklar?“ markieren",
+    beschreibung: "Ersetzt den Knopf „Erklär's mir anders“ unter Bausteinen der Lernseite durch einen kleinen Knopf „Unklar?“ – für alle (auch ohne KI): Ein Klick markiert die Stelle (einmal pro Person, rückgängig machbar), mit KI gibt es danach die Arten von „Anders erklären“. Bearbeiter:innen der Seite sehen im Baukasten „3× unklar“ (ohne Namen), können es auf „Erledigt“ setzen und den Baustein besser erklären lassen. Markierungen werden nach 12 Monaten gelöscht.",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   baukasten_modi: {
@@ -262,183 +274,226 @@ export const SCHALTER = {
   simulationen: {
     name: "Simulationen zum Ausprobieren",
     beschreibung: "Neuer Lernseiten-Baustein „Simulation“: Regler für Masse, Winkel, Zinssatz … und der Graph (dazu eine kleine Animation) ändert sich sofort – Wurf, Pendel, Feder, freier Fall, schiefe Ebene, Ohmsches Gesetz, Wachstum/Zerfall, Zinseszins, Kredit. Fertige Modelle im Code (keine freie Formel), die KI wählt beim Seitenbau passende aus. Dazu die Seite „Simulationen“ unter Üben. Ohne KI, auch unter 14. Aus = Baustein steht als kurzer Text da.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   schritt_loesen: {
     name: "Schritt für Schritt selbst lösen",
     beschreibung: "Schüler:innen rechnen eine Aufgabe selbst, Zeile für Zeile. Die KI prüft jeden Schritt (stimmt / stimmt nicht) und gibt nur einen Tipp für den nächsten Schritt – nie gleich die Lösung. Start unter Üben oder mit „Schritt für Schritt lösen“ an Aufgaben, Rechnen-Übungen und im Fehlerheft. Zählt als Tutor-Fragen. KI-Funktion: unter 14 (oder Alter nicht angegeben) erst mit Zustimmung der Eltern.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   erklaer_zurueck: {
     name: "Erklär's mir zurück",
     beschreibung: "Man erklärt ein Thema in eigenen Worten (tippen oder diktieren), die KI vergleicht mit dem Lernstoff des Themas: was schon sitzt, welche Lücken und Fehler es gibt, und eine Nachfrage. Ergebnis in Prozent, fließt in die Wissenslandkarte ein. KI-Funktion: unter 14 (oder Alter nicht angegeben) erst mit Zustimmung der Eltern.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   fehler_training: {
     name: "Fehler-Training",
     beschreibung: "Das Fehlerheft wird zum Training: Fehler kommen nach 1, 3, 7 und 14 Tagen wieder (jedes Mal richtig = eine Stufe weiter, nach der letzten Stufe gelernt; falsch = von vorn), Rechenaufgaben mit neuen Zahlen. Mit KI entstehen aus den eigenen Fehlern neue, ähnliche Übungen genau zu diesem Fehler. Ohne KI (z. B. unter 14 ohne Eltern-OK) gibt es das Wiederholen trotzdem.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   wissenslandkarte: {
     name: "Wissenslandkarte",
     beschreibung: "Die Themen eines Fachs als Netz: Pfeile zeigen, was vorher sitzen muss; jedes Thema färbt sich nach dem eigenen Stand (gelesen, geübt, Fehler offen, erklärt). Voraussetzungen setzen Admin und Lehrkräfte (KI-Vorschlag auf Knopfdruck). Für Schüler:innen ohne KI.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   probe_matura: {
     name: "Probe-Matura",
     beschreibung: "Eine ganze Probe-Matura auf Zeit im Format der SRDP (z. B. Mathematik AHS: Teil 1 und Teil 2, 270 Minuten): Uhr mit Pause, Abgabe, Punkte je Teil, Note nach dem Matura-Beurteilungsschlüssel, offene Antworten bewertet die KI, Falsches ins Fehlerheft. KI-Funktion: unter 14 (oder Alter nicht angegeben) erst mit Zustimmung der Eltern.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   // ---- Ausbau interaktives Lernen (14.12.2026): Baukasten Paket C/D, Bilder-Quiz/Antippstellen, „App arbeitet mit dir“ 3, 5–9, 12–14 ----
   bewegung: {
     name: "Bewegung: s-t- und v-t-Diagramm",
     beschreibung: "Neuer Lernseiten-Baustein: oben fährt ein Auto (oder eine Kugel), darunter wachsen s-t- und v-t-Diagramm (optional a-t) mit. Abspielen, Schritt, Zeitzeiger zum Ziehen, Regler für Startgeschwindigkeit und Beschleunigung, Abschnitte nacheinander (gleichförmig, beschleunigt, bremsen, Stillstand), Ablese-Frage; auch als „Diagramm deuten“ (nur Graph + Frage). Ohne KI. Aus = Baustein steht als kurzer Text da.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   kraefte: {
     name: "Kräfte und Pfeile",
     beschreibung: "Neuer Lernseiten-Baustein: Kraftpfeile an einem Körper ziehen (Maus, Finger oder Pfeiltasten), die Summe (resultierende Kraft) erscheint sofort, Kräftegleichgewicht wird erkannt, Zerlegung in x/y zuschaltbar; Vorlagen freier Körper, schiefe Ebene (Hangabtrieb, Normalkraft, Reibung), zwei Seile, Tisch; dazu eine Frage. Ohne KI. Aus = Baustein steht als kurzer Text da.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   welle: {
     name: "Schwingung und Welle",
     beschreibung: "Neuer Lernseiten-Baustein: Amplitude, Wellenlänge/Frequenz und Phase mit Reglern, die Welle läuft (bei reduzierter Bewegung nur auf Knopfdruck), zwei Wellen überlagern sich sichtbar (konstruktiv/destruktiv, auch stehende Welle), ein Teilchen geht auf und ab; dazu eine Frage. Ohne KI. Aus = Baustein steht als kurzer Text da.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   karte: {
     name: "Karte mit Markern",
     beschreibung: "Neuer Lernseiten-Baustein: Karte mit Orten zum Aufdecken oder „Setz den Pin“, optional mit Zeitregler. Die Karte kommt vom eigenen Server (PMTiles-Datei, ohne Anfragen an fremde Kartendienste); ohne Kartendatei zeichnet Prepped eine einfache Umrisskarte. Ohne KI. Aus = Liste der Orte als Text.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   molekuel: {
     name: "Molekül",
     beschreibung: "Neuer Lernseiten-Baustein: Strukturformel und ein drehbares 3D-Modell (selbst gezeichnet, ohne fremde Programme), funktionelle Gruppen zum Antippen mit Erklärung. Ohne KI. Aus = Name und Summenformel als Text.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   code_feld: {
     name: "Code ausführen (Informatik)",
     beschreibung: "Neuer Lernseiten-Baustein für Programmieren: Python oder JavaScript schreiben, ausführen und mit Tests prüfen, gestufte Tipps, Musterlösung nach 3 Versuchen. Der Code läuft nur im Browser in einem abgeschotteten Rahmen ohne Zugriff aufs Konto, nichts geht an den Server. Aus = Aufgabe, Startcode und Lösung als Text.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
+    gruppe: "neu",
+  },
+  sql_uebung: {
+    name: "SQL-Übung (Datenbanken)",
+    beschreibung: "Neuer Lernseiten-Baustein für Datenbanken: SQL-Abfragen gegen eine Beispiel-Datenbank schreiben und ausführen, Prepped vergleicht das Ergebnis mit der Musterlösung und sagt, was fehlt. Die Datenbank (PGlite, echtes Postgres) läuft nur im Browser in einem abgeschotteten Rahmen, nichts geht an den Server. Aus = Aufgabe, Tabellen und Lösung als Text.",
+    vorgabe: "fertig",
+    gruppe: "neu",
+  },
+  er_diagramm: {
+    name: "ER-Diagramm (Datenbanken)",
+    beschreibung: "Neuer Lernseiten-Baustein: Entity-Relationship-Diagramm mit Kardinalitäten, daraus das Relationenmodell und CREATE TABLE. Zum Üben schreiben Schüler:innen die Tabellen selbst, Prepped prüft sie in einer Datenbank im Browser (Tabellen, Spalten, Schlüssel). Aus = Entitäten und Beziehungen als Text.",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   reaktionsgleichung: {
     name: "Reaktionsgleichung ausgleichen",
     beschreibung: "Neuer Lernseiten-Baustein: Zahlen vor den Stoffen ändern, die Atome links und rechts zählen sich sofort mit, grün wenn ausgeglichen. Prepped prüft selbst (ohne KI). Aus = Gleichung mit Lösung als Text.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   begriffsnetz: {
     name: "Begriffsnetz",
     beschreibung: "Neuer Lernseiten-Baustein: Begriffe mit beschrifteten Verbindungen (Concept-Map); zum Üben fehlende Begriffe oder Verbindungen hineinziehen bzw. antippen. Ohne KI. Aus = Liste „A – Verbindung → B“.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   bild_antippen: {
     name: "Bild mit Antippstellen",
     beschreibung: "Neuer Lernseiten-Baustein: auf einem echten Bild (Upload oder freies Bild) sitzen Punkte zum Antippen – erst erkunden (Erklärung je Stelle), dann üben („Tipp auf den Zellkern“). Ohne KI. Aus = Bild mit nummerierter Liste.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   bilder_quiz: {
     name: "Bilder-Quiz",
     beschreibung: "Neuer Lernseiten-Baustein: Quizfragen mit Bildern als Antworten („Welche Zelle ist pflanzlich?“) oder einem Bild zur Frage. Ohne KI. Aus = Fragen mit Bildern und Lösung als Text.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   feld_sofort: {
     name: "Feld meldet sich sofort",
     beschreibung: "Im Übungsmodus färbt sich ein Lücken- oder Zahlenfeld (Lückentext, Rechnen, Mathe-Variante, Rechenweg selbst probieren) beim Verlassen leise grün oder bekommt einen orangen Rand („nochmal schauen“), ohne die Lösung zu verraten. Nie im Prüfungsmodus (Übungsset-Prüfung, Probeschularbeit, Probe-Matura).",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   heute_gestern: {
     name: "Heute weiß, was gestern war",
     beschreibung: "Auf „Heute“ eine persönliche Zeile mit Bezug auf das letzte Lernen („Gestern Brüche 6 von 8 – die 2 offenen dauern 3 Minuten“) und einem Knopf genau dorthin. Ohne KI.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   fehler_revanche: {
     name: "Fehler kommen zurück (Kurz-Revanche)",
     beschreibung: "Fällige Fehler aus dem Fehlerheft tauchen auf „Heute“ als Kurz-Revanche auf (eine Aufgabe). Richtig = eine Stufe weiter (wie im Fehler-Training nach 1, 3, 7, 14 Tagen), gelernt mit Abhak-Moment. Ohne KI.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   plan_anpassen: {
     name: "Lernplan passt sich sichtbar an",
     beschreibung: "Ein Lerntag ausgelassen? Statt rotem Rückstand verteilt Prepped die offenen Themen auf die nächsten Tage vor der Prüfung und sagt es freundlich („Kein Stress, ich hab's auf Mi und Do verteilt“), mit kurzer Animation und Rückgängig.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   naechster_schritt: {
     name: "Ergebnis mit nächstem Schritt",
     beschreibung: "Die Ergebniskarte am Ende eines Übungssets, Quiz auf der Lernseite, Fehler-Trainings oder einer Probeschularbeit zeigt genau einen Vorschlag mit Knopf: Fehler wiederholen, nächstes Thema oder nochmal mit neuen Zahlen. Ohne KI.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   selbst_einschaetzen: {
     name: "Vorher schätzen, nachher staunen",
     beschreibung: "Vor einem Übungsset optional 😬 / 🙂 / 😎 tippen; am Ende vergleicht Prepped Einschätzung und Ergebnis („Du warst unsicher und hast 7 von 8“). Trainiert die Selbsteinschätzung. Nicht im Prüfungsmodus; gemerkt nur im Browser.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   klassen_puls: {
     name: "Klassen-Puls (anonym)",
     beschreibung: "Auf „Heute“ und in Gruppen: „12 aus deiner Klasse haben heute schon für Mathe geübt.“ Nur Zahlen, nie Namen, keine Rangliste, erst ab 5 Personen. Jede Person kann es im Konto ausschalten.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   lehrer_live: {
     name: "Lehrer-Ansicht lebt",
     beschreibung: "Unterricht und Einreichungen aktualisieren sich von selbst: neue Einreichungen erscheinen ohne Neuladen, „3 arbeiten gerade an …“ zählt sichtbar mit.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   stolperstellen: {
     name: "Hinweis auf Stolperstellen",
     beschreibung: "Für Lehrkräfte im Unterricht und in der Kurs-Übersicht: „Aufgabe 4 haben 70 % falsch, meistens Vorzeichen.“ (erst ab 5 Antworten, ohne Namen), mit Knopf „Kurz erklären lassen“ für die nächste Stunde (KI, nur für die Lehrkraft).",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   gemeinsam_lernen: {
     name: "Gemeinsam lernen (Lernräume)",
     beschreibung: "Auf der Themenseite einen Lernraum starten (2–4 Personen, 24 Stunden): Kopf an Kopf (gleiche Fragen, jede Person auf ihrem Niveau), Fehler finden (falsche Aussagen im Text, dann selbst einen Fehlertext bauen), Teamaufgabe (jede Person sieht eine andere Quelle) und Probetest zu zweit (Korrektur über Kreuz). Einladen nur per Code, Link oder QR; der Ersteller lässt jede Person herein; andere sehen nur den Vornamen; kein freier Chat. Fragen erzeugt die KI des Erstellers (unter 14 erst mit Eltern-OK); Antworten von Personen ohne KI-Erlaubnis werden ohne KI bewertet.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   // ---- Dranbleiben (Heute und Üben): lib/zeit-plan.ts, lib/bereit-tests.ts, lib/wochenziel.ts, components/ueben/FokusSitzung.tsx ----
   zeit_plan: {
     name: "Heute: Zeit wählen, fertiger Plan",
     beschreibung: "Auf „Heute“: „Wie viel Zeit hast du heute? 10 / 25 / 60 Min“ und darunter ein Plan mit 3–5 kurzen Schritten quer über die Fächer (fällige Fehler, Vokabeln/Wiederholung, neue Lernseite zum nächsten Test, Abschluss-Übung), je mit Minuten und Link, abhakbar. Ohne KI, aus Prüfungen, Fehlerheft und letzter Aktivität.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   bereit_tests: {
     name: "Bereit für die Tests",
     beschreibung: "Karte auf „Heute“: für die nächsten 3 Prüfungen ein Prozentwert mit Balken – Mittel der Themen-Stände (angeschaut, geübt, erklärt; offene Fehler ziehen ab, wie in der Wissenslandkarte). Ohne KI.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   wochenziel: {
     name: "Wochenziel statt Tages-Serie",
     beschreibung: "Karte auf „Heute“: X von 5 Lerntagen diese Woche (Mo–So) mit einem Ausweichtag – kein Druck, jeden Tag zu lernen. Ziel 3, 4 oder 5 Tage unter Mein Konto → Darstellung. Ein Lerntag = Übung, Aufgabe, Fehlerheft, Vokabeln oder eine Lernseite mindestens 2 Minuten.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   fokus_sitzung: {
     name: "Fokus-Sitzung beim Üben",
     beschreibung: "Beim Üben (Übungsset, Quiz auf der Lernseite – nie im Prüfungsmodus) eine Leiste: 25-Minuten-Fokus mit Pausenvorschlag (nur im Browser), „Diese Sitzung“ (richtig, in Folge, neu sicher), „Fast geschafft“ – und nach drei Fehlern in Folge ein ruhiger Hinweis mit „Kurz erklärt“, „Leichtere Aufgabe“, „Weiter so“ (teilt sich den Platz mit dem Tipp-Angebot).",
-    vorgabe: "tester",
+    vorgabe: "fertig",
+    gruppe: "neu",
+  },
+  schulform: {
+    name: "Nach Schulform vorsortieren",
+    beschreibung: "Prepped sortiert je nach Schulform vor, nimmt aber nichts weg: an HTL/HAK Informatik-Fächer und Programmieraufgaben zuerst (die KI baut in Informatik eher Code-Aufgaben ein), an der AHS die Matura zuerst, an der Mittelschule die Matura nach hinten; ohne Schulform alles wie bisher. Die Schulform kommt aus der Hauptschule; ohne Schule fragt die Registrierung einmal danach („weiß nicht“ geht auch), ändern unter Mein Konto → Schule.",
+    vorgabe: "fertig",
+    gruppe: "neu",
+  },
+  // ---- Bessere Erklärungen: components/seite/Tafel.tsx, lib/tafel.ts ----
+  tafel_modus: {
+    name: "Tafel-Modus auf Lernseiten",
+    beschreibung: "Kleiner Knopf „Tafel“ oben auf Lernseiten aus dem Baukasten: Vollbild mit dunkler Tafel, die Erklärung baut sich Schritt für Schritt auf (Weiter, Leertaste/Pfeiltasten, Zähler, optional automatisch). Texte erscheinen absatzweise, Zeichnungen und Graphen werden wie gezeichnet. Übungen bleiben auf der Seite. Ohne KI. Nicht in einer Challenge.",
+    vorgabe: "fertig",
+    gruppe: "neu",
+  },
+  ganzes_beispiel: {
+    name: "Ganzes Beispiel durchrechnen",
+    beschreibung: "Ein unauffälliger Knopf am Ende der Lernseite: Die KI erstellt ein typisches Schularbeits-/Matura-Beispiel zum Thema der Seite und rechnet bzw. löst es Schritt für Schritt vor – Angabe, Schritte zum Aufdecken mit „Warum?“, Ergebnis, „Darauf achten“ und eine ähnliche Aufgabe „Jetzt du“ (mit „Schritt für Schritt lösen“, wenn an). Für alle Fächer. Zählt als Tutor-Frage, nichts wird gespeichert. KI-Funktion: unter 14 (oder Alter nicht angegeben) erst mit Zustimmung der Eltern.",
+    vorgabe: "fertig",
+    gruppe: "neu",
+  },
+  ratgeber_karten: {
+    name: "Lern-Tipps aus dem Ratgeber auf der Lernseite",
+    beschreibung: "Unten auf Lernseiten aus dem Baukasten ein ruhiger Bereich „Tipps zum Lernen“ mit 2–3 kleinen Karten aus dem Ratgeber (Titel, ein Satz, Lesezeit, Link zum Artikel). Auswahl ohne KI nach nächster Prüfung zum Thema, Fach und Art der Seite (lib/ratgeber/passend.ts), in der Sprache der Person. Ausblenden merkt sich der Browser 30 Tage.",
+    vorgabe: "fertig",
+    gruppe: "neu",
+  },
+  seite_ruhiger: {
+    name: "Ruhigere Lernseite",
+    beschreibung: "Weniger Doppeltes auf Lernseiten aus dem Baukasten: am breiten Schirm keine Karte „Gleich üben“ rechts (dieselben Links stehen als Reiter oben; unter dem Inhalt am Handy und Tablet bleibt sie), keine Tutor-Karte (der Tutor-Knopf bleibt), ohne rechte Spalte eine ruhige Lesespalte; kein Chip „N Abschnitte“ neben der Prep-Liste; am Handy „Seite nachbessern“ in der Leiste nur als Stift (überdeckte sonst den Weg).",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   // ---- Ältere, fertige Funktionen (Vorgabe „fertig“): stehen hier, damit man sie im Notfall abschalten kann. ----
@@ -655,7 +710,7 @@ const schulenVon = cache(async (userId: string): Promise<Set<number>> => {
  * „mindestens 14“ angegeben haben („noch nicht beantwortet“ zählt wie unter 14) – egal, wie der Schalter steht.
  * einladen_programm: kein Werben um Freunde gegen Belohnung durch Kinder (und kein Wunsch-Link /e/<benutzername>).
  */
-const UNTER14_AUS: ReadonlySet<SchalterSchluessel> = new Set<SchalterSchluessel>(["einladen_programm"]);
+const UNTER14_AUS: ReadonlySet<SchalterSchluessel> = new Set<SchalterSchluessel>(["einladen_programm", "klasse_teilen"]);
 
 /** Hat die Person ausdrücklich „mindestens 14“ angegeben? (pro Anfrage einmal nachschauen) */
 export const istMind14 = cache(async (userId: string): Promise<boolean> => {

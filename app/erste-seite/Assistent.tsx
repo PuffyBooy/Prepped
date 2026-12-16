@@ -22,6 +22,8 @@ import { TEXTE } from "./texte";
 import "@/components/erste-seite.css";
 
 export type Fach = { slug: string; name: string };
+/** Auswahl „Weiß ich nicht – die KI erkennt das Fach“ (kein echtes Fach) */
+const KI_FACH = "__ki";
 export type Kurs = { id: number; name: string; fach: string };
 /** Was die Seite vom Stapel braucht (aus lib/stoff-bau.ts StoffBauEintrag) */
 export type BauStand = {
@@ -162,12 +164,13 @@ export default function Assistent({
         if (!z.ok) return setFehler(z.text);
       }
       const r = await ersteSeiteStarten({
-        fach,
+        // „Weiß ich nicht“ (nur Schüler:innen): ohne Fach – die KI erkennt es aus dem Material
+        fach: fach === KI_FACH ? "" : fach,
         kursId: kurs ? Number(kurs) : null,
         materialIds: ids,
         text: mitText && textOk ? text : "",
         wofuer: wofuer && wofuer !== t.wofuer.keins ? wofuer : "",
-        pruefungNeu: !lehrkraft && wofuer && wofuer !== t.wofuer.keins && datum ? { art: wofuer, datum, zeit } : null,
+        pruefungNeu: !lehrkraft && fach !== KI_FACH && wofuer && wofuer !== t.wofuer.keins && datum ? { art: wofuer, datum, zeit } : null,
       });
       if (!r.ok) return setFehler(m(r.text) ?? r.text);
       setNeuStart(false);
@@ -383,8 +386,14 @@ export default function Assistent({
                   {f.name}
                 </button>
               ))}
+              {!lehrkraft && (
+                <button type="button" className="ers-chip" aria-pressed={fach === KI_FACH} data-test="es-fach-ki" onClick={() => setFach(KI_FACH)}>
+                  {t.fach.weissNicht}
+                </button>
+              )}
             </div>
           )}
+          {!lehrkraft && fach === KI_FACH && <p className="leise klein">{t.fach.weissNichtText}</p>}
           {lehrkraft && fach && (
             <div className="feld" style={{ maxWidth: 420 }}>
               <label htmlFor="es-kurs">{t.fach.kurs}</label>
@@ -457,7 +466,7 @@ export default function Assistent({
               </button>
             ))}
           </div>
-          {wofuer && wofuer !== t.wofuer.keins && (
+          {wofuer && wofuer !== t.wofuer.keins && fach !== KI_FACH && (
             <div className="reihe" style={{ alignItems: "end" }}>
               <div className="feld">
                 <label htmlFor="es-datum">{t.wofuer.datum}</label>

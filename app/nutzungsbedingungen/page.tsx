@@ -129,6 +129,13 @@ export default async function NutzungsbedingungenSeite() {
                 Lehrkraft oder wir sie vorher prüfen. Das gilt auch für Lernseiten, die andere Schüler:innen so gebaut haben. Sie können Fehler enthalten;
                 du nutzt sie <b>auf eigene Verantwortung</b>. Findest du einen Fehler, nutze „Fehler melden“.
               </li>
+              <li>
+                <b>Mit der Klasse teilen:</b> Ab 14 kannst du selbst gebaute Lernseiten mit einem Knopf mit deiner Klasse teilen – ohne Prüfung
+                durch eine Lehrkraft oder uns. Du bist dafür verantwortlich, was du teilst: keine Fotos von Personen, keine privaten Daten, nichts
+                Beleidigendes, nichts, woran andere die Rechte haben. Du kannst das Teilen jederzeit beenden. Wird eine geteilte Seite als unpassend
+                oder wegen Urheberrecht gemeldet, ist sie sofort wieder nur für dich sichtbar, bis wir sie uns angesehen haben; wir können geteilte
+                Seiten auch selbst zurückziehen oder löschen.
+              </li>
               <li>Versuche nicht, die KI dazu zu bringen, verbotene, gefährliche oder unpassende Inhalte zu erzeugen.</li>
             </ul>
           </section>

@@ -8,6 +8,7 @@ import { gruppenIdsDerPerson } from "@/lib/gruppen";
 import { klassenDesSchuelers } from "@/lib/klassen";
 import { parallelGeteilteThemen } from "@/lib/teilen";
 import type { AktuellerNutzer } from "@/lib/session";
+import { schulformFuer } from "@/lib/schulform-server";
 
 /**
  * Wer welchen Stoff sieht:
@@ -131,7 +132,8 @@ async function privatFuerLehrkraft(lehrkraftId: string): Promise<Set<string>> {
 
 /** Optionen für die Inhalts-Funktionen (faecherLesen, themaLesen, bereichLesen, pruefungenLesen) */
 export async function inhaltOptionen(nutzer: AktuellerNutzer | null) {
-  const z = await zugangLesen(nutzer);
+  // beides pro Anfrage gemerkt (zugangLesen, schulformStand)
+  const [z, schulform] = await Promise.all([zugangLesen(nutzer), schulformFuer(nutzer)]);
   return {
     auchUnsichtbare: nutzer?.rolle === "admin" && !nutzer.demo,
     zugang: z.themaErlaubt,
@@ -139,8 +141,12 @@ export async function inhaltOptionen(nutzer: AktuellerNutzer | null) {
     klassenIds: z.klassenIds,
     gruppenIds: z.gruppenIds,
     nurKurse: Boolean(nutzer?.demo),
+    // Themen mit "nurDemo" (thema.json) gibt es nur in einer Demo
+    demo: Boolean(nutzer?.demo),
     // eigene Prüfungen (lib/pruefungen.ts) nur für die Person selbst – nicht beim „Ansehen als“ und nicht in der Demo
     nutzerId: nutzer && !nutzer.ansichtVon && !nutzer.demo ? nutzer.id : null,
+    // nur Vorsortieren (lib/schulform.ts), nimmt nichts weg
+    schulform,
   };
 }
 

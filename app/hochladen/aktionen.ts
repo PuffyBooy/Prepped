@@ -10,6 +10,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { material, themaInfo } from "@/lib/db/schema";
+import { eigenesThemaTeilen, geteiltesThemaZurueckziehen } from "@/lib/klasse-teilen";
 import { schuelerStoffLoeschen } from "@/lib/schueler-stoff-admin";
 import { pruefeAuswahl, pruefeText, pruefeTextOderNull, pruefeWahr, pruefeZahl } from "@/lib/eingaben";
 import { fehlerText } from "@/lib/fehler";
@@ -37,7 +38,7 @@ import { bremse, warteText } from "@/lib/versuchsbremse";
 type Ergebnis = { ok: boolean; text: string; id?: number };
 
 const startSchema = z.object({
-  /** Ziel „nur für mich“: das Fach (leer, wenn eine Lerngruppe gewählt ist) */
+  /** Ziel „nur für mich“: das Fach (leer: Lerngruppe gewählt oder – ohne Lerngruppe – die KI erkennt das Fach) */
   fach: z.string().trim().max(60).default(""),
   /** Ziel Lerngruppe */
   gruppeId: z.number().int().positive().nullable().default(null),
@@ -89,11 +90,9 @@ export async function selbstStartenAktion(daten: unknown): Promise<Ergebnis> {
     if (eingefuegt && eingefuegt.length < EINGEFUEGT_MIN) return { ok: false, text: `Der eingefügte Text ist zu kurz (mindestens ${EINGEFUEGT_MIN} Zeichen).` };
     if (!d.materialIds.length && !eingefuegt) return { ok: false, text: "Bitte zuerst Dateien hochladen oder Text einfügen." };
     // Ziel: genau eins – eine eigene Lerngruppe (selbstUploadGrund hat sie geprüft) oder ein Fach, das die Person sieht
-    if (!d.gruppeId) {
-      if (!d.fach) return { ok: false, text: "Bitte wählen, wofür du baust (Fach oder Lerngruppe)." };
-      if (!(await hochladenZiele(ich)).faecher.some((f) => f.slug === d.fach)) return { ok: false, text: "Dieses Fach gibt es nicht." };
-    }
-    if (d.pruefungNeu && d.gruppeId) return { ok: false, text: "Eine Prüfung geht nur mit einem Fach." };
+    // Ohne Fach und ohne Lerngruppe: nur für mich, die KI erkennt das Fach selbst (aus den bestehenden Fächern)
+    if (!d.gruppeId && d.fach && !(await hochladenZiele(ich)).faecher.some((f) => f.slug === d.fach)) return { ok: false, text: "Dieses Fach gibt es nicht." };
+    if (d.pruefungNeu && (d.gruppeId || !d.fach)) return { ok: false, text: "Eine Prüfung geht nur mit einem Fach." };
     if (d.pruefungNeu && !pruefungDatumOk(d.pruefungNeu.datum)) return { ok: false, text: "Bitte ein gültiges Datum für die Prüfung wählen (ab heute)." };
     if (!(await tutorEinstellungenLesen()).apiKeyVorhanden) return { ok: false, text: "Die KI ist gerade nicht eingerichtet. Bitte später nochmal versuchen." };
     const ids = [...new Set(d.materialIds)];
@@ -124,7 +123,7 @@ export async function selbstStartenAktion(daten: unknown): Promise<Ergebnis> {
       if (pruefungId) await selbstPruefungLoeschen(ich, pruefungId);
       throw e;
     }
-    await protokollieren("info", "ki", `Stoff-Bau #${id} gestartet (selbst, ${d.gruppeId ? `Gruppe ${d.gruppeId}` : `nur für mich, ${d.fach}`}, ${ids.length} Dateien${pruefungId ? `, Prüfung #${pruefungId}` : ""})`, {
+    await protokollieren("info", "ki", `Stoff-Bau #${id} gestartet (selbst, ${d.gruppeId ? `Gruppe ${d.gruppeId}` : `nur für mich, ${d.fach || "Fach erkennt die KI"}`}, ${ids.length} Dateien${pruefungId ? `, Prüfung #${pruefungId}` : ""})`, {
       id: ich.id,
       name: ich.benutzername,
     });
@@ -204,5 +203,45 @@ export async function meinThemaLoeschenAktion(themaId: string): Promise<Ergebnis
     return { ok: true, text: "Gelöscht." };
   } catch (e) {
     return { ok: false, text: fehlerText(e, "mein-stoff-loeschen") };
+  }
+}
+
+/**
+ * „Mein Stoff“ → „Mit meiner Klasse teilen“ (Schalter „klasse_teilen“, lib/klasse-teilen.ts): eigenes Thema „nur für
+ * dich“ selbst mit der eigenen Klasse teilen – ohne Freigabe, auf eigene Verantwortung (Haken muss gesetzt sein).
+ */
+export async function meinThemaTeilenAktion(themaId: string, klasseId: number, verantwortung: boolean): Promise<Ergebnis> {
+  themaId = pruefeText(themaId, "themaId", 200);
+  klasseId = pruefeZahl(klasseId, "klasseId");
+  const ich = await nutzerPflicht();
+  const demo = demoSperre(ich);
+  if (demo) return { ok: false, text: demo };
+  if (ich.ansichtVon) return { ok: false, text: "Nur ansehen: Ändern geht hier nicht." };
+  if (verantwortung !== true) return { ok: false, text: "Bitte bestätige zuerst, dass du die Seiten geprüft hast." };
+  try {
+    const grund = await eigenesThemaTeilen(ich, themaId, klasseId);
+    if (grund) return { ok: false, text: grund };
+    await protokollieren("info", "stoff", `Selbst bauen: ${themaId} selbst mit Klasse ${klasseId} geteilt (ohne Freigabe)`, { id: ich.id, name: ich.benutzername }, { zielId: ich.id });
+    revalidatePath("/", "layout");
+    return { ok: true, text: "Geteilt – deine Klasse sieht die Lernseiten jetzt." };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e, "mein-stoff-teilen") };
+  }
+}
+
+/** „Mein Stoff“ → „Nicht mehr teilen“: selbst geteiltes Thema wieder „nur für dich“ */
+export async function meinThemaNichtMehrTeilenAktion(themaId: string): Promise<Ergebnis> {
+  themaId = pruefeText(themaId, "themaId", 200);
+  const ich = await nutzerPflicht();
+  const demo = demoSperre(ich);
+  if (demo) return { ok: false, text: demo };
+  if (ich.ansichtVon) return { ok: false, text: "Nur ansehen: Ändern geht hier nicht." };
+  try {
+    if (!(await geteiltesThemaZurueckziehen(themaId, ich.id))) return { ok: false, text: "Dieses Thema hast du nicht selbst geteilt." };
+    await protokollieren("info", "stoff", `Selbst bauen: ${themaId} nicht mehr mit der Klasse geteilt (von der Besitzerin/dem Besitzer)`, { id: ich.id, name: ich.benutzername }, { zielId: ich.id });
+    revalidatePath("/", "layout");
+    return { ok: true, text: "Nicht mehr geteilt." };
+  } catch (e) {
+    return { ok: false, text: fehlerText(e, "mein-stoff-nicht-teilen") };
   }
 }

@@ -135,7 +135,7 @@ export default async function PersonSeite({ params }: { params: Promise<{ id: st
               {p.schulen.map((s) => (
                 <li key={s.id}>
                   <Link href={`/admin/schulen/${s.id}`}>{s.name}</Link>
-                  {s.ort && <span className="leise">, {s.ort}</span>} <span className="mono leise">{kurzIdAnzeigen("S", s.kurzId)}</span>
+                  {s.ort && <span className="leise">, {s.ort}</span>} <span className="mono leise kurz-id">{kurzIdAnzeigen("S", s.kurzId)}</span>
                   {s.rolle && <span className="leise"> · {sprache === "de" ? (SCHUL_ROLLEN[s.rolle as SchulRolle] ?? s.rolle) : (t.schulRolle[s.rolle] ?? s.rolle)}</span>}
                   {s.rolle && !s.bestaetigt && <span className="leise"> · {t.unbestaetigt}</span>}
                   {s.haupt && <span className="abzeichen grau">{t.hauptschule}</span>}
@@ -150,7 +150,7 @@ export default async function PersonSeite({ params }: { params: Promise<{ id: st
             <ul className="stapel klein" style={{ gap: 4, margin: 0, paddingLeft: 16 }} data-feld="gruppen">
               {p.gruppen.map((g) => (
                 <li key={g.id}>
-                  <Link href={`/admin/klassen/${g.id}`}>{g.name}</Link> <span className="mono leise">{kurzIdAnzeigen("G", g.kurzId)}</span>
+                  <Link href={`/admin/klassen/${g.id}`}>{g.name}</Link> <span className="mono leise kurz-id">{kurzIdAnzeigen("G", g.kurzId)}</span>
                   <span className="leise">
                     {" "}
                     · {g.art === "gruppe" ? t.gruppe : t.klasse}

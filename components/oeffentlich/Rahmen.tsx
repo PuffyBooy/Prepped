@@ -3,6 +3,7 @@ import Link from "next/link";
 import CookieLink from "@/components/CookieLink";
 import FarbmodusKnopf from "@/components/FarbmodusKnopf";
 import Logo from "@/components/Logo";
+import { demoAn } from "@/lib/oeffentlich";
 import { nutzerLesen } from "@/lib/session";
 import { fassungen, link, SPRACH_CODES, SPRACHEN, type Sprache } from "@/lib/sprache";
 import { seitenPfad, spracheAktuell } from "@/lib/sprache-server";
@@ -59,7 +60,7 @@ export default async function OeffentlicherRahmen({
   fassungen?: Partial<Record<Sprache, string>>;
   children: React.ReactNode;
 }) {
-  const [ich, sprache, pfad] = await Promise.all([nutzerLesen(), spracheAktuell(), seitenPfad()]);
+  const [ich, sprache, pfad, demo] = await Promise.all([nutzerLesen(), spracheAktuell(), seitenPfad(), demoAn()]);
   // Fassungen dieser Seite in anderen Sprachen (für Sprach-Hinweis und Umschalter)
   const andere = eigeneFassungen ?? fassungen(pfad);
   return (
@@ -68,7 +69,7 @@ export default async function OeffentlicherRahmen({
       {!ich && <SprachHinweis sprache={sprache} fassungen={andere} />}
       {!ich && <OeffentlicherKopf aktiv={aktiv} sprache={sprache} />}
       <main id="inhalt">{children}</main>
-      <OeffentlicherFuss sprache={sprache} fassungen={andere} />
+      <OeffentlicherFuss sprache={sprache} fassungen={andere} demo={demo} />
     </div>
   );
 }
@@ -122,10 +123,11 @@ async function OeffentlicherKopf({ aktiv, sprache }: { aktiv?: NavPunkt; sprache
 }
 
 /** Fußzeile aller öffentlichen Seiten (laut Brief: Produkt · Hilfe · Rechtliches, sonst nichts) + Sprach-Umschalter */
-function OeffentlicherFuss({ sprache, fassungen }: { sprache: Sprache; fassungen: Partial<Record<Sprache, string>> }) {
+function OeffentlicherFuss({ sprache, fassungen, demo }: { sprache: Sprache; fassungen: Partial<Record<Sprache, string>>; demo: boolean }) {
   const t = RAHMEN[sprache];
   const l = (p: string) => link(sprache, p);
   const wahl = SPRACH_CODES.map((s) => ({ code: s, name: SPRACHEN[s].name, href: fassungen[s] ?? link(s, "/") }));
+  // fünf Gruppen: Produkt, Für wen, Hilfe, Über Prepped, Rechtliches (Demo nur, wenn der Schalter „demo“ sie zeigt)
   return (
     <footer className="o-fuss">
       <div className="o-innen">
@@ -136,14 +138,27 @@ function OeffentlicherFuss({ sprache, fassungen }: { sprache: Sprache; fassungen
           <div>
             <p className="o-fuss-titel">{t.fuss.produkt}</p>
             <Link href={l("/funktionen")}>{t.nav.funktionen}</Link>
+            <Link href={l("/so-funktionierts")}>{t.nav.soFunktionierts}</Link>
             <Link href={l("/preise")}>{t.nav.preise}</Link>
-            <Link href={l("/fuer-schulen")}>{t.nav.fuerSchulen}</Link>
+            {demo && <Link href={l("/demo")}>{t.fuss.demo}</Link>}
+            <Link href={l("/notenrechner")}>{t.fuss.notenrechner}</Link>
+          </div>
+          <div>
+            <p className="o-fuss-titel">{t.fuss.fuerWen}</p>
+            <Link href={l("/fuer-eltern")}>{t.fuss.eltern}</Link>
+            <Link href={l("/fuer-schulen")}>{t.fuss.schulen}</Link>
+            <Link href={l("/fuer-firmen")}>{t.fuss.firmen}</Link>
           </div>
           <div>
             <p className="o-fuss-titel">{t.fuss.hilfe}</p>
             <Link href={l("/faq")}>{t.nav.faq}</Link>
             <Link href={l("/ratgeber")}>{t.fuss.ratgeber}</Link>
             <Link href="/hilfe">{t.fuss.hilfe}</Link>
+          </div>
+          <div>
+            <p className="o-fuss-titel">{t.fuss.ueber}</p>
+            <Link href={l("/ueber-uns")}>{t.fuss.ueberUns}</Link>
+            <Link href={l("/presse")}>{t.fuss.presse}</Link>
             <Link href={l("/kontakt")}>{t.fuss.kontakt}</Link>
           </div>
           <div>

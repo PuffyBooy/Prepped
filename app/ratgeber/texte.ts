@@ -16,6 +16,7 @@ const de = {
   sammlung: "Ratgeber: Schularbeit, Matura und Lernen",
   pfadLabel: "Pfad",
   gruppenLabel: "Gruppen",
+  werkzeugeLabel: "Werkzeuge",
   /** hinter der Zahl: „14 Artikel“ */
   artikelZahl: " Artikel",
   held: {
@@ -23,9 +24,20 @@ const de = {
     mark: "richtig.",
     unter: "Ratgeber für Schularbeit, Test und Matura in Österreich: konkrete Schritte statt allgemeiner Tipps.",
   },
+  /** Themen-Gruppen der Übersicht (lib/ratgeber/typ.ts RATGEBER_THEMEN), id = Sprungmarke */
   gruppen: {
-    tipps: { titel: "Lern-Tipps", text: "Wie du dich auf Schularbeit, Test und Matura vorbereitest." },
+    matura: { id: "matura", titel: "Matura", text: "Termine, Aufbau und Lernplan für schriftliche und mündliche Matura." },
+    schularbeit: { id: "schularbeit", titel: "Schularbeit & Tests", text: "Vorbereiten, Nervosität in den Griff bekommen, Noten verstehen." },
+    lernen: { id: "lernmethoden", titel: "Lernmethoden", text: "Wie Lernkarten, Vokabeln, Mitschriften und KI wirklich helfen." },
+    eltern: { id: "eltern-schule", titel: "Eltern & Schule", text: "Nachhilfe, Nachprüfung und Kompensationsprüfung: was gilt und was es kostet." },
     fach: { titel: "Nach Fach", text: "Was in den einzelnen Fächern zählt und wie du es übst." },
+  },
+  /** Werkzeug-Karte Notenrechner (Übersicht) */
+  rechner: {
+    etikett: "Werkzeug",
+    titel: "Notenrechner: Punkte in Noten umrechnen",
+    text: "Punkte eingeben, Schlüssel deiner Lehrkraft einstellen, Note sehen. Dazu: Welche Note brauchst du bei der nächsten Schularbeit?",
+    mehr: "Zum Rechner",
   },
   lesen: "Lesen",
   schluss: {
@@ -64,6 +76,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
     sammlung: "Study guides: revision, exams and learning",
     pfadLabel: "Breadcrumb",
     gruppenLabel: "Sections",
+    werkzeugeLabel: "Tools",
     artikelZahl: " guides",
     held: {
       vorne: "Study ",
@@ -71,8 +84,17 @@ export const TEXTE: Sprachdatei<typeof de> = {
       unter: "Guides for tests and exams: concrete steps based on learning research, not vague tips.",
     },
     gruppen: {
-      tipps: { titel: "Study tips", text: "How to prepare for tests and exams so that it sticks." },
+      matura: { id: "matura", titel: "Matura", text: "Dates, structure and study plans for the Austrian school-leaving exam." },
+      schularbeit: { id: "tests", titel: "Tests & exams", text: "How to prepare for a test and keep your nerves under control." },
+      lernen: { id: "study-methods", titel: "Study methods", text: "Spaced repetition, active recall, vocabulary, flashcards and AI." },
+      eltern: { id: "parents", titel: "Parents & school", text: "Tutoring, resits and what parents should know." },
       fach: { titel: "By subject", text: "What matters in each subject and how to practise it." },
+    },
+    rechner: {
+      etikett: "Tool",
+      titel: "Grade calculator: points to grades",
+      text: "Enter your points, set your teacher's scale, see the grade (Austrian 1–5). Plus: which grade do you need in the next test?",
+      mehr: "Open calculator",
     },
     lesen: "Read",
     schluss: {

@@ -1,0 +1,42 @@
+/*
+ * Info-Seiten (Für Eltern, Über uns, Zusammenarbeit & Sponsoring): Karten, Schritte, Hinweis-Kasten und Schluss-Band.
+ * Alle Klassen „o-info-“ unter .oe, Farben aus basis.css (hell und dunkel).
+ */
+.oe .o-info{padding:72px 0 0}
+.oe .o-info + .o-info{padding-top:64px}
+.oe .o-info h2{font:800 clamp(30px,3.6vw,44px)/1.05 var(--display);letter-spacing:-.02em;margin:10px 0 0}
+.oe .o-info .o-kopfzeile{margin-bottom:32px}
+.oe .o-info-karten{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:18px}
+.oe .o-info-karte{background:var(--karte);border:1.5px solid var(--linie);border-radius:var(--r);padding:22px 22px 20px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.oe .o-info-karte h3{font:700 20px/1.2 var(--display);margin:0}
+.oe .o-info-karte p{margin:0;color:var(--muted);line-height:1.55}
+.oe .o-info-karte a{font-weight:600;color:var(--tinte)}
+.oe .o-info-karte .o-box{font-size:20px}
+.oe .o-info-karte-kopf{display:flex;align-items:center;gap:10px}
+.oe .o-info-schritte{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:schritt}
+.oe .o-info-schritte li{counter-increment:schritt;display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 16px;align-items:start;background:var(--karte);border:1.5px solid var(--linie);border-radius:18px;padding:16px 18px}
+.oe .o-info-schritte li::before{content:counter(schritt);grid-row:span 2;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--lime);color:#111;font:800 18px/1 var(--display)}
+.oe .o-info-schritte b{font:700 17px/1.3 var(--display)}
+.oe .o-info-schritte span{color:var(--muted);line-height:1.5}
+.oe .o-info-kasten{margin-top:18px;border:1.5px solid var(--linie);border-left:6px solid var(--lime-tief);background:var(--karte);border-radius:14px;padding:16px 18px;color:var(--muted);line-height:1.55}
+.oe .o-info-kasten b{color:var(--tinte)}
+.oe .o-info-kasten a{color:var(--tinte);font-weight:600}
+.oe .o-info-zwei{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:start}
+.oe .o-info-text p{margin:0 0 14px;line-height:1.6;font-size:17px}
+.oe .o-info-text p:last-child{margin-bottom:0}
+.oe .o-info-zwischen{margin:0 0 12px;font:800 20px/1.2 var(--display)}
+.oe .o-info-text a{color:var(--tinte);font-weight:600}
+.oe .o-info-band{margin:80px 0 0;padding:56px 0;background:var(--nacht);color:#f2f2ec}
+.oe .o-info-band .o-innen{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px 40px}
+.oe .o-info-band h2{color:#f2f2ec;margin:0;font:800 clamp(28px,3.2vw,40px)/1.05 var(--display)}
+.oe .o-info-band p{margin:8px 0 0;color:#b9b9ae;max-width:52ch}
+.oe .o-info-band p a{color:#f2f2ec}
+.oe .o-info-band .o-aktionen{margin-top:0}
+.oe .o-info-band .o-knopf.o-geist{color:#f2f2ec;border-color:#5a5b54}
+.oe .o-info-faq{padding-top:72px}
+@media (max-width:760px){
+  .oe .o-info{padding-top:52px}
+  .oe .o-info + .o-info{padding-top:44px}
+  .oe .o-info-zwei{grid-template-columns:minmax(0,1fr);gap:20px}
+  .oe .o-info-band{margin-top:56px;padding:40px 0}
+}

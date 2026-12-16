@@ -9,6 +9,7 @@
 // 3 Handy: kein waagrechtes Scrollen, Menü passt auf den Schirm
 // 4 Unter 14 ohne Eltern-OK: Raten geht, aber kein „Erklär's mir anders“ und kein Tutor-Knopf in der Vorhersage
 // 5 Ohne Schalter: Vorhersage als offener Abschnitt (Frage als Überschrift, Inhalt + Warum sichtbar), kein Knopf
+// Schalter „unklar_markieren“ (p213) ersetzt den Knopf – hier über die Admin-Seite aus, am Ende wieder Vorgabe.
 // Mit SHOTS=1 Bilder nach /mnt/project-files/baukasten-anschaulich/a2/. Am Ende: Personen, Gruppe, Thema, Seite, Chats weg.
 const DB = process.env.TEST_DATABASE_URL || 'postgres://sl:sl@localhost:5432/sl';
 const { chromium } = require('playwright');
@@ -34,6 +35,21 @@ async function login(b, n, opt) {
   await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.click('#mit-passwort'); await p.fill('#passwort', 'schueler.apass1'); await p.click('button[type=submit]');
   await p.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 15000 }); await p.waitForTimeout(300);
   return p;
+}
+/** Stufe eines Schalters über die Admin-Seite setzen (leert auch den Zwischenspeicher am Server) – wie p101 */
+async function schalterStufe(admin, k, wert) {
+  await admin.goto(B + '/admin/tester');
+  // Vorgabe „fertig“: auf „Aus“ steht der Schalter unter „Dauerhaft freigegeben“ ohne Auswahlfeld – erst über
+  // „Wieder einschalten“ und „Zurück in den Test“ zurück nach „Im Test“ (wie p190)
+  for (const aktion of ['wieder', 'test']) {
+    const z = admin.locator(`#schalter-fertig tr[data-schalter="${k}"] [data-aktion="${aktion}"]`);
+    if (!(await z.count())) continue;
+    await z.locator('button').first().click();
+    await z.locator('button[data-bestaetigen]').click();
+    await z.waitFor({ state: 'detached', timeout: 10000 });
+  }
+  await admin.locator(`select[name="stufe-${k}"]`).selectOption(wert);
+  await admin.locator(`tr[data-schalter="${k}"] .meldung.ok`).waitFor({ timeout: 10000 });
 }
 const bild = async (p, name, el) => { if (process.env.SHOTS) await p.waitForTimeout(600); if (process.env.SHOTS) await (el || p).screenshot({ path: BILDER + name + '.png', ...(el ? {} : { fullPage: false }) }); };
 
@@ -62,7 +78,7 @@ function aufraeumen() {
     delete from stoff_thema where fach = 'biologie' and slug = 'p149-gruppe';
     delete from klasse where name = 'p149-Lerngruppe';
     delete from "user" where username like 'p149.%';
-    delete from funktion_schalter where schluessel = 'lernen_interaktiv';
+    insert into funktion_schalter (schluessel, stufe) values ('lernen_interaktiv', 'tester'), ('unklar_markieren', 'tester') on conflict (schluessel) do update set stufe = 'tester', schule_id = null;
     delete from rate_limit; delete from login_fehlversuch`);
 }
 
@@ -85,7 +101,12 @@ function aufraeumen() {
 
   const b = await chromium.launch();
   const seiten = [];
+  let admin = null;
   try {
+    admin = await neu(b);
+    await admin.goto(B + '/login'); await admin.fill('#benutzername', 'admin'); await admin.click('#mit-passwort'); await admin.fill('#passwort', 'testtest1234'); await admin.click('button[type=submit]');
+    await admin.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 15000 });
+    await schalterStufe(admin, 'unklar_markieren', 'aus');
     console.log('1 Erst raten, dann aufdecken');
     const t = await login(b, 'p149.t');
     seiten.push(t);
@@ -211,6 +232,7 @@ function aufraeumen() {
     pruef(fehler.length === 0, `keine Fehler in der Konsole ${fehler.slice(0, 3).join(' | ')}`);
   } catch (e) { fail++; console.log('  ✗ Abbruch:', e.message); }
   finally {
+    if (admin) await schalterStufe(admin, 'unklar_markieren', 'tester').catch(() => {});
     await b.close();
     aufraeumen();
   }

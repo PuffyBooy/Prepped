@@ -26,6 +26,9 @@ const { pruef, stand } = H.test(192);
     if (!(await warte(async () => anzahl(u, runde) === i + 1, 15000))) throw new Error(`Antwort ${i + 1} kam nicht an`);
     // Rückmeldung – nach der letzten Antwort der Runde geht es gleich in die Auswertung
     await warte(async () => (await p.locator('[data-test="kopf-rueckmeldung"]').count()) > 0 || (await p.locator('[data-test="kopf"][data-phase="auswertung"]').count()) > 0, 10000);
+    // erst weiter, wenn die Seite schon die nächste Frage zeigt – sonst löscht der Wechsel ein schon getipptes Textfeld
+    // (der Knopf bleibt dann gesperrt) und die Rückmeldung könnte noch die der vorigen Frage sein
+    if (i + 1 < 8) await warte(async () => (await p.locator('[data-test="kopf"][data-phase="auswertung"]').count()) > 0 || ((await p.locator('[data-test="kopf-nr"]').innerText().catch(() => '')).startsWith(`Frage ${i + 2} `)), 10000);
   }
   try {
     const admin = await login(b, 'admin', 'testtest1234');
@@ -86,7 +89,7 @@ const { pruef, stand } = H.test(192);
         const r = c.locator('[data-test="kopf-rueckmeldung"]');
         pruef((await r.getAttribute('data-richtig')) === 'ja' && (await r.innerText()).includes('P192 Du hast es inhaltlich getroffen'), 'freie Antwort: KI bewertet „richtig“ mit Rückmeldung');
       }
-      if (i === 2) pruef((await c.locator('[data-test="kopf-rueckmeldung"]').getAttribute('data-richtig')) === 'nein', 'freie Antwort: KI bewertet „nicht ganz“, Lösung steht dabei');
+      if (i === 2) pruef(await warte(async () => (await c.locator('[data-test="kopf-rueckmeldung"]').getAttribute('data-richtig')) === 'nein', 8000), 'freie Antwort: KI bewertet „nicht ganz“, Lösung steht dabei');
     }
     pruef(sql(`select punkte from lernraum_antwort where user_id = '${C}' and schritt = 'kopf:1:0'`) === '12', 'Niveau 4: 12 Punkte je richtige Antwort');
     pruef(Number(sql(`select count(*) from ki_nutzung where user_id = '${C}' and zweck = 'lernraum_bewerten'`)) === 2, 'nur nicht exakte freie Antworten gehen an die KI (2×, auf Carlas Konto)');

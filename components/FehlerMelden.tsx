@@ -13,12 +13,13 @@ const GRUENDE = ["falsch", "unpassend", "urheberrecht", "anderes"] as const;
 /**
  * Etappe 4: Hinweis über Stoff, den die KI erstellt hat (thema_info.ki). Dezent, im Checklisten-Look unter der Leiste.
  */
-export function KiHinweis() {
+export function KiHinweis({ geteilt = false }: { geteilt?: boolean }) {
   const t = TEXTE[useSprache()].melden;
   return (
-    <p className="ki-hinweis" role="note">
+    <p className="ki-hinweis" role="note" data-test={geteilt ? "selbst-geteilt-hinweis" : undefined}>
       <span className="ki-hinweis-punkt" aria-hidden />
-      {t.kiHinweis}
+      {/* Schalter „klasse_teilen“: von einer Schülerin/einem Schüler selbst mit der Klasse geteilt */}
+      {geteilt ? t.geteiltHinweis : t.kiHinweis}
     </p>
   );
 }

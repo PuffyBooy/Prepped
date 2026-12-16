@@ -1,0 +1,20 @@
+/* Schalter seite_ruhiger (components/seite/GleichUeben.tsx): am breiten Schirm (rechte Spalte neben dem Inhalt, Reiter
+   oben sichtbar) keine doppelten Links (.ruhig-doppelt). Ist die Spalte dann leer – auch die Fokus-Leiste erscheint erst,
+   wenn eine Sitzung läuft –, eine ruhige Lesespalte ohne leere Fläche rechts; kommt die Fokus-Leiste, ist die Spalte wieder da. */
+@media (min-width: 1081px) {
+  .lern-seite .rand-ruhig .ruhig-doppelt { display: none; }
+  .lern-seite .rand-ruhig:not(:has(> :not(.ruhig-doppelt))) { display: none; }
+  .lern-seite .raster:has(> .rand-ruhig:not(:has(> :not(.ruhig-doppelt)))) { grid-template-columns: minmax(0, 760px); }
+}
+
+/* Der Chip „2 Abschnitte“ wiederholt die Prep-Liste daneben („0 / 2“) – mit Prep-Liste weg */
+.lern-seite:has(.rand-ruhig) .kopfteil:not(.ohne-prep) .chip-abschnitte { display: none; }
+
+/* Handy: „Seite nachbessern“ in der Leiste nur als Stift (wie „Fehler melden“ als Fahne). Mit Text und Beta-Abzeichen
+   schob er sich über den Weg „Mathematik /“; Name für Vorlesehilfen und title bleiben. */
+@media (max-width: 560px) {
+  main:has(.rand-ruhig) .thema-leiste a.knopf[href^="/baukasten/"] { font-size: 0; gap: 0; padding-inline: 10px; }
+  main:has(.rand-ruhig) .thema-leiste a.knopf[href^="/baukasten/"] .beta-abzeichen { display: none; }
+  /* etwas mehr Platz für den Tutor-Knopf oben rechts (sonst berührt er „Merken“) */
+  main:has(.rand-ruhig) .thema-leiste { padding-right: 106px; }
+}

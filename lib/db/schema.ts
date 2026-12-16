@@ -118,6 +118,11 @@ export const user = pgTable("user", {
   klassenPulsAus: boolean("klassen_puls_aus").notNull().default(false),
   /** Etappe 15 (Schalter baukasten_modi): Baukasten „einfach“ oder „profi“; null = Vorgabe (Lehrkraft/Admin Profi, sonst Einfach) */
   baukastenModus: text("baukasten_modus"),
+  /**
+   * Schalter „schulform“ (lib/schulform.ts): selbst gewählte Schulform (ahs, htl, hak, bhs, ms, andere); null = keine Wahl –
+   * dann gilt die Schulform der Hauptschule, ohne Schule ist alles neutral. Prepped sortiert danach nur vor.
+   */
+  schulform: text("schulform"),
   /** Mehrsprachigkeit Etappe 2 (lib/sprache.ts): Sprache der App und der Mails, "de" oder "en" */
   sprache: text("sprache").notNull().default("de"),
   /** Etappe 5 (Schalter einladungslinks): persönlicher Einladungscode für /e/<code> (wird beim ersten Anzeigen erzeugt) */
@@ -1045,6 +1050,12 @@ export const themaInfo = pgTable("thema_info", {
   geteiltAm: zeit("geteilt_am"),
   /** Etappe 5: Kopie aus diesem Thema (Weitergabe an den nächsten Jahrgang) */
   herkunftThemaId: text("herkunft_thema_id"),
+  /**
+   * Schalter „klasse_teilen“ (lib/klasse-teilen.ts): Die Besitzerin/der Besitzer hat eigenen Stoff selbst mit der eigenen
+   * Klasse geteilt – ohne Freigabe, auf eigene Verantwortung (privat = false, klasseId = offizielle Klasse). Gesetzt =
+   * selbst geteilt (kann zurückgezogen werden); null = privat oder vom Admin freigegeben.
+   */
+  selbstGeteiltAm: zeit("selbst_geteilt_am"),
   aktualisiertAm: zeit("aktualisiert_am").notNull().defaultNow(),
 });
 
@@ -2536,4 +2547,26 @@ export const lernraumErgebnis = pgTable(
     erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
   },
   (t) => [index("lernraum_ergebnis_user_idx").on(t.userId, t.themaId, t.erstelltAm)],
+);
+
+/**
+ * „Unklar?“ markieren (Schalter unklar_markieren, lib/unklar.ts): eine Zeile pro Person, Lernseite und Baustein, den sie
+ * als unklar markiert hat. Kein Text. RLS: nur die Person selbst; Bearbeiter:innen der Seite sehen im Baukasten nur die
+ * Anzahl (ohne Namen) und können sie mit „Erledigt“ zurücksetzen – beides nach der Rechteprüfung mit alsSystem().
+ * Nach 12 Monaten gelöscht (lib/aufraeumen.ts).
+ */
+export const unklarMarkierung = pgTable(
+  "unklar_markierung",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    seiteId: integer("seite_id")
+      .notNull()
+      .references(() => stoffSeite.id, { onDelete: "cascade" }),
+    blockId: text("block_id").notNull(),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("unklar_markierung_eindeutig").on(t.userId, t.seiteId, t.blockId), index("unklar_markierung_seite_idx").on(t.seiteId, t.blockId)],
 );

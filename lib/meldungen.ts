@@ -89,9 +89,13 @@ export function istMeldeGrund(g: string): g is MeldeGrund {
 }
 
 /** Für die Lernseite: von der KI erstellt? Gehört der Stoff einer Gruppe? */
-export async function themaKiInfo(themaId: string): Promise<{ ki: boolean; klasseId: number | null }> {
-  const [i] = await db.select({ ki: themaInfo.ki, klasseId: themaInfo.klasseId }).from(themaInfo).where(eq(themaInfo.themaId, themaId));
-  return { ki: i?.ki ?? false, klasseId: i?.klasseId ?? null };
+export async function themaKiInfo(themaId: string): Promise<{ ki: boolean; klasseId: number | null; selbstGeteilt: boolean }> {
+  const [i] = await db
+    .select({ ki: themaInfo.ki, klasseId: themaInfo.klasseId, selbstGeteiltAm: themaInfo.selbstGeteiltAm })
+    .from(themaInfo)
+    .where(eq(themaInfo.themaId, themaId));
+  // selbstGeteilt: Schalter „klasse_teilen“ – eine Schülerin/ein Schüler hat das Thema selbst mit der Klasse geteilt
+  return { ki: i?.ki ?? false, klasseId: i?.klasseId ?? null, selbstGeteilt: Boolean(i?.selbstGeteiltAm) };
 }
 
 /** null = darf melden, sonst der Grund, warum gerade nicht */

@@ -36,6 +36,8 @@ import {
 } from "@/lib/tutor";
 import { heuteInWien } from "@/lib/zeit";
 import { inhaltOptionen } from "@/lib/zugang";
+import { schulformKiZeile } from "@/lib/schulform";
+import { schulformFuer } from "@/lib/schulform-server";
 import { bremse, warteText } from "@/lib/versuchsbremse";
 import { inhaltPasst } from "@/lib/dateipruefung";
 import { db } from "@/lib/db";
@@ -250,6 +252,10 @@ export async function POST(anfrage: Request) {
     });
     hinweis = `Heute ist ${tag}.`;
   }
+  // Schulform (Schalter „schulform“): eine Zeile zu Beispielen und Bezügen – im nicht zwischengespeicherten Teil, damit
+  // der Systemprompt für alle gleich bleibt. Ohne Schulform kommt nichts dazu.
+  const schulZeile = schulformKiZeile(await schulformFuer(nutzer));
+  if (schulZeile) hinweis += `\n\n${schulZeile}`;
   // Websuche (wenn eingeschaltet): Der Tutor bekommt das Suchwerkzeug bei jeder Frage und entscheidet selbst, wann eine
   // Suche hilft (lib/websuche.ts). Höchstens SUCHEN_PRO_FRAGE pro Frage und websucheProTag pro Person und Tag.
   const suchenUebrig = tutorEinstellungen.websuche ? Math.max(0, tutorEinstellungen.websucheProTag - (await suchenHeute(nutzer.id, tag).catch(() => 0))) : 0;

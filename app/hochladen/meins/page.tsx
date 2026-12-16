@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { datumIn } from "@/app/[fach]/texte";
+import { teilenStand } from "@/lib/klasse-teilen";
 import { meinStoff, selbstBauenAn } from "@/lib/selbst-bauen";
 import { nutzerPflicht } from "@/lib/session";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { TEXTE } from "../texte";
 import LoeschenKnopf from "./LoeschenKnopf";
+import { NichtMehrTeilenKnopf, TeilenKnopf } from "./TeilenKnopf";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: TEXTE[await spracheAktuell()].metaMeins, robots: { index: false } };
@@ -19,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function MeinStoffSeite() {
   const ich = await nutzerPflicht();
   if (!(await selbstBauenAn(ich))) notFound();
-  const [liste, sprache] = await Promise.all([meinStoff(ich), spracheAktuell()]);
+  const [liste, sprache, teilen] = await Promise.all([meinStoff(ich), spracheAktuell(), teilenStand(ich)]);
   const t = TEXTE[sprache];
 
   return (
@@ -52,6 +54,14 @@ export default async function MeinStoffSeite() {
                   <Link href={m.gruppe.href} className="abzeichen grau">
                     {t.inGruppe(m.gruppe.name)}
                   </Link>
+                ) : m.klasse ? (
+                  // Schalter „klasse_teilen“: selbst geteilt (zurückziehbar) oder vom Admin für die Klasse freigegeben
+                  <span className="reihe" style={{ gap: 6 }}>
+                    <span className="abzeichen grau" data-test={m.selbstGeteilt ? "mit-klasse-geteilt" : undefined}>
+                      {m.selbstGeteilt ? t.geteilt(m.klasse) : t.freigegeben(m.klasse)}
+                    </span>
+                    {m.selbstGeteilt && teilen.art !== "aus" && <NichtMehrTeilenKnopf themaId={m.themaId} text={t.nichtMehrTeilen} frage={t.nichtMehrFrage} />}
+                  </span>
                 ) : (
                   <span className="reihe" style={{ gap: 6 }}>
                     <span className="abzeichen lime">{t.nurFuerDich}</span>
@@ -63,6 +73,16 @@ export default async function MeinStoffSeite() {
                 {m.fachName} · {m.sichtbar && m.seiten > 0 ? t.seiten(m.seiten) : t.entwurfKurz}
                 {m.wofuer ? ` · ${t.fuer(m.wofuer)}` : ""}
               </p>
+              {!m.gruppe && !m.klasse && m.sichtbar && m.seiten > 0 && teilen.art === "an" && <TeilenKnopf
+                  themaId={m.themaId}
+                  klassen={teilen.klassen}
+                  t={{ teilen: t.teilen, teilenTitel: t.teilenTitel, teilenText: t.teilenText, teilenKlasse: t.teilenKlasse, teilenHaken: t.teilenHaken, teilenOk: t.teilenOk, abbrechen: t.abbrechen }}
+                />}
+              {!m.gruppe && !m.klasse && m.sichtbar && m.seiten > 0 && (teilen.art === "unter14" || teilen.art === "keine_klasse") && (
+                <p className="leise klein" data-test={teilen.art === "unter14" ? "teilen-unter14" : "teilen-keine-klasse"}>
+                  {teilen.art === "unter14" ? t.unter14 : t.keineKlasse}
+                </p>
+              )}
               {m.pruefung && (
                 <p className="klein">
                   <Link href={`/pruefungen/${m.pruefung.id}`}>{t.pruefung(m.pruefung.titel, datumIn(sprache, m.pruefung.datum))}</Link>

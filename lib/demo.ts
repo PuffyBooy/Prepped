@@ -56,19 +56,29 @@ export function tagPlus(tage: number) {
   return heuteInWien(new Date(Date.now() + tage * 86_400_000));
 }
 
-/** Fach und Themen für die Demo: Mathematik, wenn es sie gibt, sonst das erste Fach mit Themen. */
-export async function demoStoff() {
+/**
+ * Fach und Themen für die Demo: Mathematik, wenn es sie gibt, sonst das erste Fach mit Themen.
+ * nurDemo: false (Beispielkurs echter Lehrkräfte) lässt Nur-Demo-Themen weg – die sehen echte Konten nicht.
+ */
+export async function demoStoff({ nurDemo = true }: { nurDemo?: boolean } = {}) {
   const [infos, dbThemen] = await Promise.all([
     db.select({ themaId: themaInfo.themaId, besitzerId: themaInfo.besitzerId }).from(themaInfo),
     db.select({ fach: stoffThema.fach, slug: stoffThema.slug }).from(stoffThema),
   ]);
   const frei = demoThemaErlaubtAus(infos, dbThemen);
-  const faecher = (await faecherLesen({ zugang: frei })).map((f) => ({ ...f, themen: f.themen.filter((t) => t.quelle === "datei" && frei(t.id)) }));
-  const mitThemen = faecher.filter((f) => f.themen.some((t) => !t.nachschlagen && t.bereiche.length));
-  const anzahl = (f: (typeof mitThemen)[number]) => f.themen.filter((t) => !t.nachschlagen && t.bereiche.length).length;
+  const faecher = (await faecherLesen({ zugang: frei, demo: nurDemo })).map((f) => ({
+    ...f,
+    themen: f.themen.filter((t) => t.quelle === "datei" && frei(t.id)),
+  }));
+  const brauchbar = (t: (typeof faecher)[number]["themen"][number]) => !t.nachschlagen && t.bereiche.length > 0;
+  // Eigens für die Demo geschriebener Stoff ("nurDemo" in thema.json) geht vor
+  const gibtDemoStoff = faecher.some((f) => f.themen.some((t) => brauchbar(t) && t.nurDemo));
+  const passt = (t: (typeof faecher)[number]["themen"][number]) => brauchbar(t) && (!gibtDemoStoff || t.nurDemo);
+  const mitThemen = faecher.filter((f) => f.themen.some(passt));
+  const anzahl = (f: (typeof mitThemen)[number]) => f.themen.filter(passt).length;
   const mathe = mitThemen.find((f) => f.slug === "mathematik" && anzahl(f) >= 2);
   const fach = mathe ?? [...mitThemen].sort((a, b) => anzahl(b) - anzahl(a))[0] ?? faecher[0];
-  const themen = (fach?.themen ?? []).filter((t) => !t.nachschlagen && t.bereiche.length).slice(0, 3);
+  const themen = (fach?.themen ?? []).filter(passt).slice(0, 3);
   return { fach: fach?.slug ?? "mathematik", fachName: fach?.name ?? "Mathematik", themen };
 }
 

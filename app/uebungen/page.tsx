@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
 import ErklaerKnopf from "@/components/ErklaerKnopf";
 import Ikon from "@/components/Ikon";
@@ -6,6 +7,8 @@ import LeerZustand from "@/components/LeerZustand";
 import { faecherLesen } from "@/lib/inhalte";
 import { zuletztGelernt } from "@/lib/start";
 import { inhaltOptionen } from "@/lib/zugang";
+import { mitMatura, vorneZuerst } from "@/lib/schulform";
+import { schulformFuer } from "@/lib/schulform-server";
 import { nutzerPflicht } from "@/lib/session";
 import { fehlerheftLesen, setsLesen } from "@/lib/uebungen";
 import PlusAbzeichen from "@/components/PlusAbzeichen";
@@ -53,6 +56,133 @@ export default async function UebungenSeite() {
   const schrittAn = await funktionAn("schritt_loesen");
   const ts = SCHRITTE_TEXTE[sprache];
   const karteAn = await funktionAn("wissenslandkarte");
+  const schulform = await schulformFuer(ich);
+
+  // Kacheln: Schulform (lib/schulform.ts) sortiert nur vor – Mittelschule: Matura nach hinten, Schulen mit Matura: gleich nach „Neu“
+  const kachelListe: { id: string; kachel: ReactNode }[] = [
+    { id: "neu", kachel: (
+      <Link href="/uebungen/neu" className="uebung-kachel haupt">
+        <span className="uebung-kachel-symbol" aria-hidden>
+          <Ikon name="funken" />
+        </span>
+        <b>{t.neuTitel} {plus.plus.ki_uebungen && <PlusAbzeichen titel={plus.titel} />}</b>
+        <span>{t.neuText}</span>
+      </Link>
+    ) },
+    { id: "matura", kachel: (
+      <Link href="/uebungen/matura" className="uebung-kachel">
+        <span className="uebung-kachel-symbol" aria-hidden>
+          <Ikon name="matura" />
+        </span>
+        <b>{t.maturaTitel} {plus.plus.matura && <PlusAbzeichen titel={plus.titel} />}</b>
+        <span>{t.maturaText}</span>
+      </Link>
+    ) },
+    { id: "fehlerheft", kachel: (
+      <Link href="/uebungen/fehlerheft" className="uebung-kachel">
+        <span className="uebung-kachel-symbol" aria-hidden>
+          <Ikon name="stift" />
+        </span>
+        <b>{t.fehlerheftTitel}</b>
+        <span>{t.fehlerheftText(offen.length)}</span>
+      </Link>
+    ) },
+    { id: "probeschularbeit", kachel: probeAn && (
+        <Link href="/uebungen/probeschularbeit" className="uebung-kachel" data-test="einstieg-probeschularbeit">
+          <span className="uebung-kachel-symbol" aria-hidden>
+            <Ikon name="uhr" />
+          </span>
+          <b>
+            {t.probeTitel} {plus.plus.probetest && <PlusAbzeichen titel={plus.titel} />} <BetaAbzeichen />
+          </b>
+          <span>{t.probeText}</span>
+        </Link>
+    ) },
+    { id: "erklaeren", kachel: erklaerAn && (
+        <Link href="/uebungen/erklaeren" className="uebung-kachel" data-test="einstieg-erklaer-zurueck">
+          <span className="uebung-kachel-symbol" aria-hidden>
+            <Ikon name="mikrofon" />
+          </span>
+          <b>
+            {ERKLAER_TEXTE[sprache].titel} <BetaAbzeichen />
+          </b>
+          <span>{ERKLAER_TEXTE[sprache].kachelText}</span>
+        </Link>
+    ) },
+    { id: "probe-matura", kachel: pmAn && (
+        <Link href="/uebungen/probe-matura" className="uebung-kachel" data-test="einstieg-probe-matura">
+          <span className="uebung-kachel-symbol" aria-hidden>
+            <Ikon name="matura" />
+          </span>
+          <b>
+            {t.pmTitel} <BetaAbzeichen />
+          </b>
+          <span>{t.pmText}</span>
+        </Link>
+    ) },
+    { id: "notenrechner", kachel: rechnerAn && (
+        <Link href="/uebungen/notenrechner" className="uebung-kachel" data-test="einstieg-notenrechner">
+          <span className="uebung-kachel-symbol" aria-hidden>
+            <Ikon name="liste" />
+          </span>
+          <b>
+            {t.rechnerTitel} <BetaAbzeichen />
+          </b>
+          <span>{t.rechnerText}</span>
+        </Link>
+    ) },
+    { id: "simulationen", kachel: simAn && (
+        <Link href="/uebungen/simulationen" className="uebung-kachel" data-test="einstieg-simulationen">
+          <span className="uebung-kachel-symbol" aria-hidden>
+            <Ikon name="play" />
+          </span>
+          <b>
+            {t.simTitel} <BetaAbzeichen />
+          </b>
+          <span>{t.simText}</span>
+        </Link>
+    ) },
+    { id: "dranbleiben", kachel: stand && (
+        <Link href="/uebungen/dranbleiben" className="uebung-kachel" data-test="einstieg-dranbleiben">
+          <span className="uebung-kachel-symbol" aria-hidden>
+            <TageszielRing prozent={stand.prozent} ist={stand.ziel.art === "minuten" ? stand.heute.minuten : stand.heute.aufgaben} ziel={stand.ziel.menge} art={stand.ziel.art} groesse={36} />
+          </span>
+          <b>
+            {t.dranTitel} <BetaAbzeichen />
+          </b>
+          <span>{t.dranText(stand.prozent, stand.serie)}</span>
+        </Link>
+    ) },
+    { id: "schritte", kachel: schrittAn && (
+        <Link href="/uebungen/schritte" className="uebung-kachel" data-test="einstieg-schritte">
+          <span className="uebung-kachel-symbol" aria-hidden>
+            <Ikon name="formel" />
+          </span>
+          <b>
+            {ts.titel} <BetaAbzeichen />
+          </b>
+          <span>{ts.kachelText}</span>
+        </Link>
+    ) },
+    { id: "wissenslandkarte", kachel: karteAn && (
+        <Link href="/wissenslandkarte" className="uebung-kachel" data-test="einstieg-wissenslandkarte">
+          <span className="uebung-kachel-symbol" aria-hidden>
+            <Ikon name="uebersicht" />
+          </span>
+          <b>
+            {KARTE_TEXTE[sprache].titel} <BetaAbzeichen />
+          </b>
+          <span>{KARTE_TEXTE[sprache].kachelText}</span>
+        </Link>
+    ) },
+  ];
+  const istMatura = (id: string) => id === "matura" || id === "probe-matura";
+  const kacheln =
+    schulform === "ms"
+      ? vorneZuerst(kachelListe, (k) => !istMatura(k.id))
+      : mitMatura(schulform)
+        ? vorneZuerst(kachelListe, (k) => k.id === "neu" || istMatura(k.id))
+        : kachelListe;
 
   return (
     <main className="seite">
@@ -67,115 +197,11 @@ export default async function UebungenSeite() {
       <SeitenHinweis id="uebungen">{t.hinweis}</SeitenHinweis>
 
       <div className="uebung-kacheln">
-        <Link href="/uebungen/neu" className="uebung-kachel haupt">
-          <span className="uebung-kachel-symbol" aria-hidden>
-            <Ikon name="funken" />
-          </span>
-          <b>{t.neuTitel} {plus.plus.ki_uebungen && <PlusAbzeichen titel={plus.titel} />}</b>
-          <span>{t.neuText}</span>
-        </Link>
-        <Link href="/uebungen/matura" className="uebung-kachel">
-          <span className="uebung-kachel-symbol" aria-hidden>
-            <Ikon name="matura" />
-          </span>
-          <b>{t.maturaTitel} {plus.plus.matura && <PlusAbzeichen titel={plus.titel} />}</b>
-          <span>{t.maturaText}</span>
-        </Link>
-        <Link href="/uebungen/fehlerheft" className="uebung-kachel">
-          <span className="uebung-kachel-symbol" aria-hidden>
-            <Ikon name="stift" />
-          </span>
-          <b>{t.fehlerheftTitel}</b>
-          <span>{t.fehlerheftText(offen.length)}</span>
-        </Link>
-        {probeAn && (
-          <Link href="/uebungen/probeschularbeit" className="uebung-kachel" data-test="einstieg-probeschularbeit">
-            <span className="uebung-kachel-symbol" aria-hidden>
-              <Ikon name="uhr" />
-            </span>
-            <b>
-              {t.probeTitel} {plus.plus.probetest && <PlusAbzeichen titel={plus.titel} />} <BetaAbzeichen />
-            </b>
-            <span>{t.probeText}</span>
-          </Link>
-        )}
-        {erklaerAn && (
-          <Link href="/uebungen/erklaeren" className="uebung-kachel" data-test="einstieg-erklaer-zurueck">
-            <span className="uebung-kachel-symbol" aria-hidden>
-              <Ikon name="mikrofon" />
-            </span>
-            <b>
-              {ERKLAER_TEXTE[sprache].titel} <BetaAbzeichen />
-            </b>
-            <span>{ERKLAER_TEXTE[sprache].kachelText}</span>
-          </Link>
-        )}
-        {pmAn && (
-          <Link href="/uebungen/probe-matura" className="uebung-kachel" data-test="einstieg-probe-matura">
-            <span className="uebung-kachel-symbol" aria-hidden>
-              <Ikon name="matura" />
-            </span>
-            <b>
-              {t.pmTitel} <BetaAbzeichen />
-            </b>
-            <span>{t.pmText}</span>
-          </Link>
-        )}
-        {rechnerAn && (
-          <Link href="/uebungen/notenrechner" className="uebung-kachel" data-test="einstieg-notenrechner">
-            <span className="uebung-kachel-symbol" aria-hidden>
-              <Ikon name="liste" />
-            </span>
-            <b>
-              {t.rechnerTitel} <BetaAbzeichen />
-            </b>
-            <span>{t.rechnerText}</span>
-          </Link>
-        )}
-        {simAn && (
-          <Link href="/uebungen/simulationen" className="uebung-kachel" data-test="einstieg-simulationen">
-            <span className="uebung-kachel-symbol" aria-hidden>
-              <Ikon name="play" />
-            </span>
-            <b>
-              {t.simTitel} <BetaAbzeichen />
-            </b>
-            <span>{t.simText}</span>
-          </Link>
-        )}
-        {stand && (
-          <Link href="/uebungen/dranbleiben" className="uebung-kachel" data-test="einstieg-dranbleiben">
-            <span className="uebung-kachel-symbol" aria-hidden>
-              <TageszielRing prozent={stand.prozent} ist={stand.ziel.art === "minuten" ? stand.heute.minuten : stand.heute.aufgaben} ziel={stand.ziel.menge} art={stand.ziel.art} groesse={36} />
-            </span>
-            <b>
-              {t.dranTitel} <BetaAbzeichen />
-            </b>
-            <span>{t.dranText(stand.prozent, stand.serie)}</span>
-          </Link>
-        )}
-        {schrittAn && (
-          <Link href="/uebungen/schritte" className="uebung-kachel" data-test="einstieg-schritte">
-            <span className="uebung-kachel-symbol" aria-hidden>
-              <Ikon name="formel" />
-            </span>
-            <b>
-              {ts.titel} <BetaAbzeichen />
-            </b>
-            <span>{ts.kachelText}</span>
-          </Link>
-        )}
-        {karteAn && (
-          <Link href="/wissenslandkarte" className="uebung-kachel" data-test="einstieg-wissenslandkarte">
-            <span className="uebung-kachel-symbol" aria-hidden>
-              <Ikon name="uebersicht" />
-            </span>
-            <b>
-              {KARTE_TEXTE[sprache].titel} <BetaAbzeichen />
-            </b>
-            <span>{KARTE_TEXTE[sprache].kachelText}</span>
-          </Link>
-        )}
+        {kacheln
+          .filter((k) => k.kachel)
+          .map((k) => (
+            <Fragment key={k.id}>{k.kachel}</Fragment>
+          ))}
       </div>
 
       <section className="panel stapel erklaer-kasten" aria-label={t.erklaerLabel}>

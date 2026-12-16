@@ -28,6 +28,8 @@ import { baukastenKiZaehlerAktion } from "./modus-aktionen";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
 import { funktionGenutzt } from "@/lib/browser/nutzung";
+import { unklarErledigtAktion } from "./unklar-aktionen";
+import { UNKLAR_BAUKASTEN_TEXTE, UnklarZahlenAn, useUnklarZahlen } from "@/components/baukasten/unklar-kontext";
 import { baukastenKiAktion, baukastenKlaerenAktion, baukastenSpeichernAktion, baukastenVersionenAktion, baukastenVersionHolenAktion, type Versionen } from "./aktionen";
 
 /**
@@ -63,6 +65,10 @@ type Props = {
   reaktion?: boolean;
   /** Schalter code_feld: Baustein „Code ausführen“ in der Palette und interaktiv in der Vorschau */
   code?: boolean;
+  /** Schalter sql_uebung: SQL-Übung in der Palette und interaktiv in der Vorschau */
+  sql?: boolean;
+  /** Schalter er_diagramm: Baustein „ER-Diagramm“ in der Palette und interaktiv in der Vorschau */
+  er?: boolean;
   /** Schalter karte bzw. begriffsnetz: Bausteine in der Palette und interaktiv in der Vorschau */
   karte?: boolean;
   begriffsnetz?: boolean;
@@ -71,6 +77,8 @@ type Props = {
   bilderQuiz?: boolean;
   /** Schalter freie_bilder: „Bild aus dem Internet suchen“ im Bild-Baustein */
   freieBilder?: boolean;
+  /** Schalter unklar_markieren: wie viele Personen welchen Baustein als unklar markiert haben (lib/unklar.ts); null = aus */
+  unklar?: Record<string, number> | null;
   /** Etappe 15 (Schalter baukasten_modi): Einfach/Profi, KI-Zähler, Plus-Abzeichen; null/fehlt = wie bisher (Profi) */
   modi?: Modi | null;
 };
@@ -160,12 +168,23 @@ const Kontext = createContext<{
 } | null>(null);
 const useBk = () => useContext(Kontext)!;
 
-export default function Baukasten({ seite, start, materialien: startMaterialien, eigenesMaterial, versionen: startVersionen, ki, gespeichertAm, mathe = false, faecher = false, lernen = false, simulationen = false, physik = PHYSIK_AUS, molekuel = false, reaktion = false, code = false, karte = false, begriffsnetz = false, bildAntippen = false, bilderQuiz = false, freieBilder = false, modi = null }: Props) {
+export default function Baukasten({ seite, start, materialien: startMaterialien, eigenesMaterial, versionen: startVersionen, ki, gespeichertAm, mathe = false, faecher = false, lernen = false, simulationen = false, physik = PHYSIK_AUS, molekuel = false, reaktion = false, code = false, sql = false, er = false, karte = false, begriffsnetz = false, bildAntippen = false, bilderQuiz = false, freieBilder = false, modi = null, unklar = null }: Props) {
   const t = TEXTE[useSprache()];
+  // Schalter unklar_markieren: „3× unklar“ an Bausteinen, „Erledigt“ setzt die Zählung zurück
+  const [unklarZahlen, setUnklarZahlen] = useState(unklar);
+  const unklarErledigt = useCallback(
+    async (blockId: string) => {
+      const r = await unklarErledigtAktion(seite.id, blockId).catch(() => ({ ok: false }));
+      if (r.ok) setUnklarZahlen((z) => (z ? Object.fromEntries(Object.entries(z).filter(([k]) => k !== blockId)) : z));
+      return r.ok;
+    },
+    [seite.id],
+  );
+  const unklarStand = useMemo(() => (unklarZahlen ? { zahlen: unklarZahlen, erledigt: unklarErledigt } : null), [unklarZahlen, unklarErledigt]);
   // neue Bilder aus dem Internet kommen während des Bearbeitens dazu (BildSuche)
   const [materialien, setMaterialien] = useState(startMaterialien);
   const bildSuche = useMemo(() => (freieBilder ? { seiteId: seite.id, hinzu: (m: MaterialInfo) => setMaterialien((alt) => ({ ...alt, [m.id]: m })) } : undefined), [freieBilder, seite.id]);
-  const config = useMemo(() => baukastenConfig(materialien, { mathe, faecher, lernen, simulationen, physik, molekuel, reaktion, code, karte, begriffsnetz, bildAntippen, bilderQuiz, bildSuche }), [materialien, mathe, faecher, lernen, simulationen, physik, molekuel, reaktion, code, karte, begriffsnetz, bildAntippen, bilderQuiz, bildSuche]);
+  const config = useMemo(() => baukastenConfig(materialien, { mathe, faecher, lernen, simulationen, physik, molekuel, reaktion, code, sql, er, karte, begriffsnetz, bildAntippen, bilderQuiz, bildSuche }), [materialien, mathe, faecher, lernen, simulationen, physik, molekuel, reaktion, code, sql, er, karte, begriffsnetz, bildAntippen, bilderQuiz, bildSuche]);
   const [startDaten] = useState<PuckDaten>(() => zuPuck(start));
   const [status, setStatus] = useState<Status>({ art: "gespeichert", am: new Date(gespeichertAm).getTime() });
   const [versionen, setVersionen] = useState(startVersionen);
@@ -235,6 +254,7 @@ export default function Baukasten({ seite, start, materialien: startMaterialien,
     <ChemieAn molekuel={molekuel} reaktion={reaktion}>
     <KarteNetzAn karte={karte} begriffsnetz={begriffsnetz}>
     <BilderBausteineAn antippen={bildAntippen} quiz={bilderQuiz}>
+    <UnklarZahlenAn value={unklarStand}>
     <Puck config={config} data={startDaten} onChange={geaendert} iframe={{ enabled: false }} dictionary={t.woerter} overrides={{ drawerItem: PalettenEintrag }}>
       <Oberflaeche
         seite={seite}
@@ -248,6 +268,7 @@ export default function Baukasten({ seite, start, materialien: startMaterialien,
         modi={modi}
       />
     </Puck>
+    </UnklarZahlenAn>
     </BilderBausteineAn>
     </KarteNetzAn>
     </ChemieAn>
@@ -609,6 +630,21 @@ function Oberflaeche({
                 <b>{String(config.components[selected.type]?.label ?? selected.type)}</b>
                 <span className="leise">{hilfeVon(selected.type === "spalten2" || selected.type === "spalten3" ? selected.type : hilfeTyp, t) ?? ""}</span>
               </header>
+              {einfach && (
+                <UnklarBereich
+                  einfachKi={
+                    ki.aktiv
+                      ? {
+                          seiteId: seite.id,
+                          setMeldung,
+                          nachher: () => {
+                            if (zaehler) void baukastenKiZaehlerAktion().then(setZaehler, () => {});
+                          },
+                        }
+                      : undefined
+                  }
+                />
+              )}
               <Puck.Fields />
               {!einfach && <KiBereich seite={seite} ki={ki} eigenesMaterial={eigenesMaterial} setMeldung={setMeldung} modi={modi} zaehler={zaehler} setZaehler={setZaehler} />}
             </>
@@ -848,6 +884,7 @@ function KiBereich({
   const selected = usePuck((s) => s.selectedItem);
   const dispatch = usePuck((s) => s.dispatch);
   const getPuck = useGetPuck();
+  const unklarStand = useUnklarZahlen();
   const [laeuft, setLaeuft] = useState<string | null>(null);
   const [material, setMaterial] = useState<number[]>([]);
   const [uploadOffen, setUploadOffen] = useState(false);
@@ -870,6 +907,7 @@ function KiBereich({
     block = null;
   }
   const nurMedien = block ? bloeckeFlach([block]).every((b) => ["bild", "video", "video-stelle", "datei", "link"].includes(b.typ)) : true;
+  const blockId = block && "id" in block && typeof block.id === "string" ? block.id : null;
   const layout = istLayoutTyp(selected.type);
 
   const los = async (aktion: "verbessern" | "einfacher" | "uebung" | "upload" | "wunsch", auftrag = "") => {
@@ -893,6 +931,8 @@ function KiBereich({
     } else f.liste.splice(f.index + 1, 0, ...neu);
     dispatch({ type: "setData", data: daten, recordHistory: true });
     setMeldung(t.kiBausteinFertig(r.ergebnis.bloecke.length, r.ergebnis.ersetzen, r.ergebnis.hinweis));
+    // Schalter unklar_markieren: der Baustein ist neu geschrieben – „3× unklar“ gilt für die alte Fassung
+    if (r.ergebnis.ersetzen && !layout && blockId && unklarStand?.zahlen[blockId]) void unklarStand.erledigt(blockId);
   };
 
   const knopf = (aktion: "verbessern" | "einfacher" | "uebung", name: string, aus = false) => (
@@ -912,6 +952,7 @@ function KiBereich({
       )}
       {!ki.aktiv && <p className="leise klein">{m(ki.grund)}</p>}
       {nurMedien && ki.aktiv && <p className="leise klein">{t.nurMedien}</p>}
+      <UnklarBereich besser={ki.aktiv && !nurMedien && !layout ? { los: () => void los("einfacher"), laeuft: Boolean(laeuft) } : undefined} />
       {knopf("verbessern", t.verbessern)}
       {knopf("einfacher", t.einfacher)}
       {knopf("uebung", t.uebung)}
@@ -979,6 +1020,96 @@ function KiBereich({
             </>
           )}
         </div>
+      )}
+    </section>
+  );
+}
+
+/* ------------------------------ Unklar? ------------------------------ */
+
+/**
+ * Schalter unklar_markieren: Hat der gewählte Baustein Markierungen, steht hier „3 Personen fanden diese Stelle unklar“,
+ * „Erledigt“ (Zählung zurücksetzen) und – mit KI, im Profi-Modus – „Besser erklären lassen“ (KI-Aktion „Einfacher erklären“).
+ */
+function UnklarBereich({
+  besser: besserProfi,
+  einfachKi,
+}: {
+  besser?: { los: () => void; laeuft: boolean };
+  /** Einfach-Modus (ohne KI-Bereich): „Besser erklären lassen“ ruft die KI-Aktion „Einfacher erklären“ selbst auf */
+  einfachKi?: { seiteId: number; setMeldung: (t: string) => void; nachher: () => void };
+}) {
+  const t = UNKLAR_BAUKASTEN_TEXTE[useSprache()];
+  const tb = TEXTE[useSprache()];
+  const m = useMeldung();
+  const stand = useUnklarZahlen();
+  const selected = usePuck((s) => s.selectedItem);
+  const dispatch = usePuck((s) => s.dispatch);
+  const getPuck = useGetPuck();
+  const [laeuft, setLaeuft] = useState(false);
+  const [kiLaeuft, setKiLaeuft] = useState(false);
+  const einfachLos = async () => {
+    if (!einfachKi || !selected || istLayoutTyp(selected.type)) return;
+    let block: SeitenBlock;
+    try {
+      block = ausPuck({ root: { props: {} }, content: [selected] })[0];
+    } catch {
+      return;
+    }
+    const alteId = "id" in block && typeof block.id === "string" ? block.id : null;
+    setKiLaeuft(true);
+    einfachKi.setMeldung("");
+    const r = await baukastenKiAktion(einfachKi.seiteId, "einfacher", block, [], "").catch(() => ({ ok: false as const, text: tb.keineVerbindung }));
+    setKiLaeuft(false);
+    einfachKi.nachher();
+    if (!r.ok) return einfachKi.setMeldung(m(r.text) ?? r.text);
+    const neu = zuPuck(r.ergebnis.bloecke).content.map((e) => ({ ...e, props: { ...e.props, id: `${e.type}-${neueId()}` } }));
+    const daten = structuredClone(getPuck().appState.data) as PuckDaten;
+    const f = finden(daten.content, selected.props.id);
+    if (!f) return;
+    if (r.ergebnis.ersetzen) f.liste.splice(f.index, 1, ...neu);
+    else f.liste.splice(f.index + 1, 0, ...neu);
+    dispatch({ type: "setData", data: daten, recordHistory: true });
+    einfachKi.setMeldung(tb.kiBausteinFertig(r.ergebnis.bloecke.length, r.ergebnis.ersetzen, r.ergebnis.hinweis));
+    if (r.ergebnis.ersetzen && alteId && stand) void stand.erledigt(alteId);
+  };
+  const besser = besserProfi ?? (einfachKi && selected && !istLayoutTyp(selected.type) ? { los: () => void einfachLos(), laeuft: kiLaeuft } : undefined);
+  const [fehler, setFehler] = useState(false);
+  const p = selected?.props as { id?: string; _blockId?: string | null } | undefined;
+  const blockId = typeof p?._blockId === "string" && p._blockId ? p._blockId : p?.id;
+  const n = blockId ? (stand?.zahlen[blockId] ?? 0) : 0;
+  if (!stand || !blockId || !n) return null;
+  return (
+    <section className="bkx-unklar" aria-label={t.bereich}>
+      <p>
+        <span className="bkx-unklar-abzeichen">{t.abzeichen(n)}</span> <span className="leise klein">{t.text(n)}</span>
+      </p>
+      <div className="bkx-unklar-knoepfe">
+        {besser && (
+          <button type="button" className="knopf klein" disabled={besser.laeuft} onClick={besser.los}>
+            <Ikon name="ki" groesse={15} /> {besser.laeuft ? tb.kiArbeitet : t.besser}
+          </button>
+        )}
+        <button
+          type="button"
+          className="knopf geist klein"
+          title={t.erledigtTitel}
+          disabled={laeuft}
+          onClick={async () => {
+            setLaeuft(true);
+            setFehler(false);
+            const ok = await stand.erledigt(blockId);
+            setLaeuft(false);
+            if (!ok) setFehler(true);
+          }}
+        >
+          <Ikon name="haken" groesse={15} /> {t.erledigt}
+        </button>
+      </div>
+      {fehler && (
+        <p className="klein" role="alert">
+          {t.fehler}
+        </p>
       )}
     </section>
   );

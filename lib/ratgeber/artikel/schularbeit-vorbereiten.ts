@@ -3,6 +3,7 @@ import type { RatgeberArtikel } from "../typ";
 export default {
   slug: "schularbeit-vorbereiten",
   art: "ratgeber",
+  thema: "schularbeit",
   titel: "Schularbeit vorbereiten: Lernplan für 7 bis 10 Tage",
   h1: "Schularbeit vorbereiten: dein Lernplan für die letzten 7 bis 10 Tage",
   beschreibung:

@@ -3,6 +3,7 @@ import type { RatgeberArtikel } from "../typ";
 export default {
   slug: "notes-to-flashcards",
   art: "ratgeber",
+  thema: "lernen",
   titel: "How to turn class notes into flashcards that work",
   h1: "How to turn your class notes into flashcards that actually work",
   beschreibung:

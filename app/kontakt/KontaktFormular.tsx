@@ -4,13 +4,13 @@ import { useState, useTransition } from "react";
 import { kontaktSenden, type KontaktErgebnis } from "./aktionen";
 import { useBotSchutz } from "@/lib/browser/botschutz";
 import { link, type Sprache } from "@/lib/sprache";
-import type { KontaktFormularTexte } from "./texte";
+import { THEMEN, type KontaktFormularTexte, type Thema } from "./texte";
 
 /**
  * Kontaktformular (/kontakt, /en/contact). Kein <form action>, damit bei einer Fehlermeldung das Eingetippte bleibt.
  * Texte aus ./texte.ts; die Server-Aktion antwortet in der Sprache der Seite.
  */
-export default function KontaktFormular({ t, sprache }: { t: KontaktFormularTexte; sprache: Sprache }) {
+export default function KontaktFormular({ t, sprache, thema = "allgemein" }: { t: KontaktFormularTexte; sprache: Sprache; thema?: Thema }) {
   const [ergebnis, setErgebnis] = useState<KontaktErgebnis>(null);
   const botLoesung = useBotSchutz();
   const [laeuft, senden] = useTransition();
@@ -41,6 +41,16 @@ export default function KontaktFormular({ t, sprache }: { t: KontaktFormularText
       }}
     >
       <div className="o-felder">
+        <div className="o-feld o-breit">
+          <label htmlFor="kt-thema">{t.thema}</label>
+          <select className="o-eingabe" id="kt-thema" name="thema" defaultValue={thema}>
+            {THEMEN.map((k) => (
+              <option key={k} value={k}>
+                {t.themen[k]}
+              </option>
+            ))}
+          </select>
+        </div>
         <div className="o-feld">
           <label htmlFor="kt-name">{t.name}</label>
           <input className="o-eingabe" id="kt-name" name="name" autoComplete="name" required maxLength={120} />

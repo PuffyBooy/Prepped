@@ -13,9 +13,18 @@ export type LaufErgebnis =
   | { art: "zeit" }
   | { art: "kaputt"; text: string };
 export type LaufStatus = "laedt" | "laeuft";
+/** SQL (PGlite): eine Ergebnistabelle; Zellen als Text (null = NULL) */
+export type SqlTabelle = { spalten: string[]; zeilen: (string | null)[][]; anzahl: number; betroffen: number | null };
+export type SqlFehler = CodeFehler;
+export type SqlErgebnis =
+  | { art: "ok"; schemaFehler: SqlFehler | null; fehler: SqlFehler | null; ergebnisse: SqlTabelle[]; nachher: (SqlTabelle | { fehler: SqlFehler })[] }
+  | { art: "zeit" }
+  | { art: "kaputt"; text: string };
+/** SQL-Auftrag: frische Datenbank → `schema` (Beispiel-Daten) → `code` → Prüf-Abfragen `nachher` */
+export type SqlAuftrag = { schema: string; code: string; nachher?: string[] };
 export type LaufAuftrag = { sprache: "python" | "javascript"; code: string; tests: { aufruf: string; erwartet: string }[]; eingabe: string };
 
-type Offen = { aufloesen: (e: LaufErgebnis) => void; status?: (s: LaufStatus) => void; uhr: ReturnType<typeof setTimeout> };
+type Offen = { aufloesen: (e: LaufErgebnis) => void; roh?: (ergebnis: { sql?: unknown }) => void; status?: (s: LaufStatus) => void; uhr: ReturnType<typeof setTimeout> };
 
 let rahmen: HTMLIFrameElement | null = null;
 let bereit: Promise<void> | null = null;
@@ -24,7 +33,7 @@ const offen = new Map<number, Offen>();
 
 function empfangen(ev: MessageEvent) {
   if (!rahmen || ev.source !== rahmen.contentWindow) return;
-  const d = ev.data as { typ?: string; nr?: number; status?: LaufStatus; zeit?: boolean; kaputt?: string; ergebnis?: Omit<Extract<LaufErgebnis, { art: "ok" }>, "art"> };
+  const d = ev.data as { typ?: string; nr?: number; status?: LaufStatus; zeit?: boolean; kaputt?: string; ergebnis?: Omit<Extract<LaufErgebnis, { art: "ok" }>, "art"> & { sql?: unknown } };
   if (typeof d?.nr !== "number") return;
   const o = offen.get(d.nr);
   if (!o) return;
@@ -34,6 +43,7 @@ function empfangen(ev: MessageEvent) {
   clearTimeout(o.uhr);
   if (d.zeit) o.aufloesen({ art: "zeit" });
   else if (typeof d.kaputt === "string") o.aufloesen({ art: "kaputt", text: d.kaputt });
+  else if (d.ergebnis && o.roh) o.roh(d.ergebnis);
   else if (d.ergebnis) o.aufloesen({ art: "ok", ausgabe: String(d.ergebnis.ausgabe ?? ""), abgeschnitten: !!d.ergebnis.abgeschnitten, fehler: d.ergebnis.fehler ?? null, tests: d.ergebnis.tests ?? [] });
   else o.aufloesen({ art: "kaputt", text: "leere Antwort" });
 }
@@ -83,5 +93,29 @@ export async function codeAusfuehren(auftrag: LaufAuftrag, status?: (s: LaufStat
     const uhr = setTimeout(neuStarten, GESAMT_MS);
     offen.set(nr, { aufloesen, status, uhr });
     rahmen?.contentWindow?.postMessage({ typ: "prepped-code-lauf", nr, ...auftrag }, "*");
+  });
+}
+
+/** SQL ausführen (PGlite im selben abgeschotteten Rahmen). `status` meldet „SQL wird geladen“ bzw. „läuft“. */
+export async function sqlAusfuehren(auftrag: SqlAuftrag, status?: (s: LaufStatus) => void): Promise<SqlErgebnis> {
+  await rahmenHolen();
+  const nr = naechsteNr++;
+  return new Promise<SqlErgebnis>((fertig) => {
+    const uhr = setTimeout(neuStarten, GESAMT_MS);
+    offen.set(nr, {
+      // Zeit/kaputt kommen über aufloesen (gleiche Form wie bei Python/JS)
+      aufloesen: (e) => fertig(e.art === "ok" ? { art: "kaputt", text: "keine SQL-Antwort" } : e),
+      roh: (ergebnis) => {
+        const s = ergebnis.sql as Omit<Extract<SqlErgebnis, { art: "ok" }>, "art"> | undefined;
+        if (!s) {
+          const f = (ergebnis as { fehler?: SqlFehler | null }).fehler;
+          return fertig({ art: "ok", schemaFehler: null, fehler: f ?? { art: "Fehler", text: "leere Antwort", zeile: null }, ergebnisse: [], nachher: [] });
+        }
+        fertig({ art: "ok", schemaFehler: s.schemaFehler ?? null, fehler: s.fehler ?? null, ergebnisse: s.ergebnisse ?? [], nachher: s.nachher ?? [] });
+      },
+      status,
+      uhr,
+    });
+    rahmen?.contentWindow?.postMessage({ typ: "prepped-code-lauf", nr, sprache: "sql", code: auftrag.code, schema: auftrag.schema, nachher: auftrag.nachher ?? [], tests: [], eingabe: "" }, "*");
   });
 }

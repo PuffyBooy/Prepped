@@ -49,7 +49,7 @@ export default async function ThemaSeite({ params }: Props) {
   const sprache = await spracheAktuell();
   const t = TEXTE[sprache];
   const { fach: fachSlug, thema: themaSlug } = await params;
-  const fach = await fachLesen(fachSlug);
+  const fach = await fachLesen(fachSlug, { demo: Boolean(nutzer.demo) });
   const thema = fach ? await themaLesen(fach.slug, themaSlug, await inhaltOptionen(nutzer)) : null;
   if (!fach || !thema) notFound();
   const { kommend } = aufteilen(

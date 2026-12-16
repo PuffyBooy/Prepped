@@ -36,9 +36,10 @@ export default function MailVorschau({ mails }: { mails: VorschauMail[] }) {
   return (
     <div className="stapel">
       <div className="reihe" style={{ gap: 8, alignItems: "end" }}>
-        <div className="feld">
+        {/* Feld wächst mit, bleibt aber nie breiter als die Kachel (Handy: volle Breite, Knöpfe darunter) */}
+        <div className="feld mail-vorschau-feld">
           <label htmlFor="mail-vorschau-wahl">{t.mail}</label>
-          <select id="mail-vorschau-wahl" value={m.schluessel} onChange={(e) => setWelche(e.target.value)}>
+          <select id="mail-vorschau-wahl" className="eingabe" value={m.schluessel} onChange={(e) => setWelche(e.target.value)}>
             {mails.map((x) => (
               <option key={x.schluessel} value={x.schluessel}>
                 {x.name}
@@ -66,7 +67,7 @@ export default function MailVorschau({ mails }: { mails: VorschauMail[] }) {
           {m.text}
         </pre>
       ) : (
-        <div style={{ overflowX: "auto", border: "1px solid var(--line)", borderRadius: 12 }}>
+        <div className="mail-vorschau-rahmen wisch-rand" style={{ overflowX: "auto", border: "1px solid var(--line)", borderRadius: 12 }}>
           <iframe
             ref={rahmen}
             title={t.vorschau(m.name)}

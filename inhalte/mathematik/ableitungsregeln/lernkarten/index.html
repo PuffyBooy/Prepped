@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ableitungsregeln – Lernkarten</title>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/katex/katex.min.css">
+<script defer src="/katex/katex.min.js"></script>
+<script defer src="/katex/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]})"></script>
+<style>
+:root{
+  --paper:#f2f2ec; --grid:transparent; --ink:#111111; --muted:#55554f; --card:#ffffff; --line:#e4e4de;
+  --accent:#111111; --accent-soft:rgba(198,244,50,.55); --lime:#c6f432;
+  --pi:#c2381a; --pi-soft:rgba(255,90,54,.14);
+  --good:#1e7a3c; --good-soft:rgba(30,122,60,.12); --warn:#c8341b; --warn-soft:rgba(200,52,27,.10);
+  --kurve:#111111; --hilfs:#2456c9; --plotgrid:#e4e4de;
+  --f-display:"Inter Tight","Segoe UI",system-ui,sans-serif;
+  --f-body:"Inter","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --radius:20px; --radius-s:12px; color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#121211; --ink:#f2f2ec; --muted:#a8a8a0; --card:#1c1c1a; --line:#2e2e2a;
+  --accent:#c6f432; --accent-soft:rgba(198,244,50,.16); --lime:#c6f432;
+  --pi:#ff8a6b; --pi-soft:rgba(255,138,107,.16); --good:#6fd08c; --good-soft:rgba(111,208,140,.14);
+  --warn:#ff7a5c; --warn-soft:rgba(255,122,92,.14); --kurve:#f2f2ec; --hilfs:#8fb3ff; --plotgrid:#2e2e2a; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --paper:#121211; --ink:#f2f2ec; --muted:#a8a8a0; --card:#1c1c1a; --line:#2e2e2a;
+  --accent:#c6f432; --accent-soft:rgba(198,244,50,.16); --lime:#c6f432;
+  --pi:#ff8a6b; --pi-soft:rgba(255,138,107,.16); --good:#6fd08c; --good-soft:rgba(111,208,140,.14);
+  --warn:#ff7a5c; --warn-soft:rgba(255,122,92,.14); --kurve:#f2f2ec; --hilfs:#8fb3ff; --plotgrid:#2e2e2a; color-scheme:dark;}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:16.5px;line-height:1.6;overflow-wrap:break-word}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.15;margin:0;color:var(--ink)}
+h1{font-size:clamp(34px,6vw,54px);font-weight:800;letter-spacing:-.04em;line-height:1.04}
+h2{font-size:clamp(24px,4vw,30px);font-weight:700;letter-spacing:-.02em}
+h3{font-size:19px;font-weight:700;letter-spacing:-.01em}
+p{margin:0;max-width:65ch}
+ul,ol{margin:0;padding-left:22px;display:grid;gap:6px}
+.wrap{max-width:880px;margin:0 auto;padding:32px 16px 80px;display:grid;gap:22px}
+.kicker{display:block;font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+header .lead{color:var(--muted);font-size:18px;line-height:1.5;margin-top:14px;max-width:60ch}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;display:grid;gap:12px;min-width:0}
+.merke{background:var(--accent-soft);border-radius:var(--radius);padding:18px 20px;display:grid;gap:8px;justify-items:start}
+.achtung{background:var(--warn-soft);border-radius:var(--radius);padding:18px 20px;display:grid;gap:8px;justify-items:start}
+.chip{display:inline-block;background:var(--lime);color:#111;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700;letter-spacing:.02em}
+.achtung .chip{background:var(--warn);color:#fff}
+.leise{color:var(--muted);font-size:15px}
+.formel{overflow-x:auto;max-width:100%}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:2px 0}
+nav.toc{position:sticky;top:0;z-index:2;background:var(--paper);display:flex;gap:16px;overflow-x:auto;padding:10px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+nav.toc a{color:var(--muted);font-size:15px;text-decoration:none;padding-bottom:2px}
+nav.toc a:hover{color:var(--ink);border-bottom:2px solid var(--ink)}
+section.ch{display:grid;gap:12px;scroll-margin-top:56px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{font-family:var(--f-display);font-weight:700;font-size:14px;color:var(--muted);text-align:left}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line)}
+.tabelle{overflow-x:auto}
+svg.graph{width:100%;height:auto;max-width:520px;display:block;margin:0 auto}
+svg .achse{stroke:var(--muted);stroke-width:1.2}
+svg .gitter{stroke:var(--plotgrid);stroke-width:1}
+svg .kurve{stroke:var(--kurve);stroke-width:2.6;fill:none}
+svg .sekante{stroke:var(--pi);stroke-width:2;fill:none}
+svg .tangente{stroke:var(--hilfs);stroke-width:2;fill:none}
+svg .dreieck{stroke:var(--hilfs);stroke-width:1.6;fill:none;stroke-dasharray:5 4}
+svg .punkt{fill:var(--ink)}
+svg text{fill:var(--muted);font:13px var(--f-body)}
+svg text.stark{fill:var(--ink);font-weight:700}
+button{font:inherit;font-size:15px;font-weight:600;border-radius:var(--radius-s);padding:10px 18px;min-height:44px;cursor:pointer;border:1px solid var(--ink);background:var(--ink);color:var(--card)}
+button.zweit{background:transparent;color:var(--ink);border-color:var(--line)}
+button.zweit:hover{border-color:var(--ink)}
+button:focus-visible{outline:3px solid var(--accent-soft);outline-offset:2px}
+button:disabled{opacity:.55;cursor:default}
+input{font:inherit;font-family:var(--f-mono);width:140px;min-height:44px;padding:10px 12px;border-radius:var(--radius-s);border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+input:focus{outline:3px solid var(--accent-soft);border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.opts{display:flex;flex-wrap:wrap;gap:10px}
+.opts button{background:transparent;color:var(--ink);border-color:var(--line);border-radius:999px;font-weight:500}
+.opts button.gewaehlt{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.opts button.right{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+.opts button.wrong{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
+.fb{font-weight:700;padding:6px 14px;border-radius:999px;font-size:15px}
+.fb.ok{background:var(--good-soft);color:var(--good)}
+.fb.no{background:var(--warn-soft);color:var(--warn)}
+details{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 18px}
+details > summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:12px}
+details > summary::-webkit-details-marker{display:none}
+details > summary::after{content:"+";font-weight:700}
+details[open] > summary::after{content:"−"}
+details[open] > summary{border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:10px}
+.panel details{background:transparent;border:0;padding:0}
+.hinweis{border-top:1px solid var(--line);padding-top:12px;color:var(--muted);font-size:14px}
+
+.leiste{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.zaehler{font-family:var(--f-display);font-weight:800;font-size:18px}
+.balken{height:10px;background:var(--line);border-radius:999px;overflow:hidden;flex:1 1 160px;max-width:320px}
+.balken span{display:block;height:100%;width:0;background:var(--ink);transition:width .2s}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .balken span{background:var(--lime)}}
+:root[data-theme="dark"] .balken span{background:var(--lime)}
+.karte{display:grid;align-content:center;gap:10px;width:100%;min-height:220px;font:inherit;text-align:left;cursor:pointer;border:1px solid var(--line);border-radius:var(--radius);padding:24px 22px;background:var(--card);color:var(--ink)}
+.karte.hinten{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.karte .seite{font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;opacity:.7}
+.karte .inhalt{font-size:21px;line-height:1.45;font-weight:500}
+.knoepfe{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.knoepfe button{min-height:56px;font-size:16px}
+.fertig{text-align:center;justify-items:center}
+.liste dt{font-weight:700;margin-top:12px}
+.liste dd{margin:4px 0 0 0;color:var(--muted)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <span class="kicker">Mathematik · Ableitungsregeln · Lernkarten</span>
+  <h1>Lernkarten</h1>
+  <p class="lead">12 Karten zu Ableitungsregeln. Frage lesen, Antwort im Kopf überlegen, Karte umdrehen, ehrlich bewerten.</p>
+</header>
+
+<div class="leiste"><span class="zaehler" id="zaehler">1 / 12</span><div class="balken" aria-hidden="true"><span id="balken"></span></div>
+<button type="button" class="zweit" id="mischen">Mischen</button></div>
+<div id="lernen" style="display:grid;gap:14px">
+<button type="button" class="karte" id="karte" aria-live="polite"><span class="seite" id="seite">Frage</span><span class="inhalt" id="inhalt"></span><span class="leise" id="tipp">Tippen zum Umdrehen</span></button>
+<div class="knoepfe"><button type="button" class="zweit" id="nochmal">Nochmal</button><button type="button" id="gewusst">Gewusst</button></div>
+</div>
+<div class="panel fertig" id="fertig" hidden><h2>Geschafft!</h2><p id="fertigText"></p><button type="button" id="neustart">Noch einmal alle</button></div>
+<details class="liste"><summary>Alle Karten als Liste</summary><dl><dt>Potenzregel: \((x^n)' = \;?\)</dt><dd>\(n \cdot x^{n-1}\)</dd><dt>Ableitung einer Konstanten, z. B. \((7)'\)?</dt><dd>\(0\)</dd><dt>\((5x^3)' = \;?\)</dt><dd>\(15x^2\)</dd><dt>Summenregel?</dt><dd>\((f \pm g)' = f' \pm g'\): gliedweise ableiten.</dd><dt>\(\left(\frac{1}{x}\right)' = \;?\)</dt><dd>\(-\frac{1}{x^2}\), denn \(\frac{1}{x} = x^{-1}\).</dd><dt>\((\sqrt{x})' = \;?\)</dt><dd>\(\frac{1}{2\sqrt{x}}\), denn \(\sqrt{x} = x^{1/2}\).</dd><dt>Tangentengleichung an der Stelle \(x_0\)?</dt><dd>\(y = f'(x_0)(x - x_0) + f(x_0)\)</dd><dt>\(f(x) = 3x^4 - 2x^2 + 5x - 7\). \(f'(x) = \;?\)</dt><dd>\(12x^3 - 4x + 5\)</dd><dt>Was beschreibt die zweite Ableitung?</dt><dd>Wie sich die Steigung ändert: \(f'' &gt; 0\) Linkskurve, \(f'' &lt; 0\) Rechtskurve.</dd><dt>Produktregel?</dt><dd>\((u v)' = u' v + u v'\)</dd><dt>Kettenregel in einem Satz?</dt><dd>Äußere Ableitung mal innere Ableitung.</dd><dt>\(f''(x)\) für \(f(x) = x^4\)?</dt><dd>\(12x^2\)</dd></dl></details>
+
+<p class="hinweis">Beispiel-Stoff für die Prepped-Demo (7. Klasse AHS). An deiner Schule siehst du hier den Stoff deiner Lehrkraft.</p>
+</div>
+<script>
+const KATEX = {delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]};
+function formeln(el){ if (window.renderMathInElement) renderMathInElement(el, KATEX); }
+function zahlLesen(t){
+  t = String(t).trim().replace(/\s/g,"").replace(/−/g,"-").replace(",",".");
+  if (!t) return NaN;
+  const b = t.match(/^(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)$/);
+  if (b) return Number(b[1]) / Number(b[2]);
+  return /^-?\d*\.?\d+$/.test(t) ? Number(t) : NaN;
+}
+function gleich(a, b){ return Math.abs(a - b) < 1e-6 + 1e-3 * Math.abs(b); }
+function komma(x){ return String(Math.round(x * 1000) / 1000).replace(".", ",").replace("-", "−"); }
+
+const KARTEN = [["Potenzregel: \\((x^n)' = \\;?\\)", "\\(n \\cdot x^{n-1}\\)"], ["Ableitung einer Konstanten, z. B. \\((7)'\\)?", "\\(0\\)"], ["\\((5x^3)' = \\;?\\)", "\\(15x^2\\)"], ["Summenregel?", "\\((f \\pm g)' = f' \\pm g'\\): gliedweise ableiten."], ["\\(\\left(\\frac{1}{x}\\right)' = \\;?\\)", "\\(-\\frac{1}{x^2}\\), denn \\(\\frac{1}{x} = x^{-1}\\)."], ["\\((\\sqrt{x})' = \\;?\\)", "\\(\\frac{1}{2\\sqrt{x}}\\), denn \\(\\sqrt{x} = x^{1/2}\\)."], ["Tangentengleichung an der Stelle \\(x_0\\)?", "\\(y = f'(x_0)(x - x_0) + f(x_0)\\)"], ["\\(f(x) = 3x^4 - 2x^2 + 5x - 7\\). \\(f'(x) = \\;?\\)", "\\(12x^3 - 4x + 5\\)"], ["Was beschreibt die zweite Ableitung?", "Wie sich die Steigung ändert: \\(f'' &gt; 0\\) Linkskurve, \\(f'' &lt; 0\\) Rechtskurve."], ["Produktregel?", "\\((u v)' = u' v + u v'\\)"], ["Kettenregel in einem Satz?", "Äußere Ableitung mal innere Ableitung."], ["\\(f''(x)\\) für \\(f(x) = x^4\\)?", "\\(12x^2\\)"]];
+const $ = (id) => document.getElementById(id);
+let stapel = KARTEN.map((_, i) => i), pos = 0, hinten = false, gewusst = 0, runden = 0;
+function zeigen(){
+  if (pos >= stapel.length){ $("lernen").hidden = true; $("fertig").hidden = false;
+    $("fertigText").textContent = "Alle " + KARTEN.length + " Karten gewusst" + (runden ? " (nach " + (runden + 1) + " Runden)." : " – gleich beim ersten Mal!"); return; }
+  const k = KARTEN[stapel[pos]];
+  $("karte").classList.toggle("hinten", hinten);
+  $("seite").textContent = hinten ? "Antwort" : "Frage";
+  $("inhalt").innerHTML = hinten ? k[1] : k[0];
+  $("tipp").hidden = hinten;
+  $("zaehler").textContent = Math.min(gewusst + 1, KARTEN.length) + " / " + KARTEN.length;
+  $("balken").style.width = (100 * gewusst / KARTEN.length) + "%";
+  formeln($("inhalt"));
+}
+$("karte").addEventListener("click", () => { hinten = !hinten; zeigen(); });
+$("gewusst").addEventListener("click", () => { gewusst++; pos++; hinten = false; zeigen(); });
+$("nochmal").addEventListener("click", () => { stapel.push(stapel[pos]); pos++; runden = 1; hinten = false; zeigen(); });
+$("mischen").addEventListener("click", () => { const rest = stapel.slice(pos); for (let i = rest.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; } stapel = stapel.slice(0, pos).concat(rest); hinten = false; zeigen(); });
+$("neustart").addEventListener("click", () => { stapel = KARTEN.map((_, i) => i); pos = 0; gewusst = 0; runden = 0; hinten = false; $("lernen").hidden = false; $("fertig").hidden = true; zeigen(); });
+zeigen();
+</script>
+</body>
+</html>

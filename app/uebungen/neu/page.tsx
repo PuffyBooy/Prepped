@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { faecherLesen } from "@/lib/inhalte";
+import { fachTypLesen } from "@/lib/fach-typ-speicher";
 import { budgetStand } from "@/lib/ki-bau";
 import { aufteilen, pruefungenLesen } from "@/lib/pruefungen";
 import { nutzerPflicht } from "@/lib/session";
@@ -29,6 +30,9 @@ export default async function NeuSeite({ searchParams }: Props) {
   const optionen = await inhaltOptionen(ich);
   const [faecher, pruefungen, budget, plus] = await Promise.all([faecherLesen(optionen), pruefungenLesen(optionen), budgetStand(ich), plusAnzeige(ich)]);
   const q = await searchParams;
+  const informatik = new Set(
+    (await Promise.all(faecher.map(async (f) => ((await fachTypLesen(f)).typ === "informatik" ? f.slug : null)))).filter((s): s is string => s !== null),
+  );
   const kommend = aufteilen(pruefungen).kommend.filter((p) => p.themen.length > 0 && faecher.some((f) => f.slug === p.fach));
   const gesperrt = ich.demo ? t.demo : !budget.aktiv ? meldung(budget.grund, sprache) : null;
 
@@ -57,7 +61,7 @@ export default async function NeuSeite({ searchParams }: Props) {
       ) : (
         <PlusSperre funktion="ki_uebungen" erlaubt={plus.frei.ki_uebungen} titel={plus.titel}>
         <NeuFormular
-          faecher={faecher.map((f) => ({ slug: f.slug, name: f.name, themen: f.themen.map((t) => ({ id: t.id, titel: t.titel })) }))}
+          faecher={faecher.map((f) => ({ slug: f.slug, name: f.name, informatik: informatik.has(f.slug), themen: f.themen.map((t) => ({ id: t.id, titel: t.titel })) }))}
           pruefungen={kommend.map((p) => ({ id: p.dbId, titel: p.titel, fach: p.fach, fachName: p.fachName, datum: p.datum, themen: p.themen.map((t) => t.id) }))}
           arten={SET_ARTEN.map((a) => ({ typ: a.typ, name: artName(a.typ, a.name, sprache) }))}
           schwierigkeiten={Object.entries(SCHWIERIGKEITEN).map(([wert, name]) => ({ wert, name: schwierigkeitName(wert, name, sprache) }))}
