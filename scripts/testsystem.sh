@@ -293,6 +293,8 @@ nachziehen() {
     scheitern "App startet nicht ($(tc logs --tail 5 app 2>&1 | tr '\n' ' ' | cut -c1-200))"; return 1
   fi
   docker image prune -f >/dev/null 2>&1 || true
+  # Build-Cache älter als 3 Tage weg (nur Bau-Zwischenstände, keine Volumes); Fehler stört nicht
+  docker builder prune -f --filter until=72h >/dev/null 2>&1 || true
   rm -f "$NACHZIEHEN_FEHLER"
   T_COMMIT=$neu
   version="$kurz (Zweig $T_ZWEIG)"
