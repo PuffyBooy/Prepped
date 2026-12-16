@@ -31,9 +31,22 @@ const ERLAUBT = new Set([
   "/passkey/verify-authentication",
   "/passkey/delete-passkey",
   "/passkey/update-passkey",
+  // Google/Apple (components/SozialKnoepfe.tsx, app/konto/SozialVerbinden.tsx): Anmelden/Verbinden startet hier und
+  // bekommt nur die Adresse des Anbieters zurück; ob der Anbieter erlaubt ist, prüft lib/auth.ts (hooks.before).
+  // Trennen nur mit Sitzung (prüft Better Auth). Apple schickt die Antwort per POST (form_post) zurück.
+  "/sign-in/social",
+  "/link-social",
+  "/unlink-account",
+  "/callback/apple",
 ]);
 /** GET: nur die „Aufgaben“ für das Gerät (Challenge) – geben nichts über Sitzungen heraus */
-const ERLAUBT_GET = new Set(["/passkey/generate-register-options", "/passkey/generate-authenticate-options"]);
+const ERLAUBT_GET = new Set([
+  "/passkey/generate-register-options",
+  "/passkey/generate-authenticate-options",
+  // Rückweg von Google/Apple nach dem Anmelden: Better Auth setzt den Sitzungs-Cookie und leitet weiter (302)
+  "/callback/google",
+  "/callback/apple",
+]);
 const ENTFERNEN = new Set(["token", "session", "user"]);
 
 const roh = toNextJsHandler(auth);
