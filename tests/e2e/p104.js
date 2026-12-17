@@ -107,7 +107,11 @@ function aufraeumen() {
     await lg.locator('#benutzername').waitFor({ timeout: 10000 });
     pruef((await lg.locator('#mit-google').count()) === 0, 'kein Google-Knopf beim Registrieren');
     const sozial = await lg.request.post(B + '/api/auth/sign-in/social', { data: { provider: 'google', callbackURL: '/' }, headers: { origin: B } });
-    pruef(sozial.status() >= 400, `auch über die API kein Google ohne Zugangsdaten (Status ${sozial.status()})`);
+    // 403 (lib/auth.ts ANBIETER_AUS), nicht 404: der Weg muss in app/api/auth/[...all]/route.ts freigegeben sein –
+    // ein 404 hieße, dass Google auch MIT Zugangsdaten nicht ginge (so war es bis 16.12.2026).
+    pruef(sozial.status() === 403, `auch über die API kein Google ohne Zugangsdaten, Weg aber erreichbar (Status ${sozial.status()}, erwartet 403)`);
+    const rueck = await lg.request.get(B + '/api/auth/callback/google?state=x&code=x', { maxRedirects: 0 });
+    pruef((await rueck.text()) !== 'Nicht gefunden', `Rückweg /api/auth/callback/google ist erreichbar (Status ${rueck.status()})`);
     fehler.push(...lg.__fehler);
     await lg.context().close();
 
