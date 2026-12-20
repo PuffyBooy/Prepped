@@ -289,7 +289,9 @@ async function FuerSchueler({
     ? t.unter.naechste(naechste.titel || artIn(naechste.art, sprache), naechste.fachName, abstand)
     : offen.length
       ? t.unter.blaetter(offen.length)
-      : t.unter.nichts;
+      : schritteOffen === 4 && selbstBauen
+        ? t.unter.willkommenBauen
+        : t.unter.nichts;
   const vorschlaege = [
     naechste ? t.vorschlag.pruefung(naechste.titel || artIn(naechste.art, sprache), naechste.fachName) : null,
     zuletzt[0] ? t.vorschlag.erklaer(zuletzt[0].thema.titel) : null,

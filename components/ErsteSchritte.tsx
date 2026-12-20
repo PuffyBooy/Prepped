@@ -131,7 +131,7 @@ export default function ErsteSchritte({
                 </span>
               </span>
               {/* nur der nächste Schritt erklärt sich, die anderen zeigen Titel und Knopf */}
-              {!f && j && <p>{st.text}</p>}
+              {!f && (j || (s.k === "foto" && fotoArt === "laeuft")) && <p>{st.text}</p>}
               {!f && (
                 <Link href={href} className={`knopf ${j ? "lime" : "geist"} klein`}>
                   {st.knopf}

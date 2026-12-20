@@ -92,7 +92,7 @@ function aufraeumen() {
       pruef(fotoZiel === '/mitschriften' ? fotoTitel.includes('Mitschrift') : ['/erste-seite', '/hochladen'].includes(fotoZiel) && fotoTitel.includes('Lernseite aus deinem Heft'), `Schritt „Lernseite aus deinem Heft“ → Lernseiten-Bau (${fotoZiel}; /mitschriften nur ohne Selbst bauen)`);
       const pruefungVorher = (await schritt(a, 'pruefung')) === 'ja';
       const unter = await text(a, '.heute-kopf .lead');
-      pruef(pruefungVorher || unter.includes('Keine Prüfung eingetragen'), `Untertitel: ${unter}`);
+      pruef(pruefungVorher || unter.includes('Keine Prüfung eingetragen') || unter.includes('Seite aus deinem Heft'), `Untertitel: ${unter}`);
       pruef((await es.locator('[data-test="es-stand"]').innerText()).includes(`${pruefungVorher ? 1 : 0} von 4`), 'Stand „x von 4 erledigt“');
 
       // 2 eigene Prüfung eintragen

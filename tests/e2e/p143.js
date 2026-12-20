@@ -119,7 +119,7 @@ async function bauen(p, ziel, extra = async () => {}) {
 
     console.log('2 Fach „nur für mich“ mit eigener Prüfung – ohne Freigabe-Klick');
     await a.goto(B + '/hochladen');
-    const kopf = (await a.locator('main').innerText()).replace(/\s+/g, ' ');
+    const kopf = (await a.locator('main').textContent()).replace(/\s+/g, ' ');
     pruef(kopf.includes('Lernseiten bauen') && kopf.includes('eigene Verantwortung') && kopf.includes('Keine Fotos von Personen'), 'Seite mit Hinweisen (keine Personen, eigene Verantwortung)');
     pruef((await a.locator('#h-fach').count()) === 0 && (await a.locator('#h-ziel').count()) === 1, 'nur „Wofür baust du?“ statt Fach/Stufe/Prüfung');
     const datum = heutePlus(14);

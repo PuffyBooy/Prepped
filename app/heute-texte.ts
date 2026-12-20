@@ -18,6 +18,8 @@ const de = {
     blaetter: (n: number) => `${n === 1 ? "Ein Aufgabenblatt ist" : `${n} Aufgabenblätter sind`} noch offen.`,
     /** auch für neue Konten: was zu tun ist, steht in „Erste Schritte“ direkt darunter */
     nichts: "Keine Prüfung eingetragen.",
+    /** neues Konto mit „Selbst bauen“: die erste Aufgabe ist die Lernseite aus dem Heft (PA-005) */
+    willkommenBauen: "Fang mit einer Seite aus deinem Heft an.",
   },
   vorschlag: {
     pruefung: (name: string, fach: string) => `Was kommt bei ${name} ${fach} dran?`,
@@ -169,6 +171,7 @@ export const HEUTE_TEXTE: Sprachdatei<typeof de> = {
       naechste: (name, fach, abstand) => `Next exam: ${name} in ${fach}. ${abstand.charAt(0).toUpperCase() + abstand.slice(1)}.`,
       blaetter: (n) => (n === 1 ? "One worksheet is still open." : `${n} worksheets are still open.`),
       nichts: "No exam added yet.",
+      willkommenBauen: "Start with a page from your exercise book.",
     },
     vorschlag: {
       pruefung: (name, fach) => `What's coming up in ${name} ${fach}?`,

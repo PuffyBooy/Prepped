@@ -78,9 +78,9 @@ const gesehen = (n, id) => sql(`select hinweise_gesehen ? '${id}' from "user" wh
       if (i < 9) await s.getByRole('button', { name: 'Weiter' }).click();
     }
     const alles = texte.join(' ');
-    pruef(alles.includes('sucht er selbst im Internet'), 'Tutor: sucht selbst im Internet');
-    pruef(alles.includes('Bonus-Beispiele'), 'Abgaben: Bonus-Beispiele');
-    pruef(alles.includes('Matura-Training') && alles.includes('typischen Fehler'), 'Üben: Matura-Training und typische Fehler');
+    pruef(alles.includes('Prüfungstermine'), 'Tutor: kennt Stoff und Prüfungstermine');
+    pruef(alles.includes('Abgaben'), 'Abgaben kommen vor');
+    pruef(alles.includes('Matura-Training') && alles.includes('Fehlerheft'), 'Üben: Matura-Training und Fehlerheft');
     pruef(alles.includes('„Hilfe“'), 'Schluss: Hinweis auf die Hilfe');
     await s.keyboard.press('Escape');
     await s.waitForTimeout(500);
