@@ -80,14 +80,21 @@ export default async function SelbstHochladenSeite({ searchParams }: { searchPar
         </p>
       </header>
 
-      <section className="panel stapel klein" id="hinweis-upload" style={{ gap: 6 }}>
-        <b>{t.bevor}</b>
-        <ul className="einfach-liste">
-          {t.regeln.map((regel) => (
-            <li key={regel}>{regel}</li>
-          ))}
-        </ul>
-      </section>
+      {/* Kurz sichtbar, der Rest aufklappbar: niemand liest einen Regel-Kasten, bevor er den Knopf sieht */}
+      <details className="klein" id="hinweis-upload">
+        <summary>
+          {t.kurzRegeln} <span className="leise">{t.mehrDazu}</span>
+        </summary>
+        <div className="stapel" style={{ gap: 6, marginTop: 8 }}>
+          <b>{t.bevor}</b>
+          <ul className="einfach-liste">
+            {t.regeln.map((regel) => (
+              <li key={regel}>{regel}</li>
+            ))}
+          </ul>
+          <p>{t.sichtbar}</p>
+        </div>
+      </details>
 
       {/* Nur die KI-Einwilligung fehlt: gleich hier zustimmen (dieselbe Einwilligung wie im Tutor), statt nur einer Meldung */}
       {gesperrt && gesperrt === einwilligung && !eltern ? (

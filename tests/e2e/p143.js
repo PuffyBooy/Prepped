@@ -81,6 +81,7 @@ async function bauen(p, ziel, extra = async () => {}) {
   await p.setInputFiles('#h-dateien', [HEFT]);
   await p.waitForSelector('text=1 Datei bereit', { timeout: 20000 });
   await extra();
+  await p.evaluate(() => document.querySelectorAll('details.bau-mehr').forEach((d) => (d.open = true))); // Optionen sind aufklappbar
   await p.check('#h-gleich');
   const vorher = letzterBau();
   await p.getByRole('button', { name: 'Lernseiten bauen' }).click();
@@ -123,6 +124,7 @@ async function bauen(p, ziel, extra = async () => {}) {
     pruef((await a.locator('#h-fach').count()) === 0 && (await a.locator('#h-ziel').count()) === 1, 'nur „Wofür baust du?“ statt Fach/Stufe/Prüfung');
     const datum = heutePlus(14);
     const bau1 = await bauen(a, 'f:mathematik', async () => {
+      await a.evaluate(() => document.querySelectorAll('details.bau-mehr').forEach((d) => (d.open = true))); // Optionen sind aufklappbar
       await a.fill('#h-wofuer', 'P143 Schularbeit');
       await a.check('#h-mit-pruefung');
       await a.selectOption('#h-p-art', 'Schularbeit');

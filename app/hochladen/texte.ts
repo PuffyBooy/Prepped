@@ -5,8 +5,12 @@ const de = {
   meta: "Lernseiten bauen",
   kicker: "Hochladen",
   titel: "Lernseiten bauen",
-  lead: "Lade Fotos vom Heft, Mitschriften, Arbeitsblätter oder PDFs hoch und wähl ein Fach oder eine deiner Lerngruppen. Die KI baut daraus gleich Lernseite, Lernkarten und – mit Plus – Übungen und Probetest. Ohne Freigabe: im Fach siehst nur du sie (und deine Lehrkräfte im Fach), in einer Lerngruppe alle Mitglieder.",
+  lead: "Foto, PDF oder Text rein. Die KI baut daraus eine Lernseite und Lernkarten.",
   bevor: "Bevor du hochlädst",
+  /** sichtbar statt des ganzen Regel-Kastens; der Rest steht unter „Mehr dazu“ */
+  kurzRegeln: "Die KI baut ohne Prüfung und kann Fehler machen.",
+  mehrDazu: "Mehr dazu",
+  sichtbar: "Wer sieht das? Im Fach nur du und deine Lehrkräfte im Fach, in einer Lerngruppe alle Mitglieder. Mit Plus baut die KI auch Übungen und einen Probetest.",
   regeln: [
     "Nur eigene Unterlagen oder Schulstoff aus dem Unterricht (Mitschriften, Heft, Arbeitsblätter, Buchseiten).",
     "Keine Fotos von Personen – auch nicht von dir selbst oder von Mitschülerinnen und Mitschülern.",
@@ -73,8 +77,11 @@ export const TEXTE: Sprachdatei<typeof de> = {
     meta: "Build study pages",
     kicker: "Upload",
     titel: "Build study pages",
-    lead: "Upload photos of your notebook, notes, worksheets or PDFs and pick a subject or one of your study groups. The AI turns them straight into a study page, flashcards and, with Plus, exercises and a practice test. No approval needed: in a subject only you can see them (and your teachers in that subject), in a study group all members can.",
+    lead: "Photo, PDF or text in. The AI turns it into a study page and flashcards.",
     bevor: "Before you upload",
+    kurzRegeln: "The AI builds without review and can make mistakes.",
+    mehrDazu: "More",
+    sichtbar: "Who can see it? In a subject only you and your teachers in that subject, in a study group all members. With Plus the AI also builds exercises and a practice test.",
     regeln: [
       "Only your own materials or school content from lessons (notes, notebook, worksheets, textbook pages).",
       "No photos of people, not even of yourself or your classmates.",
