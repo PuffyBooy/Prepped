@@ -25,7 +25,7 @@ async function neu(b, breite = 1280, extra = {}) {
 }
 
 const SEITEN = [
-  { de: '/fuer-eltern', en: '/en/for-parents', h1: /Für\s*Eltern/, h1en: /For\s*parents/i, muss: ['Tipps statt Lösungen', 'Keine Werbung'] },
+  { de: '/fuer-eltern', en: '/en/for-parents', h1: /Für\s*Eltern/, h1en: /For\s*parents/i, muss: ['Keine fertigen Hausübungen', 'Kein Verkauf von Daten'] },
   { de: '/ueber-uns', en: '/en/about', h1: /Über\s*uns/, h1en: /About\s*us/i, muss: ['Privatperson', 'Impressum'] },
   { de: '/fuer-firmen', en: '/en/partners', h1: /Zusammenarbeit\s*&\s*Sponsoring/, h1en: /Partnerships\s*&\s*sponsoring/i, muss: ['Keine Werbung in der App', 'hallo@prepped.at'] },
 ];
@@ -78,7 +78,9 @@ async function bisSichtbar(p, soll) {
 
     console.log('2 Für Eltern: Zustimmung unter 14 nur mit Schalter');
     stufe('fertig');
-    pruef((await bisSichtbar(p, true)) && /14 Tage/.test(await p.locator('#unter-14').innerText()), 'Schalter für alle: Abschnitt „Unter 14“ mit Link-Gültigkeit');
+    const sichtbar = await bisSichtbar(p, true);
+    await p.evaluate(() => document.querySelectorAll('#unter-14 details').forEach((d) => (d.open = true))); // Schritte sind aufklappbar
+    pruef(sichtbar && /14 Tage/.test(await p.locator('#unter-14').innerText()), 'Schalter für alle: Abschnitt „Unter 14“ mit Link-Gültigkeit (aufgeklappt)');
     pruef((await p.locator('.o-info-band a[href="/kontakt?thema=eltern"]').count()) === 1, 'Knopf „Nachricht schreiben“ → /kontakt?thema=eltern');
     stufe('aus');
     pruef(await bisSichtbar(p, false), 'Schalter aus: kein Abschnitt „Unter 14“');

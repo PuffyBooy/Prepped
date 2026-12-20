@@ -62,7 +62,7 @@ const pruef = (c, t) => { c ? ok++ : fail++; console.log(c ? '  ✓' : '  ✗', 
     console.log('4 Englisch');
     p = await seite();
     await p.goto(B + '/en');
-    pruef(await p.locator('#video video').count() === 1 && (await p.locator('#video h2').innerText()).includes('Your material'), '/en hat den Abschnitt');
+    pruef(await p.locator('#video video').count() === 1 && (await p.locator('#video h2').innerText()).includes('Prepped in 28 seconds'), '/en hat den Abschnitt');
     await p.context().close();
   } catch (e) {
     fail++; console.log('  ✗ Abbruch:', e.message);

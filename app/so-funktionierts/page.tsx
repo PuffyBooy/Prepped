@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Logo from "@/components/Logo";
 import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
+import StartVideo from "@/components/oeffentlich/StartVideo";
 import { MarkHaken, Ok, Pfeil, PlusAbz } from "@/components/oeffentlich/Symbole";
 import { oeffentlicheLage } from "@/lib/oeffentlich";
 import { link } from "@/lib/sprache";
@@ -15,22 +16,21 @@ export async function generateMetadata(): Promise<Metadata> {
   return oeffentlicheSeite({ titel: t.meta.titel, beschreibung: t.meta.beschreibung, pfad: "/so-funktionierts", sprache });
 }
 
-/** So funktioniert's (Etappe 6): fünf Schritte vom Heftfoto zur Schularbeit. Demo-Links nur, wenn die Demo an ist. */
+/**
+ * So funktioniert's (Etappe 6): fünf Schritte vom Heftfoto zur Schularbeit. Demo-Links nur, wenn die Demo an ist.
+ * Seit 20.12.2026 kurz: echtes Video statt Platzhalter, kein Fahrplan, pro Schritt ein Satz und „Mehr dazu“, keine FAQ.
+ */
 export default async function SoFunktioniertsSeite() {
   const { sp, demo } = await oeffentlicheLage();
   const sprache = await spracheAktuell();
   const t = TEXTE[sprache];
-  const { held, wege, faq, schluss } = t;
+  const { held, wege, schluss } = t;
   const { s1, s2, s3, s4, s5 } = t.schritte;
   return (
     <OeffentlicherRahmen seite="so-funktionierts" familie="f1" aktiv="so-funktionierts">
     <section className="o-held-seite" aria-labelledby="titel">
       <div className="o-innen">
         <div>
-          <a className="o-etikett" href="#schritte">
-            <span className="o-punkt" />
-            {held.etikett}
-          </a>
           <h1 id="titel">
             <span className="o-zeile">{held.zeile1}</span>
             <span className="o-zeile">
@@ -41,11 +41,7 @@ export default async function SoFunktioniertsSeite() {
               </span>
             </span>
           </h1>
-          <p className="o-unter">
-            {held.unter.vor}
-            <b>{held.unter.b}</b>
-            {held.unter.nach}
-          </p>
+          <p className="o-unter">{held.unter}</p>
           <div className="o-aktionen">
             <Link className="o-knopf" href="/registrieren">
               {held.starten}
@@ -58,100 +54,9 @@ export default async function SoFunktioniertsSeite() {
             )}
           </div>
         </div>
-        <div className="o-video">
-          <div className="o-video-rahmen" role="img" aria-label={held.video.label}>
-            <div className="o-video-leiste">
-              <i />
-              <i />
-              <i />
-              <span>{held.video.datei}</span>
-            </div>
-            <div className="o-video-szene" aria-hidden="true">
-              <div className="o-v-foto">
-                <u>{held.video.foto[0]}</u>
-                <br />
-                {held.video.foto[1]}
-                <br />
-                {held.video.foto[2]}
-                <br />
-                {held.video.foto[3]}
-              </div>
-              <svg className="o-v-pfeil" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M5 12h14M13 6l6 6-6 6" />
-              </svg>
-              <div className="o-v-seite">
-                <b>{held.video.seite}</b>
-                <i />
-                <i className="o-l" />
-                <i />
-                <i style={{ width: "80%" }} />
-              </div>
-            </div>
-            <span className="o-play" aria-hidden="true">
-              <svg viewBox="0 0 24 24">
-                <path d="M7 4.5v15l12.5-7.5z" fill="#111" />
-              </svg>
-            </span>
-            <div className="o-video-fuss" aria-hidden="true">
-              <span>0:00</span>
-              <span className="o-spur">
-                <i />
-              </span>
-              <span>1:30</span>
-            </div>
-          </div>
-          <span className="o-video-chip" aria-hidden="true">{held.video.chip}</span>
-          {demo && (
-          <p className="o-video-unter">
-            {held.video.unter.vor}
-            <Link href="/demo/rundgang">{held.video.unter.link}</Link>
-            {held.video.unter.nach}
-          </p>
-          )}
+        <div className="o-video o-video-echt">
+          <StartVideo label={held.video.label} abspielen={held.video.abspielen} />
         </div>
-      </div>
-      <div className="o-innen" style={{ display: "block" }}>
-        <ol className="o-fahrplan" aria-label={held.fahrplan.label}>
-          <li>
-            <a href="#s1">
-              <span className="o-kreis">1</span>
-              <b>{held.fahrplan.schritte[0].titel}</b>
-              <small>{held.fahrplan.schritte[0].text}</small>
-            </a>
-          </li>
-          <li>
-            <a href="#s2">
-              <span className="o-kreis">2</span>
-              <b>{held.fahrplan.schritte[1].titel}</b>
-              <small>{held.fahrplan.schritte[1].text}</small>
-            </a>
-          </li>
-          <li>
-            <a href="#s3">
-              <span className="o-kreis">3</span>
-              <b>{held.fahrplan.schritte[2].titel}</b>
-              <small>{held.fahrplan.schritte[2].text}</small>
-            </a>
-          </li>
-          <li>
-            <a href="#s4">
-              <span className="o-kreis">4</span>
-              <b>{held.fahrplan.schritte[3].titel}</b>
-              <small>{held.fahrplan.schritte[3].text}</small>
-            </a>
-          </li>
-          <li>
-            <a href="#s5">
-              <span className="o-kreis">
-                <svg viewBox="0 0 24 24">
-                  <path d="M4.5 12.5l4.8 4.8L19.5 6.8" />
-                </svg>
-              </span>
-              <b>{held.fahrplan.schritte[4].titel}</b>
-              <small>{held.fahrplan.schritte[4].text}</small>
-            </a>
-          </li>
-        </ol>
       </div>
     </section>
     <section className="o-abschnitt" id="schritte" aria-label={t.schritte.label}>
@@ -159,23 +64,19 @@ export default async function SoFunktioniertsSeite() {
         <article className="o-stufe" id="s1">
           <div className="o-stufe-text">
             <span className="o-nr" aria-hidden="true">01</span>
-            <span className="o-kicker">
-              <Ok />
-              {s1.kicker}
-            </span>
-            <h2>
-              {s1.titel.vor}
-              <span className="o-hl">{s1.titel.hl}</span>
-            </h2>
+            <h2>{s1.titel}</h2>
             <p className="o-lead">{s1.lead}</p>
-            <ul className="o-punkte">
-              {s1.punkte.map((p) => (
-                <li key={p}>
-                  <Ok />
-                  {p}
-                </li>
-              ))}
-            </ul>
+            <details className="o-mehr">
+              <summary>{t.mehr}</summary>
+              <ul className="o-punkte">
+                {s1.punkte.map((p) => (
+                  <li key={p}>
+                    <Ok />
+                    {p}
+                  </li>
+                ))}
+              </ul>
+            </details>
           </div>
           <div className="o-rahmen o-m-hoch" role="img" aria-label={s1.mock.label}>
             <div className="o-rahmen-kopf">
@@ -239,23 +140,19 @@ export default async function SoFunktioniertsSeite() {
         <article className="o-stufe" id="s2">
           <div className="o-stufe-text">
             <span className="o-nr" aria-hidden="true">02</span>
-            <span className="o-kicker">
-              <Ok />
-              {s2.kicker}
-            </span>
-            <h2>
-              {s2.titel.vor}
-              <span className="o-hl">{s2.titel.hl}</span>
-            </h2>
+            <h2>{s2.titel}</h2>
             <p className="o-lead">{s2.lead}</p>
-            <ul className="o-punkte">
-              {s2.punkte.map((p) => (
-                <li key={p}>
-                  <Ok />
-                  {p}
-                </li>
-              ))}
-            </ul>
+            <details className="o-mehr">
+              <summary>{t.mehr}</summary>
+              <ul className="o-punkte">
+                {s2.punkte.map((p) => (
+                  <li key={p}>
+                    <Ok />
+                    {p}
+                  </li>
+                ))}
+              </ul>
+            </details>
             <div className="o-zettel">
               <b>{s2.tipp}</b>
               <span>{s2.tippText}</span>
@@ -310,23 +207,19 @@ export default async function SoFunktioniertsSeite() {
         <article className="o-stufe" id="s3">
           <div className="o-stufe-text">
             <span className="o-nr" aria-hidden="true">03</span>
-            <span className="o-kicker">
-              <Ok />
-              {s3.kicker}
-            </span>
-            <h2>
-              {s3.titel.vor}
-              <span className="o-hl">{s3.titel.hl}</span>
-            </h2>
+            <h2>{s3.titel}</h2>
             <p className="o-lead">{s3.lead}</p>
-            <ul className="o-punkte">
-              {s3.punkte.map((p) => (
-                <li key={p}>
-                  <Ok />
-                  {p}
-                </li>
-              ))}
-            </ul>
+            <details className="o-mehr">
+              <summary>{t.mehr}</summary>
+              <ul className="o-punkte">
+                {s3.punkte.map((p) => (
+                  <li key={p}>
+                    <Ok />
+                    {p}
+                  </li>
+                ))}
+              </ul>
+            </details>
           </div>
           <div className="o-rahmen o-m-check" role="img" aria-label={s3.mock.label}>
             <div className="o-sa-kopf">
@@ -364,29 +257,27 @@ export default async function SoFunktioniertsSeite() {
         <article className="o-stufe" id="s4">
           <div className="o-stufe-text">
             <span className="o-nr" aria-hidden="true">04</span>
-            <span className="o-kicker">
-              <Ok />
-              {s4.kicker}
-            </span>
-            <h2>
-              {s4.titel.vor}
-              <span className="o-hl">{s4.titel.hl}</span>
-            </h2>
+            <h2>{s4.titel}</h2>
             <p className="o-lead">{s4.lead}</p>
-            <ul className="o-punkte">
-              {s4.punkte.map((p) => (
-                <li key={p}>
-                  <Ok />
-                  {p}
+            {sp && (
+              <ul className="o-punkte">
+                <li>
+                  <PlusAbz />
+                  <span>{s4.startphase}</span>
                 </li>
-              ))}
-              {sp && (
-              <li>
-                <PlusAbz />
-                <span>{s4.startphase}</span>
-              </li>
-              )}
-            </ul>
+              </ul>
+            )}
+            <details className="o-mehr">
+              <summary>{t.mehr}</summary>
+              <ul className="o-punkte">
+                {s4.punkte.map((p) => (
+                  <li key={p}>
+                    <Ok />
+                    {p}
+                  </li>
+                ))}
+              </ul>
+            </details>
           </div>
           <div className="o-rahmen o-m-probe" role="img" aria-label={s4.mock.label}>
             <div className="o-rahmen-kopf">
@@ -442,14 +333,7 @@ export default async function SoFunktioniertsSeite() {
         <article className="o-stufe" id="s5">
           <div className="o-stufe-text">
             <span className="o-nr" aria-hidden="true">05</span>
-            <span className="o-kicker">
-              <Ok />
-              {s5.kicker}
-            </span>
-            <h2>
-              {s5.titel.vor}
-              <span className="o-hl">{s5.titel.hl}</span>
-            </h2>
+            <h2>{s5.titel}</h2>
             <p className="o-lead">{s5.lead}</p>
           </div>
           <div className="o-rahmen o-m-sa" role="img" aria-label={s5.mock.label}>
@@ -479,14 +363,7 @@ export default async function SoFunktioniertsSeite() {
       <div className="o-innen">
         <div className="o-kopfzeile">
           <div>
-            <span className="o-kicker">
-              <Ok />
-              {wege.kicker}
-            </span>
-            <h2 id="t-wege">
-              {wege.titel.vor}
-              <span className="o-hl">{wege.titel.hl}</span>
-            </h2>
+            <h2 id="t-wege">{wege.titel}</h2>
           </div>
           <p className="o-lead">{wege.lead}</p>
         </div>
@@ -573,12 +450,7 @@ export default async function SoFunktioniertsSeite() {
       <div className="o-innen">
         <div className="o-demo o-farbig">
           <div>
-            <span className="o-kicker">
-              <Ok />
-              {t.demo.kicker}
-            </span>
             <h2 id="t-demo">{t.demo.titel}</h2>
-            <p>{t.demo.text}</p>
             <div className="o-aktionen">
               <Link className="o-knopf o-tinte" href="/demo">
                 {t.demo.oeffnen}
@@ -608,29 +480,6 @@ export default async function SoFunktioniertsSeite() {
       </div>
     </section>
     )}
-    <section className="o-abschnitt o-faq" id="faq" aria-labelledby="t-faq">
-      <div className="o-innen o-faq-raster">
-        <div>
-          <span className="o-kicker">
-            <Ok />
-            {faq.kicker}
-          </span>
-          <h2 id="t-faq">
-            {faq.titel.vor}
-            <span className="o-hl">{faq.titel.hl}</span>
-          </h2>
-          <p className="o-lead">{faq.lead}</p>
-        </div>
-        <div>
-          {faq.fragen.map((f, i) => (
-            <details key={f.frage} open={i === 0}>
-              <summary>{f.frage}</summary>
-              <p>{f.antwort}</p>
-            </details>
-          ))}
-        </div>
-      </div>
-    </section>
     <section className="o-nacht o-nacht-band o-schluss" aria-labelledby="t-schluss">
       <div className="o-innen">
         <h2 id="t-schluss">
@@ -640,7 +489,6 @@ export default async function SoFunktioniertsSeite() {
             <Logo hoehe={120} schlicht />
           </span>
         </h2>
-        <p className="o-lead">{schluss.lead}</p>
         <div className="o-aktionen">
           <Link className="o-knopf" href="/registrieren">
             {schluss.starten}

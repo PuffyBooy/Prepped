@@ -1,6 +1,6 @@
 /**
  * Sprachdatei (lib/sprache.ts) der Seite So funktioniert's (/so-funktionierts, Englisch /en/how-it-works).
- * Texte mit Hervorhebung sind in Stücke geteilt (vor / hl / b / nach), damit die Seite das Markup behält.
+ * Kurz gehalten (20.12.2026): pro Schritt Überschrift und ein Satz, Details unter „Mehr dazu“ (aufklappbar).
  */
 import type { Sprachdatei } from "@/lib/sprache";
 
@@ -8,46 +8,28 @@ const de = {
   meta: {
     titel: "So funktioniert's: vom Heftfoto zur Schularbeit · Prepped",
     beschreibung:
-      "In fünf Schritten zur Schularbeit: Stoff hochladen, die KI baut Lernseite, Lernkarten und Übungen, du hakst die Checkliste ab, machst einen Probetest und gehst vorbereitet in die Schularbeit. Allein oder mit deiner Klasse.",
+      "Vom Heftfoto zur Schularbeit: Stoff hochladen, Lernseite und Lernkarten lernen, Checkliste abhaken, mit Plus einen Probetest schreiben. Allein oder mit deiner Klasse.",
   },
   held: {
-    etikett: "5 Schritte, einmal eingerichtet",
     zeile1: "Vom Heftfoto",
     zeile2: "zur ",
     mark: "Schularbeit.",
-    unter: {
-      vor: "Du lädst deinen Stoff hoch. Prepped macht daraus alles, was du zum Lernen brauchst. Du ",
-      b: "hakst ab",
-      nach: ", testest dich und gehst entspannt in die Schularbeit.",
-    },
+    unter: "Du lädst deinen Stoff hoch, Prepped macht Lernseite und Lernkarten daraus.",
     starten: "Kostenlos starten ",
     demo: "Demo ohne Anmeldung",
     video: {
-      label: "Platzhalter für ein kurzes Erklärvideo: aus einem Heftfoto wird eine Lernseite.",
-      datei: "so-gehts.mp4",
-      foto: ["Quadr. Gleichungen", "x² + px + q = 0", "Diskriminante D", "D > 0: zwei Lösungen"],
-      seite: "Quadratische Gleichungen",
-      chip: "Video kommt bald",
-      unter: { vor: "Bis dahin: der ", link: "interaktive Rundgang", nach: ", ohne Anmeldung." },
-    },
-    fahrplan: {
-      label: "Die fünf Schritte",
-      schritte: [
-        { titel: "Hochladen", text: "Foto, PDF, Word" },
-        { titel: "KI baut", text: "Seite, Karten, Übungen" },
-        { titel: "Abhaken", text: "Checkliste" },
-        { titel: "Probetest", text: "mit Note" },
-        { titel: "Schularbeit", text: "bereit" },
-      ],
+      label: "Video: So funktioniert Prepped, 28 Sekunden, ohne Ton",
+      abspielen: "Video abspielen",
     },
   },
+  mehr: "Mehr dazu",
   schritte: {
     label: "Die Schritte im Detail",
     s1: {
-      kicker: "Schritt 1 · Hochladen",
-      titel: { vor: "Foto vom Stoff. ", hl: "Fertig." },
-      lead: "Fotografier dein Heft, das Arbeitsblatt oder die Tafel. Oder lad PDF, Word oder GoodNotes hoch. Mehrere Dateien zu einem Thema werden ein Lernstapel.",
+      titel: "Stoff hochladen",
+      lead: "Foto vom Heft, Arbeitsblatt oder der Tafel. Oder PDF, Word und GoodNotes.",
       punkte: [
+        "Mehrere Dateien zu einem Thema werden ein Lernstapel",
         "Handschrift geht auch, solange man sie lesen kann",
         "Direkt vom Handy, ohne App-Store",
         "Gratis: 3 Lernstapel pro Monat, mit Plus mehr",
@@ -66,12 +48,11 @@ const de = {
       },
     },
     s2: {
-      kicker: "Schritt 2 · Die KI baut",
-      titel: { vor: "Lernseite, Karten, ", hl: "Übungen." },
-      lead: "Aus deinem Stoff entstehen eine kurze Lernseite mit sauberen Formeln und Lernkarten zum Umdrehen. Mit Plus baut die KI beim Hochladen auch gleich Übungen und Probetests.",
+      titel: "Lernseite und Lernkarten",
+      lead: "Prepped baut daraus eine kurze Lernseite und Lernkarten. Mit Plus auch Übungen und Probetests.",
       punkte: [
         "Aus deinem Stoff, nicht aus einem fremden Lehrbuch",
-        "Übungen mit jedes Mal neuen Zahlen und Lösungsweg",
+        "Übungen (mit Plus) mit jedes Mal neuen Zahlen und Lösungsweg",
         "Passt was nicht? Mit Plus baust du ein Thema mit eigenem Hinweis neu",
       ],
       tipp: "TIPP",
@@ -92,10 +73,9 @@ const de = {
       },
     },
     s3: {
-      kicker: "Schritt 3 · Abhaken",
-      titel: { vor: "Deine Checkliste vor der ", hl: "Schularbeit." },
-      lead: "Trag den Termin ein. Prepped zeigt dir, was drankommt. Du arbeitest Punkt für Punkt ab und siehst am Balken, wie weit du bist.",
-      punkte: ["Erledigtes hakst du ab, der Rest bleibt sichtbar", "In Gruppen gibt es dazu einen gemeinsamen Prüfungskalender"],
+      titel: "Checkliste abhaken",
+      lead: "Trag den Termin ein und wähl den Stoff dazu. Daraus wird deine Checkliste.",
+      punkte: ["Am Balken siehst du, wie weit du bist", "Erledigtes hakst du ab, der Rest bleibt sichtbar", "In Gruppen gibt es dazu einen gemeinsamen Prüfungskalender"],
       mock: {
         label: "Beispiel: Checkliste für die Mathe-Schularbeit am Freitag, 4 von 6 Punkten erledigt.",
         tag: "FR",
@@ -114,10 +94,9 @@ const de = {
       },
     },
     s4: {
-      kicker: "Schritt 4 · Probetest",
-      titel: { vor: "Probetest. Wie die ", hl: "echte." },
-      lead: "Ein Test im Stil deiner Schularbeit, mit Punkten und Note von 1 bis 5. Danach siehst du, wo es noch hakt, und übst genau das nach.",
-      punkte: ["Mit Lösungen zu jeder Aufgabe", "Für die Matura gibt es eigenes Matura-Training"],
+      titel: "Probetest",
+      lead: "Mit Plus: ein Test im Stil deiner Schularbeit, mit einer ungefähren Note von 1 bis 5.",
+      punkte: ["Danach siehst du, wo es noch hakt", "Mit Lösungen zu jeder Aufgabe", "Für die Matura gibt es eigenes Matura-Training"],
       startphase: "In der Startphase für alle gratis",
       mock: {
         label: "Beispiel: Probetest Mathe mit 38 von 48 Punkten, Note 2.",
@@ -130,32 +109,27 @@ const de = {
       },
     },
     s5: {
-      kicker: "Schritt 5 · Schularbeit",
-      titel: { vor: "Alles abgehakt. ", hl: "Los geht's." },
-      lead: "Am Tag der Schularbeit weißt du, was du kannst. Kein Panik-Lernen um Mitternacht. Danach legst du den nächsten Termin an und das Spiel geht von vorn los.",
+      titel: "Alles abgehakt.",
+      lead: "Danach legst du den nächsten Termin an.",
       mock: {
-        label: "Beispiel: Checkliste zu 100 Prozent erledigt, bereit für die Schularbeit.",
+        label: "Beispiel: Checkliste zu 100 Prozent erledigt.",
         wann: "Freitag, 14. März · 8:00",
-        titel: { vor: "Du bist ", em: "bereit." },
+        titel: { vor: "Du bist ", em: "prepped." },
         liste: ["Lösungsformel", "Diskriminante", "Satz von Vieta", "Faktorisieren", "Textaufgaben", "Probetest: 2"],
         glueck: "Viel Glück!",
       },
     },
   },
   wege: {
-    kicker: "Zwei Wege",
-    titel: { vor: "Allein oder mit deiner ", hl: "Klasse." },
-    lead: "Prepped funktioniert für dich allein. Mit Freund:innen, Klasse und Lehrkraft wird's noch besser.",
+    titel: "Allein oder mit deiner Klasse.",
+    lead: "Prepped funktioniert auch allein. Mit Klasse und Lehrkraft kommt geteilter Stoff dazu.",
     allein: {
       fuer: "Für Schüler:innen",
       titel: "Du lernst allein",
       schritte: [
-        { b: "Stoff hochladen", nach: ", egal ob Foto oder Datei." },
-        { b: "Checkliste", nach: " für den nächsten Test anlegen." },
-        { b: "Tutor fragen", nach: ", wenn du hängst. Er gibt Tipps statt Lösungen." },
-        { b: "Probetest", nach: " machen und schauen, wo du stehst." },
+        { b: "Tutor fragen", nach: ", wenn du hängst. Er gibt dir zuerst einen Tipp, nicht gleich die Lösung." },
       ],
-      frage: "Kannst du's mir wie einer 10-Jährigen erklären?",
+      frage: "Kannst du's mir einfacher erklären?",
       tipp: "TIPP",
       antwort: "Klar. Stell dir die Diskriminante wie einen Wegweiser vor …",
     },
@@ -163,8 +137,8 @@ const de = {
       fuer: "Mit Klasse und Lehrkraft",
       titel: "Ihr lernt gemeinsam",
       schritte: [
-        { b: "Gruppe gründen", nach: " und per Einladungslink teilen." },
-        { b: "Stoff teilen", nach: ": einer lädt hoch, alle lernen damit." },
+        { b: "Gruppe gründen", nach: " und per Link einladen." },
+        { b: "Stoff teilen", nach: ": eine Person lädt hoch, alle lernen damit." },
         { b: "Lehrkraft gibt Stoff frei", nach: ", wenn eure Schule auf Prepped ist." },
         { b: "Challenge starten", nach: ". Die Rangliste sehen nur die, die mitmachen." },
       ],
@@ -177,40 +151,14 @@ const de = {
     },
   },
   demo: {
-    kicker: "Demo",
-    titel: "Erst schauen? Klick dich durch.",
-    text: "Probier Prepped mit Beispielstoff aus. Ganz ohne Anmeldung. Oder lass dich im geführten Rundgang durchführen.",
+    titel: "Probier Prepped mit Beispielstoff aus, ohne Anmeldung.",
     oeffnen: "Demo öffnen ",
     rundgang: "Geführter Rundgang",
     faecher: ["Mathe", "Englisch", "Bio"],
     beispiel: "Beispiel: Quadratische Gleichungen",
     weiter: "Weiter →",
   },
-  faq: {
-    kicker: "Fragen zum Ablauf",
-    titel: { vor: "Noch was ", hl: "unklar?" },
-    lead: "Mehr Antworten findest du in den FAQ.",
-    fragen: [
-      {
-        frage: "Welche Dateien kann ich hochladen?",
-        antwort: "Fotos vom Heft, vom Arbeitsblatt oder von der Tafel. Außerdem PDF, Word und GoodNotes. Mehrere Dateien zu einem Thema werden ein Lernstapel.",
-      },
-      {
-        frage: "Brauche ich eine App?",
-        antwort: "Nein. Prepped läuft im Browser auf Handy, Tablet und Laptop. Wenn du willst, installierst du es wie eine App auf deinem Startbildschirm.",
-      },
-      {
-        frage: "Muss meine Schule bei Prepped sein?",
-        antwort: "Nein. Du kannst sofort allein loslegen. Ist deine Schule dabei, können Lehrkräfte zusätzlich Stoff freigeben.",
-      },
-      {
-        frage: "Macht die KI meine Hausübung?",
-        antwort: "Nein. Der Tutor hilft dir mit Tipps, damit du selbst draufkommst. Das bringt dir bei der Schularbeit viel mehr.",
-      },
-    ],
-  },
   schluss: {
-    lead: "Erstes Foto hochladen dauert eine Minute. Die nächste Schularbeit kommt bestimmt.",
     starten: "Kostenlos starten ",
     funktionen: "Alle Funktionen",
   },
@@ -222,46 +170,28 @@ export const TEXTE: Sprachdatei<typeof de> = {
     meta: {
       titel: "How it works: from a photo of your notes to the class test · Prepped",
       beschreibung:
-        "Five steps to your class test (Schularbeit): upload your material, the AI builds a study page, flashcards and exercises, you tick off your checklist, take a practice test and walk into the class test prepared. On your own or with your class.",
+        "From a photo of your notes to the class test (Schularbeit): upload your material, learn with a study page and flashcards, tick off your checklist, take a practice test with Plus. On your own or with your class.",
     },
     held: {
-      etikett: "5 steps, set up once",
       zeile1: "From your notes",
       zeile2: "to the ",
       mark: "class test.",
-      unter: {
-        vor: "You upload your material. Prepped turns it into everything you need to learn. You ",
-        b: "tick things off",
-        nach: ", test yourself and walk into your class test (Schularbeit) feeling relaxed.",
-      },
+      unter: "You upload your material, Prepped turns it into a study page and flashcards.",
       starten: "Start for free ",
       demo: "Demo without signing up",
       video: {
-        label: "Placeholder for a short explainer video: a photo of your notes becomes a study page.",
-        datei: "how-it-works.mp4",
-        foto: ["Quadr. equations", "x² + px + q = 0", "Discriminant D", "D > 0: two solutions"],
-        seite: "Quadratic equations",
-        chip: "Video coming soon",
-        unter: { vor: "Until then: the ", link: "interactive tour", nach: ", no sign-up needed." },
-      },
-      fahrplan: {
-        label: "The five steps",
-        schritte: [
-          { titel: "Upload", text: "Photo, PDF, Word" },
-          { titel: "AI builds", text: "Page, cards, exercises" },
-          { titel: "Tick off", text: "Checklist" },
-          { titel: "Practice test", text: "with a grade" },
-          { titel: "Class test", text: "ready" },
-        ],
+        label: "Video: how Prepped works, 28 seconds, no sound (in German)",
+        abspielen: "Play video",
       },
     },
+    mehr: "More",
     schritte: {
       label: "The steps in detail",
       s1: {
-        kicker: "Step 1 · Upload",
-        titel: { vor: "Snap your material. ", hl: "Done." },
-        lead: "Take a photo of your exercise book, the worksheet or the board. Or upload a PDF, Word or GoodNotes file. Several files on one topic become one study stack.",
+        titel: "Upload your material",
+        lead: "A photo of your exercise book, a worksheet or the board. Or PDF, Word and GoodNotes.",
         punkte: [
+          "Several files on one topic become one study stack",
           "Handwriting works too, as long as it is readable",
           "Straight from your phone, no app store needed",
           "Free: 3 study stacks per month, more with Plus",
@@ -280,12 +210,11 @@ export const TEXTE: Sprachdatei<typeof de> = {
         },
       },
       s2: {
-        kicker: "Step 2 · The AI builds",
-        titel: { vor: "Study page, cards, ", hl: "exercises." },
-        lead: "Your material becomes a short study page with neat formulas and flashcards to flip through. With Plus, the AI also builds exercises and practice tests straight away when you upload.",
+        titel: "Study page and flashcards",
+        lead: "Prepped builds a short study page and flashcards. With Plus also exercises and practice tests.",
         punkte: [
           "From your material, not from someone else's textbook",
-          "Exercises with new numbers every time and a worked solution",
+          "Exercises (with Plus) with new numbers every time and a worked solution",
           "Something not right? With Plus you can rebuild a topic with your own instructions",
         ],
         tipp: "TIP",
@@ -306,10 +235,9 @@ export const TEXTE: Sprachdatei<typeof de> = {
         },
       },
       s3: {
-        kicker: "Step 3 · Tick off",
-        titel: { vor: "Your checklist before the ", hl: "class test." },
-        lead: "Add the date. Prepped shows you what's on the test. You work through it point by point and the bar shows you how far you've got.",
-        punkte: ["Tick off what you've done, the rest stays visible", "In groups, you also get a shared test calendar"],
+        titel: "Tick off your checklist",
+        lead: "Add the date and choose the material for it. That becomes your checklist.",
+        punkte: ["The bar shows you how far you've got", "Tick off what you've done, the rest stays visible", "In groups, you also get a shared test calendar"],
         mock: {
           label: "Example: checklist for the maths class test on Friday, 4 of 6 points done.",
           tag: "FRI",
@@ -328,10 +256,10 @@ export const TEXTE: Sprachdatei<typeof de> = {
         },
       },
       s4: {
-        kicker: "Step 4 · Practice test",
-        titel: { vor: "Practice test. Just like the ", hl: "real one." },
-        lead: "A test in the style of your class test, with points and a grade from 1 to 5, where 1 is best. Afterwards you see where you're still stuck and practise exactly that.",
+        titel: "Practice test",
+        lead: "With Plus: a test in the style of your class test, with an approximate grade from 1 to 5, where 1 is best.",
         punkte: [
+          "Afterwards you see where you're still stuck",
           "With solutions to every task",
           "For the Matura (the Austrian school-leaving exam) there is separate Matura training",
         ],
@@ -347,32 +275,27 @@ export const TEXTE: Sprachdatei<typeof de> = {
         },
       },
       s5: {
-        kicker: "Step 5 · Class test",
-        titel: { vor: "All ticked off. ", hl: "Let's go." },
-        lead: "On the day of the class test, you know what you can do. No panic cramming at midnight. Afterwards you add the next date and it all starts again.",
+        titel: "All ticked off.",
+        lead: "Afterwards you add the next date.",
         mock: {
-          label: "Example: checklist 100 percent done, ready for the class test.",
+          label: "Example: checklist 100 percent done.",
           wann: "Friday, 14 March · 8:00",
-          titel: { vor: "You're ", em: "ready." },
+          titel: { vor: "You're ", em: "prepped." },
           liste: ["Quadratic formula", "Discriminant", "Vieta's formulas", "Factorising", "Word problems", "Practice test: 2"],
           glueck: "Good luck!",
         },
       },
     },
     wege: {
-      kicker: "Two ways",
-      titel: { vor: "On your own or with your ", hl: "class." },
-      lead: "Prepped works for you on your own. With friends, your class and your teacher, it gets even better.",
+      titel: "On your own or with your class.",
+      lead: "Prepped works on your own too. With your class and teacher, you also get shared material.",
       allein: {
         fuer: "For students",
         titel: "You learn on your own",
         schritte: [
-          { b: "Upload your material", nach: ", whether it's a photo or a file." },
-          { b: "Create a checklist", nach: " for your next test." },
-          { b: "Ask the tutor", nach: " when you're stuck. It gives hints instead of answers." },
-          { b: "Take a practice test", nach: " and see where you stand." },
+          { b: "Ask the tutor", nach: " when you're stuck. It gives you a hint first, not the answer straight away." },
         ],
-        frage: "Can you explain it to me like I'm 10?",
+        frage: "Can you explain it more simply?",
         tipp: "TIP",
         antwort: "Sure. Think of the discriminant as a signpost …",
       },
@@ -380,7 +303,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
         fuer: "With your class and teacher",
         titel: "You learn together",
         schritte: [
-          { b: "Start a group", nach: " and share the invite link." },
+          { b: "Start a group", nach: " and invite people with a link." },
           { b: "Share material", nach: ": one person uploads, everyone learns with it." },
           { b: "Your teacher shares material", nach: " if your school is on Prepped." },
           { b: "Start a challenge", nach: ". Only the people taking part see the leaderboard." },
@@ -394,40 +317,14 @@ export const TEXTE: Sprachdatei<typeof de> = {
       },
     },
     demo: {
-      kicker: "Demo",
-      titel: "Want to look first? Click through.",
-      text: "Try Prepped with sample material. No sign-up at all. Or let the guided tour walk you through it.",
+      titel: "Try Prepped with sample material, no sign-up needed.",
       oeffnen: "Open the demo ",
       rundgang: "Guided tour",
       faecher: ["Maths", "English", "Biology"],
       beispiel: "Example: quadratic equations",
       weiter: "Next →",
     },
-    faq: {
-      kicker: "Questions about how it works",
-      titel: { vor: "Anything ", hl: "unclear?" },
-      lead: "You'll find more answers in the FAQ.",
-      fragen: [
-        {
-          frage: "Which files can I upload?",
-          antwort: "Photos of your exercise book, a worksheet or the board. Also PDF, Word and GoodNotes. Several files on one topic become one study stack.",
-        },
-        {
-          frage: "Do I need an app?",
-          antwort: "No. Prepped runs in the browser on your phone, tablet and laptop. If you like, you can install it on your home screen like an app.",
-        },
-        {
-          frage: "Does my school have to be on Prepped?",
-          antwort: "No. You can get started on your own right away. If your school is on Prepped, teachers can also share material.",
-        },
-        {
-          frage: "Will the AI do my homework?",
-          antwort: "No. The tutor helps you with hints so you figure it out yourself. That helps you much more in the class test.",
-        },
-      ],
-    },
     schluss: {
-      lead: "Uploading your first photo takes one minute. The next class test is definitely coming.",
       starten: "Start for free ",
       funktionen: "All features",
     },

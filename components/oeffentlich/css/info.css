@@ -40,3 +40,6 @@
   .oe .o-info-zwei{grid-template-columns:minmax(0,1fr);gap:20px}
   .oe .o-info-band{margin-top:56px;padding:40px 0}
 }
+/* /fuer-eltern: Schritte der Zustimmung aufklappbar (seit 20.12.2026) */
+.oe-fuer-eltern .o-eltern-mehr{margin-top:18px}
+.oe-fuer-eltern .o-eltern-mehr summary{cursor:pointer;display:inline-block;font-weight:650;margin-bottom:14px;text-decoration:underline;text-decoration-color:var(--lime-tief);text-decoration-thickness:2px;text-underline-offset:3px}

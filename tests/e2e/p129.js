@@ -1,10 +1,11 @@
 // Wow-Momente auf der öffentlichen Startseite (app/Landing.tsx, components/oeffentlich/ProbierGleich.tsx, css/wow-start.css):
 // 1 „Probier's gleich“ im Startbild: falsch → Tipp (keine Lösung), Kästchen wackelt; richtig → Satz + „Nächste“, Kästchen hüpft;
-//   alle 3 Aufgaben (auch per Tastatur), am Ende „Kostenlos starten“ → /registrieren. Textmarker + eine Randnotiz.
+//   alle 3 Aufgaben (auch per Tastatur), am Ende „Kostenlos starten“ → /registrieren. Ein Textmarker (Tutor), keine Randnotiz
+//   mehr (seit 20.12.2026 ohne Abschnitt „So funktioniert's“ und ohne Funktionen-Lead).
 // 2 Handy 390: kein waagrechtes Scrollen, Kärtchen da, Randnotiz ausgeblendet
 // 3 Cookie bewegung=ruhig: alles geht, aber ohne Animation (data-bewegung="ruhig")
 // 4 Schalter wow_momente aus (SQL): kein Kärtchen, keine Markierungen (auch /funktionen), keine Randnotiz – danach wieder zurück
-// Dazu /funktionen: 2 Textmarker (Lernen, Tutor)
+// Dazu /funktionen: 1 Textmarker (Tutor)
 // Mit SHOTS=1 Bilder nach /mnt/project-files/wow-bau/startseite/ (E2E_BASIS z. B. http://localhost:3201)
 const DB = process.env.TEST_DATABASE_URL || 'postgres://sl:sl@localhost:5432/sl';
 const { chromium } = require('playwright');
@@ -110,19 +111,11 @@ async function bild(p, name, opt = {}) { if (process.env.SHOTS) { await p.waitFo
     pruef(await g.evaluate(() => document.activeElement?.getAttribute('href') === '/registrieren'), 'Fokus auf dem Link');
     await bild(g, 'start-ende.png', { clip: { x: 0, y: 380, width: 760, height: 440 } });
 
-    console.log('1b Textmarker und Randnotiz');
-    pruef((await g.locator('main mark.wow-marker').count()) === 4, '4 Textmarker (So funktioniert\'s, Funktionen ×2, Tutor)');
-    await g.locator('#so-gehts .o-lead').scrollIntoViewIfNeeded();
-    pruef(await warte(async () => (await g.locator('#so-gehts mark.wow-marker.an').count()) === 1), '„macht ihn lernbar“ angestrichen, sobald es im Bild ist');
-    const notiz = g.locator('#so-gehts .o-schritt').nth(2).locator('.wow-randnotiz');
-    pruef((await g.locator('.wow-randnotiz').count()) === 1 && (await text(notiz)) === 'der beste Teil', 'genau eine Randnotiz: „der beste Teil“ bei Schritt 3');
-    pruef(await warte(async () => notiz.evaluate((e) => e.classList.contains('an'))), 'Randnotiz erscheint');
-    await g.waitForTimeout(900);
-    await bild(g, 'start-schritte-randnotiz.png');
-    await g.locator('#funktionen .o-lead').scrollIntoViewIfNeeded();
-    pruef(await warte(async () => (await g.locator('#funktionen mark.wow-marker.an').count()) === 2), 'Funktionen: 2 Stellen angestrichen');
+    console.log('1b Textmarker');
+    pruef((await g.locator('main mark.wow-marker').count()) === 1, '1 Textmarker (Tutor)');
+    pruef((await g.locator('.wow-randnotiz').count()) === 0, 'keine Randnotiz');
     await g.locator('#tutor .o-lead').first().scrollIntoViewIfNeeded();
-    pruef(await warte(async () => (await g.locator('#tutor mark.wow-marker.an').count()) === 1), 'Tutor: „den Tipp, der dir fehlt“');
+    pruef(await warte(async () => (await g.locator('#tutor mark.wow-marker.an').count()) === 1), 'Tutor: „zuerst einen Tipp“');
     await g.waitForTimeout(900);
     await bild(g, 'start-tutor-marker.png');
     fehler.push(...g.__fehler);
@@ -133,18 +126,18 @@ async function bild(p, name, opt = {}) { if (process.env.SHOTS) { await p.waitFo
       await bild(d, 'start-desktop-dunkel.png');
       await antwort(d, 'x² + 3x + 9').click();
       await bild(d, 'start-falsch-dunkel.png', { clip: { x: 0, y: 380, width: 760, height: 420 } });
-      await d.locator('#so-gehts').scrollIntoViewIfNeeded(); await d.waitForTimeout(1200);
-      await bild(d, 'start-schritte-dunkel.png');
+      await d.locator('#funktionen').scrollIntoViewIfNeeded(); await d.waitForTimeout(1200);
+      await bild(d, 'start-funktionen-dunkel.png');
       await d.locator('#tutor .o-lead').first().scrollIntoViewIfNeeded(); await d.waitForTimeout(1200);
       await bild(d, 'start-tutor-dunkel.png');
       fehler.push(...d.__fehler);
     }
 
-    console.log('1c /funktionen: 2 Textmarker');
+    console.log('1c /funktionen: 1 Textmarker');
     await g.goto(B + '/funktionen');
-    pruef((await g.locator('main mark.wow-marker').count()) === 2 && (await g.locator('#lernen mark.wow-marker').innerText()) === 'wirklich lernen kannst', '„wirklich lernen kannst“ und „selbst draufkommst“');
-    await g.locator('#lernen .o-lead').first().scrollIntoViewIfNeeded();
-    pruef(await warte(async () => (await g.locator('#lernen mark.wow-marker.an').count()) === 1), 'angestrichen');
+    pruef((await g.locator('main mark.wow-marker').count()) === 1 && (await g.locator('#tutor mark.wow-marker').innerText()) === 'zuerst einen Tipp', '„zuerst einen Tipp“');
+    await g.locator('#tutor .o-lead').first().scrollIntoViewIfNeeded();
+    pruef(await warte(async () => (await g.locator('#tutor mark.wow-marker.an').count()) === 1), 'angestrichen');
     await g.waitForTimeout(900);
     await bild(g, 'funktionen-marker.png');
 
@@ -157,15 +150,15 @@ async function bild(p, name, opt = {}) { if (process.env.SHOTS) { await p.waitFo
         pruef(await karte(h).isVisible(), 'Kärtchen da');
         const kb = await karte(h).boundingBox();
         pruef(kb.x >= 0 && kb.x + kb.width <= 390, 'Kärtchen passt in die Breite');
-        pruef(!(await h.locator('.wow-randnotiz').isVisible()), 'Randnotiz am Handy ausgeblendet (würde sonst überdecken)');
+        pruef((await h.locator('.wow-randnotiz').count()) === 0, 'keine Randnotiz');
         await antwort(h, 'x² + 9').tap();
         pruef((await meldung(h)).includes('2ab'), 'Antippen geht: Tipp');
       }
       await karte(h).scrollIntoViewIfNeeded();
       await bild(h, `start-handy-${schema === 'light' ? 'hell' : 'dunkel'}.png`);
       if (schema === 'light') {
-        await h.locator('#so-gehts').scrollIntoViewIfNeeded(); await h.waitForTimeout(1000);
-        await bild(h, 'start-handy-schritte.png');
+        await h.locator('#funktionen').scrollIntoViewIfNeeded(); await h.waitForTimeout(1000);
+        await bild(h, 'start-handy-funktionen.png');
       }
       fehler.push(...h.__fehler);
     }
@@ -183,9 +176,9 @@ async function bild(p, name, opt = {}) { if (process.env.SHOTS) { await p.waitFo
     await antwort(r, 'x² + 6x + 9').click();
     pruef((await meldung(r)).startsWith('Richtig.') && (await animation()) === 'none', 'richtig: Satz, aber kein Hüpfen');
     pruef(await karte(r).getByRole('button', { name: 'Nächste' }).isVisible(), '„Nächste“ da');
-    await r.locator('#funktionen .o-lead').scrollIntoViewIfNeeded();
-    pruef(await warte(async () => (await r.locator('#funktionen mark.wow-marker.an').count()) === 2), 'Textmarker sofort da');
-    pruef((await r.locator('#funktionen mark.wow-marker').first().evaluate((e) => getComputedStyle(e).transitionDuration)) === '0s', 'ohne Strich-Animation');
+    await r.locator('#tutor .o-lead').first().scrollIntoViewIfNeeded();
+    pruef(await warte(async () => (await r.locator('#tutor mark.wow-marker.an').count()) === 1), 'Textmarker sofort da');
+    pruef((await r.locator('#tutor mark.wow-marker').first().evaluate((e) => getComputedStyle(e).transitionDuration)) === '0s', 'ohne Strich-Animation');
     fehler.push(...r.__fehler);
 
     console.log('4 Schalter wow_momente aus');
@@ -197,7 +190,7 @@ async function bild(p, name, opt = {}) { if (process.env.SHOTS) { await p.waitFo
     pruef((await a.locator('[data-test=probier-gleich]').count()) === 0, 'kein Aufgaben-Kärtchen');
     pruef((await a.locator('mark').count()) === 0, 'keine Markierungen');
     pruef((await a.locator('.wow-randnotiz').count()) === 0, 'keine Randnotiz');
-    pruef((await text(a.locator('#funktionen .o-lead'))) === 'Aus deinem eigenen Stoff, nicht aus irgendeinem Lehrbuch. Darum passt es genau zu deiner Schularbeit.', 'Text unverändert');
+    pruef((await text(a.locator('#tutor .o-lead'))) === 'Der Tutor kennt deinen Stoff. Er gibt dir zuerst einen Tipp, nicht gleich die Lösung.', 'Text unverändert');
     pruef((await a.locator('h1').innerText()).replace(/\s+/g, ' ').includes('Schularbeit am Freitag? Passt.') && (await a.locator('.o-buehne').isVisible()), 'Startbild wie vorher');
     await bild(a, 'start-schalter-aus.png');
     await a.goto(B + '/funktionen');

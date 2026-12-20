@@ -318,38 +318,14 @@
 /* ===== so-funktionierts ===== */
 
 .oe-so-funktionierts .o-video{position:relative;transform:rotate(1.4deg)}
-.oe-so-funktionierts .o-video-rahmen{background:#111;border:2px solid #111;border-radius:26px;box-shadow:8px 9px 0 var(--lime-tief);overflow:hidden;aspect-ratio:16/10.5;position:relative;color:#f2f2ec}
+.oe-so-funktionierts .o-video-rahmen{background:#111;border:2px solid #111;border-radius:26px;box-shadow:8px 9px 0 var(--lime-tief);overflow:hidden;aspect-ratio:16/9;position:relative;color:#f2f2ec}
+/* „Mehr dazu“ unter jedem Schritt (seit 20.12.2026: Details aufklappbar statt sichtbar) */
+.oe-so-funktionierts .o-mehr{margin-top:14px}
+.oe-so-funktionierts .o-mehr summary{cursor:pointer;display:inline-block;font-weight:650;text-decoration:underline;text-decoration-color:var(--lime-tief);text-decoration-thickness:2px;text-underline-offset:3px}
+.oe-so-funktionierts .o-mehr .o-punkte{margin-top:12px}
 :root[data-theme="dark"] .oe-so-funktionierts .o-video-rahmen{border-color:#3a3b34}
 @media (prefers-color-scheme: dark){
 :root:not([data-theme="light"]) .oe-so-funktionierts .o-video-rahmen{border-color:#3a3b34}}
-.oe-so-funktionierts .o-video-leiste{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:7px;padding:14px 16px;font:600 12px/1 var(--mono);color:#a8a89d}
-.oe-so-funktionierts .o-video-leiste i{width:10px;height:10px;border-radius:50%;background:#3a3b34}
-.oe-so-funktionierts .o-video-leiste span{margin-left:auto}
-.oe-so-funktionierts .o-video-szene{position:absolute;inset:48px 22px 64px;display:grid;grid-template-columns:1fr 128px 1.15fr;gap:0;align-items:center}
-.oe-so-funktionierts .o-v-foto{aspect-ratio:3/4;border-radius:10px;background:#fbfbf6;transform:rotate(-6deg);padding:12px;background-image:linear-gradient(#e7e7df 1px,transparent 1px),linear-gradient(90deg,#e7e7df 1px,transparent 1px);background-size:14px 14px;font:italic 500 12.5px/1.5 var(--serif);color:#2b3a8c;overflow:hidden}
-.oe-so-funktionierts .o-v-pfeil{visibility:hidden}
-.oe-so-funktionierts .o-v-seite{background:#1a1b17;border:1px solid #3a3b34;border-radius:14px;padding:14px;display:grid;gap:9px}
-.oe-so-funktionierts .o-v-seite b{font:800 16px/1.1 var(--display);letter-spacing:-.02em}
-.oe-so-funktionierts .o-v-seite i{display:block;height:8px;border-radius:4px;background:#2c2d27}
-.oe-so-funktionierts .o-v-seite i.o-l{background:var(--lime);width:60%}
-.oe-so-funktionierts .o-video-rahmen::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 46%,rgba(14,15,12,.55),rgba(14,15,12,.15) 60%);z-index:1}
-.oe-so-funktionierts .o-play{position:absolute;left:50%;top:46%;width:92px;height:92px;margin:-46px 0 0 -46px;border-radius:50%;background:var(--lime);border:2px solid #111;display:grid;place-items:center;box-shadow:0 0 0 10px rgba(198,244,50,.18),4px 5px 0 #000;z-index:2}
-.oe-so-funktionierts .o-play svg{width:34px;height:34px;margin-left:5px}
-.oe-so-funktionierts .o-video-fuss{z-index:2;position:absolute;left:0;right:0;bottom:0;padding:14px 16px;display:flex;align-items:center;gap:12px;font:600 12.5px/1 var(--mono);color:#a8a89d;background:linear-gradient(transparent,rgba(0,0,0,.6))}
-.oe-so-funktionierts .o-video-fuss .o-spur{flex:1;height:5px;border-radius:3px;background:#3a3b34;overflow:hidden}
-.oe-so-funktionierts .o-video-fuss .o-spur i{display:block;width:0;height:100%;background:var(--lime)}
-.oe-so-funktionierts .o-video-chip{position:absolute;left:-18px;bottom:-22px;background:var(--peach);color:#111;border:2px solid #111;border-radius:14px;padding:10px 14px;font:800 14.5px/1.2 var(--display);transform:rotate(-5deg);box-shadow:4px 4px 0 var(--schatten);z-index:3}
-.oe-so-funktionierts .o-video-unter{margin-top:38px;font-size:14.5px;color:var(--muted);text-align:right}
-.oe-so-funktionierts .o-video-unter a{font-weight:650;color:var(--tinte);text-decoration-color:var(--lime-tief);text-decoration-thickness:2px}
-.oe-so-funktionierts .o-fahrplan{list-style:none;margin:72px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);position:relative}
-.oe-so-funktionierts .o-fahrplan::before{content:"";position:absolute;left:10%;right:10%;top:27px;border-top:2.5px dashed var(--linie2)}
-.oe-so-funktionierts .o-fahrplan li{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;position:relative}
-.oe-so-funktionierts .o-fahrplan a{text-decoration:none;display:contents}
-.oe-so-funktionierts .o-fahrplan .o-kreis{width:56px;height:56px;border-radius:50%;background:var(--karte);border:2px solid var(--rand);display:grid;place-items:center;font:850 22px/1 var(--display);box-shadow:3px 3px 0 var(--schatten)}
-.oe-so-funktionierts .o-fahrplan li:last-child .o-kreis{background:var(--lime);border-color:#111;color:#111}
-.oe-so-funktionierts .o-fahrplan li:last-child .o-kreis svg{width:26px;height:26px;fill:none;stroke:#111;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
-.oe-so-funktionierts .o-fahrplan b{font:750 16px/1.2 var(--display)}
-.oe-so-funktionierts .o-fahrplan small{font:600 12px var(--mono);color:var(--muted)}
 .oe-so-funktionierts .o-stufen{display:grid;gap:130px;margin-top:20px}
 .oe-so-funktionierts .o-stufe{display:grid;grid-template-columns:1fr 1.05fr;gap:72px;align-items:center}
 .oe-so-funktionierts .o-stufe:nth-child(even) .o-stufe-text{order:2}
@@ -475,25 +451,7 @@
   .oe-so-funktionierts .o-pfade,.oe-so-funktionierts .o-demo{grid-template-columns:minmax(0,1fr)}
   .oe-so-funktionierts .o-video{max-width:640px;margin:20px auto 0;width:100%}
 }
-@media (max-width:860px){
-  .oe-so-funktionierts .o-fahrplan{grid-template-columns:repeat(5,minmax(0,1fr))}
-  .oe-so-funktionierts .o-fahrplan b{font-size:13px}
-  .oe-so-funktionierts .o-fahrplan small{display:none}
-}
 @media (max-width:560px){
-  .oe-so-funktionierts .o-video-szene{inset:44px 14px 52px;grid-template-columns:1fr 86px 1.15fr}
-  .oe-so-funktionierts .o-v-foto{font-size:9.5px;padding:8px}
-  .oe-so-funktionierts .o-v-pfeil{width:26px;height:26px}
-  .oe-so-funktionierts .o-v-seite{padding:10px;gap:6px}
-  .oe-so-funktionierts .o-v-seite b{font-size:12.5px}
-  .oe-so-funktionierts .o-play{width:70px;height:70px;margin:-35px 0 0 -35px}
-  .oe-so-funktionierts .o-play svg{width:26px;height:26px}
-  .oe-so-funktionierts .o-video-chip{left:auto;right:-4px;top:-18px;bottom:auto;font-size:13px}
-  .oe-so-funktionierts .o-video-unter{text-align:left;margin-top:22px}
-  .oe-so-funktionierts .o-fahrplan{margin-top:52px}
-  .oe-so-funktionierts .o-fahrplan::before{top:21px}
-  .oe-so-funktionierts .o-fahrplan .o-kreis{width:44px;height:44px;font-size:18px}
-  .oe-so-funktionierts .o-fahrplan b{font-size:11.5px;letter-spacing:-.01em}
   .oe-so-funktionierts .o-stufen{gap:90px}
   .oe-so-funktionierts .o-stufe-text .o-nr{font-size:84px;margin-bottom:14px}
   .oe-so-funktionierts .o-m-baut{height:auto;display:grid;gap:16px}
