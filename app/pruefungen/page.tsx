@@ -45,7 +45,6 @@ export default async function PruefungenSeite() {
           <h1>
             <span className="mark">{t.titel}</span>
           </h1>
-          <p className="lead">{t.lead}</p>
         </div>
         {eintragen && (
           <Link href="/pruefungen/eintragen" className="knopf lime" data-test="pruefung-eintragen">

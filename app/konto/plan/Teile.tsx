@@ -18,11 +18,16 @@ export function FunktionsFilter({ titel, satz, zahlen, children }: { titel: stri
   ];
   return (
     <section className="ms-funktionen" aria-labelledby="ms-funktionen-titel">
-      <div className="ms-kopf2">
-        <div>
-          <h2 id="ms-funktionen-titel">{titel}</h2>
-          <p>{satz}</p>
-        </div>
+      {/* zugeklappt: nur Titel und ein Satz; Reiter und Kacheln nach „Anzeigen“ */}
+      <details className="ms-auf">
+        <summary className="ms-kopf2">
+          <div>
+            <h2 id="ms-funktionen-titel">{titel}</h2>
+            <p>
+              {satz} <span className="ms-zeigen">{t.zeigen}</span>
+            </p>
+          </div>
+        </summary>
         <div className="ms-reiter" role="tablist" aria-label={t.label}>
           {reiter.map(([f, text]) => (
             <button key={f} type="button" role="tab" aria-selected={filter === f} aria-controls="ms-kacheln" className={filter === f ? "an" : ""} onClick={() => setFilter(f)} data-filter={f}>
@@ -30,10 +35,10 @@ export function FunktionsFilter({ titel, satz, zahlen, children }: { titel: stri
             </button>
           ))}
         </div>
-      </div>
-      <div className="ms-kacheln" id="ms-kacheln" role="tabpanel" data-filter={filter}>
-        {children}
-      </div>
+        <div className="ms-kacheln" id="ms-kacheln" role="tabpanel" data-filter={filter}>
+          {children}
+        </div>
+      </details>
     </section>
   );
 }

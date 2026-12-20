@@ -135,45 +135,48 @@ export default function NeuFormular({
         ))}
       </fieldset>
 
-      <fieldset className="themen-auswahl">
-        <legend>{t.arten}</legend>
-        {arten.map((a) => (
-          <label key={a.typ} className="haken">
-            <input type="checkbox" name="arten" value={a.typ} checked={gewaehlt.includes(a.typ)} onChange={(e) => {
-                if (e.target.checked) abhakMoment(e.currentTarget.closest("label"));
-                setGewaehlt((x) => (e.target.checked ? [...x, a.typ] : x.filter((y) => y !== a.typ)));
-              }}
-            />
-            <span>{a.name}</span>
-          </label>
-        ))}
-      </fieldset>
+      <details className="bau-mehr">
+        <summary className="klein">{t.mehrOptionen}</summary>
+        <fieldset className="themen-auswahl">
+          <legend>{t.arten}</legend>
+          {arten.map((a) => (
+            <label key={a.typ} className="haken">
+              <input type="checkbox" name="arten" value={a.typ} checked={gewaehlt.includes(a.typ)} onChange={(e) => {
+                  if (e.target.checked) abhakMoment(e.currentTarget.closest("label"));
+                  setGewaehlt((x) => (e.target.checked ? [...x, a.typ] : x.filter((y) => y !== a.typ)));
+                }}
+              />
+              <span>{a.name}</span>
+            </label>
+          ))}
+        </fieldset>
 
-      <div className="formular-raster">
-        <div className="feld">
-          <label htmlFor="u-schwer">
-            {t.schwierigkeit}
-            <Info>{t.schwierigkeitInfo}</Info>
-          </label>
-          <Auswahl className="eingabe" id="u-schwer" value={schwierigkeit} onChange={(e) => setSchwierigkeit(e.target.value)}>
-            {schwierigkeiten.map((s) => (
-              <option key={s.wert} value={s.wert}>
-                {s.name}
-              </option>
-            ))}
-          </Auswahl>
+        <div className="formular-raster">
+          <div className="feld">
+            <label htmlFor="u-schwer">
+              {t.schwierigkeit}
+              <Info>{t.schwierigkeitInfo}</Info>
+            </label>
+            <Auswahl className="eingabe" id="u-schwer" value={schwierigkeit} onChange={(e) => setSchwierigkeit(e.target.value)}>
+              {schwierigkeiten.map((s) => (
+                <option key={s.wert} value={s.wert}>
+                  {s.name}
+                </option>
+              ))}
+            </Auswahl>
+          </div>
+          <div className="feld">
+            <label htmlFor="u-anzahl">{t.anzahl}</label>
+            <Auswahl className="eingabe" id="u-anzahl" value={anzahl} onChange={(e) => setAnzahl(Number(e.target.value))}>
+              {anzahlen.map((n) => (
+                <option key={n} value={n}>
+                  {t.etwa(n)}
+                </option>
+              ))}
+            </Auswahl>
+          </div>
         </div>
-        <div className="feld">
-          <label htmlFor="u-anzahl">{t.anzahl}</label>
-          <Auswahl className="eingabe" id="u-anzahl" value={anzahl} onChange={(e) => setAnzahl(Number(e.target.value))}>
-            {anzahlen.map((n) => (
-              <option key={n} value={n}>
-                {t.etwa(n)}
-              </option>
-            ))}
-          </Auswahl>
-        </div>
-      </div>
+      </details>
 
       {meldung && (
         <p className="meldung fehler klein" role="status">

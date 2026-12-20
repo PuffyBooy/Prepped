@@ -53,9 +53,9 @@ const de = {
     darstellung: "Hell oder dunkel · Tour · Hilfe",
     daten: (ki: boolean) => `${ki ? "KI-Tutor erlaubt" : "KI-Tutor noch nicht erlaubt"} · Daten laden · löschen`,
     check: "Konto-Check",
-    checkFertig: "Alles erledigt. Dein Konto ist gut geschützt.",
-    checkEiner: "Ein kleiner Schritt fehlt noch.",
-    checkMehr: (n: number) => `${n} kleine Schritte fehlen noch.`,
+    checkFertig: "Alles erledigt.",
+    checkEiner: "1 Punkt offen",
+    checkMehr: (n: number) => `${n} Punkte offen`,
     erledigt: " (erledigt)",
     offen: " (offen)",
     los: "Los",
@@ -79,10 +79,10 @@ const de = {
   /* ---------- Profil ---------- */
   profil: {
     benutzerUndNummer: "Benutzername und Nummer",
-    benutzerText: "Zum Anmelden. Punkt, Unterstrich und Bindestrich zählen gleich – niemand kann sich mit einem fast gleichen Namen als du ausgeben.",
-    nummerText: "Deine feste Nummer. Lehrkräfte finden dich damit beim Hinzufügen.",
+    benutzerText: "Zum Anmelden.",
+    nummerText: "Lehrkräfte finden dich damit.",
     deineId: "Deine ID: ",
-    idText: "Damit findet dich der Support, ohne dass du Name oder Mail nennen musst.",
+    idText: "Für den Support.",
     werSiehtWas: "Wer sieht was?",
     angabe: "Angabe",
     sichtbarFuer: "Sichtbar für",
@@ -119,7 +119,7 @@ const de = {
   },
   bild: {
     titel: "Profilbild",
-    text: "Deine Initialen auf einer Farbe. Fotos gibt es bewusst nicht, das ist sicherer.",
+    text: "Keine Fotos, das ist sicherer.",
     farbe: "Farbe des Profilbilds",
   },
 
@@ -461,9 +461,9 @@ export const TEXTE: Sprachdatei<typeof de> = {
       darstellung: "Light or dark · Language · Tour · Help",
       daten: (ki) => `${ki ? "AI tutor allowed" : "AI tutor not allowed yet"} · Download data · Delete`,
       check: "Account check",
-      checkFertig: "All done. Your account is well protected.",
-      checkEiner: "One small step is still missing.",
-      checkMehr: (n) => `${n} small steps are still missing.`,
+      checkFertig: "All done.",
+      checkEiner: "1 item open",
+      checkMehr: (n) => `${n} items open`,
       erledigt: " (done)",
       offen: " (open)",
       los: "Go",
@@ -485,10 +485,10 @@ export const TEXTE: Sprachdatei<typeof de> = {
 
     profil: {
       benutzerUndNummer: "Username and number",
-      benutzerText: "For logging in. Full stops, underscores and hyphens count as the same, so nobody can pretend to be you with an almost identical name.",
-      nummerText: "Your permanent number. Teachers use it to find you when adding you.",
+      benutzerText: "For logging in.",
+      nummerText: "Teachers use it to find you.",
       deineId: "Your ID: ",
-      idText: "Support can find you with this without you having to give your name or email.",
+      idText: "For support.",
       werSiehtWas: "Who sees what?",
       angabe: "Detail",
       sichtbarFuer: "Visible to",
@@ -527,7 +527,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
     },
     bild: {
       titel: "Profile picture",
-      text: "Your initials on a colour. There are no photos on purpose, it's safer.",
+      text: "No photos, it's safer.",
       farbe: "Colour of your profile picture",
     },
 

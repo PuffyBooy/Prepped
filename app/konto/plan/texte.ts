@@ -47,7 +47,8 @@ const de = {
   baldTitel: "Die Pakete kommen bald.",
   baldText: "Preis folgt. Sobald er feststeht, schaltest du sie genau hier frei.",
   baldKnopf: "Bald verfügbar",
-  filter: { label: "Funktionen filtern", alle: "Alle", aktiv: "Aktiv", zu: "Noch nicht freigeschaltet" },
+  mehrDazu: "Mehr dazu",
+  filter: { label: "Funktionen filtern", alle: "Alle", aktiv: "Aktiv", zu: "Noch nicht freigeschaltet", zeigen: "Anzeigen" },
   gruppen: { Tutor: "Tutor", Üben: "Üben", "Hören & Hochladen": "Hören & Hochladen" } as Record<string, string>,
   proTag: "/Tag",
   vorschau: {
@@ -241,7 +242,8 @@ export const TEXTE: Sprachdatei<typeof de> = {
     baldTitel: "The plans are coming soon.",
     baldText: "Price to follow. As soon as it's set, you can unlock them right here.",
     baldKnopf: "Coming soon",
-    filter: { label: "Filter features", alle: "All", aktiv: "Active", zu: "Not unlocked yet" },
+    mehrDazu: "More",
+    filter: { label: "Filter features", alle: "All", aktiv: "Active", zu: "Not unlocked yet", zeigen: "Show" },
     gruppen: { Tutor: "Tutor", Üben: "Practice", "Hören & Hochladen": "Listen & upload" },
     proTag: "/day",
     vorschau: {

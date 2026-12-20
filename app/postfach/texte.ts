@@ -5,7 +5,6 @@ import type { Sprachdatei } from "@/lib/sprache";
 const de = {
   meta: "Postfach",
   titel: "Postfach",
-  lead: "Mitteilungen, Antworten und Fristen an einem Ort.",
   leadLehrkraft: "Fragen, Wünsche und Einreichungen aus deinen Kursen.",
   filter: "Filter",
   alles: "Alles",
@@ -13,7 +12,7 @@ const de = {
   heute: "Heute",
   dieseWoche: "Diese Woche",
   aelter: "Älter",
-  leer: "Nichts Neues. Alles erledigt.",
+  leer: "Nichts Neues.",
   zuHeute: "Zu Heute",
   neu: "neu",
   bis: (datum: string) => `bis ${datum}`,
@@ -26,7 +25,6 @@ export const TEXTE: Sprachdatei<typeof de> = {
   en: {
     meta: "Inbox",
     titel: "Inbox",
-    lead: "Announcements, replies and deadlines in one place.",
     leadLehrkraft: "Questions, requests and submissions from your courses.",
     filter: "Filter",
     alles: "All",
@@ -34,7 +32,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
     heute: "Today",
     dieseWoche: "This week",
     aelter: "Older",
-    leer: "Nothing new. You're all caught up.",
+    leer: "Nothing new.",
     zuHeute: "Go to Today",
     neu: "new",
     bis: (datum) => `due ${datum}`,

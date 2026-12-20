@@ -256,3 +256,10 @@
   .ms-dialog { padding: 18px 16px 16px; }
   .ms-dialog-kopf h2 { font-size: 21px; }
 }
+
+/* Weniger Text: „Alle Plus-Funktionen“ und das Grundpaket sind zugeklappt (<details class="ms-auf">) */
+.ms-auf > summary { cursor: pointer; list-style: none; }
+.ms-auf > summary::-webkit-details-marker { display: none; }
+.ms-zeigen { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; font: inherit; white-space: nowrap; }
+.ms-auf[open] .ms-zeigen { display: none; }
+.ms-auf > .ms-reiter { margin: 0 0 14px; }

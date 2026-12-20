@@ -42,7 +42,6 @@ export default async function GruppenSeite() {
     <main className="seite">
       <header className="stapel" style={{ gap: 6 }}>
         <h1>{l.titel}</h1>
-        <p className="lead">{l.lead}</p>
       </header>
 
       <SeitenHinweis id="gruppen">{l.hinweis}</SeitenHinweis>
@@ -137,8 +136,10 @@ export default async function GruppenSeite() {
       )}
 
       {leer ? (
-        <section className="stapel" id="was-ist-was" aria-labelledby="was-ist-was-titel">
-          <h2 id="was-ist-was-titel">{l.wasIstWas}</h2>
+        <details className="stapel" id="was-ist-was">
+          <summary>
+            <h2 id="was-ist-was-titel" style={{ display: "inline" }}>{l.wasIstWas}</h2>
+          </summary>
           <ul className="begriff-raster">
             {BEGRIFFE.map((b) => (
               <li key={b.titel} className="panel begriff">
@@ -152,7 +153,7 @@ export default async function GruppenSeite() {
               </li>
             ))}
           </ul>
-        </section>
+        </details>
       ) : (
         <div className="formular-raster">
           <NeueGruppe />

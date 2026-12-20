@@ -154,7 +154,7 @@ export default async function MitgliedschaftSeite({ searchParams }: { searchPara
           <div className="ms-status">
             <EtikettZeichen e={{ art: "zu", text: t.nichtDabei }} />
           </div>
-          <Liste punkte={t.duoListe} />
+          <MehrListe punkte={t.duoListe} t={t} />
           <BaldKnopf t={t} />
         </article>
 
@@ -173,7 +173,7 @@ export default async function MitgliedschaftSeite({ searchParams }: { searchPara
           <div className="ms-status">
             <EtikettZeichen e={{ art: "zu", text: t.nichtDabei }} />
           </div>
-          <Liste punkte={t.passListe} />
+          <MehrListe punkte={t.passListe} t={t} />
           <BaldKnopf t={t} />
         </article>
       </div>
@@ -255,25 +255,29 @@ export default async function MitgliedschaftSeite({ searchParams }: { searchPara
       )}
 
       {/* ---------- Grundpaket ---------- */}
-      <h2 className="ms-zwischen">{t.grundpaket}</h2>
-      <div className="ms-grund">
-        {m.grund.map((g) => (
-          <div key={g.name}>
-            <span className="ms-kz">
-              <Ikon name={g.ikon} groesse={18} />
-            </span>
-            <span className="ms-grund-text">
-              <b>{g.name}</b>
-              {g.nutzung && (
-                <small className="mono" data-verbrauch={g.verbrauch}>
-                  {g.nutzung}
-                </small>
-              )}
-            </span>
-            <EtikettZeichen e={{ art: "inklusive", text: t.inklusive }} />
-          </div>
-        ))}
-      </div>
+      <details className="ms-auf">
+        <summary className="ms-zwischen">
+          {t.grundpaket} <span className="ms-zeigen">{t.filter.zeigen}</span>
+        </summary>
+        <div className="ms-grund">
+          {m.grund.map((g) => (
+            <div key={g.name}>
+              <span className="ms-kz">
+                <Ikon name={g.ikon} groesse={18} />
+              </span>
+              <span className="ms-grund-text">
+                <b>{g.name}</b>
+                {g.nutzung && (
+                  <small className="mono" data-verbrauch={g.verbrauch}>
+                    {g.nutzung}
+                  </small>
+                )}
+              </span>
+              <EtikettZeichen e={{ art: "inklusive", text: t.inklusive }} />
+            </div>
+          ))}
+        </div>
+      </details>
 
       {m.zustand === "gratis" && (
         <div className="ms-hinweis">
@@ -329,6 +333,18 @@ function BaldKnopf({ t }: { t: T }) {
       <Ikon name="sanduhr" groesse={16} />
       {t.baldKnopf}
     </button>
+  );
+}
+
+/** Pakete, die noch nicht zu haben sind: die Liste zugeklappt („Mehr dazu“) */
+function MehrListe({ punkte, t }: { punkte: string[]; t: T }) {
+  return (
+    <details className="ms-auf">
+      <summary className="leise klein">
+        <span className="ms-zeigen">{t.mehrDazu}</span>
+      </summary>
+      <Liste punkte={punkte} />
+    </details>
   );
 }
 
