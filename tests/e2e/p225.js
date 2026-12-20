@@ -77,7 +77,7 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
     let a = await g.goto(B + '/hochladen');
     pruef(a.status() === 200, `/hochladen in der Demo: Status ${a.status()} (kein 404)`);
     const seite = g.locator('[data-test="demo-hochladen"]');
-    pruef((await seite.isVisible()) && (await text(g)).includes('In der Demo ist Hochladen aus.') && (await text(g)).includes('Heft fotografierst'), 'Erklärtext sichtbar');
+    pruef((await seite.isVisible()) && (await text(g)).includes('In der Demo ist Hochladen aus.') && (await text(g)).includes('Seite aus dem Heft'), 'Erklärtext sichtbar');
     pruef((await g.locator('[data-test="demo-hochladen-starten"]').isVisible()), 'Knopf „Kostenlos starten“');
     a = await g.goto(B + '/hochladen/meins');
     pruef(a.status() === 200 && (await seite.isVisible()), `/hochladen/meins in der Demo: Status ${a.status()}, Erklärung`);
