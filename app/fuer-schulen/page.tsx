@@ -23,7 +23,8 @@ const ZEILEN = [
 ];
 
 /**
- * Für Schulen (Etappe 6): Schul-Plan, Werkzeuge für Lehrkräfte und das Anfrage-Formular (früher auf der Startseite).
+ * Für Schulen (Etappe 6): Ablauf für Lehrkräfte, Werkzeuge, Schuleinstellungen, Schul-Plan und das Anfrage-Formular.
+ * Kurz gehalten (20.12.): je Abschnitt Überschrift und höchstens ein Satz; weitere Funktionen zum Aufklappen.
  * Zweisprachig (lib/sprache.ts): Texte aus ./texte.ts, Englisch unter /en/for-schools.
  */
 export default async function FuerSchulenSeite() {
@@ -43,10 +44,6 @@ export default async function FuerSchulenSeite() {
             <span>/</span>
             <span>{t.pfad.seite}</span>
           </nav>
-          <span className="o-etikett">
-            <span className="o-punkt" />
-            {t.held.etikett}
-          </span>
           <h1 id="titel">
             <span className="o-zeile">{t.held.zeile1}</span>
             <span className="o-zeile">{t.held.zeile2}</span>
@@ -141,62 +138,19 @@ export default async function FuerSchulenSeite() {
         </div>
       </div>
     </section>
-    <section className="o-abschnitt o-eng" id="fuer-wen" aria-labelledby="t-wen">
-      <div className="o-innen">
-        <div className="o-kopfzeile">
-          <div>
-            <span className="o-kicker">
-              <Ok />
-              {t.fuerWen.kicker}
-            </span>
-            <h2 id="t-wen">
-              {t.fuerWen.titel}
-              <span className="o-hl">{t.fuerWen.titelHl}</span>
-            </h2>
-          </div>
-          <p className="o-lead">{t.fuerWen.lead}</p>
-        </div>
-        <ul className="o-rollen">
-          {t.fuerWen.rollen.map((r, i) => (
-            <li key={i} className={i === 1 ? "o-rolle-k o-farbig" : "o-rolle-k"}>
-              <span className="o-r-nr">{`0${i + 1}`}</span>
-              {" "}
-              <h3>{r.titel}</h3>
-              {" "}
-              <p>{r.text}</p>
-              {" "}
-              <ul className="o-r-punkte">
-                {r.punkte.map((punkt) => (
-                  <li key={punkt}>{punkt}</li>
-                ))}
-              </ul>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
     <section className="o-nacht o-nacht-band o-eng o-sb-ablauf" id="ablauf" aria-labelledby="t-ablauf">
       <div className="o-innen">
         <div className="o-kopfzeile">
-          <div>
-            <span className="o-kicker">
-              <Ok />
-              {t.ablauf.kicker}
-            </span>
-            <h2 id="t-ablauf">
-              {t.ablauf.titel}
-              <span className="o-hl">{t.ablauf.titelHl}</span>
-            </h2>
-          </div>
-          <p className="o-lead">{t.ablauf.lead}</p>
+          <h2 id="t-ablauf">
+            {t.ablauf.titel}
+            <span className="o-hl">{t.ablauf.titelHl}</span>
+          </h2>
         </div>
         <ol className="o-ab-schritte">
           <li className="o-kachel">
             <span className="o-ab-nr">1</span>
             {" "}
             <h3>{t.ablauf.hochladen}</h3>
-            {" "}
-            <p>{t.ablauf.hochladenText}</p>
             {" "}
             <div className="o-formate">
               {t.ablauf.formate.map((format) => (
@@ -208,8 +162,6 @@ export default async function FuerSchulenSeite() {
             <span className="o-ab-nr">2</span>
             {" "}
             <h3>{t.ablauf.bauen}</h3>
-            {" "}
-            <p>{t.ablauf.bauenText}</p>
             {" "}
             <div className="o-ab-mini">
               <div>
@@ -244,16 +196,10 @@ export default async function FuerSchulenSeite() {
     <section className="o-abschnitt" id="werkzeuge" aria-labelledby="t-werkzeuge">
       <div className="o-innen">
         <div className="o-kopfzeile">
-          <div>
-            <span className="o-kicker">
-              <Ok />
-              {w.kicker}
-            </span>
-            <h2 id="t-werkzeuge">
-              {w.titel}
-              <span className="o-hl">{w.titelHl}</span>
-            </h2>
-          </div>
+          <h2 id="t-werkzeuge">
+            {w.titel}
+            <span className="o-hl">{w.titelHl}</span>
+          </h2>
         </div>
         <div className="o-wz-raster">
           <article className="o-fk o-wz-abgabe">
@@ -329,23 +275,22 @@ export default async function FuerSchulenSeite() {
             </div>
           </article>
         </div>
-        <ul className="o-wz-auch">
-          {w.auch.map((punkt) => (
-            <li key={punkt}>
-              <Ok />
-              {punkt}
-            </li>
-          ))}
-        </ul>
+        <details style={{ marginTop: "28px" }}>
+          <summary style={{ cursor: "pointer", fontWeight: 700 }}>{w.auchTitel}</summary>
+          <ul className="o-wz-auch">
+            {w.auch.map((punkt) => (
+              <li key={punkt}>
+                <Ok />
+                {punkt}
+              </li>
+            ))}
+          </ul>
+        </details>
       </div>
     </section>
     <section className="o-abschnitt" id="schulseite" aria-labelledby="t-schulseite">
       <div className="o-innen o-ss-raster">
         <div>
-          <span className="o-kicker">
-            <Ok />
-            {t.schulseite.kicker}
-          </span>
           <h2 id="t-schulseite">
             {t.schulseite.titel}
             <span className="o-hl">{t.schulseite.titelHl}</span>
@@ -394,10 +339,6 @@ export default async function FuerSchulenSeite() {
       <div className="o-innen">
         <div className="o-kopfzeile">
           <div>
-            <span className="o-kicker">
-              <Ok />
-              {p.kicker}
-            </span>
             <h2 id="t-plaene">
               {p.titel}
               <span className="o-hl">{p.titelHl}</span>
@@ -425,7 +366,6 @@ export default async function FuerSchulenSeite() {
                 <small>{p.proSchule}</small>
               </div>
             </div>
-            <p className="o-plan-fuer">{p.schulPlanFuer}</p>
             <ul>
               {p.schulPlanPunkte.map((punkt) => (
                 <li key={punkt}>
@@ -436,39 +376,13 @@ export default async function FuerSchulenSeite() {
             </ul>
             <a className="o-knopf o-hell" href="#anfrage">{p.schulPlanKnopf}</a>
           </article>
-          <article className="o-plan o-plus o-nacht">
-            <div className="o-plan-kopf">
-              <h3>{p.traeger}</h3>
-              <div className="o-preis">
-                {p.aufAnfrage}
-                <small>{p.mehrereSchulen}</small>
-              </div>
-            </div>
-            <p className="o-plan-fuer">{p.traegerFuer}</p>
-            <ul>
-              {p.traegerPunkte.map((punkt) => (
-                <li key={punkt}>
-                  <Ok />
-                  {punkt}
-                </li>
-              ))}
-            </ul>
-            <a className="o-knopf" href="#anfrage">{p.traegerKnopf}</a>
-          </article>
         </div>
       </div>
     </section>
     <section className="o-abschnitt o-faq" id="fragen" aria-labelledby="t-fragen">
       <div className="o-innen o-faq-raster">
         <div>
-          <span className="o-kicker">
-            <Ok />
-            {f.kicker}
-          </span>
-          <h2 id="t-fragen">
-            {f.titel}
-            <span className="o-hl">{f.titelHl}</span>
-          </h2>
+          <h2 id="t-fragen">{f.titel}</h2>
           <p className="o-lead">
             {f.mehrVor}
             <Link href={link(sprache, "/faq#schulen")}>{f.mehrLink}</Link>
@@ -476,14 +390,6 @@ export default async function FuerSchulenSeite() {
           </p>
         </div>
         <div>
-          <details open>
-            <summary>{f.kostenFrage}</summary>
-            <p>
-              {f.kosten1}
-              {sp && f.kostenStartphase(sp.bis)}
-              {f.kosten2}
-            </p>
-          </details>
           <details>
             <summary>{f.installFrage}</summary>
             <p>{f.installAntwort}</p>
@@ -506,23 +412,11 @@ export default async function FuerSchulenSeite() {
     <section className="o-nacht o-nacht-band" id="anfrage" aria-labelledby="t-anfrage">
       <div className="o-innen o-an-raster">
         <div>
-          <span className="o-kicker">
-            <Ok />
-            {t.anfrage.kicker}
-          </span>
           <h2 id="t-anfrage">
             {t.anfrage.titel}
             <span className="o-hl">{t.anfrage.titelHl}</span>
           </h2>
           <p className="o-lead">{t.anfrage.lead}</p>
-          <ul className="o-an-liste">
-            {t.anfrage.liste.map((punkt) => (
-              <li key={punkt}>
-                <Ok />
-                {punkt}
-              </li>
-            ))}
-          </ul>
           <p className="o-an-login">
             {t.anfrage.zugang}
             <Link href="/login">{t.anfrage.anmelden}</Link>
