@@ -101,7 +101,7 @@ const aussage = (p, n) => p.locator('.bk-richtigfalsch li', { hasText: `P165 Aus
     console.log('2 Start: Mathematik AHS, kurze Probe');
     sql(`update "user" set mind14 = true where id = '${A}'`);
     await s.goto(B + '/uebungen');
-    pruef((await s.locator('[data-test="einstieg-probe-matura"]').count()) === 1, 'Einstieg auf /uebungen');
+    pruef((await s.locator('[data-test="einstieg-probe-matura"]').count()) === 0, 'Einstieg nur noch über das Matura-Training (Welle 1, 20.12.)');
     await s.goto(B + '/uebungen/matura');
     const mtLink = s.locator('[data-test="matura-probe-matura"] a[href="/uebungen/probe-matura"]');
     pruef((await mtLink.count()) === 1 || (await s.locator('[data-abgeschaltet]').count()) === 1, 'Link im Matura-Training (wenn es an ist)');

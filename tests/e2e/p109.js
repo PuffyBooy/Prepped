@@ -81,7 +81,9 @@ function aufraeumen() {
 
     console.log('1 Tagesziel einstellen, Übung zählt');
     await a.goto(B + '/uebungen');
-    for (const e of ['probeschularbeit', 'notenrechner', 'dranbleiben']) pruef((await a.locator(`[data-test="einstieg-${e}"]`).count()) === 1, `Einstieg „${e}“ auf /uebungen`);
+    // Welle 1 (20.12.): nur noch die Probeschularbeit hat eine Kachel; Notenrechner und Dranbleiben erreicht man über das Menü Lernen
+    pruef((await a.locator('[data-test="einstieg-probeschularbeit"]').count()) === 1, 'Einstieg „probeschularbeit“ auf /uebungen');
+    for (const e of ['notenrechner', 'dranbleiben']) pruef((await a.locator(`[data-test="einstieg-${e}"]`).count()) === 0, `Keine Kachel „${e}“ mehr auf /uebungen`);
     await a.goto(B + '/uebungen/dranbleiben');
     await a.locator('select[aria-label="Tagesziel in"]').selectOption('aufgaben');
     pruef(await warte(() => sql(`select coalesce((select ziel_art || ':' || ziel_menge from dranbleiben where user_id = '${A}'), '')`) === 'aufgaben:20'), 'Tagesziel in Aufgaben (Vorgabe 20)');
