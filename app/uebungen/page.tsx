@@ -14,8 +14,6 @@ import { fehlerheftLesen, setsLesen } from "@/lib/uebungen";
 import PlusAbzeichen from "@/components/PlusAbzeichen";
 import { plusAnzeige } from "@/lib/plaene";
 import { funktionAn } from "@/lib/funktion-pflicht";
-import { dranbleibenStand } from "@/lib/dranbleiben";
-import TageszielRing from "@/components/TageszielRing";
 import BetaAbzeichen from "@/components/BetaAbzeichen";
 import SeitenHinweis from "@/components/SeitenHinweis";
 import TutorSeitenchat, { seitenchatKontext } from "@/components/TutorSeitenchat";
@@ -23,7 +21,6 @@ import { spracheAktuell } from "@/lib/sprache-server";
 import { datumMitZeitIn, TEXTE } from "./texte";
 import { TEXTE as SCHRITTE_TEXTE } from "./schritte/texte";
 import { TEXTE as ERKLAER_TEXTE } from "./erklaeren/texte";
-import { TEXTE as KARTE_TEXTE } from "@/app/wissenslandkarte/texte";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: TEXTE[await spracheAktuell()].uebersicht.titel };
@@ -45,17 +42,14 @@ export default async function UebungenSeite() {
   const [sets, offen, faecher, plus] = await Promise.all([setsLesen(ich.id), fehlerheftLesen(ich.id), faecherLesen({ auchUnsichtbare: true }), plusAnzeige(ich)]);
   const fachName = (slug: string) => faecher.find((f) => f.slug === slug)?.name ?? slug;
   const zuletzt = await zuletztGelernt(ich.id, await faecherLesen(await inhaltOptionen(ich)), 6);
-  // Etappe 14: Probeschularbeit, Notenrechner, Dranbleiben – nur mit Schalter (lib/schalter.ts)
-  const [probeAn, rechnerAn, zielAn] = await Promise.all([funktionAn("probeschularbeit"), funktionAn("notenrechner"), funktionAn("tagesziel")]);
+  // Probeschularbeit – nur mit Schalter. Welle 1 (20.12.): Notenrechner, Dranbleiben, Probe-Matura und Wissenslandkarte haben keine Kachel mehr (Menü Lernen, Heute, Matura-Seite, Fachseite) (lib/schalter.ts)
+  const probeAn = await funktionAn("probeschularbeit");
   // Schalter simulationen: Galerie „Simulationen zum Ausprobieren“
   const simAn = await funktionAn("simulationen");
   const erklaerAn = await funktionAn("erklaer_zurueck");
-  const pmAn = await funktionAn("probe_matura");
-  const stand = zielAn ? await dranbleibenStand(ich.id) : null;
   // „Schritt für Schritt lösen“ (Schalter schritt_loesen)
   const schrittAn = await funktionAn("schritt_loesen");
   const ts = SCHRITTE_TEXTE[sprache];
-  const karteAn = await funktionAn("wissenslandkarte");
   const schulform = await schulformFuer(ich);
 
   // Kacheln: Schulform (lib/schulform.ts) sortiert nur vor – Mittelschule: Matura nach hinten, Schulen mit Matura: gleich nach „Neu“
@@ -109,28 +103,6 @@ export default async function UebungenSeite() {
           <span>{ERKLAER_TEXTE[sprache].kachelText}</span>
         </Link>
     ) },
-    { id: "probe-matura", kachel: pmAn && (
-        <Link href="/uebungen/probe-matura" className="uebung-kachel" data-test="einstieg-probe-matura">
-          <span className="uebung-kachel-symbol" aria-hidden>
-            <Ikon name="matura" />
-          </span>
-          <b>
-            {t.pmTitel} <BetaAbzeichen />
-          </b>
-          <span>{t.pmText}</span>
-        </Link>
-    ) },
-    { id: "notenrechner", kachel: rechnerAn && (
-        <Link href="/uebungen/notenrechner" className="uebung-kachel" data-test="einstieg-notenrechner">
-          <span className="uebung-kachel-symbol" aria-hidden>
-            <Ikon name="liste" />
-          </span>
-          <b>
-            {t.rechnerTitel} <BetaAbzeichen />
-          </b>
-          <span>{t.rechnerText}</span>
-        </Link>
-    ) },
     { id: "simulationen", kachel: simAn && (
         <Link href="/uebungen/simulationen" className="uebung-kachel" data-test="einstieg-simulationen">
           <span className="uebung-kachel-symbol" aria-hidden>
@@ -142,17 +114,6 @@ export default async function UebungenSeite() {
           <span>{t.simText}</span>
         </Link>
     ) },
-    { id: "dranbleiben", kachel: stand && (
-        <Link href="/uebungen/dranbleiben" className="uebung-kachel" data-test="einstieg-dranbleiben">
-          <span className="uebung-kachel-symbol" aria-hidden>
-            <TageszielRing prozent={stand.prozent} ist={stand.ziel.art === "minuten" ? stand.heute.minuten : stand.heute.aufgaben} ziel={stand.ziel.menge} art={stand.ziel.art} groesse={36} />
-          </span>
-          <b>
-            {t.dranTitel} <BetaAbzeichen />
-          </b>
-          <span>{t.dranText(stand.prozent, stand.serie)}</span>
-        </Link>
-    ) },
     { id: "schritte", kachel: schrittAn && (
         <Link href="/uebungen/schritte" className="uebung-kachel" data-test="einstieg-schritte">
           <span className="uebung-kachel-symbol" aria-hidden>
@@ -162,17 +123,6 @@ export default async function UebungenSeite() {
             {ts.titel} <BetaAbzeichen />
           </b>
           <span>{ts.kachelText}</span>
-        </Link>
-    ) },
-    { id: "wissenslandkarte", kachel: karteAn && (
-        <Link href="/wissenslandkarte" className="uebung-kachel" data-test="einstieg-wissenslandkarte">
-          <span className="uebung-kachel-symbol" aria-hidden>
-            <Ikon name="uebersicht" />
-          </span>
-          <b>
-            {KARTE_TEXTE[sprache].titel} <BetaAbzeichen />
-          </b>
-          <span>{KARTE_TEXTE[sprache].kachelText}</span>
         </Link>
     ) },
   ];
