@@ -47,13 +47,13 @@ const de = {
     return tage > 0 ? `in ${tage} Tagen` : `vor ${-tage} Tagen`;
   },
   stufe: (n: number) => stufeName(n),
-  einenMoment: "Einen Moment …",
+  einenMoment: "Sucht …",
   zurueckGruppen: "← Gruppen",
   kopiert: "✓ Kopiert",
   linkKopieren: "Link kopieren",
   keine: "keine",
   nichtsGefunden: "Nichts gefunden.",
-  neueFunktionTest: "Neue Funktion – noch im Test",
+  neueFunktionTest: "Neue Funktion, noch im Test",
 
   // /gruppen
   liste: {
@@ -71,14 +71,14 @@ const de = {
     verknuepftMit: (name: string) => `verknüpft mit ${name}`,
     meineKlassen: "Meine Klassen",
     klasseInfoTitel: "Was ist eine Klasse?",
-    klasseInfo: "Deine echte Schulklasse. Die legt deine Lehrkraft an – Kurse wie „Mathe 9a“ hängen daran.",
+    klasseInfo: "Deine echte Schulklasse. Die legt deine Lehrkraft an, Kurse wie „Mathe 9a“ hängen daran.",
     klasse: "Klasse",
     duUnterrichtest: " · du unterrichtest",
-    wasIstWas: "Gruppe, Klasse, Kurs – was ist was?",
+    wasIstWas: "Gruppe, Klasse, Kurs: was ist was?",
     begriffe: [
-      { ikon: "personen", titel: "Gruppe", text: "Ihr lernt zusammen – Freund:innen, Lerngruppe, Projekt. Gründen kann jede:r." },
+      { ikon: "personen", titel: "Gruppe", text: "Zum Lernen mit Freund:innen, als Lerngruppe oder für ein Projekt. Gründen kann jede:r." },
       { ikon: "schule", titel: "Klasse", text: "Deine echte Schulklasse. Die Lehrkraft legt sie an, du kommst per Code rein." },
-      { ikon: "kurse", titel: "Kurs", text: "Ein Fach deiner Klasse, z. B. Mathe 5B – mit Stoff und Abgaben von der Lehrkraft." },
+      { ikon: "kurse", titel: "Kurs", text: "Ein Fach deiner Klasse, z. B. Mathe 5B, mit Stoff und Abgaben von der Lehrkraft." },
     ] as { ikon: IkonName; titel: string; text: string }[],
   },
 
@@ -104,7 +104,7 @@ const de = {
     // beitreten/page.tsx
     wohin: (gruppe: boolean, name: string) => `${gruppe ? "der Gruppe" : "der Klasse"} ${name}`,
     nameBeitreten: (name: string) => `${name} beitreten`,
-    passtNicht: "Dieser Code passt zu keiner Gruppe. Vielleicht ist es ein Einladungscode – probier ihn unten.",
+    passtNicht: "Dieser Code passt zu keiner Gruppe. Vielleicht ist es ein Einladungscode. Probier ihn unten.",
     schonDrin: (wohin: string) => `Du bist schon in ${wohin}.`,
     zur: (gruppe: boolean) => `Zur ${gruppe ? "Gruppe" : "Klasse"}`,
     duTrittst: (wohin: string) => `Du trittst ${wohin} bei`,
@@ -143,7 +143,7 @@ const de = {
     loeschen: "Gruppe löschen …",
     loeschenFrage: (name: ReactNode) => (
       <>
-        Wirklich löschen? Mitglieder, Prüfungen, Wünsche, Fragen und der Lernstoff der Gruppe sind danach weg (geteilte Dateien bleiben bei der Person, die sie
+        Gruppe löschen? Mitglieder, Prüfungen, Wünsche, Fragen und der Lernstoff der Gruppe sind danach weg (geteilte Dateien bleiben bei der Person, die sie
         hochgeladen hat). Zum Bestätigen den Namen <b>{name}</b> eintippen:
       </>
     ),
@@ -211,7 +211,7 @@ const de = {
     freigegeben: "für Parallelgruppen freigegeben",
     weitergeben: "An den nächsten Jahrgang weitergeben",
     weitergebenText:
-      "Wer den Link öffnet, legt eine neue Gruppe an und bekommt eine Kopie eurer Themen – ohne Mitglieder, Fortschritt, Prüfungen und Dateien. Der Link gilt 60 Tage und nur einmal.",
+      "Wer den Link öffnet, legt eine neue Gruppe an und bekommt eine Kopie eurer Themen (ohne Mitglieder, Fortschritt, Prüfungen und Dateien). Der Link gilt 60 Tage und nur einmal.",
     offeneLinks: (n: number, bis: string) => `${n === 1 ? "1 offener Link" : `${n} offene Links`}, gültig bis ${bis}`,
     // weitergabe/[token]
     meta: "Gruppe übernehmen",
@@ -226,11 +226,11 @@ const de = {
     ),
     themen: (n: number) => (n === 1 ? "1 Thema" : `${n} Themen`),
     kopieText:
-      "Du legst eine neue Gruppe an und bist dort Gruppen-Admin. Die Themen werden kopiert – ohne Mitglieder, Fortschritt, Prüfungen und Dateien. Was ihr danach ändert, ändert nur eure Kopie.",
+      "Du legst eine neue Gruppe an und bist dort Gruppen-Admin. Die Themen werden kopiert (ohne Mitglieder, Fortschritt, Prüfungen und Dateien). Was ihr danach ändert, ändert nur eure Kopie.",
     gueltigBis: (bis: string) => `Der Link gilt bis ${bis} und nur einmal.`,
     schonEingeloest: "Schon eingelöst",
     abgelaufen: "Link abgelaufen",
-    eingeloestText: "Dieser Link wurde schon verwendet. Jeder Link geht nur einmal – frag nach einem neuen.",
+    eingeloestText: "Dieser Link wurde schon verwendet. Jeder Link geht nur einmal. Frag nach einem neuen.",
     abgelaufenText: "Dieser Link gilt nicht mehr. Bitte frag den Gruppen-Admin nach einem neuen.",
     zuDeiner: "Zu deiner Gruppe",
   },
@@ -262,7 +262,7 @@ const de = {
     pruefungEintragen: "Prüfung eintragen",
     countdownText: "Dann seht ihr alle den Countdown",
     stoffHochladen: "Stoff hochladen",
-    stoffHochladenText: "Foto vom Heft – die KI macht Lernseiten",
+    stoffHochladenText: "Aus einem Foto vom Heft baut die KI Lernseiten",
     mitschriftTeilen: "Mitschrift teilen",
     mitschriftTeilenText: "Alle in der Gruppe können sie öffnen",
     ersteSchritte: "Erste Schritte in deiner Gruppe",
@@ -284,14 +284,14 @@ const de = {
     lernstoff: "Lernstoff der Gruppe",
     hochladen: "+ Unterlagen hochladen",
     keinLernstoff: "Noch kein Lernstoff",
-    keinLernstoffText: "Lad Fotos vom Heft oder Mitschriften hoch – die KI macht Lernseiten für alle daraus.",
+    keinLernstoffText: "Lad Fotos vom Heft oder Mitschriften hoch. Die KI baut daraus Lernseiten für alle.",
     vonKi: "von KI erstellt",
     kalender: "Kalender",
     abonnieren: "Im eigenen Kalender abonnieren →",
     keineTermine: "Noch keine Termine",
     keineTermineText: "Tragt Schularbeiten und Tests ein, dann sieht jede:r den Countdown.",
     aus: (name: string) => `aus ${name}`,
-    fragenMerkzettel: (mitLehrkraft: boolean): string => (mitLehrkraft ? "Fragen & Merkzettel" : "Merkzettel"),
+    fragenMerkzettel: (mitLehrkraft: boolean): string => (mitLehrkraft ? "Fragen und Merkzettel" : "Merkzettel"),
     fragenLehrer: "Fragen für den Lehrer",
     offen: (n: number) => `${n} offen`,
     fragenDer: (gruppe: boolean) => `Fragen der ${gruppe ? "Gruppe" : "Klasse"}`,
@@ -302,7 +302,7 @@ const de = {
     wofuer: (w: string) => w,
     plusMitschrift: "+ Mitschrift teilen",
     keineDateien: "Noch keine Dateien",
-    keineDateienText: (gruppe: boolean) => `Teil deine Mitschrift – alle in der ${gruppe ? "Gruppe" : "Klasse"} können sie dann öffnen.`,
+    keineDateienText: (gruppe: boolean) => `Teil deine Mitschrift, dann können alle in der ${gruppe ? "Gruppe" : "Klasse"} sie öffnen.`,
     von: (autor: string) => `von ${autor}`,
     alleDateien: (n: number) => `Alle ${n} Dateien →`,
     archiv: (n: number) => `Archiv (${n} vergangene Prüfungen)`,
@@ -324,21 +324,21 @@ const de = {
     meta: "Unterlagen hochladen",
     gruppe: "Gruppe",
     titel: "Unterlagen hochladen",
-    lead: "Lade Fotos vom Heft, Mitschriften, Arbeitsblätter oder PDFs hoch. Die KI macht daraus Lernseite, Lernkarten und – mit Plus – Übungen und Probetest für eure Gruppe. Vorher sagt sie dir, was sie sieht, und fragt nach. Erst wenn du ein Thema freigibst, sehen es die anderen in der Gruppe.",
+    lead: "Fotos vom Heft, Mitschriften, Arbeitsblätter oder PDFs. Die KI baut daraus Lernseite und Lernkarten, mit Plus auch Übungen und Probetest. Die anderen sehen ein Thema erst, wenn du es freigibst.",
     bevor: "Bevor du hochlädst",
     regeln: [
       "Nur eigene Unterlagen oder Schulstoff aus dem Unterricht (Mitschriften, Heft, Arbeitsblätter, Buchseiten).",
-      "Keine Fotos von Personen – auch nicht von dir selbst oder von Mitschülerinnen und Mitschülern.",
+      "Keine Fotos von Personen, auch nicht von dir selbst oder von Mitschülerinnen und Mitschülern.",
       "Eine KI prüft die Dateien zuerst. Passt etwas nicht, wird der Stapel nicht gebaut.",
-      "Die Lernseiten erstellt eine KI. Sie können Fehler enthalten – vergleich sie mit deinen Unterlagen.",
+      "Die Lernseiten erstellt eine KI. Sie können Fehler enthalten. Vergleich sie mit deinen Unterlagen.",
     ],
     zumKonto: "Alter und Eltern im Konto",
     // vorschau
     metaVorschau: "Vorschau",
     zurueck: "← Unterlagen hochladen",
     vorschau: "Vorschau",
-    entwurf: "Entwurf – nur du siehst das",
-    kiHinweis: "Von einer KI erstellt – kann Fehler enthalten. Vergleich die Seite mit deinen Unterlagen, bevor du sie freigibst.",
+    entwurf: "Entwurf, nur du siehst ihn",
+    kiHinweis: "Von einer KI erstellt, kann Fehler enthalten. Vergleich die Seite mit deinen Unterlagen, bevor du sie freigibst.",
   },
 };
 
@@ -366,7 +366,7 @@ const en: typeof de = {
     return tage > 0 ? `in ${tage} days` : `${-tage} days ago`;
   },
   stufe: (n) => `Year ${n}`,
-  einenMoment: "One moment …",
+  einenMoment: "Searching …",
   zurueckGruppen: "← Groups",
   kopiert: "✓ Copied",
   linkKopieren: "Copy link",
@@ -394,7 +394,7 @@ const en: typeof de = {
     duUnterrichtest: " · you teach",
     wasIstWas: "Group, class, course: what's what?",
     begriffe: [
-      { ikon: "personen", titel: "Group", text: "You study together: friends, a study group, a project. Anyone can start one." },
+      { ikon: "personen", titel: "Group", text: "For studying with friends, as a study group or for a project. Anyone can start one." },
       { ikon: "schule", titel: "Class", text: "Your real school class. Your teacher creates it and you join with a code." },
       { ikon: "kurse", titel: "Course", text: "A subject in your class, e.g. Maths 5B, with topics and assignments from your teacher." },
     ],
@@ -420,7 +420,7 @@ const en: typeof de = {
     text: "You get the code from the group or your teacher (e.g. ABCD-EFGH).",
     wohin: (gruppe, name) => `${gruppe ? "the group" : "the class"} ${name}`,
     nameBeitreten: (name) => `Join ${name}`,
-    passtNicht: "This code doesn't match any group. Maybe it's an invitation code: try it below.",
+    passtNicht: "This code doesn't match any group. Maybe it's an invitation code. Try it below.",
     schonDrin: (wohin) => `You're already in ${wohin}.`,
     zur: (gruppe) => `Go to ${gruppe ? "group" : "class"}`,
     duTrittst: (wohin) => `You're joining ${wohin}`,
@@ -459,7 +459,7 @@ const en: typeof de = {
     loeschen: "Delete group …",
     loeschenFrage: (name) => (
       <>
-        Really delete? Members, exams, wishes, questions and the group&apos;s study material will be gone (shared files stay with the person who uploaded them).
+        Delete the group? Members, exams, wishes, questions and the group&apos;s study material will be gone (shared files stay with the person who uploaded them).
         To confirm, type the name <b>{name}</b>:
       </>
     ),
@@ -525,7 +525,7 @@ const en: typeof de = {
     freigegeben: "shared with parallel groups",
     weitergeben: "Hand over to next year's students",
     weitergebenText:
-      "Whoever opens the link creates a new group and gets a copy of your topics, without members, progress, exams or files. The link works for 60 days and only once.",
+      "Whoever opens the link creates a new group and gets a copy of your topics (without members, progress, exams or files). The link works for 60 days and only once.",
     offeneLinks: (n, bis) => `${n === 1 ? "1 open link" : `${n} open links`}, valid until ${bis}`,
     meta: "Take over group",
     weitergabe: "Hand-over",
@@ -539,11 +539,11 @@ const en: typeof de = {
     ),
     themen: (n) => (n === 1 ? "1 topic" : `${n} topics`),
     kopieText:
-      "You create a new group and are its group admin. The topics are copied, without members, progress, exams or files. Whatever you change afterwards only changes your copy.",
+      "You create a new group and are its group admin. The topics are copied (without members, progress, exams or files). Whatever you change afterwards only changes your copy.",
     gueltigBis: (bis) => `The link works until ${bis} and only once.`,
     schonEingeloest: "Already used",
     abgelaufen: "Link expired",
-    eingeloestText: "This link has already been used. Each link only works once, so ask for a new one.",
+    eingeloestText: "This link has already been used. Each link only works once. Ask for a new one.",
     abgelaufenText: "This link no longer works. Please ask the group admin for a new one.",
     zuDeiner: "Go to your group",
   },
@@ -573,7 +573,7 @@ const en: typeof de = {
     pruefungEintragen: "Add an exam",
     countdownText: "Then you all see the countdown",
     stoffHochladen: "Upload material",
-    stoffHochladenText: "A photo of your notebook, the AI makes study pages",
+    stoffHochladenText: "The AI builds study pages from a photo of your notebook",
     mitschriftTeilen: "Share notes",
     mitschriftTeilenText: "Everyone in the group can open them",
     ersteSchritte: "First steps in your group",
@@ -595,14 +595,14 @@ const en: typeof de = {
     lernstoff: "Group study material",
     hochladen: "+ Upload material",
     keinLernstoff: "No study material yet",
-    keinLernstoffText: "Upload photos of your notebook or your notes, and the AI turns them into study pages for everyone.",
+    keinLernstoffText: "Upload photos of your notebook or your notes. The AI builds study pages for everyone from them.",
     vonKi: "made by AI",
     kalender: "Calendar",
     abonnieren: "Subscribe in your own calendar →",
     keineTermine: "No dates yet",
     keineTermineText: "Add class tests and tests, then everyone sees the countdown.",
     aus: (name) => `from ${name}`,
-    fragenMerkzettel: (mitLehrkraft) => (mitLehrkraft ? "Questions & Saved" : "Saved"),
+    fragenMerkzettel: (mitLehrkraft) => (mitLehrkraft ? "Questions and saved items" : "Saved"),
     fragenLehrer: "Questions for the teacher",
     offen: (n) => `${n} open`,
     fragenDer: (gruppe) => `${gruppe ? "Group" : "Class"} questions`,
@@ -632,19 +632,19 @@ const en: typeof de = {
     meta: "Upload material",
     gruppe: "Group",
     titel: "Upload material",
-    lead: "Upload photos of your notebook, notes, worksheets or PDFs. The AI turns them into a study page, flashcards and, with Plus, exercises and a practice test for your group. First it tells you what it sees and asks questions. The others in the group only see a topic once you share it.",
+    lead: "Photos of your notebook, notes, worksheets or PDFs. The AI builds a study page and flashcards from them, with Plus also exercises and a practice test. The others only see a topic once you share it.",
     bevor: "Before you upload",
     regeln: [
       "Only your own materials or school content from lessons (notes, notebook, worksheets, textbook pages).",
       "No photos of people, not even of yourself or your classmates.",
       "An AI checks the files first. If something isn't right, the batch won't be built.",
-      "The study pages are made by an AI. They can contain mistakes, so compare them with your materials.",
+      "The study pages are made by an AI. They can contain mistakes. Compare them with your materials.",
     ],
     zumKonto: "Age and parents in your account",
     metaVorschau: "Preview",
     zurueck: "← Upload material",
     vorschau: "Preview",
-    entwurf: "Draft, only you can see this",
+    entwurf: "Draft, only you can see it",
     kiHinweis: "Made by an AI, may contain mistakes. Compare the page with your materials before you share it.",
   },
 };

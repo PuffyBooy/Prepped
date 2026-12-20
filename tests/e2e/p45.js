@@ -145,7 +145,7 @@ const BLOECKE = [
     await s.goto(`${B}/uebungen/fehlerheft`);
     const ty = s.locator('#typisch');
     pruef((await ty.innerText()).includes('Vorzeichen') && (await ty.innerText()).includes('Minus vor einer Klammer'), '„Deine typischen Fehler“ mit Vorzeichen und Tipp');
-    pruef((await s.locator('.abzeichen.gold', { hasText: '💡 2 Tipps' }).count()) === 1, 'Eintrag zeigt „💡 2 Tipps“');
+    pruef((await s.locator('.abzeichen.gold', { hasText: '2 Tipps' }).count()) === 1, 'Eintrag zeigt „2 Tipps“');
     await ty.getByRole('button', { name: 'Gezielt üben: Vorzeichen' }).click();
     await s.waitForURL(/\/uebungen\/\d+$/, { timeout: 10000 });
     const setId = Number(/uebungen\/(\d+)/.exec(s.url())[1]);

@@ -5,7 +5,7 @@
 //   vor 2 Tagen eingetragen), Lernplan mit zwei ausgelassenen Tagen. Andere Lern-Spuren der Person werden für den Test
 //   zur Seite geschoben (und danach zurück), damit „gestern“ wirklich das Neueste ist.
 // 1 Heute: Zeile „Gestern: P185 Brüche 6 von 8 … 2 offenen … 3 Minuten“ mit Knopf ins Fehlerheft; genau EIN Hinweis:
-//   „Lernplan angepasst“ (Kein Stress …), die Kurz-Revanche wartet; Plan in der DB verteilt; Neuladen schiebt nicht neu
+//   „Lernplan angepasst“ („Die offenen Themen sind jetzt auf …“), die Kurz-Revanche wartet; Plan in der DB verteilt; Neuladen schiebt nicht neu
 //   (idempotent); Screenshot hell
 // 2 Rückgängig: Plan wie vorher (ausgelassene Tage behalten), Hinweis weg, wird nicht wieder verteilt
 // 3 Jetzt die Kurz-Revanche (Fehler-Training aus!): falsch → „Noch nicht“, Stufe 0, morgen wieder; nächster Tag (per SQL)
@@ -143,7 +143,7 @@ const keinScroll = (p) => p.evaluate(() => document.documentElement.scrollWidth 
     const knopf = s.locator('[data-test="heute-gestern-knopf"]');
     pruef((await knopf.getAttribute('href')) === '/uebungen/fehlerheft?fach=mathematik', 'Knopf führt zu den offenen Fehlern');
     const hinweis = await text(s.locator('[data-test="plan-hinweis"]'));
-    pruef(hinweis.includes('Kein Stress') && hinweis.includes('heute und morgen'), `Hinweis: „${hinweis.slice(0, 90)}“`);
+    pruef(hinweis.includes('jetzt auf') && hinweis.includes('heute und morgen'), `Hinweis: „${hinweis.slice(0, 90)}“`);
     pruef((await s.locator('[data-test="heute-revanche"]').count()) === 0, 'nur EIN Hinweis: die Kurz-Revanche wartet');
     let plan = planDb();
     pruef(plan.anpassung && tagDb(plan, -2).punkte.length === 0 && tagDb(plan, -2).verschobenNach.length === 1 && tagDb(plan, 1).punkte[0]?.id === 'p185-X' && tagDb(plan, 0).punkte.some((x) => x.id === 'p185-Y') && tagDb(plan, 3).punkte.length === 0, 'DB: X → morgen, Y → heute, Wiederholungstag frei');
@@ -207,7 +207,7 @@ const keinScroll = (p) => p.evaluate(() => document.documentElement.scrollWidth 
     await s.goto(B + '/uebungen/dranbleiben');
     const dh = await text(s.locator('[data-test="plan-hinweis"]'));
     const liste = s.locator('[data-test="lernplan-rueckwaerts"][data-pruefung="p185"]');
-    pruef(dh.includes('Kein Stress') && (await s.locator('[data-test="plan-hinweis"]').count()) === 1, 'Hinweis auf Dranbleiben (einmal)');
+    pruef(dh.includes('jetzt auf') && (await s.locator('[data-test="plan-hinweis"]').count()) === 1, 'Hinweis auf Dranbleiben (einmal)');
     pruef((await liste.locator('[data-test="plan-verschoben"]').count()) === 2 && (await liste.locator('[data-dazu]').count()) === 2, 'ausgelassene Tage: „verschoben auf …“, Themen „neu dazu“');
     pruef((await liste.locator('.lp-tag.pa-verschoben').first().evaluate((e) => getComputedStyle(e).color)) !== 'rgb(255, 0, 0)', 'kein roter Rückstand');
     await shot(s, '05-dranbleiben-plan-angepasst-hell', true);

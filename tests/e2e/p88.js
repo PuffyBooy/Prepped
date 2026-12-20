@@ -130,11 +130,11 @@ const angemeldet = async (p) => !(await p.request.get(B + '/konto')).url().inclu
 
     console.log('5 Entfernen (mit Bestätigung)');
     await z2.locator('button', { hasText: 'Entfernen' }).click();
-    pruef((await z2.innerText()).includes('Wirklich entfernen?'), 'fragt nach');
+    pruef((await z2.innerText()).includes('Passkey entfernen?'), 'fragt nach');
     await z2.locator('button', { hasText: 'Abbrechen' }).click();
     pruef(sql(`select count(*) from passkey where id = '${pkId}'`) === '1', 'Abbrechen: bleibt');
     await z2.locator('button', { hasText: 'Entfernen' }).click();
-    await z2.locator('button', { hasText: 'Ja, entfernen' }).click();
+    await z2.locator('button.warn', { hasText: 'Entfernen' }).click();
     pruef(await warte(() => sql(`select count(*) from passkey where user_id = '${sc}'`) === '0'), 'Tabelle passkey leer');
     pruef(await warte(async () => (await box2.locator('.passkey-liste li').count()) === 0), 'Liste leer');
     pruef(await warte(() => sql(`select count(*) from protokoll where text = 'schueler.c: Passkey entfernt' and zeit >= '${start}'`) === '1'), 'Protokoll: „schueler.c: Passkey entfernt“');

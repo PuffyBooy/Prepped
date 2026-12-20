@@ -112,11 +112,11 @@ const de = {
   uebersicht: {
     titel: "Üben",
     status: { wartet: "wird gebaut …", laeuft: "wird gebaut …", fehler: "Fehler", fertig: "" } as Record<string, string>,
-    privat: "Eigene Übungen sind privat – auch beim „Als Nutzer ansehen“ nicht sichtbar.",
+    privat: "Eigene Übungen sind privat, auch beim „Als Nutzer ansehen“ nicht sichtbar.",
     kicker: "Lernen",
     hinweis: (
       <>
-        Fang mit <b>Neues Übungsset</b> an: Thema wählen, los. Was du falsch hast, übst du später im Fehlerheft nach.
+        Fang mit <b>Neues Übungsset</b> an und wähl ein Thema. Was du falsch hast, übst du später im Fehlerheft nach.
       </>
     ) as ReactNode,
     neuTitel: "Neues Übungsset",
@@ -152,18 +152,18 @@ const de = {
     kiHinweis: "Von der KI aus deinem Stoff gebaut. Kann Fehler enthalten.",
     und: "und",
     weitere: (n: number) => ` und ${n} weitere`,
-    stoffThemen: (themen: string, mehr: string) => `Lese deinen Stoff: ${themen}${mehr}`,
-    stoffFach: (fach: string) => `Lese deinen Stoff in ${fach}`,
-    stoff: "Lese deinen Stoff",
+    stoffThemen: (themen: string, mehr: string) => `Liest deinen Stoff: ${themen}${mehr}`,
+    stoffFach: (fach: string) => `Liest deinen Stoff in ${fach}`,
+    stoff: "Liest deinen Stoff",
     zfTitel: "Die KI schreibt deine Zusammenfassung",
-    zfSchritte: ["Such das Wichtigste heraus", "Schreibe deine Zusammenfassung"],
+    zfSchritte: ["Sucht das Wichtigste heraus", "Schreibt deine Zusammenfassung"],
     bautTitel: "Die KI baut dein Übungsset",
-    fehlerheftSchauen: "Schau in dein Fehlerheft",
-    aufgabenFuer: (arten: string, mehr: boolean) => `Wähle Aufgaben für ${arten}${mehr ? " und mehr" : ""}`,
-    aufgabenAnzahl: (n: number) => `Wähle ${n} passende Aufgaben`,
-    loesungen: "Schreibe Lösungen und Tipps dazu",
-    mischen: "Mische von leicht nach schwer",
-    ordnen: "Ordne die Aufgaben",
+    fehlerheftSchauen: "Schaut in dein Fehlerheft",
+    aufgabenFuer: (arten: string, mehr: boolean) => `Wählt Aufgaben für ${arten}${mehr ? " und mehr" : ""}`,
+    aufgabenAnzahl: (n: number) => `Wählt ${n} passende Aufgaben`,
+    loesungen: "Schreibt Lösungen und Tipps dazu",
+    mischen: "Mischt von leicht nach schwer",
+    ordnen: "Ordnet die Aufgaben",
   },
   // SetAnsicht
   ansicht: {
@@ -181,10 +181,10 @@ const de = {
     zeitLabel: "Zeit für den Prüfungsmodus",
     minuten: (m: number) => `${m} Minuten`,
     starten: "Prüfungsmodus starten",
-    info: "Wie bei einer echten Prüfung: mit Uhr, ohne Lösungen zwischendurch. Am Ende siehst du Punkte, Note und was falsch war – das kommt auch ins Fehlerheft.",
+    info: "Wie bei einer echten Prüfung: mit Uhr, ohne Lösungen zwischendurch. Am Ende siehst du Punkte, Note und was falsch war. Das kommt auch ins Fehlerheft.",
     loeschenFrage: "Dieses Übungsset löschen?",
     loeschen: "Löschen",
-    note: (note: number, text: string) => `Note ${note} – ${text}`,
+    note: (note: number, text: string) => `Note ${note} (${text})`,
     ausgewertet: "Ausgewertet",
     richtig: (richtig: number, gesamt: number, prozent: number) => `${richtig} von ${gesamt} richtig (${prozent} %). Falsches steht jetzt in deinem Fehlerheft.`,
     keineBewertbar: "Keine bewertbaren Aufgaben bearbeitet.",
@@ -197,7 +197,7 @@ const de = {
   // /uebungen/neu
   neu: {
     titel: "Neues Übungsset",
-    demo: "In der Demo geht das nicht – an eurer Schule schon.",
+    demo: "Das geht nur im eigenen Konto, nicht in der Demo.",
     brot: "Neues Übungsset",
     ueben: "Üben",
     h1: "Neues ",
@@ -217,7 +217,7 @@ const de = {
     keineThemen: "In diesem Fach gibt es noch keine Themen.",
     arten: "Übungsarten",
     schwierigkeit: "Schwierigkeit",
-    schwierigkeitInfo: "„Leicht“: Begriffe und einfache Aufgaben. „Mittel“: typische Übungsaufgaben. „Schwer“: auf dem Niveau der Schularbeit, mit mehreren Schritten. „Gemischt“: von leicht nach schwer – gut zum Wiederholen.",
+    schwierigkeitInfo: "„Leicht“: Begriffe und einfache Aufgaben. „Mittel“: typische Übungsaufgaben. „Schwer“: auf dem Niveau der Schularbeit, mit mehreren Schritten. „Gemischt“: von leicht nach schwer, gut zum Wiederholen.",
     anzahl: "Wie viele Aufgaben?",
     mehrOptionen: "Übungsarten, Schwierigkeit, Anzahl",
     etwa: (n: number) => `etwa ${n}`,
@@ -228,11 +228,11 @@ const de = {
   // /uebungen/fehlerheft
   fehlerheft: {
     titel: "Fehlerheft",
-    privat: "Das Fehlerheft ist privat – auch beim „Als Nutzer ansehen“ nicht sichtbar.",
+    privat: "Das Fehlerheft ist privat, auch beim „Als Nutzer ansehen“ nicht sichtbar.",
     ohneFach: "Ohne Fach",
     sonstiges: "Sonstiges",
     ueben: "Üben",
-    lead: "Hier landen deine falschen Antworten. Was du beim Üben richtig hast, ist erledigt.",
+    lead: "Deine falschen Antworten landen hier. Was du beim Üben dann richtig hast, ist erledigt.",
     leer: "Nichts offen.",
     setBauen: "Übungsset bauen",
     filterLabel: "Nach Fach filtern",
@@ -245,7 +245,7 @@ const de = {
     probeText: "Neue Aufgaben zu deinen Fehlern, am besten mit Uhr.",
     probeBauen: "Probe-Schularbeit bauen",
     malFalsch: (n: number) => `${n}× falsch`,
-    tipps: (n: number) => `💡 ${n} Tipp${n === 1 ? "" : "s"}`,
+    tipps: (n: number) => `${n} Tipp${n === 1 ? "" : "s"}`,
     deineAntwort: "Deine Antwort: ",
     richtig: "Richtig: ",
     erledigt: (n: number) => `Erledigt (${n})`,
@@ -272,7 +272,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
       kicker: "Learning",
       hinweis: (
         <>
-          Start with <b>New practice set</b>: pick a topic and go. Anything you get wrong, you can practise again later in your mistake log.
+          Start with <b>New practice set</b> and pick a topic. Anything you get wrong, you can practise again later in your mistake log.
         </>
       ),
       neuTitel: "New practice set",
@@ -350,7 +350,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
     },
     neu: {
       titel: "New practice set",
-      demo: "This doesn't work in the demo, but it does at your school.",
+      demo: "This only works in your own account, not in the demo.",
       brot: "New practice set",
       ueben: "Practice",
       h1: "New ",
@@ -396,7 +396,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
       probeText: "New tasks on your mistakes, best done with a timer.",
       probeBauen: "Build practice class test",
       malFalsch: (n) => `${n}× wrong`,
-      tipps: (n) => `💡 ${n} hint${n === 1 ? "" : "s"}`,
+      tipps: (n) => `${n} hint${n === 1 ? "" : "s"}`,
       deineAntwort: "Your answer: ",
       richtig: "Correct: ",
       erledigt: (n) => `Done (${n})`,

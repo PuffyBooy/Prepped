@@ -106,7 +106,7 @@ function aufraeumen() {
     await f.click('#weiter');
     await f.locator('#schulSuche').waitFor({ state: 'visible', timeout: 8000 });
     await f.locator('input[name=mind14][value=ja]').check(); await f.locator('input[name=hinweisGelesen]').check();
-    await f.getByRole('button', { name: /Account anlegen/ }).click();
+    await f.getByRole('button', { name: /Konto anlegen/ }).click();
     await f.waitForURL(/\/registrieren\/bestaetigen/, { timeout: 15000 });
     pruef(sql(`select coalesce(eingeladen_von, '') from "user" where username = '${F}'`) === WID, 'eingeladen_von = Werber:in');
     pruef(!(await einladerCookie(f)), 'Cookie nach dem Registrieren gelöscht');

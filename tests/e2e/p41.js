@@ -76,12 +76,12 @@ async function markiert(p, sel) {
     }
     pruef(JSON.stringify(gesehenTitel) === JSON.stringify(['Heute', 'Frag den Tutor', 'Lernen', 'Hochladen', 'Gruppen', 'Üben', 'Postfach', 'Suchen', 'Dein Konto']), 'Reihenfolge: ' + gesehenTitel.join(' · '));
     pruef(ohneMarke.length === 0, 'am Computer hat jeder Schritt eine Markierung' + (ohneMarke.length ? ': fehlt bei ' + ohneMarke.join(', ') : ''));
-    pruef((await titel(s)) === 'Startklar.', 'letzter Schritt');
+    pruef((await titel(s)) === 'Das war\'s.', 'letzter Schritt');
     pruef((await s.locator('.tour-karte.ende .tour-link').count()) === 2, 'Abschluss: Knöpfe zum Loslegen (ohne „Freunde einladen“, Schalter aus)');
     await s.getByRole('button', { name: 'Zurück' }).click();
     pruef((await titel(s)) === 'Dein Konto', '„Zurück“ geht');
     await s.keyboard.press('ArrowRight');
-    await s.getByRole('button', { name: "Los geht's" }).click();
+    await s.getByRole('button', { name: 'Fertig' }).click();
     await s.waitForTimeout(800);
     pruef((await s.locator('.tour').count()) === 0 && gesehen('schueler.c'), 'fertig: Tour weg, als gesehen gespeichert');
     await s.reload();
@@ -145,7 +145,7 @@ async function markiert(p, sel) {
     for (let i = 0; i < 15; i++) {
       nTitel.push(await titel(n));
       const k = n.locator('.tour-karte button.knopf:not(.geist)');
-      if ((await k.innerText()).includes('Los geht')) break;
+      if ((await k.innerText()).includes('Fertig')) break;
       await k.click();
       await n.waitForTimeout(300);
     }

@@ -44,7 +44,7 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
     pruef(/später ergänzen/.test(await text(r, '.auth-kopf')), 'Kopf: ein Satz, Schule und Code später');
 
     // ohne Alter und ohne Haken absenden
-    await r.getByRole('button', { name: /Account anlegen/ }).click();
+    await r.getByRole('button', { name: /Konto anlegen/ }).click();
     await r.waitForTimeout(800);
     const zFehlt = r.locator('[data-test="reg-zustimmung-fehlt"]');
     const aFehlt = r.locator('[data-test="reg-alter-fehlt"]');
@@ -55,14 +55,14 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
     // Alter ja, Haken fehlt weiter
     await r.locator('input[name=mind14][value=ja]').check();
     pruef((await aFehlt.count()) === 0, 'Alter beantwortet: Meldung weg');
-    await r.getByRole('button', { name: /Account anlegen/ }).click();
+    await r.getByRole('button', { name: /Konto anlegen/ }).click();
     await r.waitForTimeout(800);
     pruef((await zFehlt.isVisible()) && sql(`select count(*) from "user" where username = 'p225.neu'`) === '0', 'nur Haken fehlt: Meldung bleibt, kein Konto');
 
     // Haken setzen → weiter
     await haken.check();
     pruef((await zFehlt.count()) === 0, 'Haken gesetzt: Meldung weg');
-    await r.getByRole('button', { name: /Account anlegen/ }).click();
+    await r.getByRole('button', { name: /Konto anlegen/ }).click();
     await r.waitForURL(/\/registrieren\/bestaetigen/, { timeout: 15000 });
     pruef(sql(`select count(*) from "user" where username = 'p225.neu'`) === '1', 'mit Haken: Konto angelegt, weiter zu „E-Mail bestätigen“');
     pruef(r.__fehler.length === 0, 'keine Fehler im Browser ' + r.__fehler.join(' | '));

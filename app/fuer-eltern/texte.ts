@@ -11,14 +11,14 @@ type Fakten = { tage: number; bis: string | null; gruender: number };
 const de = {
   meta: {
     titel: "Für Eltern: Was Ihr Kind mit Prepped macht · Prepped",
-    beschreibung: "Prepped für Eltern: Wie die Lern-App funktioniert, warum der KI-Tutor nicht vorsagt, Zustimmung unter 14, Daten und Kosten.",
+    beschreibung: "Wie Prepped funktioniert, warum der KI-Tutor nicht vorsagt, Zustimmung unter 14, Daten und Kosten.",
   },
   pfad: { label: "Pfad", seite: "Für Eltern" },
   titel: "Für ",
   titelMark: "Eltern.",
   unter: "Was Ihr Kind mit Prepped macht, was die KI darf und was es kostet.",
   was: {
-    kicker: "Kurz erklärt",
+    kicker: "Die App",
     titel: "Lernen mit dem Stoff aus dem Unterricht.",
     lead: "Eine Lern-App im Browser, von der Unterstufe bis zur Matura.",
     karten: [
@@ -68,7 +68,7 @@ const de = {
     },
     schule: {
       f: "Braucht mein Kind eine Schule, die Prepped nutzt?",
-      a: "Nein. Mit Schule oder Lehrkraft geht mehr, weil die Lehrkraft Stoff freigeben kann. Hochladen, Lernseiten und der KI-Tutor gehen auch so.",
+      a: "Nein. Hochladen, Lernseiten und der KI-Tutor gehen auch ohne Schule. Ist die Schule dabei, kann die Lehrkraft zusätzlich Stoff freigeben.",
     },
     loeschen: {
       f: "Kann ich die Daten meines Kindes löschen lassen?",
@@ -90,14 +90,14 @@ export const TEXTE: Sprachdatei<ElternTexte> = {
   en: {
     meta: {
       titel: "For parents: what your child does with Prepped · Prepped",
-      beschreibung: "Prepped for parents: how the study app works, why the AI tutor doesn't give away answers, consent under 14, data and costs.",
+      beschreibung: "How Prepped works, why the AI tutor doesn't give away answers, consent under 14, data and costs.",
     },
     pfad: { label: "Breadcrumb", seite: "For parents" },
     titel: "For ",
     titelMark: "parents.",
     unter: "What your child does with Prepped, what the AI may do and what it costs.",
     was: {
-      kicker: "In short",
+      kicker: "The app",
       titel: "Learning with the material from class.",
       lead: "A study app in the browser, from lower secondary school to the Matura.",
       karten: [
@@ -147,7 +147,7 @@ export const TEXTE: Sprachdatei<ElternTexte> = {
       },
       schule: {
         f: "Does my child need a school that uses Prepped?",
-        a: "No. With a school or teacher there is more, because the teacher can share material. Uploading, study pages and the AI tutor work anyway.",
+        a: "No. Uploading, study pages and the AI tutor work without a school. If the school is on board, the teacher can also share material.",
       },
       loeschen: {
         f: "Can I have my child's data deleted?",

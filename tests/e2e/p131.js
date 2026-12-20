@@ -82,7 +82,7 @@ const setLaeuft = (titel) =>
     await s.goto(B + '/tutor?neu=1');
     await zustimmen(s);
     const held = s.locator('.tutor-gruss .wow-kaestchen');
-    pruef(await held.isVisible(), 'Kästchen über „Hallo! Womit fangen wir an?“');
+    pruef(await held.isVisible(), 'Kästchen über „Hallo, womit fangen wir an?“');
     pruef((await held.getAttribute('aria-hidden')) === 'true', 'Kästchen ist aria-hidden');
     pruef((await zustand(held)) === 'ruhig', 'atmet ruhig');
     const gruss = await s.locator('.tutor-gruss').evaluate((g) => [...g.children].map((c) => c.tagName));
@@ -146,11 +146,11 @@ const setLaeuft = (titel) =>
     const ws = s.locator('main .wow-warten');
     pruef(await ws.isVisible(), 'Warten-Show sichtbar');
     pruef((await text(ws.locator('.wow-warten-kopf'))).includes('Die KI baut dein Übungsset'), 'Titel');
-    pruef((await text(ws.locator('.wow-warten-schritte li').first())).includes('Lese deinen Stoff: Integralrechnung'), 'erster Schritt mit Thema: ' + (await text(ws.locator('li').first())));
+    pruef((await text(ws.locator('.wow-warten-schritte li').first())).includes('Liest deinen Stoff: Integralrechnung'), 'erster Schritt mit Thema: ' + (await text(ws.locator('li').first())));
     pruef((await text(ws)).includes('Das dauert meist 20–60 Sekunden'), 'Hinweis bleibt');
     pruef((await s.locator('main .lade-balken').count()) === 0, 'kein alter Ladebalken');
     pruef(await warte(async () => (await ws.locator('li').count()) >= 2, 5000), 'zweiter Schritt kommt');
-    pruef((await text(ws.locator('li').nth(1))).includes('Wähle Aufgaben für Quiz, Rechnen und Fehler finden'), 'Schritt mit Übungsarten: ' + (await text(ws.locator('li').nth(1))));
+    pruef((await text(ws.locator('li').nth(1))).includes('Wählt Aufgaben für Quiz, Rechnen und Fehler finden'), 'Schritt mit Übungsarten: ' + (await text(ws.locator('li').nth(1))));
     pruef((await ws.locator('li.fertig').count()) >= 1, 'voriger Schritt abgehakt');
     await bild(s, 'uebungsset-warten-desktop-hell');
     pruef(await s.evaluate((id) => sessionStorage.getItem('wow-set-baut:' + id), set) === '1', 'Merker im sessionStorage');

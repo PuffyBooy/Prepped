@@ -9,17 +9,17 @@ const de = {
   meta: {
     titel: "Preise: Gratis und Plus · Prepped",
     beschreibungSp: (bis: string) => `Prepped ist bis ${bis} gratis, auch Plus. Danach bleibt der Gratis-Plan.`,
-    beschreibung: "Prepped: Gratis-Plan, Plus und Gruppen-Pass.",
+    beschreibung: "Gratis-Plan, Plus und Gruppen-Pass von Prepped im Vergleich.",
   },
   held: {
     titelSp: ["Alles gratis.", "Auch Plus."],
-    titel: ["Gratis lernen.", "Plus für mehr."],
+    titel: ["Gratis lernen,", "mit Plus auch üben."],
     unterSp: (bis: string): ReactNode => (
       <>
         Bis <b>{bis}</b> ist alles gratis.
       </>
     ),
-    unter: "Gratis reicht für den Alltag. Plus ist für die Wochen vor Schularbeit und Matura.",
+    unter: "Plus bringt Übungen, Probetest und 50 Tutor-Fragen am Tag.",
     start: "Kostenlos starten ",
     vergleichen: "Pläne vergleichen",
   },
@@ -28,7 +28,7 @@ const de = {
     zeile1: "Alles drin.",
     zeile2: "0 €.",
     gueltigBis: "gültig bis",
-    gruender: "Gründer-Vorteil",
+    gruender: "Früh registrieren",
     geschenkt: (monate: number) => `+${monate} Monate Plus geschenkt`,
     fuerAlle: (kurz: string) => `Wenn du dich bis ${kurz} registrierst. Danach endet es von selbst.`,
   },
@@ -50,7 +50,7 @@ const de = {
     },
     plus: {
       stempel: "JETZT GRATIS",
-      fuer: "Für die heiße Phase",
+      fuer: "Vor Schularbeit und Matura",
       name: "Plus",
       preis: "Preis folgt",
       unterSp: (kurz: string) => `bis ${kurz} gratis, den Preis danach nennen wir vorher`,
@@ -67,9 +67,9 @@ const de = {
     schulen: "Für eine ganze Schule: Schul-Plan",
   },
   gruppenPass: {
-    titel: "Gruppen-Pass: ",
-    titelHl: "Plus für alle.",
-    lead: "Hat eure Lerngruppe 10 Mitglieder mit bestätigter E-Mail, bekommen alle in der Gruppe Plus.",
+    titel: "Ab 10 Mitgliedern ",
+    titelHl: "hat die ganze Gruppe Plus.",
+    lead: "Das ist der Gruppen-Pass. Es zählen nur Mitglieder mit bestätigter E-Mail.",
     schritte: ["Lerngruppe anlegen", "Einladungslink teilen", "10 bestätigte Mitglieder"],
     beispielLabel: "Beispiel: Lerngruppe mit 8 von 10 bestätigten Mitgliedern, noch 2 bis zum Gruppen-Pass.",
     sticker: "8 von 10 bestätigt",
@@ -104,7 +104,7 @@ const de = {
       neuBauen: { name: "Thema mit eigenem Hinweis neu bauen" },
       podcast: { name: "Podcast und Hörfassung" },
       fragen: { name: "Fragen pro Tag" },
-      tipps: { name: "Kennt deinen Stoff, gibt Tipps statt Lösungen" },
+      tipps: { name: "Kennt deinen Stoff, gibt zuerst einen Tipp" },
       foto: { name: "Foto deiner Rechnung prüfen", klein: "Heft, Arbeitsblatt oder Tafel" },
       muendlich: { name: "Mündlich abfragen" },
       checkliste: { name: "Checkliste vor jeder Schularbeit" },
@@ -127,17 +127,17 @@ export const TEXTE: Sprachdatei<typeof de> = {
     meta: {
       titel: "Pricing: Free and Plus · Prepped",
       beschreibungSp: (bis) => `Prepped is free until ${bis}, including Plus. After that, the free plan stays.`,
-      beschreibung: "Prepped: free plan, Plus and Group Pass.",
+      beschreibung: "Prepped's free plan, Plus and Group Pass compared.",
     },
     held: {
       titelSp: ["Everything free.", "Plus too."],
-      titel: ["Learn for free.", "Plus for more."],
+      titel: ["Learn for free,", "practise with Plus."],
       unterSp: (bis) => (
         <>
           Until <b>{bis}</b>, everything is free.
         </>
       ),
-      unter: "Free is enough for everyday learning. Plus is for the weeks before class tests (Schularbeit) and the Matura (the Austrian school-leaving exam).",
+      unter: "Plus adds exercises, a practice test and 50 tutor questions a day.",
       start: "Start for free ",
       vergleichen: "Compare plans",
     },
@@ -146,7 +146,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
       zeile1: "All in.",
       zeile2: "€0.",
       gueltigBis: "valid until",
-      gruender: "Founder bonus",
+      gruender: "Sign up early",
       geschenkt: (monate) => `+${monate} months of Plus for free`,
       fuerAlle: (kurz) => `If you sign up by ${kurz}. It ends on its own after that.`,
     },
@@ -168,7 +168,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
       },
       plus: {
         stempel: "FREE NOW",
-        fuer: "For the busy weeks",
+        fuer: "Before class tests and the Matura",
         name: "Plus",
         preis: "Price to follow",
         unterSp: (kurz) => `free until ${kurz}, we will announce the price beforehand`,
@@ -185,9 +185,9 @@ export const TEXTE: Sprachdatei<typeof de> = {
       schulen: "For a whole school: School plan",
     },
     gruppenPass: {
-      titel: "Group Pass: ",
-      titelHl: "Plus for everyone.",
-      lead: "Once your study group has 10 members with a confirmed email address, everyone in the group gets Plus.",
+      titel: "From 10 members, ",
+      titelHl: "the whole group gets Plus.",
+      lead: "That's the Group Pass. Only members with a confirmed email address count.",
       schritte: ["Create a study group", "Share the invite link", "10 confirmed members"],
       beispielLabel: "Example: study group with 8 of 10 confirmed members, 2 more to go until the Group Pass.",
       sticker: "8 of 10 confirmed",
@@ -222,7 +222,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
         neuBauen: { name: "Rebuild a topic with your own instructions" },
         podcast: { name: "Podcast and audio version" },
         fragen: { name: "Questions a day" },
-        tipps: { name: "Knows your material, gives hints instead of answers" },
+        tipps: { name: "Knows your material, gives a hint first" },
         foto: { name: "Check a photo of your working", klein: "Exercise book, worksheet or board" },
         muendlich: { name: "Oral quizzing" },
         checkliste: { name: "Checklist before every class test (Schularbeit)" },

@@ -8,7 +8,7 @@ const de = {
   meta: {
     titel: "Funktionen: Lernseiten, Lernkarten, KI-Tutor, Probetest · Prepped",
     beschreibung:
-      "Was Prepped kann: Stoff hochladen, Lernseiten und Lernkarten, KI-Tutor, Gruppen, Challenges, Checkliste und Prüfungskalender. Mit Plus auch Übungen, Probetest und Matura-Training.",
+      "Stoff hochladen, Lernseiten und Lernkarten, KI-Tutor, Gruppen, Challenges, Checkliste und Prüfungskalender. Mit Plus auch Übungen, Probetest und Matura-Training.",
   },
   held: {
     zeile1: "Was Prepped",
@@ -28,7 +28,7 @@ const de = {
     titel: "Aus dem Heft wird eine Lernseite.",
     hochladen: {
       titel: "Stoff hochladen",
-      text: "Foto oder Datei. Mehrere Dateien werden ein Lernstapel.",
+      text: "Foto oder Datei, bis zu 10 auf einmal.",
       foto: "Foto",
       fertig: "fertig",
     },
@@ -58,7 +58,7 @@ const de = {
       modus: "Tipp-Modus",
       frage: "Stimmt meine Übersetzung? „Nachdem die Stadt erobert worden war, flohen die Bürger.“",
       tipp: "TIPP",
-      antwort: "Fast perfekt. Schau dir „urbe capta“ nochmal an. Welche Form ist das, und wie übersetzt du sie am elegantesten?",
+      antwort: "Fast. Schau dir „urbe capta“ nochmal an. Welche Form ist das, und wie kannst du sie kürzer übersetzen?",
       loesung: "Ablativus absolutus!",
       chips: ["Frag mich ab", "Erklär's einfacher", "Noch ein Tipp"],
     },
@@ -88,7 +88,7 @@ const de = {
     probetest: {
       titel: "Probetest mit Note",
       text: "Wie eine Schularbeit, mit einer ungefähren Note von 1 bis 5.",
-      note: "Gut!",
+      note: "Gut",
       punkte: "38 von 48 Punkten",
     },
     eigene: {
@@ -100,7 +100,7 @@ const de = {
     },
     matura: {
       titel: "Matura-Training",
-      text: "Übe mit Aufgaben im Format der Matura.",
+      text: "Aufgaben im Format der Matura.",
       teil1: "Mathe · Teil 1: Grundkompetenzen ",
       teil2: "Mathe · Teil 2: Vernetzung ",
       format: "Matura-Format",
@@ -150,7 +150,7 @@ const de = {
     },
     schule: {
       titel: "Finde deine Schule",
-      text: "Dort findest du Stoff, den deine Lehrkräfte freigegeben haben.",
+      text: "Auf der Schulseite liegt der Stoff, den deine Lehrkräfte freigegeben haben.",
       suchen: "Suchen",
       treffer: "Schulseite · Stoff freigegeben",
     },
@@ -163,7 +163,7 @@ const de = {
   ehrlich: {
     titel: { vor: "Was Prepped ", hl: "nicht", nach: " macht." },
     punkte: [
-      { titel: "Keine fertigen Hausübungen", text: "Der Tutor hilft dir beim Verstehen, nicht beim Abschreiben." },
+      { titel: "Keine fertigen Hausübungen", text: "Der Tutor erklärt dir den Stoff. Deine Hausübung löst er nicht für dich." },
       { titel: "Keine öffentlichen Ranglisten", text: "Challenges sieht nur, wer mitmacht." },
     ],
   },
@@ -180,7 +180,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
     meta: {
       titel: "Features: study pages, flashcards, AI tutor, practice test · Prepped",
       beschreibung:
-        "What Prepped can do: upload your material, study pages and flashcards, an AI tutor, groups, challenges, checklists and a test calendar. With Plus also exercises, practice tests and Matura training.",
+        "Upload your material, study pages and flashcards, an AI tutor, groups, challenges, checklists and a test calendar. With Plus also exercises, practice tests and Matura training.",
     },
     held: {
       zeile1: "What Prepped",
@@ -200,7 +200,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
       titel: "Your notes become a study page.",
       hochladen: {
         titel: "Upload your material",
-        text: "A photo or a file. Several files become one study stack.",
+        text: "A photo or a file, up to 10 at once.",
         foto: "Photo",
         fertig: "done",
       },
@@ -230,7 +230,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
         modus: "Hint mode",
         frage: "Is my translation right? “After the city had been captured, the citizens fled.”",
         tipp: "HINT",
-        antwort: "Almost perfect. Have another look at “urbe capta”. What form is that, and what is the most elegant way to translate it?",
+        antwort: "Almost. Have another look at “urbe capta”. What form is that, and how could you translate it more briefly?",
         loesung: "Ablativus absolutus!",
         chips: ["Quiz me", "Explain it more simply", "Another hint"],
       },
@@ -260,7 +260,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
       probetest: {
         titel: "Practice test with a grade",
         text: "Like a class test, with an approximate grade from 1 to 5, where 1 is best.",
-        note: "Good!",
+        note: "Good",
         punkte: "38 of 48 points",
       },
       eigene: {
@@ -272,7 +272,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
       },
       matura: {
         titel: "Matura training",
-        text: "Practise with tasks in the format of the Matura (the Austrian school-leaving exam).",
+        text: "Tasks in the format of the Matura (the Austrian school-leaving exam).",
         teil1: "Maths · Part 1: Core skills ",
         teil2: "Maths · Part 2: Linked tasks ",
         format: "Matura format",
@@ -322,7 +322,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
       },
       schule: {
         titel: "Find your school",
-        text: "There you'll find material your teachers have shared.",
+        text: "The school page has the material your teachers have shared.",
         suchen: "Search",
         treffer: "School page · material shared",
       },
@@ -335,7 +335,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
     ehrlich: {
       titel: { vor: "What Prepped ", hl: "doesn't", nach: " do." },
       punkte: [
-        { titel: "No ready-made homework", text: "The tutor helps you understand, not copy." },
+        { titel: "No ready-made homework", text: "The tutor explains the material. It won't do your homework for you." },
         { titel: "No public leaderboards", text: "Only the people taking part see challenges." },
       ],
     },

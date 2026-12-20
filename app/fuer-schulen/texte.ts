@@ -12,9 +12,9 @@ const de = {
   },
   pfad: { label: "Pfad", seite: "Für Schulen" },
   held: {
-    zeile1: "Stoff rein.",
-    zeile2: "Lernseite",
-    zeile3: "raus.",
+    zeile1: "Aus dem Tafelbild",
+    zeile2: "wird eine",
+    zeile3: "Lernseite.",
     unterVor: "Du lädst dein Tafelbild hoch, die KI baut ",
     unterFett: "Lernseite, Lernkarten und Quiz",
     unterNach: ", du prüfst und gibst frei.",
@@ -71,7 +71,7 @@ const de = {
     tabelleTitel: "HÜ 12 · Lineare Funktionen",
     tabelleNoetig: "nötig: 6 von 7",
     planLabel: "Schularbeitsplan",
-    planTitel: "Foto vom Plan. Termine drin.",
+    planTitel: "Termine aus einem Foto vom Plan",
     planText: "Die Klasse bekommt Checkliste und Lernplan.",
     termine: [
       { tag: "14.", monat: "Jän", was: "1. SA Mathe", klasse: "7b" },
@@ -201,9 +201,9 @@ export const TEXTE: Sprachdatei<FuerSchulenTexte> = {
     },
     pfad: { label: "Breadcrumb", seite: "For schools" },
     held: {
-      zeile1: "Material in.",
-      zeile2: "Study page",
-      zeile3: "out.",
+      zeile1: "Your board notes",
+      zeile2: "become a",
+      zeile3: "study page.",
       unterVor: "You upload a photo of your board, the AI builds a ",
       unterFett: "study page, flashcards and a quiz",
       unterNach: ", you check and approve.",
@@ -259,7 +259,7 @@ export const TEXTE: Sprachdatei<FuerSchulenTexte> = {
       tabelleTitel: "HW 12 · Linear functions",
       tabelleNoetig: "needed: 6 of 7",
       planLabel: "Class test schedule",
-      planTitel: "Photo of the schedule. Dates in.",
+      planTitel: "Dates from a photo of the schedule",
       planText: "The class gets a checklist and a study plan.",
       termine: [
         { tag: "14", monat: "Jan", was: "1st test Maths", klasse: "7b" },

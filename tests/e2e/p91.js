@@ -90,7 +90,7 @@ function aufraeumen() {
     await k.fill('#elternEmail', ELTERN);
     await k.locator('input[name=hinweisGelesen]').check();
     const mv = mails().length;
-    await k.getByRole('button', { name: /Account anlegen/ }).click();
+    await k.getByRole('button', { name: /Konto anlegen/ }).click();
     await k.waitForURL(/\/registrieren\/bestaetigen/, { timeout: 15000 });
     await k.click('#spaeter');
     await k.waitForURL((u) => !u.pathname.startsWith('/registrieren'), { timeout: 15000 });

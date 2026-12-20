@@ -114,8 +114,8 @@ function aufraeumen() {
     const banner = c.locator('[data-startphase-banner]');
     pruef(await banner.isVisible(), 'schueler.c: Banner sichtbar');
     const bt = await banner.innerText();
-    pruef(bt.includes(`Die Startphase endet am ${deutsch(bis)}`) && bt.includes('danach brauchst du für Plus-Funktionen einen Code'), 'Banner: „Die Startphase endet am … – danach brauchst du … einen Code“');
-    pruef(bt.includes('Gründer-Vorteil'), 'Banner: Gründer-Vorteil (registriert vor dem Ende)');
+    pruef(bt.includes(`Die Startphase endet am ${deutsch(bis)}`) && bt.includes('Danach brauchst du für Plus-Funktionen einen Code'), 'Banner: „Die Startphase endet am …. Danach brauchst du … einen Code“');
+    pruef(bt.includes('von Anfang an dabei'), 'Banner: Gründer-Vorteil „von Anfang an dabei“ (registriert vor dem Ende)');
     pruef((await c.locator('[data-startphase-hinweis]').innerText()).includes(`Startphase: Plus gratis bis ${deutsch(bis)}`), 'Startseite: „Startphase: Plus gratis bis …“');
     await c.goto(B + '/uebungen');
     pruef((await c.locator('.uebung-kachel .plus-abzeichen').first().getAttribute('title')) === `Startphase: Plus gratis bis ${deutsch(bis)}`, 'Plus-Abzeichen bleibt, Tooltip „Startphase: Plus gratis bis …“');

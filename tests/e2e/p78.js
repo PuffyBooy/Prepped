@@ -62,7 +62,7 @@ async function registrieren(b, d) {
   if (d.schule) await schuleWaehlen(p, '#schulSuche', d.suche, d.schule, d.tastatur);
   if (d.schulCode) await p.fill('#schulCode', d.schulCode);
   await p.locator('input[name=mind14][value=ja]').check(); await p.locator('input[name=hinweisGelesen]').check();
-  await p.getByRole('button', { name: 'Account anlegen' }).click();
+  await p.getByRole('button', { name: 'Konto anlegen' }).click();
   return p;
 }
 /** registriert? Dann kommt Schritt 3 (E-Mail bestätigen) – „Später bestätigen“ und weiter */
@@ -156,10 +156,10 @@ const UID = (name) => `(select id from "user" where username='${name}')`;
     pruef(await warte(() => sql(`select haupt_schule_id from "user" where username='p74.mia'`) === S2), 'Hauptschule gewechselt');
     pruef(await warte(async () => (await haupt(z2)) && !(await haupt(z1))), 'Markierung „Hauptschule“ gewandert');
     await z1.getByRole('button', { name: 'Verlassen' }).click();
-    pruef((await z1.innerText()).includes('wirklich verlassen'), 'Verlassen fragt erst nach');
+    pruef((await z1.innerText()).includes('verlassen? Eine Bestätigung'), 'Verlassen fragt erst nach');
     await m.waitForTimeout(500);
     pruef(sql(`select count(*) from schul_mitglied where schule_id=${S1} and user_id=${UID('p74.mia')}`) === '1', 'noch nichts passiert');
-    await z1.getByRole('button', { name: 'Ja, verlassen' }).click();
+    await z1.getByRole('button', { name: 'Schule verlassen' }).click();
     pruef(await warte(() => sql(`select count(*) from schul_mitglied where schule_id=${S1} and user_id=${UID('p74.mia')}`) === '0'), 'Schule verlassen');
     pruef(await warte(async () => (await m.locator('#schulen li[data-schule="p74-testschule"]').count()) === 0), 'aus der Liste verschwunden');
     pruef(sql(`select haupt_schule_id from "user" where username='p74.mia'`) === S2, 'Hauptschule bleibt die zweite');
@@ -197,7 +197,7 @@ const UID = (name) => `(select id from "user" where username='${name}')`;
     await zu.evaluate(() => document.querySelector('#klassenCode').removeAttribute('required'));
     await schritt1(zu, { vorname: 'Zoe', benutzername: 'p74.zu', email: 'p74.zu@example.org' });
     await zu.locator('input[name=mind14][value=ja]').check(); await zu.locator('input[name=hinweisGelesen]').check();
-    await zu.getByRole('button', { name: 'Account anlegen' }).click();
+    await zu.getByRole('button', { name: 'Konto anlegen' }).click();
     pruef((await fehlerText(zu)).includes('Code'), 'ohne Code abgelehnt');
     pruef(sql(`select count(*) from "user" where username='p74.zu'`) === '0', 'kein Account');
     sql(`delete from einstellung where schluessel='registrierung_offen'`);

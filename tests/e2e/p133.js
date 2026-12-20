@@ -2,7 +2,7 @@
 // components/Tutor.tsx, components/ErklaerKnopf.tsx, lib/tutor-start.ts anSeitenchat, app/chats/aktionen.ts chatsZumThema)
 // 1 Fach-Übersicht /mathematik: Knopf .tutor-knopf.seitenchat unten rechts, Fenster mit „Mathematik“, Frage → Antwort im
 //   Seitenchat, Gespräch gespeichert als „allgemein/mathematik“; „Frühere Gespräche“ zeigt es
-// 2 Längeres Gespräch (6 Nachrichten): Hinweis „Das wird größer …“, „Hier bleiben“ blendet ihn aus; kein Seitenwechsel ohne Klick
+// 2 Längeres Gespräch (6 Nachrichten): Hinweis „Das wird länger …“, „Hier bleiben“ blendet ihn aus; kein Seitenwechsel ohne Klick
 // 3 „Groß öffnen“ → /tutor?chat=<id>, dort steht das Gespräch
 // 4 /uebungen: Seitenchat „Alle Fächer“; „Erklär's mir“ öffnet den Seitenchat (kein Seitenwechsel), Startnachricht als neues
 //   Gespräch, Antwort kommt; „Groß öffnen“ ohne Gespräch → /tutor?neu=1
@@ -83,7 +83,7 @@ const ueberlappen = (a, b) => a && b && Math.min(a.x + a.width, b.x + b.width) -
     const chat1 = sql(`select id from tutor_chat where user_id = '${SID()}' and bereich = 'allgemein/mathematik' and id > ${chatsVorher} order by id desc limit 1`);
     pruef(Boolean(chat1), 'Gespräch gespeichert als allgemein/mathematik');
     pruef(await warte(async () => (await fenster.locator('[data-test="tutor-gross"]').getAttribute('href')) === `/tutor?chat=${chat1}`), '„Groß öffnen“ → /tutor?chat=' + chat1);
-    pruef((await s.locator('[data-test="tutor-gross-hinweis"]').count()) === 0, 'kurzes Gespräch: kein Hinweis „Das wird größer“');
+    pruef((await s.locator('[data-test="tutor-gross-hinweis"]').count()) === 0, 'kurzes Gespräch: kein Hinweis „Das wird länger“');
     await fenster.getByRole('button', { name: 'Frühere Gespräche' }).click();
     pruef(await warte(async () => (await text(fenster.locator('.tutor-liste'))).includes('P133 Was ist eine Ableitung')), 'Frühere Gespräche zeigt das Gespräch');
     await fenster.getByRole('button', { name: 'Frühere Gespräche' }).click();
@@ -93,8 +93,8 @@ const ueberlappen = (a, b) => a && b && Math.min(a.x + a.width, b.x + b.width) -
     pruef((await s.locator('[data-test="tutor-gross-hinweis"]').count()) === 0, '4 Nachrichten: noch kein Hinweis');
     pruef(await fragen(s, 'P133 Und von x^3?'), 'dritte Antwort');
     const hinweis = s.locator('[data-test="tutor-gross-hinweis"]');
-    pruef(await warte(async () => hinweis.isVisible(), 5000), '6 Nachrichten: „Das wird größer – auf der Tutor-Seite weitermachen?“');
-    pruef((await text(hinweis)).includes('Das wird größer'), 'Hinweistext');
+    pruef(await warte(async () => hinweis.isVisible(), 5000), '6 Nachrichten: „Das wird länger. Auf der Tutor-Seite weitermachen?“');
+    pruef((await text(hinweis)).includes('Das wird länger'), 'Hinweistext');
     pruef((await hinweis.locator('a').getAttribute('href')) === `/tutor?chat=${chat1}`, 'Hinweis-Knopf → /tutor?chat=' + chat1);
     pruef(s.url() === B + '/mathematik', 'kein automatischer Seitenwechsel');
     await hinweis.getByRole('button', { name: 'Hier bleiben' }).click();
