@@ -1,0 +1,10 @@
+# Änderungsliste: Navigation/Code ohne Korpus
+
+4 Empfehlungen, sortiert nach Priorität. Zurück zur [Übersicht](../06-aenderungsliste.md).
+
+| ID | Datei · Schlüssel | Korpus-IDs | Original | Problem | Maßnahme | Neuer Text | Begründung | Prio | Bewertung |
+|---|---|---|---|---|---|---|---|---|---|
+| CA-0882 | `app/registrieren/RegistrierenFormular.tsx`:  |  | Please fill out this field. | Leere Pflichtfelder lösen die Fehlerblase des Browsers aus, auf Englisch (Beleg: ausgeloggt-registrieren-leer-fehler-handy.png). Sprache und Ton bestimmt das Betriebssystem, nicht Prepped. Die passenden deutschen Meldungen gibt es schon (13907, 13911, 13865), sie kommen nur nicht zum Zug. | **ergänzen** | Bitte gib deinen Vornamen ein. | Ein englischer System-Tooltip im ersten Formular wirkt unfertig und widerspricht dem Gebot einheitlicher, eigener Oberflächen (Sonderthema 7). | P1 | N3 V5 R9 P6 M2 K6 |
+| CA-0884 | `components/FreigebenKnopf.tsx:40 (Label aus components/lehrkraft-texte.ts „Kurs“, nicht im Korpus)`:  |  | Kurs | Betriebssystem-Auswahl ohne className, nur aria-label. | **prüfen** | Kurs | Einheitlichkeit. | P2 | N8 V8 R7 P9 M7 K1 |
+| CA-0883 | `lib/navigation.ts (nicht im Korpus)`:  |  | Schüler einladen | Menü „Schüler einladen“ ohne Gender-Form, Rundgang „Schüler:innen einladen“ (10369), Heute „Schüler:innen per Link oder Code“ (4420). | **umbenennen** | Schüler:innen einladen | Einheitliche Form. Hinweis: lib/navigation.ts fehlt im Korpus, die Menütexte wurden also noch von niemandem geprüft. | P3 | N7 V8 R8 P8 M7 K2 |
+| CA-0885 | `app/schule/[slug]/verwalten/Formulare.tsx:176 (aria-label „Rolle von {name}“), BotschafterKnoepfe.tsx:42 („Person wählen“), app/admin/einstellungen/MailVorschau.tsx:42, lib/baukasten/puck-config.tsx:703, 800`:  |  | Person wählen | Betriebssystem-Auswahlen in Verwaltungsflächen; Texte teils hart im Code (nicht in texte.ts, nicht im Korpus). | **prüfen** | Person wählen | Geringere Priorität (wenige Nutzer:innen), aber gleiches Muster. | P3 | N7 V8 R7 P8 M7 K2 |
