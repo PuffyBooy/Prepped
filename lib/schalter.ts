@@ -55,7 +55,7 @@ export type SchalterGruppe = keyof typeof GRUPPEN;
 export type SchalterInfo = { name: string; beschreibung: string; vorgabe: SchalterStufe; gruppe?: SchalterGruppe };
 
 // Welle 1 (Feature-Inventur 20.12.2026): challenges, mini_profil und avatar sind gestrichen (Code bleibt vorerst, Schalter aus);
-// gemeinsam_lernen, wer_lernt_was, einladen_programm, podcast, ratgeber_karten und umfragen sind versteckt (Vorgabe „aus“).
+// gemeinsam_lernen, wer_lernt_was, einladen_programm, ratgeber_karten und umfragen sind versteckt (Vorgabe „aus“).
 // Steht in der Tabelle funktion_schalter eine Zeile, gilt sie – dann im Admin auf „Aus“ stellen.
 export const SCHALTER = {
   feedback_knopf: {
@@ -540,7 +540,7 @@ export const SCHALTER = {
   podcast: {
     name: "Podcast",
     beschreibung: "Podcast zu Themen und Lernseiten: anhören und erstellen.",
-    vorgabe: "aus",
+    vorgabe: "fertig",
     gruppe: "lernen",
   },
   mitschriften: {
