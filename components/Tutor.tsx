@@ -879,7 +879,7 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
                 <h3>{t.gruss}</h3>
                 <p className="leise">
                   {allgemein ? (
-                    <>{t.grussAllgemein}</>
+                    <>{t.grussAllgemein(titelZeige)}</>
                   ) : (
                     <>{t.grussSeite(titel)}</>
                   )}

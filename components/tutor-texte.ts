@@ -87,7 +87,7 @@ const de = {
     kiHinweis: (tage: number) =>
       `Die KI ist kein Mensch und kann Fehler machen. Keine persönlichen Daten heißt: kein Name, keine Adresse, keine Telefonnummer, auch nicht auf Fotos. Das Gespräch wird für dich gespeichert (nur du siehst es) und nach ${tage} Tagen ohne neue Nachricht gelöscht.`,
     gruss: "Hallo! Womit fangen wir an?",
-    grussAllgemein: "Ich kenne den Stoff deiner Kurse und deine nächsten Prüfungen.",
+    grussAllgemein: (titel: string) => `Frag mich zu ${titel}.`,
     grussSeite: (titel: string) => `Ich helfe dir bei „${titel}“.`,
     deinFoto: "Dein Foto",
     mitFoto: "mit Foto (nicht gespeichert)",
@@ -365,7 +365,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
       kiHinweis: (tage) =>
         `The AI is not a person and can make mistakes. No personal details means: no name, no address, no phone number, not even in photos. The chat is saved for you (only you can see it) and deleted after ${tage} days without a new message.`,
       gruss: "Hi! Where shall we start?",
-      grussAllgemein: "I know the material of your courses and your next exams.",
+      grussAllgemein: (titel) => `Ask me about ${titel}.`,
       grussSeite: (titel) => `I'll help you with “${titel}”.`,
       deinFoto: "Your photo",
       mitFoto: "with photo (not saved)",
