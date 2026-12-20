@@ -21,7 +21,7 @@ Diese zwölf Zeilen sagen etwas, das nicht stimmt, oder widersprechen sich. Sie 
 | CA-0771 | Hilfe/FAQ | `lib/hilfe.ts:16` | 10870 | „Mit dem Code oder Einladungslink deiner Lehrkraft legst du deinen Account an.“ | REWRITE: Ein Konto legst du mit deiner E-Mail-Adresse an. Hast du einen Code von deiner Lehrkraft, gib ihn dabei ein. |
 | CA-0839 | Ratgeber | `lib/ratgeber/artikel/matura-2027-aenderungen.ts:12` | 12632, 12641, 12661, 12750 | „Ab dem Haupttermin 2027 zählt die Jahresnote bei der mündlichen Matura nur noch, wenn du d“ | REVIEW: Fachlich klären, wer recht hat (RIS prüfen), und beide Artikel angleichen oder den Satz im Lernplan auf einen Link zum 2027-Artikel reduzieren. |
 
-Dazu die übrigen Punkte aus [11-widersprueche.md](11-widersprueche.md), vor allem: **ein** Startphase-Datum überall (offene Frage 4), Gratis-Umfang auf allen Flächen gleich („3-mal Stoff hochladen im Monat (je bis zu 10 Dateien)“, keine KI-Übungen, keine Probeschularbeit), Tutor-Formel „Er gibt dir zuerst einen Tipp, nicht gleich die Lösung.“ überall.
+Dazu die übrigen Punkte aus [11-widersprueche.md](11-widersprueche.md), vor allem: **ein** Startphase-Datum überall: 30.1.2027 (Alex, 20.12.), Gratis-Umfang auf allen Flächen gleich („3-mal Stoff hochladen im Monat (je bis zu 10 Dateien)“, keine KI-Übungen, keine Probeschularbeit), Tutor-Formel „Er gibt dir zuerst einen Tipp, nicht gleich die Lösung.“ überall.
 
 Aufwand: klein, fast nur Texte. Rechtstexte (CA-0438) und Ratgeber (CA-0839) brauchen eine Prüfung, bevor Text geändert wird.
 
@@ -72,7 +72,7 @@ Datenschutz, Nutzungsbedingungen, Einwilligungen und Elterntexte vor dem Einscha
 
 ## Was vorher entschieden werden muss
 
-Die acht offenen Fragen aus [14-endentscheidung-chefredakteur.md](14-endentscheidung-chefredakteur.md#4-offene-fragen-an-alex). Stufe 0 und 2–4 hängen nur an Frage 4 (Startphase-Datum). Stufe 1 (Preise) hängt an Fragen 1–3, Stufe 5 an Fragen 5, 6 und 8.
+Die acht offenen Fragen aus [14-endentscheidung-chefredakteur.md](14-endentscheidung-chefredakteur.md#4-offene-fragen-an-alex). Frage 4 ist beantwortet (Startphase bis 30.1.2027), Stufe 0 und 2–4 können also sofort starten. Stufe 1 (Preise) hängt an Fragen 1–3, Stufe 5 an Fragen 5, 6 und 8.
 
 ## Absicherung
 

@@ -173,6 +173,7 @@ Der Block darf nur entfernt werden, wenn jede Eingabe mit Sichtbarkeit eine eige
 2. **Preispunkte.** 6,99 € im Monat steht. Sind 49 € fürs Schuljahr, 3,99 € für den 7-Tage-Pass, 9,99 € Duo und 14,99 € Team so gewollt?
 3. **Duo nur innerhalb einer Familie** oder für zwei beliebige Personen?
 4. **Startphase-Ende.** Code sagt 31.8.2027 (`lib/plaene.ts:42`), Texte nennen 30.1. Welches Datum gilt in Produktion?
+   **Antwort Alex, 20.12.2026:** Die Startphase läuft derzeit bis **30.1.2027**. Alle Texte nennen dieses Datum (aus der Einstellung, nicht fest im Text); die Code-Vorgabe 31.8.2027 in `lib/plaene.ts:42` gilt nur, wo kein Datum eingestellt ist, und sollte angeglichen werden.
 5. **Gründer in der Presse.** Name, Alter, Schule, Foto: was darf öffentlich stehen?
 6. **Instagram-DMs.** Werden sie beantwortet? Nur dann kommt Instagram auf die Kontaktseite.
 7. **„Keine Werbung“** in Datenschutzerklärung und Einwilligung behalten, und wie verträgt es sich mit den Startphase-Mails?
