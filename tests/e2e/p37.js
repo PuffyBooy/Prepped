@@ -32,6 +32,7 @@ async function warteAufSet(p, text, max = 40) {
     const form = s.locator('main form');
     pruef(await form.locator('input[name=themen][value="mathematik/integralrechnung"]').isChecked(), 'Thema aus dem Link vorausgewählt');
     pruef(await form.locator('input[name=arten][value="rechnen"]').isChecked(), 'Mathe: „Rechnen“ vorgeschlagen');
+    await s.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
     await form.locator('input[name=arten][value="fehlersuche"]').uncheck();
     await form.getByRole('button', { name: 'Übungsset bauen' }).click();
     await s.waitForURL(/\/uebungen\/\d+$/, { timeout: 15000 });

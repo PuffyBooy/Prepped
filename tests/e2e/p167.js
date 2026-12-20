@@ -106,6 +106,8 @@ async function schritt1(p, name) {
     await schritt1(r, 'p167.ja');
     if (klassenCode) await r.fill('#klassenCode', klassenCode);
     const frage = r.locator('[data-test="reg-alter"]');
+    // Erklärung steht aufgeklappt unter „Warum fragen wir?“
+    await r.evaluate(() => document.querySelectorAll('[data-test="reg-alter"] details').forEach((d) => (d.open = true)));
     const frageText = await text(frage);
     pruef(frageText.includes('Bist du mindestens 14 Jahre alt?') && frageText.includes('fast überall KI') && !/optional|für Schüler/.test(frageText), `Frage mit Erklärung, nicht „optional“ („${frageText.slice(0, 120)}“)`);
     pruef((await r.locator('input[name=mind14][required]').count()) === 2, 'Ja/Nein sind Pflichtfelder im Browser');

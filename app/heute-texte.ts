@@ -16,11 +16,8 @@ const de = {
   unter: {
     naechste: (name: string, fach: string, abstand: string) => `Nächste Prüfung: ${name} in ${fach}. ${abstand.charAt(0).toUpperCase() + abstand.slice(1)}.`,
     blaetter: (n: number) => `${n === 1 ? "Ein Aufgabenblatt ist" : `${n} Aufgabenblätter sind`} noch offen.`,
-    willkommen: "Schön, dass du da bist. Vier kurze Schritte, dann ist Prepped startklar.",
-    /** neues Konto mit „Selbst bauen“: die erste Aufgabe ist die Lernseite aus dem Heft (PA-005) */
-    willkommenBauen: "Fang mit einer Seite aus deinem Heft an – daraus baut Prepped deine erste Lernseite.",
-    nochSchritte: (n: number) => `Noch ${n === 1 ? "ein Schritt" : `${n} Schritte`}, dann ist alles startklar.`,
-    nichts: "Keine Prüfung in Sicht. Gute Zeit zum Wiederholen.",
+    /** auch für neue Konten: was zu tun ist, steht in „Erste Schritte“ direkt darunter */
+    nichts: "Keine Prüfung eingetragen.",
   },
   vorschlag: {
     pruefung: (name: string, fach: string) => `Was kommt bei ${name} ${fach} dran?`,
@@ -34,8 +31,7 @@ const de = {
   alsNaechstes: "Als Nächstes",
   allePruefungen: "Alle Prüfungen",
   nochNichtsGeplant: "Noch nichts geplant",
-  leerMitKlasse: "Trag deine nächste Schularbeit ein. Prüfungen und Aufgaben deiner Klasse tauchen auch hier auf.",
-  leerOhneKlasse: "Trag deine nächste Schularbeit ein. Aufgaben deiner Klasse tauchen dann auch hier auf.",
+  leer: "Trag deine nächste Schularbeit ein.",
   pruefungEintragen: "Prüfung eintragen",
   klasseBeitreten: "Klasse beitreten",
   offen: "offen",
@@ -43,7 +39,6 @@ const de = {
   weiterlernen: "Weiterlernen",
   alleFaecher: "Alle Fächer",
   nochNichtsAngefangen: "Noch nichts angefangen",
-  nochNichtsAngefangenText: "Öffne ein Thema – hier machst du dann weiter, wo du aufgehört hast.",
   fachAussuchen: "Fach aussuchen",
   weiterBei: (titel: string) => ` · weiter bei „${titel}“`,
   /** Weiterlernen: die selbst gebaute Seite, solange noch nichts anderes geöffnet wurde */
@@ -173,10 +168,7 @@ export const HEUTE_TEXTE: Sprachdatei<typeof de> = {
     unter: {
       naechste: (name, fach, abstand) => `Next exam: ${name} in ${fach}. ${abstand.charAt(0).toUpperCase() + abstand.slice(1)}.`,
       blaetter: (n) => (n === 1 ? "One worksheet is still open." : `${n} worksheets are still open.`),
-      willkommen: "Great to have you here. Four quick steps and Prepped is ready to go.",
-      willkommenBauen: "Start with a page from your exercise book. Prepped turns it into your first study page.",
-      nochSchritte: (n) => `${n === 1 ? "One more step" : `${n} more steps`}, then you're all set.`,
-      nichts: "No exams in sight. A good time to revise.",
+      nichts: "No exam added yet.",
     },
     vorschlag: {
       pruefung: (name, fach) => `What's coming up in ${name} ${fach}?`,
@@ -189,8 +181,7 @@ export const HEUTE_TEXTE: Sprachdatei<typeof de> = {
     alsNaechstes: "Coming up",
     allePruefungen: "All exams",
     nochNichtsGeplant: "Nothing planned yet",
-    leerMitKlasse: "Add your next class test. Exams and tasks from your class show up here too.",
-    leerOhneKlasse: "Add your next class test. Tasks from your class will show up here too.",
+    leer: "Add your next class test.",
     pruefungEintragen: "Add an exam",
     klasseBeitreten: "Join a class",
     offen: "open",
@@ -198,7 +189,6 @@ export const HEUTE_TEXTE: Sprachdatei<typeof de> = {
     weiterlernen: "Keep learning",
     alleFaecher: "All subjects",
     nochNichtsAngefangen: "Nothing started yet",
-    nochNichtsAngefangenText: "Open a topic, then you can pick up here where you left off.",
     fachAussuchen: "Choose a subject",
     weiterBei: (titel) => ` · continue at “${titel}”`,
     selbstGebaut: "Built by you",

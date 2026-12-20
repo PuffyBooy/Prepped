@@ -51,11 +51,6 @@ const KONTO: Ziel[] = [{ sel: '.kopf [data-menue="konto"] > button' }];
 const menue = (id: string): Ziel[] => [{ sel: `.kopf-nav [data-menue="${id}"] > button` }, { sel: `.unten-leiste [data-menue="${id}"]` }];
 const link = (href: string): Ziel[] => [{ sel: `.kopf-nav a[href="${href}"]` }, { sel: `.unten-leiste a[href="${href}"]` }];
 
-/** „A, B und C“ */
-function aufzaehlen(teile: string[], und = " und ") {
-  return teile.length < 2 ? (teile[0] ?? "") : `${teile.slice(0, -1).join(", ")}${und}${teile[teile.length - 1]}`;
-}
-
 /** Nur die Einträge, deren Bedingung stimmt */
 function nur<T>(liste: [boolean, T][]): T[] {
   return liste.filter(([ja]) => ja).map(([, x]) => x);
@@ -71,47 +66,6 @@ export function schritte(rolle: Rolle, vorname: string, { funktionen, mitLehrkra
   const SUCHE = suche(sprache);
 
   if (rolle === "mitglied") {
-    const liste = (teile: string[]) => aufzaehlen(teile, t.und);
-    // Lernen ▾: was im Menü steht (abgeschaltete Seiten fehlen dort auch)
-    const lernen = nur<string>([
-      [an("pruefungen"), t.lernenListe.pruefungen],
-      [an("abgaben"), t.lernenListe.abgaben],
-      [an("uebungen", "fehlerheft"), t.lernenListe.fehlerheft],
-      [an("uebungen", "matura"), t.lernenListe.matura],
-      [an("formelsammlung"), t.lernenListe.formelsammlung],
-      [an("merkzettel"), t.lernenListe.merkzettel],
-    ]);
-    // neue Funktionen (Schalter, die meist erst für Tester an sind)
-    const neues = nur<string>([
-      [an("sprachen_trainer"), t.neues.sprachen],
-      [an("uebungen", "probeschularbeit"), t.neues.probeschularbeit],
-      [an("uebungen", "notenrechner"), t.neues.notenrechner],
-      [an("uebungen", "tagesziel"), t.neues.dranbleiben],
-      [an("mathe_interaktiv"), t.neues.mathe],
-      [eins("bewegung", "kraefte", "welle"), t.neues.physik],
-      [eins("molekuel", "reaktionsgleichung"), t.neues.chemie],
-      // Schalter code_feld
-      [an("code_feld"), t.neues.code],
-      // Schalter sql_uebung
-      [an("sql_uebung"), t.neues.sql],
-      // Schalter er_diagramm
-      [an("er_diagramm"), t.neues.er],
-      [eins("karte", "begriffsnetz"), t.neues.karteNetz],
-      [eins("bild_antippen", "bilder_quiz"), t.neues.bilder],
-      [eins("feld_sofort", "naechster_schritt", "selbst_einschaetzen"), t.neues.ueben],
-      [eins("heute_gestern", "fehler_revanche", "plan_anpassen"), t.neues.heute],
-      [an("klassen_puls"), t.neues.puls],
-    ]);
-    const gruppenExtra = nur<string>([
-      [an("pruefungskalender"), t.gruppenExtra.kalender],
-      [an("challenges"), t.gruppenExtra.challenges],
-    ]);
-    const konto = nur<string>([
-      [true, an("avatar") ? t.konto.profilAvatar : t.konto.profil],
-      [an("ki_tutor"), t.konto.chats],
-      [an("einladen_programm"), t.konto.freunde],
-      [true, t.konto.rest],
-    ]);
     const schritteListe: Schritt[] = [
       {
         titel: hallo,
@@ -135,12 +89,10 @@ export function schritte(rolle: Rolle, vorname: string, { funktionen, mitLehrkra
       });
     schritteListe.push({
       titel: t.lernen.titel,
-      text: t.lernen.text(lernen.length ? liste(lernen) : ""),
+      text: t.lernen.text,
       ziele: menue("lernen"),
       symbol: "faecher",
     });
-    if (neues.length)
-      schritteListe.push({ titel: t.neuDabei.titel, text: t.neuDabei.text, punkte: neues, ziele: menue("lernen"), symbol: "funken", neu: true });
     // Selbst bauen: „+ Hochladen“ führt zu /hochladen (Lernseiten bauen) statt zu den Mitschriften
     if (an("selbst_bauen"))
       schritteListe.push({
@@ -163,20 +115,14 @@ export function schritte(rolle: Rolle, vorname: string, { funktionen, mitLehrkra
     if (an("gruppen"))
       schritteListe.push({
         titel: t.gruppen.titel,
-        text: [
-          t.gruppen.text,
-          gruppenExtra.length ? t.gruppen.extra(liste(gruppenExtra)) : "",
-          mitLehrkraft && an("wuensche_fragen") ? t.gruppen.lehrkraft : "",
-        ]
-          .filter(Boolean)
-          .join(" "),
+        text: mitLehrkraft && an("wuensche_fragen") ? `${t.gruppen.text} ${t.gruppen.lehrkraft}` : t.gruppen.text,
         ziele: menue("gruppen"),
         symbol: "klassen",
       });
     if (an("uebungen"))
       schritteListe.push({
         titel: t.ueben.titel,
-        text: t.ueben.text(an("matura"), an("fehlerheft"), an("tagesziel")),
+        text: t.ueben.text(an("matura"), an("fehlerheft")),
         // Karte „Üben“ auf Heute: ihr aria-label in der Sprache der Seite (app/heute-texte.ts)
         ziele: [{ sel: `section[aria-label="${HEUTE_TEXTE[sprache].ueben}"]` }],
         optional: true,
@@ -193,7 +139,7 @@ export function schritte(rolle: Rolle, vorname: string, { funktionen, mitLehrkra
       });
     schritteListe.push(
       { titel: t.suchen.titel, text: t.suchen.text, ziele: SUCHE, symbol: "suche" },
-      { titel: t.deinKonto.titel, text: t.deinKonto.text(liste(konto)), ziele: KONTO, symbol: "konto" },
+      { titel: t.deinKonto.titel, text: t.deinKonto.text, ziele: KONTO, symbol: "konto" },
     );
     if (an("app_installieren"))
       schritteListe.push({

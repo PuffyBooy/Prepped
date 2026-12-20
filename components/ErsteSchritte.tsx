@@ -130,7 +130,8 @@ export default function ErsteSchritte({
                   {f && <span className="sr-only">{t.erledigt}</span>}
                 </span>
               </span>
-              {!f && <p>{st.text}</p>}
+              {/* nur der nächste Schritt erklärt sich, die anderen zeigen Titel und Knopf */}
+              {!f && j && <p>{st.text}</p>}
               {!f && (
                 <Link href={href} className={`knopf ${j ? "lime" : "geist"} klein`}>
                   {st.knopf}

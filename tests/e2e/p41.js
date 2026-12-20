@@ -76,7 +76,7 @@ async function markiert(p, sel) {
     }
     pruef(JSON.stringify(gesehenTitel) === JSON.stringify(['Heute', 'Frag den Tutor', 'Lernen', 'Hochladen', 'Gruppen', 'Üben', 'Postfach', 'Suchen', 'Dein Konto']), 'Reihenfolge: ' + gesehenTitel.join(' · '));
     pruef(ohneMarke.length === 0, 'am Computer hat jeder Schritt eine Markierung' + (ohneMarke.length ? ': fehlt bei ' + ohneMarke.join(', ') : ''));
-    pruef((await titel(s)) === 'Du bist startklar!', 'letzter Schritt');
+    pruef((await titel(s)) === 'Startklar.', 'letzter Schritt');
     pruef((await s.locator('.tour-karte.ende .tour-link').count()) === 2, 'Abschluss: Knöpfe zum Loslegen (ohne „Freunde einladen“, Schalter aus)');
     await s.getByRole('button', { name: 'Zurück' }).click();
     pruef((await titel(s)) === 'Dein Konto', '„Zurück“ geht');
@@ -133,7 +133,7 @@ async function markiert(p, sel) {
     await a.waitForTimeout(600);
     fehler.push(...a.__fehler);
 
-    console.log('5b Neue Funktionen an: eigener Schritt „Neu dabei“');
+    console.log('5b Neue Funktionen an: kein Schritt „Neu dabei“ mehr (für Neue ist alles neu)');
     neueFunktionen('alle');
     await schalterNeuLaden(a);
     neuMachen('schueler.c');
@@ -144,17 +144,12 @@ async function markiert(p, sel) {
     const nTitel = [];
     for (let i = 0; i < 15; i++) {
       nTitel.push(await titel(n));
-      if (nTitel[i] === 'Neu dabei') {
-        const t = await n.locator('.tour-karte').innerText();
-        pruef(t.includes('Vokabeltrainer') && t.includes('Probeschularbeit') && t.includes('Notenrechner') && t.includes('Dranbleiben'), '„Neu dabei“ nennt die eingeschalteten neuen Funktionen');
-        pruef(await markiert(n, '.kopf-nav [data-menue="lernen"] > button'), '„Neu dabei“ markiert „Lernen“');
-      }
       const k = n.locator('.tour-karte button.knopf:not(.geist)');
       if ((await k.innerText()).includes('Los geht')) break;
       await k.click();
       await n.waitForTimeout(300);
     }
-    pruef(nTitel[4] === 'Neu dabei', '„Neu dabei“ kommt nach „Lernen“: ' + nTitel.join(' · '));
+    pruef(!nTitel.includes('Neu dabei') && nTitel[3] === 'Lernen', 'kein „Neu dabei“ nach „Lernen“: ' + nTitel.join(' · '));
     pruef(nTitel.includes('Üben') && (await n.locator('.tour-karte').innerText()).includes('Freunde einladen'), 'Abschluss mit „Freunde einladen“ (Schalter an)');
     await n.keyboard.press('Escape');
     fehler.push(...n.__fehler);

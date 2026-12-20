@@ -104,8 +104,10 @@ export default async function ProfilSeite() {
           )}
         </div>
       </section>
-      <section className="konto-karte" id="wer-sieht-was">
-        <h2>{t.werSiehtWas}</h2>
+      <details className="konto-karte" id="wer-sieht-was">
+        <summary>
+          <h2 style={{ display: "inline" }}>{t.werSiehtWas}</h2>
+        </summary>
         <table className="konto-sicht">
           <thead>
             <tr>
@@ -122,7 +124,7 @@ export default async function ProfilSeite() {
             ))}
           </tbody>
         </table>
-      </section>
+      </details>
       {blockiertZeigen && (
         <Blockiert liste={blockiert.map((b) => ({ ...b, seit: b.seit.toISOString() }))} nurAnsehen={Boolean(nutzer.ansichtVon || nutzer.demo)} />
       )}

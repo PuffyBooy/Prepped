@@ -116,7 +116,7 @@ export default function ZeitPlan({ plaene, start, heute, beta, frage, rechts }: 
               );
             })}
           </ol>
-          <p className="leise klein zp-fuss">{erster ? t.fuss : t.fertig}</p>
+          {!erster && <p className="leise klein zp-fuss">{t.fertig}</p>}
         </div>
         {rechts && <div className="dran-rechts">{rechts}</div>}
       </div>

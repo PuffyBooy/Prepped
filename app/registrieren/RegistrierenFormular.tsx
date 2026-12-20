@@ -189,18 +189,16 @@ export default function RegistrierenFormular({
       <div className="auth-kopf">
         {/* eigene Überschrift: der Rahmen (AuthRahmen, Server) kennt den Schritt nicht */}
         {einladung ? <h2>{schritt === 1 ? t.kontoAnlegen : t.schuleUndKlasse}</h2> : <h1>{schritt === 1 ? t.kontoAnlegen : t.schuleUndKlasse}</h1>}
-        <p className="leise">
-          {schritt === 1 ? (
-            <>
-              {einladung ? t.mitEinladung : codeNoetig ? t.mitCode : t.mitOderOhne}{" "}
+        {/* Schritt 1 ohne Einleitung (Anmelden-Link steht unten im Rahmen), Schritt 2 ein kurzer Satz */}
+        {schritt === 1 ? (
+          einladung && (
+            <p className="leise">
               <Link href="/login">{t.schonAnmelden}</Link>
-            </>
-          ) : codeNoetig && !einladung ? (
-            t.codeHinweis
-          ) : (
-            lehrkraft ? t.freiwilligLehrkraft : t.freiwillig
-          )}
-        </p>
+            </p>
+          )
+        ) : (
+          <p className="leise">{codeNoetig && !einladung ? t.codeHinweis : t.freiwillig}</p>
+        )}
       </div>
 
       <div className="reg-schritt auth-formular" data-schritt="1" hidden={schritt !== 1} onKeyDown={enterInSchritt1}>
@@ -270,13 +268,19 @@ export default function RegistrierenFormular({
             {m(status.fehler)}
           </p>
         )}
-        <p className="leise klein" id="reg-datenschutz-kurz">
-          {t.schritt1Datenschutz}{" "}
-          <a href="/datenschutz" target="_blank" rel="noopener">
-            {t.datenschutzerklaerung}
-          </a>
-          .
-        </p>
+        {/* Datenschutz-Hinweis (Art. 13 DSGVO): Wortlaut unverändert, nur aufklappbar */}
+        <details className="leise klein" id="reg-datenschutz-kurz">
+          <summary>
+            {t.datenschutzKurz} <span className="leise">· {t.mehrDazu}</span>
+          </summary>
+          <p style={{ marginTop: 6 }}>
+            {t.schritt1Datenschutz}{" "}
+            <a href="/datenschutz" target="_blank" rel="noopener">
+              {t.datenschutzerklaerung}
+            </a>
+            .
+          </p>
+        </details>
         <button className="auth-knopf" type="button" id="weiter" onClick={() => void weiter()}>
           {t.weiter} <span className="pfeil">→</span>
         </button>
@@ -290,7 +294,7 @@ export default function RegistrierenFormular({
               {!codeNoetig && <span className="leise klein">{t.optional}</span>}
             </label>
             <input className="eingabe mono" id="klassenCode" name="klassenCode" autoComplete="off" autoCapitalize="none" maxLength={60} required={codeNoetig} placeholder={t.codeBeispiel} />
-            <span className="hilfe">{codeNoetig ? t.codeHilfe : t.codeHilfeOptional}</span>
+            <span className="hilfe">{t.codeHilfe}</span>
           </div>
         )}
         {festeSchule !== undefined ? (
@@ -324,13 +328,16 @@ export default function RegistrierenFormular({
                 <span className="hilfe">{t.schulformHilfe}</span>
               </div>
             )}
-            <div className="feld">
-              <label htmlFor="schulCode">
-                {t.schulCode} <span className="leise klein">{t.fallsCode}</span>
-              </label>
-              <input className="eingabe mono" id="schulCode" name="schulCode" autoComplete="off" autoCapitalize="none" maxLength={40} />
-              <span className="hilfe">{t.schulCodeHilfe}</span>
-            </div>
+            {/* Schul-Code erst nach der Schulwahl: er gehört zu einer Schule (ohne Schule lehnt der Server ihn ab) */}
+            {schulWahl && (
+              <div className="feld">
+                <label htmlFor="schulCode">
+                  {t.schulCode} <span className="leise klein">{t.fallsCode}</span>
+                </label>
+                <input className="eingabe mono" id="schulCode" name="schulCode" autoComplete="off" autoCapitalize="none" maxLength={40} />
+                <span className="hilfe">{t.schulCodeHilfe}</span>
+              </div>
+            )}
           </>
         )}
         {!lehrkraft && (
@@ -344,7 +351,10 @@ export default function RegistrierenFormular({
                 <input type="radio" name="mind14" value="nein" required checked={mind14 === "nein"} onChange={() => (setMind14("nein"), setFehlt((f) => ({ ...f, alter: false })), nutzungStoppen())} aria-describedby={fehlt.alter ? "reg-alter-fehlt" : undefined} /> {t.nein}
               </label>
             </div>
-            <span className="hilfe">{t.alterHilfe}</span>
+            <details className="hilfe">
+              <summary>{t.warum}</summary>
+              {t.alterHilfe}
+            </details>
             {fehlt.alter && (
               <p className="meldung fehler" role="alert" id="reg-alter-fehlt" data-test="reg-alter-fehlt">
                 {t.alterFehlt}
@@ -362,13 +372,18 @@ export default function RegistrierenFormular({
           </div>
         )}
         {/* nur zur Info, kein Haken: die Statistik braucht keine Zustimmung */}
-        <p className="leise klein" data-test="reg-statistik">
-          <b>{t.statistikTitel}:</b> {t.statistikText}{" "}
-          <a href="/datenschutz" target="_blank" rel="noopener">
-            {t.datenschutzerklaerung}
-          </a>
-          .
-        </p>
+        <details className="leise klein" data-test="reg-statistik">
+          <summary>
+            <b>{t.statistikTitel}</b> <span className="leise">· {t.mehrDazu}</span>
+          </summary>
+          <p style={{ marginTop: 6 }}>
+            {t.statistikText}{" "}
+            <a href="/datenschutz" target="_blank" rel="noopener">
+              {t.datenschutzerklaerung}
+            </a>
+            .
+          </p>
+        </details>
         {status.fehler && (status.schritt ?? 2) === 2 && schritt === 2 && (
           <p className="meldung fehler" role="alert">
             {m(status.fehler)}

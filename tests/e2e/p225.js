@@ -41,7 +41,7 @@ const text = async (p, sel = 'main') => (await p.locator(sel).first().innerText(
     pruef((await r.locator('[data-test="reg-statistik"]').isVisible()) && (await r.locator('[data-test="reg-statistik"] input').count()) === 0, 'Statistik: nur Info, kein Haken');
     const haken = r.locator('[data-test="reg-zustimmung"] input[type=checkbox][name=hinweisGelesen]');
     pruef((await haken.isVisible()) && /Nutzungsbedingungen/.test(await text(r, '[data-test="reg-zustimmung"]')) && /Pflicht/.test(await text(r, '[data-test="reg-zustimmung"]')), 'sichtbarer Pflicht-Haken mit Nutzungsbedingungen');
-    pruef(/Pflicht sind nur/.test(await text(r, '.auth-kopf')), 'Kopf sagt, was Pflicht ist');
+    pruef(/später ergänzen/.test(await text(r, '.auth-kopf')), 'Kopf: ein Satz, Schule und Code später');
 
     // ohne Alter und ohne Haken absenden
     await r.getByRole('button', { name: /Account anlegen/ }).click();
