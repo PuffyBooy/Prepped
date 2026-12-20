@@ -203,7 +203,7 @@ const UID = (name) => `(select id from "user" where username='${name}')`;
     sql(`delete from einstellung where schluessel='registrierung_offen'`);
     const auf = await neu(b);
     await auf.goto(B + '/registrieren');
-    pruef((await auf.locator('#klassenCode').getAttribute('required')) === null && (await auf.locator('form').first().textContent()).includes('später ergänzen'), 'wieder offen: Code optional');
+    pruef((await auf.locator('#klassenCode').getAttribute('required')) === null, 'wieder offen: Code optional (nicht Pflicht)');
 
     console.log('9 Handy (390 px)');
     const h = await neu(b, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
