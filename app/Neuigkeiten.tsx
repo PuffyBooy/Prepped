@@ -37,8 +37,13 @@ export default function Neuigkeiten({ liste }: { liste: Neuigkeit[] }) {
           const en = sprache === "en" ? NEUIGKEITEN_EN[n.id] : undefined;
           return (
           <li key={n.id}>
-            <b>{en?.titel ?? n.titel}</b>
-            <p>{en?.text ?? n.text}</p>
+            {/* nur der Titel sichtbar, die Erklärung zum Aufklappen */}
+            <details>
+              <summary>
+                <b>{en?.titel ?? n.titel}</b>
+              </summary>
+              <p>{en?.text ?? n.text}</p>
+            </details>
             {n.link && (
               <Link href={n.link.href}>
                 {en?.link ?? n.link.text}

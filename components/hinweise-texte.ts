@@ -10,15 +10,15 @@ type Schritt = { titel: string; text: string; knopf: string };
 const de = {
   ersteSchritte: {
     schritte: {
-      klasse: { titel: "Klasse beitreten", text: "Mit dem Code deiner Lehrkraft siehst du euren Stoff, Prüfungen und Abgaben.", knopf: "Code eingeben" },
-      foto: { titel: "Lernseite aus deinem Heft", text: "Foto vom Heft, PDF oder Text – daraus baut Prepped dir eine Lernseite mit Lernkarten.", knopf: "Lernseite bauen" },
-      uebung: { titel: "Erste Fragen beantworten", text: "Mach den Kurz-Check auf deiner Lernseite oder lass dir ein paar Fragen bauen.", knopf: "Fragen üben" },
-      pruefung: { titel: "Prüfung eintragen", text: "Dann zählt Heute runter und der Tutor weiß, was drankommt.", knopf: "Eintragen" },
+      klasse: { titel: "Klasse beitreten", text: "Mit dem Code deiner Lehrkraft.", knopf: "Code eingeben" },
+      foto: { titel: "Lernseite aus deinem Heft", text: "Foto vom Heft, PDF oder Text.", knopf: "Lernseite bauen" },
+      uebung: { titel: "Erste Fragen beantworten", text: "Kurz-Check auf deiner Lernseite oder ein paar Übungsfragen.", knopf: "Fragen üben" },
+      pruefung: { titel: "Prüfung eintragen", text: "Dann weiß der Tutor, was drankommt.", knopf: "Eintragen" },
     } as Record<"klasse" | "foto" | "uebung" | "pruefung", Schritt>,
     /** Schritt „foto“, während die erste Seite gebaut wird */
     fotoLaeuft: { titel: "Lernseite aus deinem Heft", text: "Wird gerade gebaut.", knopf: "Ansehen" } as Schritt,
     /** Schritt „foto“ ohne „Selbst bauen“ (Schalter aus): wie früher, die Datei geht an die Lehrkraft */
-    fotoMitschrift: { titel: "Mitschrift hochladen", text: "Foto vom Heft oder ein PDF – daraus übst du später.", knopf: "Hochladen" } as Schritt,
+    fotoMitschrift: { titel: "Mitschrift hochladen", text: "Foto vom Heft oder ein PDF.", knopf: "Hochladen" } as Schritt,
     titel: "Erste Schritte",
     allesErledigt: "Erste Schritte: alles erledigt",
     stand: (fertig: number, alle: number) => `${fertig} von ${alle} erledigt`,
@@ -123,13 +123,13 @@ export const HINWEIS_TEXTE: Sprachdatei<typeof de> = {
   en: {
     ersteSchritte: {
       schritte: {
-        klasse: { titel: "Join your class", text: "With your teacher's code you'll see your material, exams and assignments.", knopf: "Enter code" },
-        foto: { titel: "Study page from your notes", text: "A photo of your exercise book, a PDF or some text. Prepped turns it into a study page with flashcards.", knopf: "Build study page" },
-        uebung: { titel: "Answer your first questions", text: "Do the quick check on your study page or let the AI build you a few questions.", knopf: "Practise questions" },
-        pruefung: { titel: "Add an exam", text: "Then Today counts down and the tutor knows what's coming up.", knopf: "Add" },
+        klasse: { titel: "Join your class", text: "With your teacher's code.", knopf: "Enter code" },
+        foto: { titel: "Study page from your notes", text: "A photo of your exercise book, a PDF or some text.", knopf: "Build study page" },
+        uebung: { titel: "Answer your first questions", text: "The quick check on your study page or a few practice questions.", knopf: "Practise questions" },
+        pruefung: { titel: "Add an exam", text: "Then the tutor knows what's coming up.", knopf: "Add" },
       },
       fotoLaeuft: { titel: "Study page from your notes", text: "Being built right now.", knopf: "View" },
-      fotoMitschrift: { titel: "Upload notes", text: "A photo of your exercise book or a PDF. You'll practise with it later.", knopf: "Upload" },
+      fotoMitschrift: { titel: "Upload notes", text: "A photo of your exercise book or a PDF.", knopf: "Upload" },
       titel: "First steps",
       allesErledigt: "First steps: all done",
       stand: (fertig, alle) => `${fertig} of ${alle} done`,

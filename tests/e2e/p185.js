@@ -168,7 +168,7 @@ const keinScroll = (p) => p.evaluate(() => document.documentElement.scrollWidth 
     await karte.locator('.bk-antwort').nth(1).click();
     await karte.locator('.bk-quiz .knopf:not(.geist)').click();
     await karte.locator('[data-test="heute-revanche-rueck"]').waitFor({ timeout: 10000 });
-    pruef((await karte.locator('[data-test="heute-revanche-rueck"]').getAttribute('data-art')) === 'falsch' && (await text(karte)).includes('kein Problem'), 'falsch: freundlich, ohne Schuld');
+    pruef((await karte.locator('[data-test="heute-revanche-rueck"]').getAttribute('data-art')) === 'falsch' && (await text(karte)).includes('Noch nicht'), 'falsch: freundlich, ohne Schuld');
     let f = sql(`select stufe || '|' || (faellig_am > now()) || '|' || wie_oft from fehlerheft where id = ${FEHLER}`);
     pruef(f === '0|true|2', `falsch: Stufe 0, morgen wieder, wie_oft +1 (${f})`);
     await s.reload();
