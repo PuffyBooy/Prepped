@@ -109,7 +109,7 @@ export const VORLAGEN = {
     name: "Stoff-Zusammenfassung",
     titel: "Stoff",
     auftrag:
-      "Erstelle eine vollständige, gut gegliederte Lernseite zum Stoff: Überschriften für die Abschnitte, kurze klare Erklärungen, Merke-Kästen für Definitionen und Regeln, Beispiel-Kästen mit durchgerechneten Beispielen, am Ende ein kurzer Kasten „Das Wichtigste“.",
+      "Erstelle eine vollständige, gut gegliederte Lernseite zum Stoff, die Verstehen aufbaut und nicht nur zusammenfasst. Pro zentraler Regel, Definition oder Verfahren: (1) erkläre in ein bis zwei Sätzen das Warum, nicht nur das Was; (2) ein durchgerechnetes Beispiel Schritt für Schritt (Merke-Kasten für die Regel selbst); (3) wo ein häufiger Fehler passiert, ein kurzer Kasten „Achtung“ mit dem Fehler und warum er passiert (nicht erzwingen); (4) ein Mini-Check zum Selbstlösen mit Lösung (eine Aufgabe oder eine Quizfrage), der nicht dasselbe zweimal abfragt. Wo das Fach es hergibt, steht vor einer neuen Regel eine kurze Vermutungsfrage („Was passiert, wenn …?“). Interaktive Bausteine setzt du ein, wo sie das Verstehen wirklich verbessern, höchstens einen pro Abschnitt. Am Ende ein kurzer Kasten „Das Wichtigste“. Länge: so viel, wie das Material trägt, ohne Wiederholungen und ohne Füllsätze; eine Seite soll nie dreimal so lang werden wie das Material.",
   },
   lernkarten: {
     name: "Lernkarten",
