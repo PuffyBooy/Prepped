@@ -152,6 +152,6 @@ async function login(b, n, pw) {
     sql(`delete from hq_schluessel where name like 'p226 Test %'; delete from hq_einsicht where grund like 'Test p226%'; delete from hq_aktion_anfrage; update "user" set banned = false, ban_reason = null where username = 'schueler.c'; update "user" set mind14 = true where username = 'schueler.a'`);
     await b.close();
   }
-  console.log(`\n${ok} bestanden, ${fail} fehlgeschlagen`);
+  console.log(`\n${ok} ok, ${fail} fehlgeschlagen`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
