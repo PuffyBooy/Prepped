@@ -272,7 +272,7 @@ async function voraussetzung(p, slug, braucht) {
     const fk = s.locator('.fach-karte[data-fach="mathematik"]');
     pruef((await fk.locator('.karte-mini i').count()) >= 3 && /2 von \d+ Themen sitzen/.test(await fk.innerText()), `Übersicht: Mini-Fortschritt (${(await fk.innerText()).replace(/\s+/g, ' ')})`);
     await s.goto(B + '/uebungen');
-    pruef((await s.locator('[data-test=einstieg-wissenslandkarte]').count()) === 1, 'Übungen: Kachel Wissenslandkarte');
+    pruef((await s.locator('[data-test=einstieg-wissenslandkarte]').count()) === 0, 'Übungen: keine Kachel mehr (Welle 1, 20.12.)');
 
     console.log('5 Handy und dunkel');
     const h = await login(b, 'schueler.a', 'schueler.apass1', { viewport: { width: 390, height: 844 } });

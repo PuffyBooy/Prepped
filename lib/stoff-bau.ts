@@ -131,7 +131,7 @@ export async function stapelGrenzen(ich: AktuellerNutzer): Promise<StapelGrenzen
     maxDateien: Math.max(1, Math.min(100, stand.limits.stapel_max_dateien)),
     dateienProRunde: 12,
     maxThemen: 12,
-    maxSeiten: 4,
+    maxSeiten: 8,
     seitenArten: stand.flags.stapel_mehr_seiten ? SEITEN_ARTEN : SEITEN_ARTEN_GRATIS,
     nochmal: stand.flags.stapel_nochmal,
     proMonat: stand.limits.stapel_pro_monat,
@@ -339,7 +339,13 @@ Aus dem Material sollen Lernseiten werden. Deine Aufgabe ist nur der Plan, die S
   Jede Datei sollte zu mindestens einem Thema gehören.
 - Plane pro Thema die Seiten, die zum Material passen (höchstens ${g.maxSeiten}): ${seitenArtenText(g)}.
   ${g.seitenArten.includes("probetest") ? "Nicht jedes Thema braucht alles: Vokabeln eher Lernkarten, Mathematik eher Übungen und Probetest." : "Andere Seitenarten (Übungen, Probetest) gibt es hier nicht – plane nur diese. Vokabeln eher Lernkarten."}
-- „schwerpunkt“: ein bis zwei Sätze, was genau auf die Seite soll (welcher Teil des Materials).
+- Umfangreicher Stoff wird auf mehrere „stoff“-Seiten verteilt, jede mit genau einem Unterthema (etwa 1.000 bis 1.500 Wörter Seite,
+  z. B. „Was ist eine Mutation“, „Genmutationen“, „Chromosomenmutationen“). Ist das Material klein, reicht eine „stoff“-Seite.
+  Jedes Konzept steht auf genau einer Seite (seiner Heimat-Seite). Die Unterthemen überschneiden sich nicht.
+- „lernkarten“, „uebungen“ und „probetest“ gibt es höchstens je einmal pro Thema. Sie decken das ganze Thema ab und fragen den Stoff nur ab.
+- Überschneiden sich zwei Themen großteils (z. B. „Mutationen“ und „Genmutationen“), mach daraus ein Thema mit mehreren „stoff“-Seiten.
+  Prüf den Plan zum Schluss selbst: Kommt derselbe Inhalt in zwei Themen oder zwei Seiten vor, fasse sie zusammen oder trenne sie sauber.
+- „schwerpunkt“: ein bis zwei Sätze, was genau auf die Seite soll (bei „stoff“: das Unterthema, mit „Unterthema: …“ beginnen; welcher Teil des Materials).
 - „titel“ kurz, „beschreibung“ ein Satz. Deutsch, österreichische Schulbegriffe.
 - „hinweis“: was unklar oder unleserlich war (leer, wenn alles passt).
 
@@ -842,6 +848,22 @@ function kopfText(b: typeof stoffBau.$inferSelect, k: RundeKontext, dateienText:
 }
 
 /** Text für jeden Seiten-Auftrag: Schwerpunkt, wofür, Hinweis aus dem Formular, Wünsche aus dem Gespräch, ggf. Zusatz */
+/**
+ * Wer macht was auf den Seiten eines Themas: Jede Seite kennt die anderen und erklärt nichts, was dort steht (keine Doppelungen).
+ * Lernkarten, Übungen und Probetest fragen den Stoff nur ab.
+ */
+export function geschwisterText(geplant: { art: string; schwerpunkt: string }[], i: number): string {
+  const ich = geplant[i];
+  const andere = geplant.filter((_, j) => j !== i);
+  if (!andere.length) return "";
+  const liste = andere.map((x) => `- ${x.art}: ${x.schwerpunkt || "ganzes Thema"}`).join("\n");
+  const regel =
+    ich.art === "stoff"
+      ? "Diese Seite erklärt nur ihr eigenes Unterthema vollständig. Was zu einer anderen Seite gehört, erklärst du hier nicht noch einmal; höchstens ein Satz mit Verweis („mehr dazu auf der Seite …“)."
+      : "Diese Seite fragt den Stoff des Themas nur ab (Karten, Aufgaben, Test). Erkläre ihn nicht noch einmal ausführlich, außer in der Lösung in einem Satz.";
+  return `Weitere Seiten desselben Themas (werden extra gebaut):\n${liste}\n${regel}`;
+}
+
 function auftragText(b: typeof stoffBau.$inferSelect, wer: string, schwerpunkt: string, zusatz = "") {
   const wuensche = vorschlagLesen(b.vorschlag)?.wuensche ?? "";
   return [
@@ -1052,14 +1074,19 @@ async function themenUmsetzen(b: typeof stoffBau.$inferSelect, plan: Plan, ich: 
       if (!pt.materialIds.includes(mid)) pt.materialIds.push(mid);
       dateiThemen.set(mid, [...(dateiThemen.get(mid) ?? []).filter((x) => x !== pt), pt]);
     }
-    // Seiten (Aufträge), höchstens maxSeiten pro Thema
+    // Seiten (Aufträge), höchstens maxSeiten pro Thema; Lernkarten, Übungen und Probetest nur einmal pro Thema
+    const geplant: { art: (typeof SEITEN_ARTEN)[number]; schwerpunkt: string }[] = [];
     for (const roheSeite of t.seiten) {
-      if (pt.seiten.length >= g.maxSeiten) break;
+      if (geplant.length >= g.maxSeiten) break;
       const s = seiteSchemaLesen.safeParse(roheSeite);
       if (!s.success || !g.seitenArten.includes(s.data.art)) continue;
-      const auftrag = auftragText(b, k.wer, s.data.schwerpunkt);
-      const auftragId = await auftragAnlegen(ich, { art: "neu", themaId: pt.themaId, vorlage: s.data.art, auftrag, materialIds: meine.length ? meine : ids });
-      pt.seiten.push({ vorlage: s.data.art, schwerpunkt: s.data.schwerpunkt, auftragId, seiteId: null });
+      if (s.data.art !== "stoff" && geplant.some((x) => x.art === s.data.art)) continue;
+      geplant.push({ art: s.data.art, schwerpunkt: s.data.schwerpunkt });
+    }
+    for (const [i, s] of geplant.entries()) {
+      const auftrag = auftragText(b, k.wer, s.schwerpunkt, geschwisterText(geplant, i));
+      const auftragId = await auftragAnlegen(ich, { art: "neu", themaId: pt.themaId, vorlage: s.art, auftrag, materialIds: meine.length ? meine : ids });
+      pt.seiten.push({ vorlage: s.art, schwerpunkt: s.schwerpunkt, auftragId, seiteId: null });
     }
   }
 

@@ -54,6 +54,9 @@ export type SchalterGruppe = keyof typeof GRUPPEN;
 
 export type SchalterInfo = { name: string; beschreibung: string; vorgabe: SchalterStufe; gruppe?: SchalterGruppe };
 
+// Welle 1 (Feature-Inventur 20.12.2026): challenges, mini_profil und avatar sind gestrichen (Code bleibt vorerst, Schalter aus);
+// gemeinsam_lernen, wer_lernt_was, einladen_programm, ratgeber_karten und umfragen sind versteckt (Vorgabe „aus“).
+// Steht in der Tabelle funktion_schalter eine Zeile, gilt sie – dann im Admin auf „Aus“ stellen.
 export const SCHALTER = {
   feedback_knopf: {
     name: "Feedback-Knopf",
@@ -112,13 +115,13 @@ export const SCHALTER = {
   wer_lernt_was: {
     name: "Wer lernt was",
     beschreibung: "In der Gruppe sieht man, wer in den letzten 7 Tagen welches Thema geübt hat (nur Thema, keine Punkte; nur wer es im Konto einschaltet – Vorgabe aus).",
-    vorgabe: "fertig",
+    vorgabe: "aus",
     gruppe: "neu",
   },
   challenges: {
     name: "Challenges",
     beschreibung: "Ein Probetest, den die Gruppe bis zu einem Datum gemeinsam macht, mit Rangliste (nur wer mitmacht, keine Preise).",
-    vorgabe: "fertig",
+    vorgabe: "aus",
     gruppe: "neu",
   },
   einladungslinks: {
@@ -136,13 +139,13 @@ export const SCHALTER = {
   avatar: {
     name: "Avatar-Baukasten",
     beschreibung: "Profilbild aus Bausteinen (Form, Farbe, Figur, Extra, Muster) statt Initialen – im Konto unter Profil, angezeigt in Kopfzeile, Gruppen und Ranglisten.",
-    vorgabe: "fertig",
+    vorgabe: "aus",
     gruppe: "neu",
   },
   mini_profil: {
     name: "Mini-Profil",
     beschreibung: "Kleines Profil unter /@benutzername (Avatar, Klasse, Schule, Lerntage, gemeinsame Gruppen) – nur für Leute aus gemeinsamen Gruppen; Namen in Mitgliederlisten verlinken darauf.",
-    vorgabe: "fertig",
+    vorgabe: "aus",
     gruppe: "neu",
   },
   gruppe_einladen_name: {
@@ -172,7 +175,7 @@ export const SCHALTER = {
   einladen_programm: {
     name: "Freunde einladen (Programm)",
     beschreibung: "Seite „Freunde einladen“ mit Wunsch-Link /e/<benutzername>, Startseite „… lädt dich ein“, Stufen 1/3/5/10 (Sticker, Rahmen, Farben, Abzeichen) und Plus-Guthaben ab dem Ende der Startphase. Zählt erst, wenn die eingeladene Person echt dabei ist.",
-    vorgabe: "fertig",
+    vorgabe: "aus",
     gruppe: "neu",
   },
   sprachen_trainer: {
@@ -262,7 +265,7 @@ export const SCHALTER = {
   umfragen: {
     name: "Aktives Feedback (kurze Fragen)",
     beschreibung: "Kleine Karte „Wie war das?“ nach Übung, Abgabe, Lernkarten, Probeschularbeit, KI-Freigabe und Tour, 👍/👎 unter Tutor-Antworten, einmal die Frage nach dem Weiterempfehlen. Höchstens 1 Frage am Tag, 3 in der Woche. Auswertung: Admin → Postfach → Umfragen (dort jede Stelle einzeln an/aus).",
-    vorgabe: "fertig",
+    vorgabe: "aus",
     gruppe: "neu",
   },
   bezahlen: {
@@ -437,7 +440,7 @@ export const SCHALTER = {
   gemeinsam_lernen: {
     name: "Gemeinsam lernen (Lernräume)",
     beschreibung: "Auf der Themenseite einen Lernraum starten (2–4 Personen, 24 Stunden): Kopf an Kopf (gleiche Fragen, jede Person auf ihrem Niveau), Fehler finden (falsche Aussagen im Text, dann selbst einen Fehlertext bauen), Teamaufgabe (jede Person sieht eine andere Quelle) und Probetest zu zweit (Korrektur über Kreuz). Einladen nur per Code, Link oder QR; der Ersteller lässt jede Person herein; andere sehen nur den Vornamen; kein freier Chat. Fragen erzeugt die KI des Erstellers (unter 14 erst mit Eltern-OK); Antworten von Personen ohne KI-Erlaubnis werden ohne KI bewertet.",
-    vorgabe: "fertig",
+    vorgabe: "aus",
     gruppe: "neu",
   },
   // ---- Dranbleiben (Heute und Üben): lib/zeit-plan.ts, lib/bereit-tests.ts, lib/wochenziel.ts, components/ueben/FokusSitzung.tsx ----
@@ -487,7 +490,7 @@ export const SCHALTER = {
   ratgeber_karten: {
     name: "Lern-Tipps aus dem Ratgeber auf der Lernseite",
     beschreibung: "Unten auf Lernseiten aus dem Baukasten ein ruhiger Bereich „Tipps zum Lernen“ mit 2–3 kleinen Karten aus dem Ratgeber (Titel, ein Satz, Lesezeit, Link zum Artikel). Auswahl ohne KI nach nächster Prüfung zum Thema, Fach und Art der Seite (lib/ratgeber/passend.ts), in der Sprache der Person. Ausblenden merkt sich der Browser 30 Tage.",
-    vorgabe: "fertig",
+    vorgabe: "aus",
     gruppe: "neu",
   },
   seite_ruhiger: {

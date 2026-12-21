@@ -42,6 +42,7 @@ services:
       HAUPT_ZIEL: ${HAUPT_ZIEL:-sc}
       SC_PORT: ${SC_PORT:-3010}
       SC_TEST_PORT: ${SC_TEST_PORT:-3011}
+      HQ_PORT: ${HQ_PORT:-3040}
       PREPPED_PORT: ${PREPPED_PORT:-3020}
       PREPPED_TEST_PORT: ${PREPPED_TEST_PORT:-3030}
     # HAUPT_ZIEL (sc|prepped) → Ports für die Basis-Domain und test.<basis>, dann Caddy starten

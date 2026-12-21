@@ -54,6 +54,11 @@ test-sc.{$BASIS_DOMAIN} {
 	import seite {$SC_TEST_PORT}
 }
 
+# Prepped HQ (interne Firmen-Plattform, eigene Installation in ~/prepped-hq, Port HQ_PORT)
+team.{$BASIS_DOMAIN} {
+	import seite {$HQ_PORT}
+}
+
 # Basis-Domain: bis zum Umschalten (Etappe 0c) Sacré Coeur, danach das neue Prepped (HAUPT_ZIEL in .env)
 {$BASIS_DOMAIN} {
 	import seite {$HAUPT_PORT}
