@@ -78,7 +78,7 @@ async function registrieren(b, d) {
     console.log('1 Ohne Login: „/“ → Login, öffentliche Seiten → Basis-Domain');
     let r = await holen(S + '/');
     pruef([302, 307].includes(r.status) && new URL(r.headers.get('location'), S).pathname === '/login', `/ → ${r.status} ${r.headers.get('location')}`);
-    for (const pfad of ['/preise', '/demo', '/demo/rundgang', '/hilfe', '/presse/logo/prepped-favicon.svg', `/schule/${SLUG}`, '/schulen?q=BRG', '/eingeladen']) {
+    for (const pfad of ['/preise', '/demo', '/demo/rundgang', '/faq', '/presse/logo/prepped-favicon.svg', `/schule/${SLUG}`, '/schulen?q=BRG', '/eingeladen']) {
       r = await holen(S + pfad);
       pruef(r.status === 308 && r.headers.get('location') === 'https://prepped.at' + pfad, `${pfad} → ${r.status} ${r.headers.get('location')}`);
     }

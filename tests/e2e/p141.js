@@ -12,7 +12,7 @@ let ok = 0, fail = 0;
 const pruef = (c, t) => { c ? ok++ : fail++; console.log(c ? '  ✓' : '  ✗', t); };
 const SEITEN = [
   ['/en', '/'], ['/en/features', '/funktionen'], ['/en/how-it-works', '/so-funktionierts'], ['/en/pricing', '/preise'],
-  ['/en/for-schools', '/fuer-schulen'], ['/en/faq', '/faq'], ['/en/contact', '/kontakt'], ['/en/guides', '/ratgeber'],
+  ['/en/for-schools', '/fuer-schulen'], ['/en/faq', '/hilfe'], ['/en/contact', '/kontakt'], ['/en/guides', '/ratgeber'],
   ['/en/privacy', '/datenschutz'], ['/en/terms', '/nutzungsbedingungen'], ['/en/imprint', '/impressum'],
 ];
 

@@ -385,7 +385,7 @@ export default async function FuerSchulenSeite() {
           <h2 id="t-fragen">{f.titel}</h2>
           <p className="o-lead">
             {f.mehrVor}
-            <Link href={sprache === "de" ? "/hilfe#fragen" : link(sprache, "/faq#schulen")}>{f.mehrLink}</Link>
+            <Link href={link(sprache, "/hilfe#fragen")}>{f.mehrLink}</Link>
             .
           </p>
         </div>

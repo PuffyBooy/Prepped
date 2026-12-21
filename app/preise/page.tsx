@@ -226,7 +226,10 @@ export default async function PreiseSeite() {
             {t.gruppenPass.titel}
             <span className="o-hl">{t.gruppenPass.titelHl}</span>
           </h2>
-          <p className="o-lead">{t.gruppenPass.lead}</p>
+          <p className="o-lead">
+            {t.gruppenPass.lead}
+            {sp && t.gruppenPass.leadSp}
+          </p>
           <ol className="o-gp-schritte">
             {t.gruppenPass.schritte.map((schritt) => (
               <li key={schritt}>

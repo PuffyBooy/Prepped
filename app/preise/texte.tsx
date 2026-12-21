@@ -99,7 +99,8 @@ const de = {
   gruppenPass: {
     titel: "Ab 10 Mitgliedern ",
     titelHl: "hat die ganze Gruppe Plus.",
-    lead: "Das ist der Gruppen-Pass. Es zählen nur Mitglieder mit bestätigter E-Mail. Er gilt in der Startphase. Danach gibt es Team.",
+    lead: "Das ist der Gruppen-Pass. Es zählen nur Mitglieder mit bestätigter E-Mail.",
+    leadSp: " Er gilt in der Startphase. Danach gibt es Team.",
     schritte: ["Lerngruppe anlegen", "Einladungslink teilen", "10 bestätigte Mitglieder"],
     beispielLabel: "Beispiel: Lerngruppe mit 8 von 10 bestätigten Mitgliedern, noch 2 bis zum Gruppen-Pass.",
     sticker: "8 von 10 bestätigt",
@@ -142,7 +143,7 @@ const de = {
       probetest: { name: "Probetest mit Note 1 bis 5" },
       matura: { name: "Matura-Training" },
       gruppen: { name: "Gruppen, Challenges, Prüfungskalender" },
-      gruppenPass: { name: "Gruppen-Pass", klein: "In der Startphase: Plus für alle ab 10 bestätigten Mitgliedern" },
+      gruppenPass: { name: "Gruppen-Pass", klein: "Plus für alle ab 10 bestätigten Mitgliedern" },
     },
   },
   schluss: {
@@ -247,7 +248,8 @@ export const TEXTE: Sprachdatei<typeof de> = {
     gruppenPass: {
       titel: "From 10 members, ",
       titelHl: "the whole group gets Plus.",
-      lead: "That's the Group Pass. Only members with a confirmed email address count. It applies during the launch phase. After that there is Team.",
+      lead: "That's the Group Pass. Only members with a confirmed email address count.",
+      leadSp: " It applies during the launch phase. After that there is Team.",
       schritte: ["Create a study group", "Share the invite link", "10 confirmed members"],
       beispielLabel: "Example: study group with 8 of 10 confirmed members, 2 more to go until the Group Pass.",
       sticker: "8 of 10 confirmed",
@@ -290,7 +292,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
         probetest: { name: "Practice test with a grade from 1 to 5 (1 is best)" },
         matura: { name: "Matura training" },
         gruppen: { name: "Groups, challenges, exam calendar" },
-        gruppenPass: { name: "Group Pass", klein: "During the launch phase: Plus for everyone from 10 confirmed members" },
+        gruppenPass: { name: "Group Pass", klein: "Plus for everyone from 10 confirmed members" },
       },
     },
     schluss: {

@@ -97,7 +97,7 @@ async function voraussetzung(p, slug, braucht) {
   const m = p.locator('[data-test=karte-meldung]');
   const vorher = (await m.count()) ? await m.getAttribute('data-nr') : '0';
   await blatt.locator('#karte-neu').selectOption(ID(braucht));
-  await blatt.getByRole('button', { name: 'Hinzufügen' }).click();
+  await blatt.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
   await warte(async () => (await m.count()) === 1 && (await m.getAttribute('data-nr')) !== vorher, 10000);
   await p.waitForTimeout(600);
   return (await m.innerText()).trim();
