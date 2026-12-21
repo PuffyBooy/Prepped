@@ -213,3 +213,16 @@ export async function umfragenAusLesen(userId: string) {
 export function antwortSchlecht(stelle: UmfrageStelle, wert: number) {
   return istSchlecht(stelleInfo(stelle).art, wert);
 }
+
+/**
+ * Eine Stelle an- oder abschalten (einstellung „umfragen_stellen_aus“), idempotent: Gibt zurück, ob sich etwas geändert hat.
+ * Gemeinsam für Admin → Postfach → Umfragen und das HQ (lib/hq/aktionen.ts); das Protokoll schreibt der Aufrufer.
+ */
+export async function stelleSchalten(stelle: UmfrageStelle, an: boolean): Promise<boolean> {
+  const aus = await stellenAus();
+  if (an === !aus.has(stelle)) return false;
+  if (an) aus.delete(stelle);
+  else aus.add(stelle);
+  await stellenAusSetzen([...aus]);
+  return true;
+}

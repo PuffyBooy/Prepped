@@ -313,14 +313,136 @@ async function haupt() {
     await sql(`delete from plan_zuweisung where ziel_art = 'schule' and ziel_id = $1`, [String(s.id)]);
     await sql(`delete from schule where id = $1`, [s.id]);
   });
-  await pruefe("Umfrage anlegen: Regelverstoß → 422, sonst 409 (nichts angelegt); Status unbekannt → 404", async () => {
+  // ---------- Umfragen: feste Stellen ----------
+  const { schalterCacheLeeren } = await import("@/lib/schalter");
+  const [altSchalter] = await sql(`select stufe, schule_id from funktion_schalter where schluessel = 'umfragen'`);
+  const [altStellen] = await sql(`select wert from einstellung where schluessel = 'umfragen_stellen_aus'`);
+  const schalterUmfragen = async (stufe: string) => {
+    await sql(`insert into funktion_schalter (schluessel, stufe) values ('umfragen', $1) on conflict (schluessel) do update set stufe = $1`, [stufe]);
+    schalterCacheLeeren();
+  };
+  const stellenAusSetzen = (w: string) => sql(`insert into einstellung (schluessel, wert) values ('umfragen_stellen_aus', $1) on conflict (schluessel) do update set wert = $1`, [w]);
+  const umfragenLesen = async () => (await json(await aufruf("umfragen"))).daten.umfragen as any[];
+  const antwort = (user: string, stelle: string, bezug: string, wert: number, gruende = "", text = "") =>
+    sql(`insert into umfrage_antwort (user_id, stelle, wert, gruende, text, bezug, fach, rolle) values ($1, $2, $3, $4, $5, $6, 'hqt', 'mitglied')`, [user, stelle, wert, gruende, text, bezug]);
+
+  await pruefe("Umfragen lesen: jede feste Stelle ist eine Umfrage, feste Regeln, Zielgruppe aus den Rollen, nur Summen", async () => {
+    await schalterUmfragen("alle");
+    await stellenAusSetzen("");
+    const l = await umfragenLesen();
+    assert.deepEqual(l.map((u) => u.id).sort(), ["abgabe", "empfehlung", "ki_freigabe", "lernkarten", "probe", "tour", "tutor", "uebung"]);
+    for (const u of l) {
+      for (const [k, w] of Object.entries(V.UMFRAGE_REGELN)) assert.equal(u[k], w);
+      assert.equal(u.von, null);
+      assert.ok(u.fragen.length >= 1 && u.fragen.length <= 3);
+    }
+    const z = (id: string) => l.find((u) => u.id === id).zielgruppe;
+    assert.equal(z("abgabe"), "schueler_ab14");
+    assert.equal(z("ki_freigabe"), "lehrkraefte");
+    assert.equal(z("uebung"), "alle_ab14");
+    assert.equal(l.find((u) => u.id === "tutor").ausloeser, "nach_tutor_chat");
+    assert.ok(l.every((u) => u.status === "aktiv"));
+  });
+  await pruefe("Umfragen lesen: nur ab 14 gezählt, kleine Gruppen (unter 5) unterdrückt, nie Text oder Person", async () => {
+    const vor = (await umfragenLesen()).find((u) => u.id === "lernkarten").antworten;
+    assert.equal(vor, 0, "Test braucht eine Datenbank ohne Lernkarten-Antworten");
+    for (let i = 0; i < 6; i++) await antwort(ab14, "lernkarten", `g${i}`, 3, i < 5 ? "zu_schwer" : "", i === 0 ? "GEHEIMER-UMFRAGETEXT" : "");
+    for (let i = 6; i < 8; i++) await antwort(ab14, "lernkarten", `g${i}`, 1);
+    for (let i = 0; i < 9; i++) await antwort(u14, "lernkarten", `k${i}`, 1, "fehler");
+    for (let i = 0; i < 3; i++) await antwort(ab14, "probe", `p${i}`, 3);
+    const text = await (await aufruf("umfragen")).text();
+    assert.ok(!text.includes("GEHEIMER") && !text.includes(ab14) && !text.includes(u14), "Text oder Konto in der Antwort");
+    const l = JSON.parse(text).daten.umfragen as any[];
+    const lk = l.find((u) => u.id === "lernkarten");
+    assert.equal(lk.antworten, 8, "Antworten unter 14 zählen nicht");
+    const haupt = Object.fromEntries(lk.fragen[0].ergebnis.optionen.map((o: any) => [o.text, o.n]));
+    assert.equal(haupt["gut"], 6);
+    assert.equal(haupt["nicht gut"], 0, "zwei Antworten: unterdrückt");
+    const chips = Object.fromEntries(lk.fragen[1].ergebnis.optionen.map((o: any) => [o.text, o.n]));
+    assert.equal(chips["zu schwer"], 5);
+    assert.equal(chips["Fehler auf Karten"], 0, "Antworten unter 14 nicht gezählt");
+    const pr = l.find((u) => u.id === "probe");
+    assert.equal(pr.antworten, 0, "unter 5 Antworten: alles unterdrückt");
+    assert.ok(pr.fragen.every((f: any) => f.ergebnis.optionen.every((o: any) => o.n === 0)));
+  });
+  await pruefe("umfrage-status: aus und an, idempotent, nur ein Protokolleintrag je Änderung; unbekannt 404, ungültig 422", async () => {
+    const t = new Date();
+    assert.equal((await aktion("umfrage-status", { umfrageId: "uebung", status: "pausiert" })).status, 200);
+    assert.equal((await umfragenLesen()).find((u) => u.id === "uebung").status, "pausiert");
+    assert.equal((await aktion("umfrage-status", { umfrageId: "uebung", status: "beendet" })).status, 200);
+    assert.equal((await umfragenLesen()).find((u) => u.id === "abgabe").status, "aktiv", "andere Stellen bleiben");
+    assert.equal((await aktion("umfrage-status", { umfrageId: "uebung", status: "aktiv" })).status, 200);
+    assert.equal((await aktion("umfrage-status", { umfrageId: "uebung", status: "aktiv" })).status, 200);
+    assert.equal((await umfragenLesen()).find((u) => u.id === "uebung").status, "aktiv");
+    const p = (await sql(`select text from protokoll where bereich = 'schalter' and zeit >= $1 and text like '%Übung fertig%'`, [t])).length;
+    assert.equal(p, 2, "ein Eintrag für aus, einer für an (nicht für Wiederholungen)");
+    assert.equal((await aktion("umfrage-status", { umfrageId: "gibt-es-nicht", status: "aktiv" })).status, 404);
+    assert.equal((await aktion("umfrage-status", { umfrageId: "uebung", status: "wild" })).status, 422);
+  });
+  await pruefe("umfrage-anlegen: Regelverstoß 422, freie Umfrage 422, feste Stelle wird aktiviert, Schalter aus 409", async () => {
     const gut = { name: "Test-Umfrage", fragen: [{ typ: "skala", text: "Wie war es?" }], ausloeser: "nach_7_tagen", zielgruppe: "schueler_ab14", anteilMax: 0.1, laufzeitTage: 14, status: "entwurf", ...V.UMFRAGE_REGELN };
     assert.equal((await aktion("umfrage-anlegen", { ...gut, mindestAlter: 12 })).status, 422);
     assert.equal((await aktion("umfrage-anlegen", { ...gut, nurMitZustimmung: false })).status, 422);
     assert.equal((await aktion("umfrage-anlegen", { ...gut, anonym: false })).status, 422);
-    assert.equal((await aktion("umfrage-anlegen", gut)).status, 409);
-    assert.equal((await aktion("umfrage-status", { umfrageId: "x", status: "aktiv" })).status, 404);
+    const frei = await aktion("umfrage-anlegen", gut);
+    assert.equal(frei.status, 422);
+    assert.equal((await json(frei)).fehler?.code, "umfrage_frei_nicht_moeglich");
+    // feste Stelle: Frage wie in der App
+    const stelle = { ...gut, name: "Meine Übungsumfrage", fragen: [{ typ: "skala", text: "Wie war diese Übung?" }], zielgruppe: "alle_ab14", status: "aktiv" };
+    assert.equal((await aktion("umfrage-anlegen", { ...stelle, zielgruppe: "lehrkraefte" })).status, 422, "falsche Zielgruppe");
+    assert.equal((await aktion("umfrage-anlegen", { ...stelle, fragen: [...stelle.fragen, { typ: "freitext", text: "Noch etwas?" }] })).status, 422, "zusätzliche Frage");
+    await stellenAusSetzen("uebung");
+    assert.equal((await umfragenLesen()).find((u) => u.id === "uebung").status, "pausiert");
+    const r = await aktion("umfrage-anlegen", stelle);
+    assert.equal(r.status, 200);
+    assert.equal((await json(r)).daten.umfrageId, "uebung");
+    assert.equal((await umfragenLesen()).find((u) => u.id === "uebung").status, "aktiv");
+    await stellenAusSetzen("uebung");
+    assert.equal((await aktion("umfrage-anlegen", { ...stelle, status: "entwurf" })).status, 200);
+    assert.equal((await umfragenLesen()).find((u) => u.id === "uebung").status, "pausiert", "Entwurf ändert nichts");
+    await schalterUmfragen("aus");
+    assert.equal((await aktion("umfrage-anlegen", stelle)).status, 409);
+    assert.ok((await umfragenLesen()).every((u) => u.status === "pausiert"), "Schalter aus: alles pausiert");
   });
+  await pruefe("Datenschutz-Vorgänge: Export und Löschung aus dem Protokoll, nur Art, Nummer, Frist-Grundlage, nie Inhalt", async () => {
+    const { dsKonto, dsVermerken } = await import("@/lib/hq/datenschutz");
+    assert.deepEqual((await json(await aufruf("datenschutz-anfragen"))).daten.anfragen.filter((a: any) => a.kontoId === ab14), []);
+    await dsVermerken("export", ab14, await dsKonto(ab14));
+    await dsVermerken("export", u14, await dsKonto(u14));
+    const weg = await nutzer("weg", "mitglied", true, `${kennung}.weg@example.org`);
+    const wegKonto = await dsKonto(weg);
+    await sql(`delete from "user" where id = $1`, [weg]);
+    await dsVermerken("loeschung", weg, wegKonto);
+    // Einträge, die nicht genau der festen Form entsprechen, zählen nicht
+    await sql(`insert into protokoll (stufe, bereich, text, ziel_id) values ('info', 'konten', 'Datenschutz-Vorgang · export · Konto #1 · GEHEIMER-ZUSATZ', $1)`, [ab14]);
+    const text = await (await aufruf("datenschutz-anfragen")).text();
+    assert.ok(!text.includes("GEHEIMER") && !/@/.test(text));
+    const a = JSON.parse(text).daten.anfragen as any[];
+    const meine = a.filter((x) => x.kontoId === ab14);
+    assert.equal(meine.length, 1);
+    assert.equal(meine[0].art, "export");
+    assert.equal(meine[0].status, "erledigt");
+    assert.equal(meine[0].unter14, false);
+    assert.equal(meine[0].identitaetGeprueft, true);
+    assert.equal(meine[0].erledigtAm, meine[0].eingang);
+    assert.match(meine[0].kontoNummer, /^#\d+$/);
+    assert.equal(a.find((x) => x.kontoId === u14).unter14, true);
+    const g = a.find((x) => x.art === "loeschung" && x.kontoNummer === `#${wegKonto!.nummer}`);
+    assert.ok(g && g.kontoId === null, "nach der Löschung nur die Nummer");
+    assert.ok(a.every((x) => !("text" in x) && !("email" in x)));
+  });
+  await pruefe("server: Prozesse und Verfügbarkeit nur aus echten Messwerten", async () => {
+    await sql(`delete from messwert where art = 'system' and name in ('app_ram_mb', 'worker_ram_mb')`);
+    assert.deepEqual((await json(await aufruf("server"))).daten.container, [], "ohne Messwerte keine Prozesse");
+    await sql(`insert into messwert (zeit, stufe, art, name, anzahl, wert) values (date_trunc('minute', now()), 'minute', 'system', 'app_ram_mb', 1, 412.4) on conflict do nothing`);
+    const d = (await json(await aufruf("server"))).daten;
+    const app = d.container.find((c: any) => c.name === "app");
+    assert.ok(app && app.status === "ok" && app.ramMb === 412);
+    const u = d.installationen[0].uptime30Tage;
+    assert.ok(u === null || (u >= 0 && u <= 1));
+    await sql(`delete from messwert where art = 'system' and name = 'app_ram_mb' and wert = 412.4`);
+  });
+
   await pruefe("unbekannte Aktion → 404; unbekannte Adresse → 404", async () => {
     assert.equal((await aktion("alles-loeschen", { kontoId: ab14 })).status, 404);
     assert.equal((await aufruf("lernseiten")).status, 404);
@@ -345,6 +467,12 @@ async function haupt() {
   });
 
   // ---------- aufräumen ----------
+  await sql(`delete from umfrage_antwort where fach = 'hqt'`);
+  await sql(`delete from protokoll where bereich = 'konten' and text like 'Datenschutz-Vorgang · %' and ziel_id like $1`, [`${kennung}-%`]);
+  if (altSchalter) await sql(`update funktion_schalter set stufe = $1 where schluessel = 'umfragen'`, [altSchalter.stufe]);
+  else await sql(`delete from funktion_schalter where schluessel = 'umfragen'`);
+  if (altStellen) await stellenAusSetzen(altStellen.wert);
+  else await sql(`delete from einstellung where schluessel = 'umfragen_stellen_aus'`);
   await sql(`delete from wunsch_stimme where wunsch_id in (select id from wunsch where text like '%(hqt)')`);
   await sql(`delete from wunsch where text like '%(hqt)'`);
   await sql(`delete from meldung where id = $1`, [meldung.id]);

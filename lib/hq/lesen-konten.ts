@@ -3,7 +3,7 @@ import { sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { alsSystem } from "@/lib/db/rls";
 import { tageslimitFuer } from "@/lib/einstellungen";
-import type { Datenschutz, KontoDetail, Konten, KontoZeile } from "./vertrag";
+import type { KontoDetail, Konten, KontoZeile } from "./vertrag";
 import { ALTERSGRUPPEN, KONTO_ROLLEN, KONTO_STATUS, SCHULFORMEN, SORTIERUNGEN } from "./vertrag";
 
 /**
@@ -129,11 +129,4 @@ export async function kontoLesen(id: string): Promise<KontoDetail | null> {
   });
 }
 
-/**
- * Datenschutz-Anfragen: Prepped führt dafür (noch) keine eigene Liste, Anfragen kommen per Mail an das Team und werden dort
- * bearbeitet. Darum immer eine leere Liste – ehrlich leer statt erfunden. Sobald es in Prepped eine Anfragen-Tabelle gibt,
- * kommt sie hier hinein (Form: datenschutzSchema).
- */
-export async function datenschutzAnfragen(): Promise<Datenschutz> {
-  return { anfragen: [] };
-}
+// Datenschutz-Anfragen: lib/hq/datenschutz.ts

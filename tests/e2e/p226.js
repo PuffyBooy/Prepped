@@ -87,6 +87,17 @@ async function login(b, n, pw) {
     j = await r.json();
     pruef(r.status === 200 && j.daten.altersgruppe === 'u14' && j.daten.nutzung === null, 'Konto ohne bestätigtes Alter 14: altersgruppe u14, nutzung null');
 
+    // Umfragen: feste Stellen, Stelle aus/an über das HQ, im Prepped-Admin sichtbar (Einstellung) und im Protokoll
+    r = await hq('umfragen', key);
+    j = await r.json();
+    pruef(r.status === 200 && j.daten.umfragen.length === 8 && j.daten.umfragen.every((u) => u.anonym === true && u.mindestAlter === 14 && u.aufbewahrungMonate === 12), 'umfragen: die 8 festen Stellen mit den Regeln des Vertrags');
+    r = await hq('aktionen/umfrage-status', key, { body: { umfrageId: 'abgabe', status: 'pausiert' } });
+    pruef(r.status === 200 && sql(`select wert from einstellung where schluessel = 'umfragen_stellen_aus'`).split(',').includes('abgabe'), 'umfrage-status pausiert: Stelle ist in Prepped aus');
+    r = await hq('aktionen/umfrage-status', key, { body: { umfrageId: 'abgabe', status: 'aktiv' } });
+    pruef(r.status === 200 && !sql(`select coalesce((select wert from einstellung where schluessel = 'umfragen_stellen_aus'), '')`).split(',').includes('abgabe'), 'umfrage-status aktiv: Stelle ist wieder an');
+    r = await hq('aktionen/umfrage-anlegen', key, { body: { name: 'Freie Umfrage', fragen: [{ typ: 'skala', text: 'Wie war es?' }], ausloeser: 'nach_7_tagen', zielgruppe: 'schueler_ab14', anteilMax: 0.1, laufzeitTage: 14, status: 'entwurf', mindestAlter: 14, nurMitZustimmung: true, anonym: true, aufbewahrungMonate: 12, proPersonSperreTage: 14 } });
+    pruef(r.status === 422 && (await r.json()).fehler.code === 'umfrage_frei_nicht_moeglich', 'umfrage-anlegen: freie Umfrage wird mit klarem 422 abgelehnt');
+
     console.log('4 Sperren und Entsperren wirken');
     const grund = `Test p226 ${lauf} mit ausreichend langem Grund`;
     r = await hq('aktionen/sperren', key, { body: { kontoId: ziel, grund }, kopf: { 'x-hq-rolle': 'Support' } });
@@ -103,6 +114,12 @@ async function login(b, n, pw) {
     sql('delete from rate_limit; delete from login_fehlversuch');
     const frei = await login(b, 'schueler.c', 'schueler.cpass1');
     pruef(frei.drin, 'entsperrtes Konto kann sich wieder anmelden');
+    // Datenschutz: „Meine Daten herunterladen“ hinterlässt einen Vorgang, den das HQ liest (nur Art, Nummer, Status)
+    const dl = await frei.p.evaluate(async () => (await fetch('/api/konto/daten')).status);
+    r = await hq('datenschutz-anfragen', key);
+    j = await r.json();
+    const dsZeile = j.daten.anfragen.find((x) => x.kontoId === ziel && x.art === 'export');
+    pruef(dl === 200 && dsZeile && dsZeile.status === 'erledigt' && /^#\d+$/.test(dsZeile.kontoNummer) && Object.keys(dsZeile).sort().join() === 'art,eingang,erledigtAm,id,identitaetGeprueft,kontoId,kontoNummer,status,unter14', 'Datenexport steht als erledigter Datenschutz-Vorgang im HQ, ohne Inhalte');
     await frei.p.context().close();
 
     console.log('5 Notfall-Einsicht');

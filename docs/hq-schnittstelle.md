@@ -67,14 +67,40 @@ Schlüssel fehlt). 404 heißt: die Anfrage kam über den Eingang oder mit einer 
 
 Der Vertrag setzt manches voraus, das Prepped (noch) nicht hat. Es wird nichts erfunden:
 
-- `GET /datenschutz-anfragen`: immer eine leere Liste. Prepped führt keine eigene Liste dafür (Anfragen kommen per Mail).
-- `GET /umfragen`: immer leer. Prepped kennt nur feste Fragen an festen Stellen in der App (`lib/umfragen-stellen.ts`), keine frei
-  angelegten Umfragen mit Auslöser und Zielgruppe. `umfrage-anlegen` prüft die Regeln des Vertrags selbst (422 bei Verstoß,
-  sonst 409 „gibt es noch nicht“); `umfrage-status` antwortet 404.
-- `GET /server`: Prepped sieht nur sich selbst, keine Container. `container` ist leer, `uptime30Tage` ist `null`. Auslastung aus
-  den Messwerten der letzten 24 Stunden (Admin → Überwachung), Update und Backup aus dem Server-Status des Hosts.
-- `GET /ki-kosten`: Kosten in Dollar mit Faktor `HQ_USD_ZU_EUR` (leer = 0,92) in Euro; `p50Ms`/`p95Ms` sind `null`, `fehlerrate`
-  je Funktion ist 0 (Prepped misst das nicht je Funktion).
+- `GET /datenschutz-anfragen`: Prepped hat keine Warteschlange für Anfragen; Datenexport („Meine Daten herunterladen“) und
+  Konto-Löschung laufen sofort und selbst. Beides hinterlässt jetzt einen Protokoll-Eintrag fester Form (`lib/hq/datenschutz.ts`,
+  Bereich „Konten“: Art, Konto-Nummer, „unter 14“, nie Inhalte), den das HQ als **bereits erledigten** Vorgang liest (`art`
+  `export` oder `loeschung`, `status` `erledigt`, `erledigtAm` = `eingang`, `identitaetGeprueft` immer `true`, weil man dafür eingeloggt
+  sein muss). Nach einer Löschung ist `kontoId` `null`, nur die Nummer bleibt. **Grenzen:** `auskunft` und `berichtigung` gibt es
+  nicht (kommen per Mail an das Team, kein Speicher dafür); es gibt nie `offen` oder `in_arbeit`; nur so weit zurück wie das
+  Protokoll (365 Tage); Vorgänge von vor diesem PR fehlen; Plattform-Admins und automatische Löschung inaktiver Konten zählen nicht.
+- `GET /umfragen`: Prepped hat keine frei angelegten Umfragen, sondern **feste Stellen** für Mini-Fragen (`lib/umfragen-stellen.ts`,
+  Schalter `umfragen`, jede Stelle einzeln an/aus über die Einstellung `umfragen_stellen_aus`). Jede Stelle ist eine Umfrage
+  (`id` = Schlüssel, z. B. `uebung`), Abbildung in `lib/hq/umfragen.ts`: `status` `aktiv` oder `pausiert` (Stelle aus oder Schalter
+  `umfragen` auf „aus“; `entwurf` und `beendet` gibt es nicht), `zielgruppe` aus den Rollen der Stelle, `anteilMax` = Quote,
+  `ausloeser` nur der nächstliegende Wert des Vertrags (der echte Auslöser steht im Namen und ist fest), `von`/`bis` leer. `fragen`:
+  die Hauptfrage (Gesichter, Daumen, Weiterempfehlen jeweils als `auswahl`) und die Chips der Nachfrage. **Nur Summen:** gezählt
+  werden nur Lehrkräfte und Schüler:innen mit bestätigtem „mindestens 14“; nie Freitext (der bleibt im Feedback-Postfach), nie
+  Personen. Unter **5** Antworten zeigt eine Stelle keine Zahlen (`antworten` und alle `n` = 0), und einzelne Werte unter 5
+  erscheinen als 0. Die Aufbewahrung der Antworten ist deshalb auf 12 Monate gesenkt (vorher 24; `UMFRAGE_AUFBEWAHRUNG_MONATE`),
+  damit die feste Regel des Vertrags (`aufbewahrungMonate` 12) stimmt. Hinweis: Der Wert `proPersonSperreTage` 14 ist im Vertrag fest;
+  in Prepped gelten je Stelle `wiederNachTagen` und die Grenzen „höchstens 1 am Tag, 3 pro Woche“ (`NICHT_NERVEN`).
+- `umfrage-status`: `aktiv` schaltet die Stelle an, `pausiert` und `beendet` schalten sie aus (beim Lesen steht dann `pausiert`).
+  Wiederholen ändert nichts und schreibt nichts mehr ins Protokoll (Bereich „Feature-Schalter“, mit Akteur und Rolle).
+- `umfrage-anlegen`: **freies Anlegen geht nicht.** Regelverstöße: 422 `umfrage_regeln`. Passen Name oder erste Frage genau zu einer
+  festen Stelle (Text wie in der App, nur diese eine Frage, passende Zielgruppe), wird diese Stelle bei `status` `aktiv` eingeschaltet
+  (409 `schalter_aus`, wenn der Schalter `umfragen` aus ist) bzw. bei `entwurf` nichts getan; Antwort mit `umfrageId` = Stelle.
+  Auslöser, Anteil und Laufzeit sind in Prepped fest und werden **nicht** übernommen. Alles andere: 422 `umfrage_frei_nicht_moeglich`
+  (bzw. `zielgruppe_passt_nicht`). Es wird nie eine Stelle oder Frage erfunden.
+- `GET /server`: Prepped sieht nur sich selbst, keine Docker-Container. `container` listet stattdessen die zwei Prozesse, die Prepped
+  selbst misst (`app`, `worker`; Speicher aus `messwert`, „läuft“ bei Messung der letzten 5 Minuten); `neustarts` ist immer 0
+  (**nicht gemessen**), ohne Messwerte der letzten 24 Stunden bleibt die Liste leer. `uptime30Tage` ist eine Näherung: Anteil der Stunden
+  mit mindestens einer Messung des laufenden Prozesses seit der ersten Messung (höchstens 30 Tage); unter 24 Stunden Messung `null`.
+  Das misst „Prozess lief“, nicht „von außen erreichbar“. Auslastung aus den Messwerten der letzten 24 Stunden (Admin → Überwachung),
+  Update und Backup aus dem Server-Status des Hosts.
+- `GET /ki-kosten`: Kosten in Dollar mit Faktor `HQ_USD_ZU_EUR` (leer = 0,92) in Euro; `p50Ms`/`p95Ms` bleiben `null` und
+  `fehlerrate` je Funktion 0: Prepped misst Antwortzeiten nur je Zieladresse (`messwert` art `extern`, ohne p50) und nicht je
+  Funktion, und `ki_nutzung` kennt weder Dauer noch Fehler. Die Fehler insgesamt stehen unter `fehlgeschlagen` (Protokoll Bereich „KI“).
 - Schul-Zugänge: `lizenzBis` ist das Ende der Plan-Zuweisung der Schule (`plan_zuweisung`, Ziel „schule“). Ohne Ende: `null`.
   `schul-zugang-verlaengern` ändert genau diese Zuweisung (nur nach hinten, höchstens bis 31.8.2028).
 - „Aktiv“ in den Kennzahlen wie in Admin → Übersicht (letzter Login oder Sitzung benutzt, Rolle „mitglied“, keine Demo); der Verlauf

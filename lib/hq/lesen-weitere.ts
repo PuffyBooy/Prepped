@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { alsSystem } from "@/lib/db/rls";
 import { GRUND_TEXT } from "@/lib/meldungen";
 import { SCHULFORM_SQL } from "./lesen-konten";
-import type { Meldungen, PreppedUmfragen, PreppedWuensche, SchulAnfragen, SchulZugaenge } from "./vertrag";
+import type { Meldungen, PreppedWuensche, SchulAnfragen, SchulZugaenge } from "./vertrag";
 
 /**
  * Lese-Routen des HQ, Teil 3 (Vertrag Version 2): Meldungen, Schul-Anfragen, Schul-Zugänge, Wünsche, Umfragen.
@@ -138,13 +138,4 @@ export async function wuensche(): Promise<PreppedWuensche> {
   };
 }
 
-// ---------- Umfragen ----------
-
-/**
- * Umfragen: Prepped kennt nur feste Stellen für Mini-Umfragen im Code (lib/umfragen-stellen.ts), keine frei angelegten
- * Umfragen mit Auslösern und Zielgruppen wie im Vertrag. Darum ehrlich eine leere Liste; die Aktionen lehnen mit einem
- * deutschen Satz ab (lib/hq/aktionen.ts). Ein Vorschlag zum Weiterbauen steht in docs/hq-schnittstelle.md.
- */
-export async function umfragen(): Promise<PreppedUmfragen> {
-  return { umfragen: [] };
-}
+// Umfragen: lib/hq/umfragen.ts (Abbildung der festen Stellen auf den Vertrag)

@@ -4,9 +4,11 @@ import { nichtGefunden, vomServer } from "@/lib/intern";
 import { protokollieren } from "@/lib/protokoll";
 import { bremse } from "@/lib/versuchsbremse";
 import { aktionAusfuehren, HqFehler } from "./aktionen";
-import { kontenLesen, kontoLesen, datenschutzAnfragen } from "./lesen-konten";
+import { datenschutzAnfragen } from "./datenschutz";
+import { kontenLesen, kontoLesen } from "./lesen-konten";
 import { kennzahlen, kiKosten, serverStatus } from "./lesen-zahlen";
-import { meldungen, schulAnfragen, schulZugaenge, umfragen, wuensche } from "./lesen-weitere";
+import { meldungen, schulAnfragen, schulZugaenge, wuensche } from "./lesen-weitere";
+import { umfragenLesen } from "./umfragen";
 import { schluesselAusKopf, schluesselPruefen } from "./schluessel";
 import {
   aktionAntwortSchema, aktionAntwortV2Schema, AKTIONEN, AKTIONEN_V2, datenschutzSchema, kennzahlenSchema, kiKostenSchema, kontenSchema, kontoDetailSchema, KOPF, meldungenSchema,
@@ -106,7 +108,7 @@ export async function hqBehandeln(anfrage: Request, pfad: string[], methode: "GE
         else if (erste === "schul-anfragen") roh = await schulAnfragen();
         else if (erste === "schul-zugaenge") roh = await schulZugaenge();
         else if (erste === "wuensche") roh = await wuensche();
-        else roh = await umfragen();
+        else roh = await umfragenLesen();
         // durch das Schema des Vertrags: Unbekanntes wird entfernt, Falsches wirft (→ 500, nie falsche Daten ans HQ)
         daten = (r.schema as z.ZodType).parse(roh);
       } else throw new HqFehler(404, "nicht_gefunden", "Diese Adresse gibt es nicht.");

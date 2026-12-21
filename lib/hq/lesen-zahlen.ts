@@ -198,6 +198,40 @@ async function verlauf24h(name: string, umrechnen: (w: number) => number): Promi
   return { jetzt: p(zahl(l.rows[0].w)), verlauf: r.rows.map((z) => p(zahl(z.w))) };
 }
 
+/**
+ * Verfügbarkeit der letzten 30 Tage aus den Minuten-Messwerten des Servers (lib/messung.ts, einmal pro Minute „ram_frei“ vom
+ * laufenden Prozess): Anteil der Stunden, in denen der Prozess mindestens einmal gemessen hat, an allen Stunden seit der ersten
+ * Messung (höchstens 30 Tage). Eine Näherung (misst „Prozess lief“, nicht „von außen erreichbar“). Unter 24 Stunden Messung: null.
+ */
+async function uptime30Tage(): Promise<number | null> {
+  const r = await db.execute<{ stunden: string; erste: Date | null }>(sql`
+    select count(distinct date_trunc('hour', zeit))::text as stunden, min(zeit) as erste
+    from messwert where art = 'system' and name = 'ram_frei' and zeit >= now() - interval '30 days'`);
+  const erste = r.rows[0]?.erste ? new Date(r.rows[0].erste).getTime() : 0;
+  const moegliche = Math.ceil((Date.now() - erste) / 3_600_000) + 1;
+  if (!erste || moegliche < 24) return null;
+  return Math.min(1, Math.max(0, runde(zahl(r.rows[0]?.stunden) / moegliche)));
+}
+
+/** Prozesse, die Prepped selbst misst (App und Hintergrund-Worker, Speicher aus den Messwerten). Neustarts misst Prepped nicht (0). */
+async function prozesse(): Promise<ServerStatus["container"]> {
+  const r = await db.execute<{ name: string; zeit: Date; wert: number }>(sql`
+    select distinct on (name) name, zeit, wert from messwert
+    where art = 'system' and name in ('app_ram_mb', 'worker_ram_mb') and wert is not null and zeit >= now() - interval '1 day'
+    order by name, zeit desc`);
+  return r.rows.map((z) => {
+    const alt = (Date.now() - new Date(z.zeit).getTime()) / 60_000;
+    return {
+      name: z.name === "worker_ram_mb" ? "worker" : "app",
+      bild: "prepped",
+      status: alt <= 5 ? ("ok" as const) : alt <= 30 ? ("warnung" as const) : ("kritisch" as const),
+      statusText: alt <= 5 ? "läuft" : `seit ${Math.round(alt)} Min. keine Messung`,
+      ramMb: Math.max(0, Math.round(zahl(z.wert))),
+      neustarts: 0,
+    };
+  });
+}
+
 export async function serverStatus(): Promise<ServerStatus> {
   const { kacheln, server } = await statusLesen();
   const start = performance.now();
@@ -206,6 +240,7 @@ export async function serverStatus(): Promise<ServerStatus> {
   const pflege = kacheln.find((k) => k.name === "Server-Pflege");
   const [cpu, ram, platte] = await Promise.all([verlauf24h("last", (w) => w * 100), verlauf24h("ram_frei", (w) => 100 - w), verlauf24h("platte_frei", (w) => 100 - w)]);
   const wert = (m: { jetzt: number; verlauf: number[] } | null) => ({ prozent: m?.jetzt ?? 0, verlauf24h: m?.verlauf ?? [] });
+  const [uptime, container] = await Promise.all([uptime30Tage(), prozesse()]);
   const updateZeit = zeitOderNull(server?.updateZeit);
   const backupZeit = zeitOderNull(server?.backupLetztes);
 
@@ -218,13 +253,13 @@ export async function serverStatus(): Promise<ServerStatus> {
         rolle: "Lernplattform",
         status: pflege ? AMPEL[pflege.ampel] : "unbekannt",
         version: (server?.version ?? server?.commit ?? null)?.toString().slice(0, 60) || null,
-        uptime30Tage: null,
+        uptime30Tage: uptime,
         antwortMs,
         letztesUpdate: updateZeit,
       },
     ],
     auslastung: cpu || ram || platte ? { cpu: wert(cpu), ram: wert(ram), platte: wert(platte) } : null,
-    container: [],
+    container,
     updates: updateZeit
       ? [{ zeit: updateZeit, stand: String(server?.commit ?? "").slice(0, 40), aenderung: String(server?.commitText ?? "").slice(0, 200), pruefungen: String(server?.updateWartet ?? "").slice(0, 80), dauerSek: server?.updateDauer && Number.isFinite(Number(server.updateDauer)) ? Math.max(0, Math.round(Number(server.updateDauer))) : null, ergebnis: server?.updateFehler ? ("fehler" as const) : ("ok" as const) }]
       : [],

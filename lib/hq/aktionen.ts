@@ -11,10 +11,14 @@ import { meldungEntscheiden, meldungInhaltAusblenden, meldungInhaltEntfernen, me
 import { istPlatzhalterEmail } from "@/lib/passwort";
 import { plaeneCacheLeeren } from "@/lib/plaene";
 import { klassenBezug, protokollieren } from "@/lib/protokoll";
+import { schalterStufe } from "@/lib/schalter";
+import { stelleSchalten } from "@/lib/umfragen";
+import { stelleInfo } from "@/lib/umfragen-stellen";
 import {
   aktionEingabeSchema, AKTIONEN, AKTIONEN_V2, LIZENZ_HOECHSTENS, meldungEntscheidenEingabeSchema, schulZugangVerlaengernEingabeSchema, umfrageEingabeSchema,
   umfrageStatusEingabeSchema, wunschLiveEingabeSchema, type AktionAntwort, type AktionAntwortV2,
 } from "./vertrag";
+import { istUmfrageStelle, stelleZuText, zielgruppeVon } from "./umfragen";
 
 /**
  * Aktionen des HQ (POST /api/intern/hq/aktionen/{name}), docs/hq-schnittstelle.md. Jede Aktion:
@@ -210,20 +214,38 @@ async function wunschLive(a: Akteur, roh: unknown): Promise<AktionAntwortV2> {
 }
 
 /**
- * Umfragen: Prepped hat nur feste Umfrage-Stellen im Code (lib/umfragen-stellen.ts), keine frei angelegten Umfragen.
- * Die Regeln des Vertrags prüft Prepped trotzdem selbst (Alter ab 14, Zustimmung, anonym, 12 Monate, Sperre 14 Tage):
- * Verstößt die Eingabe dagegen, kommt 422. Passt sie, kommt 409 „noch nicht verfügbar“. Es wird nichts angelegt.
+ * Umfragen: Prepped hat feste Stellen für Mini-Fragen (lib/umfragen-stellen.ts), keine frei angelegten Umfragen (Abbildung: lib/hq/umfragen.ts).
+ * umfrage-anlegen: Die Regeln des Vertrags prüft Prepped selbst (Verstoß = 422). Frei Anlegen geht nicht: Nur wenn Name oder erste
+ * Frage genau einer festen Stelle entsprechen (und die Zielgruppe passt, nur diese eine Frage), wird diese Stelle aktiviert
+ * („aktiv“) bzw. nichts getan („entwurf“). Auslöser, Anteil und Laufzeit sind in Prepped fest und werden nicht verändert.
+ * Alles andere: 422 mit klarem Satz. Es wird nie eine Stelle oder Frage erfunden.
  */
-function umfrageAnlegen(roh: unknown): never {
+async function umfrageAnlegen(a: Akteur, roh: unknown): Promise<AktionAntwortV2> {
   const p = umfrageEingabeSchema.safeParse(roh);
   if (!p.success) throw new HqFehler(422, "umfrage_regeln", `Die Umfrage verstößt gegen die Regeln: ${p.error.issues[0]?.message ?? "ungültig"}`);
-  throw new HqFehler(409, "nicht_verfuegbar", "Freie Umfragen gibt es in Prepped noch nicht. Es gibt nur die festen Fragen in der App.");
+  const e = p.data;
+  const stelle = e.fragen.length === 1 ? stelleZuText(e.name, e.fragen[0].text) : null;
+  if (!stelle)
+    throw new HqFehler(422, "umfrage_frei_nicht_moeglich", "Prepped kann keine freien Umfragen anlegen, nur die festen Fragen der App ein- oder ausschalten. Name oder Frage müssen genau einer festen Stelle entsprechen, mit nur dieser einen Frage.");
+  const info = stelleInfo(stelle);
+  if (zielgruppeVon(info) !== e.zielgruppe) throw new HqFehler(422, "zielgruppe_passt_nicht", `Die Stelle „${info.name}“ richtet sich an eine andere Zielgruppe (${zielgruppeVon(info)}).`);
+  if (e.status === "aktiv") {
+    if ((await schalterStufe("umfragen")) === "aus") throw new HqFehler(409, "schalter_aus", "Die Funktion „Aktives Feedback“ ist in Prepped ausgeschaltet (Admin → Schalter).");
+    const geaendert = await stelleSchalten(stelle, true);
+    if (geaendert) await protokollieren("info", "schalter", `${wer(a)}: Umfrage-Stelle „${info.name}“ eingeschaltet (umfrage-anlegen)`, null);
+  }
+  return { ok: true, umfrageId: stelle };
 }
 
-function umfrageStatus(roh: unknown): never {
-  const p = umfrageStatusEingabeSchema.safeParse(roh);
-  if (!p.success) throw new HqFehler(422, "eingabe_ungueltig", p.error.issues[0]?.message ?? "Die Eingabe passt nicht.");
-  throw new HqFehler(404, "umfrage_unbekannt", "Diese Umfrage gibt es nicht.");
+async function umfrageStatus(a: Akteur, roh: unknown): Promise<AktionAntwortV2> {
+  const e = umfrageStatusEingabeSchema.parse(roh);
+  if (!istUmfrageStelle(e.umfrageId)) throw new HqFehler(404, "umfrage_unbekannt", "Diese Umfrage gibt es nicht.");
+  const info = stelleInfo(e.umfrageId);
+  // „aktiv“ = Stelle an; „pausiert“ und „beendet“ = Stelle aus (Prepped kennt keinen Unterschied; beim Lesen steht dann „pausiert“)
+  const an = e.status === "aktiv";
+  const geaendert = await stelleSchalten(e.umfrageId, an);
+  if (geaendert) await protokollieren("info", "schalter", `${wer(a)}: Umfrage-Stelle „${info.name}“ ${an ? "eingeschaltet" : "abgeschaltet"} (umfrage-status ${e.status})`, null);
+  return { ok: true };
 }
 
 // ---------- Verteiler mit Schutz gegen Doppelausführung ----------
@@ -258,8 +280,8 @@ export async function aktionAusfuehren(name: string, body: unknown, a: Akteur): 
         name === "meldung-entscheiden" ? await meldungEntscheidenAktion(a, body)
         : name === "schul-zugang-verlaengern" ? await schulZugangVerlaengern(a, body)
         : name === "wunsch-live" ? await wunschLive(a, body)
-        : name === "umfrage-anlegen" ? umfrageAnlegen(body)
-        : umfrageStatus(body);
+        : name === "umfrage-anlegen" ? await umfrageAnlegen(a, body)
+        : await umfrageStatus(a, body);
     } catch (f) {
       // Schema-Fehler (zod) der V2-Eingaben als 422 mit deutschem Satz
       if (f instanceof Error && f.name === "ZodError") throw new HqFehler(422, "eingabe_ungueltig", (f as unknown as { issues: { message: string }[] }).issues[0]?.message ?? "Die Eingabe passt nicht.");

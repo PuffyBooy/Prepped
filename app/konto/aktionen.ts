@@ -17,6 +17,7 @@ import { versuchErlaubt } from "@/lib/versuchsbremse";
 import { kiEinwilligungErteilen, kiEinwilligungWiderrufen } from "@/lib/einwilligung";
 import { elternAnzeige, kiSperre, type ElternAnzeige } from "@/lib/eltern";
 import { abmeldungSetzen, ERINNERUNG_ARTEN, type ErinnerungArt } from "@/lib/erinnerungen";
+import { dsKonto, dsVermerken } from "@/lib/hq/datenschutz";
 import { kontoLoeschen } from "@/lib/meine-daten";
 import { nutzerPflicht } from "@/lib/session";
 import { passkeyAnzahl } from "@/lib/passkeys";
@@ -51,7 +52,9 @@ export async function kontoEndgueltigLoeschen(bestaetigung: string): Promise<{ o
   if (bestaetigung.trim().toLowerCase() !== ich.benutzername.toLowerCase()) {
     return { ok: false, text: "Bitte tippe zur Bestätigung genau deinen Benutzernamen ein." };
   }
+  const dsDaten = await dsKonto(ich.id);
   await kontoLoeschen(ich.id);
+  await dsVermerken("loeschung", ich.id, dsDaten);
   // Login-Cookies entfernen (die Sitzung in der Datenbank ist mit dem Konto schon weg)
   const glas = await cookies();
   for (const c of glas.getAll()) if (c.name.replace(/^__Secure-/, "").startsWith(COOKIE_PRAEFIX + ".")) glas.delete(c.name);

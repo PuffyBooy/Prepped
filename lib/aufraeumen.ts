@@ -78,7 +78,7 @@ import { zahlungsdatenAufraeumen } from "@/lib/zahlung-stripe";
  * - „Erklär's mir zurück“: eigener Text und Rückmeldung der KI nach 6 Monaten leeren (Abdeckung und Datum bleiben)
  * - Bezahlen für Plus (lib/zahlung-stripe.ts → zahlungsdatenAufraeumen): nie bezahlte Kassen nach 2 Tagen, Bitten an die
  *   Eltern 30 Tage nach Ablauf bzw. Zahlung, Stripe-Meldungen nach 90 Tagen, beendete Abos 3 Jahre nach dem Ende
- * - Antworten auf die kurzen Fragen (Aktives Feedback) nach 24 Monaten, ihr freiwilliger Text schon nach 12 Monaten
+ * - Antworten auf die kurzen Fragen (Aktives Feedback) nach 12 Monaten samt freiwilligem Text
  *   (wie das Feedback, in das er auch geht); „wann zuletzt gefragt“ (umfrage_gezeigt) 13 Monate nach dem letzten Fragen
  *   (außer „zweimal weggeklickt = dort aus“, das bleibt, bis das Konto gelöscht wird)
  * - inaktive Konten: nach 24 Monaten ohne Anmeldung Vorwarnung per Mail, frühestens 30 Tage nach dem Versand gelöscht
@@ -89,7 +89,8 @@ export const STATISTIK_TAGE = 30;
 /** Feedback/Kontaktformular und Fehler-Meldungen */
 export const FEEDBACK_AUFBEWAHRUNG_MONATE = 12;
 /** Aktives Feedback: Antworten auf die kurzen Fragen (lib/umfragen.ts) und „wann zuletzt gefragt“ */
-export const UMFRAGE_AUFBEWAHRUNG_MONATE = 24;
+/** 12 Monate: so steht es im HQ-Vertrag (aufbewahrungMonate), docs/hq-schnittstelle.md */
+export const UMFRAGE_AUFBEWAHRUNG_MONATE = 12;
 export const UMFRAGE_GEZEIGT_MONATE = 13;
 /** Lerntage: die Serie schaut bis zu 400 Tage zurück (lib/dranbleiben.ts) – 14 Monate reichen sicher */
 export const LERNTAG_AUFBEWAHRUNG_MONATE = 14;
