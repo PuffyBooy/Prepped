@@ -72,7 +72,7 @@ export const SEITEN: Record<string, Partial<Record<Exclude<Sprache, "de">, strin
   "/so-funktionierts": { en: "/how-it-works" },
   "/preise": { en: "/pricing" },
   "/fuer-schulen": { en: "/for-schools" },
-  "/hilfe": { en: "/faq" },
+  "/faq": { en: "/faq" },
   "/kontakt": { en: "/contact" },
   "/fuer-eltern": { en: "/for-parents" },
   "/ueber-uns": { en: "/about" },

@@ -156,7 +156,7 @@ export const TEXTE: Sprachdatei<ElternTexte> = {
     },
     band: {
       titel: "Any questions?",
-      text: ["Write to us. More answers in the ", { text: "FAQ", href: "/en/faq#fragen" }, "."],
+      text: ["Write to us. More answers in the ", { text: "FAQ", href: "/faq" }, "."],
       knopf: "Write a message",
       zweiter: "See the demo",
     },

@@ -36,8 +36,8 @@ function nav(sprache: Sprache): { id: NavPunkt; href: string; text: string }[] {
     { id: "preise", href: link(sprache, "/preise"), text: t.preise },
     { id: "fuer-schulen", href: link(sprache, "/fuer-schulen"), text: t.fuerSchulen },
     { id: "ratgeber", href: link(sprache, "/ratgeber"), text: t.ratgeber },
-    // FAQ und Hilfe sind eine Seite (Deutsch /hilfe, Englisch /en/faq)
-    { id: "faq", href: link(sprache, "/hilfe"), text: RAHMEN[sprache].fuss.hilfe },
+    // Deutsch: FAQ und Hilfe sind eine Seite (/hilfe), Englisch hat noch eine eigene FAQ
+    sprache === "de" ? { id: "faq", href: "/hilfe", text: RAHMEN.de.fuss.hilfe } : { id: "faq", href: link(sprache, "/faq"), text: t.faq },
   ];
 }
 
@@ -152,6 +152,7 @@ function OeffentlicherFuss({ sprache, fassungen, demo }: { sprache: Sprache; fas
           </div>
           <div>
             <p className="o-fuss-titel">{t.fuss.hilfe}</p>
+            {sprache !== "de" && <Link href={l("/faq")}>{t.nav.faq}</Link>}
             <Link href={l("/ratgeber")}>{t.fuss.ratgeber}</Link>
             <Link href="/hilfe">{t.fuss.hilfe}</Link>
           </div>
