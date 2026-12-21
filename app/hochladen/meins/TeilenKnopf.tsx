@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { meinThemaNichtMehrTeilenAktion, meinThemaTeilenAktion } from "../aktionen";
@@ -40,13 +41,13 @@ export function TeilenKnopf({ themaId, klassen, t }: { themaId: string; klassen:
       {klassen.length > 1 && (
         <label className="reihe klein" style={{ gap: 6 }}>
           {t.teilenKlasse}
-          <select name="klasse" value={klasseId} onChange={(e) => setKlasseId(Number(e.target.value))}>
+          <Auswahl name="klasse" value={klasseId} onChange={(e) => setKlasseId(Number(e.target.value))}>
             {klassen.map((k) => (
               <option key={k.id} value={k.id}>
                 {k.name}
               </option>
             ))}
-          </select>
+          </Auswahl>
         </label>
       )}
       <label className="klein" style={{ display: "flex", gap: 8, alignItems: "flex-start", cursor: "pointer" }}>

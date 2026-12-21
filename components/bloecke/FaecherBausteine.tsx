@@ -13,6 +13,7 @@
  * Ohne Schalter (useFaecherAn) steht der Inhalt als einfacher Text da (faecherBausteinText) – nie ein Fehler.
  * Farben nach der ruhigen Farbregel (Etappe 10): Tinte, Fläche, EINE Akzentfarbe (--fach); Grün/Rot nur für Rückmeldungen.
  */
+import Auswahl from "@/components/Auswahl";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { antwortNormal, faecherBausteinText, gemischt, KETTEN_NAME, type Block } from "@/lib/bloecke";
 import Md from "./Md";
@@ -535,14 +536,14 @@ function Beschriftung({ b }: { b: B<"beschriftung"> }) {
               {i + 1}
             </span>
             <span className="fb-schema-hinweis">{t.hinweis || tx.stelle(i + 1)}</span>
-            <select className="eingabe" value={wahl[i] ?? ""} disabled={geprueft} onChange={(e) => setWahl((w) => ({ ...w, [i]: e.target.value }))} aria-label={tx.begriffFuer(i + 1)}>
+            <Auswahl className="eingabe" value={wahl[i] ?? ""} disabled={geprueft} onChange={(e) => setWahl((w) => ({ ...w, [i]: e.target.value }))} aria-label={tx.begriffFuer(i + 1)}>
               <option value="">{tx.waehlen}</option>
               {bank.map((x) => (
                 <option key={x} value={x}>
                   {x}
                 </option>
               ))}
-            </select>
+            </Auswahl>
             {geprueft && !stimmt(i) && <span className="bk-luecke-loesung">{tx.richtigIst(t.begriff)}</span>}
           </li>
         ))}

@@ -5,7 +5,7 @@ import { MarkHaken } from "@/components/oeffentlich/Symbole";
 import { link } from "@/lib/sprache";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
-import { KONTAKT_MAIL } from "@/lib/kontakt";
+import { INSTAGRAM_URL, KONTAKT_MAIL } from "@/lib/kontakt";
 import KontaktFormular from "./KontaktFormular";
 import { istThema, TEXTE } from "./texte";
 
@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * Kontakt (Etappe 6): Nachricht landet im Admin unter Postfach → Feedback. Zweisprachig: Texte aus ./texte.ts.
- * ?thema=eltern|schule|firmen|presse|fehler wählt das Thema im Formular vor (Links von /fuer-eltern, /fuer-firmen …).
+ * ?thema=eltern|schule|firmen|presse|fehler wählt das Thema im Formular vor (Links von /fuer-eltern, /kooperationen …).
  */
 export default async function KontaktSeite({ searchParams }: Props) {
   const [sprache, sp] = await Promise.all([spracheAktuell(), searchParams]);
@@ -60,16 +60,21 @@ export default async function KontaktSeite({ searchParams }: Props) {
               <a href={`mailto:${KONTAKT_MAIL}`}>{KONTAKT_MAIL}</a>
             </p>
             <p className="o-kt-weiter">
+              {t.instagram}
+              <a href={INSTAGRAM_URL} rel="noopener" target="_blank">
+                @preppedat
+              </a>
+              . {t.instagramZeit}
+            </p>
+            <p className="o-kt-weiter">
               {t.beantwortet}
-              <Link href={link(sprache, "/faq")}>{t.faq}</Link>
-              {" · "}
-              <Link href="/hilfe">{t.hilfe}</Link>
+              <Link href="/hilfe#fragen">{t.hilfe}</Link>
             </p>
             <p className="o-kt-weiter">
               {t.mehr}:{" "}
               <Link href={link(sprache, "/fuer-eltern")}>{t.mehrLinks.eltern}</Link>
               {" · "}
-              <Link href={link(sprache, "/fuer-firmen")}>{t.mehrLinks.firmen}</Link>
+              <Link href={link(sprache, "/kooperationen")}>{t.mehrLinks.firmen}</Link>
               {" · "}
               <Link href={link(sprache, "/ueber-uns")}>{t.mehrLinks.ueberUns}</Link>
             </p>

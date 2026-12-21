@@ -1,6 +1,6 @@
 /**
  * Sprachdatei (lib/sprache.ts) für /ueber-uns (Englisch: /en/about). Nur belegte Aussagen: Betreiber aus dem Impressum
- * (lib/rechtliches.ts), Daten wie in lib/faq.ts, „keine Werbung“ wie dort. Geschichte (seit 2026, allein, warum) von Alex am 15.12.2026.
+ * (lib/rechtliches.ts), Daten wie in lib/faq.ts, Datenverkauf wie dort. Geschichte (seit 2026, allein, warum) von Alex am 15.12.2026.
  */
 import type { Sprachdatei } from "@/lib/sprache";
 import type { InfoKarte, InfoTeil } from "@/components/oeffentlich/info/Teile";
@@ -39,7 +39,7 @@ const de = {
     titel: "Unsere Regeln.",
     karten: (unter14: boolean): InfoKarte[] => [
       { titel: "Tipps statt Lösungen", text: ["Der KI-Tutor schreibt keine fertigen Hausübungen. Er hilft dir drauf, damit du es selbst kannst."] },
-      { titel: "Keine Werbung", text: ["Kein Verkauf von Daten. Server und Datenbank liegen in der EU. Details in der ", { text: "Datenschutzerklärung", href: "/datenschutz" }, "."] },
+      { titel: "Kein Datenverkauf", text: ["Kein Verkauf von Daten. Server und Datenbank liegen in der EU. Details in der ", { text: "Datenschutzerklärung", href: "/datenschutz" }, "."] },
       unter14
         ? { titel: "Kinder geschützt", text: ["Unter 14 gibt es KI-Funktionen erst, wenn die Eltern per Mail zugestimmt haben. Mehr ", { text: "für Eltern", href: "/fuer-eltern" }, "."] }
         : { titel: "Für Eltern erklärt", text: ["Was Prepped macht und was die KI darf, steht auf der Seite ", { text: "für Eltern", href: "/fuer-eltern" }, "."] },
@@ -52,7 +52,7 @@ const de = {
     karten: [
       { titel: "Feedback und Ideen", text: ["Was fehlt, was nervt, was gut ist: ", { text: "Schreib uns", href: "/kontakt" }, ". Jede Nachricht wird gelesen."] },
       { titel: "Schulen und Lehrkräfte", text: ["Prepped für eure Klassen oder die ganze Schule: ", { text: "Für Schulen", href: "/fuer-schulen" }, "."] },
-      { titel: "Firmen und Sponsoring", text: ["Eine Schule unterstützen oder zusammenarbeiten: ", { text: "Zusammenarbeit", href: "/fuer-firmen" }, "."] },
+      { titel: "Kooperationen", text: ["Eine Schule unterstützen oder zusammenarbeiten: ", { text: "Kooperationen", href: "/kooperationen" }, "."] },
       { titel: "Presse", text: ["Kurzbeschreibung, Logo und Kontakt für Medien: ", { text: "Presse", href: "/presse" }, "."] },
     ] as InfoKarte[],
   },
@@ -104,7 +104,7 @@ export const TEXTE: Sprachdatei<UeberUnsTexte> = {
       titel: "Our rules.",
       karten: (unter14: boolean): InfoKarte[] => [
         { titel: "Hints, not answers", text: ["The AI tutor doesn't write finished homework. It helps you get there so you can do it yourself."] },
-        { titel: "No ads", text: ["No selling of data. Server and database are in the EU. Details in the ", { text: "privacy policy", href: "/datenschutz" }, "."] },
+        { titel: "No data selling", text: ["No selling of data. Server and database are in the EU. Details in the ", { text: "privacy policy", href: "/datenschutz" }, "."] },
         unter14
           ? { titel: "Children protected", text: ["Under 14, AI features only work once the parents have agreed by email. More ", { text: "for parents", href: "/fuer-eltern" }, "."] }
           : { titel: "Explained for parents", text: ["What Prepped does and what the AI may do is on the page ", { text: "for parents", href: "/fuer-eltern" }, "."] },
@@ -117,7 +117,7 @@ export const TEXTE: Sprachdatei<UeberUnsTexte> = {
       karten: [
         { titel: "Feedback and ideas", text: ["What's missing, what's annoying, what's good: ", { text: "write to us", href: "/kontakt" }, ". Every message is read."] },
         { titel: "Schools and teachers", text: ["Prepped for your classes or the whole school: ", { text: "For schools", href: "/fuer-schulen" }, "."] },
-        { titel: "Companies and sponsoring", text: ["Support a school or work with us: ", { text: "Partners", href: "/fuer-firmen" }, "."] },
+        { titel: "Partnerships", text: ["Support a school or work with us: ", { text: "Partners", href: "/kooperationen" }, "."] },
         { titel: "Press", text: ["Short description, logo and contact for media: ", { text: "Press", href: "/presse" }, "."] },
       ],
     },

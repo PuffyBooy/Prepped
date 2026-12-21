@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { kontaktSenden, type KontaktErgebnis } from "./aktionen";
@@ -43,13 +44,13 @@ export default function KontaktFormular({ t, sprache, thema = "allgemein" }: { t
       <div className="o-felder">
         <div className="o-feld o-breit">
           <label htmlFor="kt-thema">{t.thema}</label>
-          <select className="o-eingabe" id="kt-thema" name="thema" defaultValue={thema}>
+          <Auswahl className="o-eingabe" id="kt-thema" name="thema" defaultValue={thema}>
             {THEMEN.map((k) => (
               <option key={k} value={k}>
                 {t.themen[k]}
               </option>
             ))}
-          </select>
+          </Auswahl>
         </div>
         <div className="o-feld">
           <label htmlFor="kt-name">{t.name}</label>

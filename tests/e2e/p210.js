@@ -31,7 +31,7 @@ const GERAETE = {
 const WEBKIT_GERAETE = ['iPhone 13', 'iPad hoch'];
 // Seiten je Rolle (Adressen stehen hier im Quelltext – tests/e2e/auswahl.mjs wählt den Test bei Änderungen daran)
 const ROLLEN = [
-  { name: 'Gast', login: null, seiten: ['/', '/login', '/registrieren', '/preise', '/funktionen', '/fuer-schulen', '/kontakt', '/faq'] },
+  { name: 'Gast', login: null, seiten: ['/', '/login', '/registrieren', '/preise', '/funktionen', '/fuer-schulen', '/kontakt', '/hilfe'] },
   {
     name: 'Schüler:in', login: ['schueler.a', 'schueler.apass1'],
     seiten: ['/', '/faecher', '/mathematik', '/hochladen', '/erste-seite', '/uebungen', '/uebungen/neu', '/uebungen/notenrechner', '/uebungen/probe-matura', '/pruefungen', '/pruefungen/eintragen', '/tutor', '/gruppen', '/mitschriften', '/postfach', '/konto', '/konto/profil', '/konto/plan', '/freunde', '/formelsammlung'],

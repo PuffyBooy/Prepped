@@ -43,7 +43,7 @@ export const RECHTLICHE_FELDER = {
 export const BETREIBER_ARTEN = { privat: "Privatperson", verein: "Verein", unternehmen: "Unternehmen", schule: "Schule" } as const;
 export type BetreiberArt = keyof typeof BETREIBER_ARTEN;
 export const STANDARD_BLATTLINIE =
-  "Lernplattform für Schülerinnen, Schüler und Lehrkräfte: Lernstoff, Übungen und Organisation rund um den Unterricht. Keine Werbung, kein Verkauf von Daten.";
+  "Lernplattform für Schülerinnen, Schüler und Lehrkräfte: Lernstoff, Übungen und Organisation rund um den Unterricht. Kein Verkauf von Daten.";
 export type RechtlichesFeld = keyof typeof RECHTLICHE_FELDER;
 export type Betreiber = Record<RechtlichesFeld, string | null>;
 

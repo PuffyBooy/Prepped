@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { rolleAendern, type Ergebnis } from "./aktionen";
@@ -39,14 +40,14 @@ export function BotschafterMachen({ schuleId, personen }: { schuleId: number; pe
   if (!personen.length) return null;
   return (
     <div className="reihe" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-      <select className="eingabe klein" id="botschafter-wahl" aria-label="Person wählen" value={wahl} onChange={(ev) => setWahl(ev.target.value)} disabled={a.laeuft}>
+      <Auswahl className="eingabe klein" id="botschafter-wahl" aria-label="Person wählen" value={wahl} onChange={(ev) => setWahl(ev.target.value)} disabled={a.laeuft}>
         <option value="">Person aus der Schule wählen …</option>
         {personen.map((p) => (
           <option key={p.id} value={p.id}>
             {p.name}
           </option>
         ))}
-      </select>
+      </Auswahl>
       <button type="button" className="knopf klein" id="botschafter-machen" disabled={!wahl || a.laeuft} onClick={() => a.los(() => rolleAendern(schuleId, wahl, "botschafter"))}>
         Zur Botschafter:in machen
       </button>

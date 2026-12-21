@@ -4,7 +4,7 @@
  */
 import type { Sprachdatei } from "@/lib/sprache";
 
-/** Themen der Auswahl im Formular; ?thema=… in der Adresse wählt vor (z. B. /kontakt?thema=firmen von /fuer-firmen) */
+/** Themen der Auswahl im Formular; ?thema=… in der Adresse wählt vor (z. B. /kontakt?thema=firmen von /kooperationen) */
 export const THEMEN = ["allgemein", "eltern", "schule", "firmen", "presse", "fehler"] as const;
 export type Thema = (typeof THEMEN)[number];
 export function istThema(wert: unknown): wert is Thema {
@@ -25,11 +25,13 @@ const de = {
   schulenVor: "Anfragen für den Schul-Plan bitte über ",
   schulenLink: "Für Schulen",
   mailVor: "Oder schreib direkt an ",
+  instagram: "Oder schick uns eine Nachricht auf Instagram: ",
+  instagramZeit: "Antwort meist in 2 Tagen.",
   beantwortet: "Vielleicht schon beantwortet: ",
   faq: "FAQ",
   hilfe: "Hilfe",
   mehr: "Mehr über Prepped",
-  mehrLinks: { eltern: "Für Eltern", firmen: "Zusammenarbeit & Sponsoring", ueberUns: "Über uns" },
+  mehrLinks: { eltern: "Für Eltern", firmen: "Kooperationen", ueberUns: "Über uns" },
   formular: {
     angekommen: "Angekommen.",
     thema: "Worum geht's?",
@@ -37,7 +39,7 @@ const de = {
       allgemein: "Allgemein",
       eltern: "Als Elternteil",
       schule: "Schule oder Lehrkraft",
-      firmen: "Firmen & Sponsoring",
+      firmen: "Kooperationen",
       presse: "Presse",
       fehler: "Fehler melden",
     } as Record<Thema, string>,
@@ -84,11 +86,13 @@ export const TEXTE: Sprachdatei<KontaktTexte> = {
     schulenVor: "For school plan enquiries, please use ",
     schulenLink: "For schools",
     mailVor: "Or write directly to ",
+    instagram: "Or send us a message on Instagram: ",
+    instagramZeit: "We usually reply within 2 days.",
     beantwortet: "Maybe already answered: ",
     faq: "FAQ",
     hilfe: "Help",
     mehr: "More about Prepped",
-    mehrLinks: { eltern: "For parents", firmen: "Partnerships & sponsoring", ueberUns: "About us" },
+    mehrLinks: { eltern: "For parents", firmen: "Partnerships", ueberUns: "About us" },
     formular: {
       angekommen: "Received.",
       thema: "What is it about?",
@@ -96,7 +100,7 @@ export const TEXTE: Sprachdatei<KontaktTexte> = {
         allgemein: "General",
         eltern: "As a parent",
         schule: "School or teacher",
-        firmen: "Companies & sponsoring",
+        firmen: "Partnerships",
         presse: "Press",
         fehler: "Report a bug",
       },

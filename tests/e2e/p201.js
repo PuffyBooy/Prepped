@@ -1,10 +1,10 @@
-// p201 – Website Runde 2: Für Eltern, Über uns, Zusammenarbeit & Sponsoring, Kontakt mit Thema, neue Fußzeile
+// p201 – Website Runde 2: Für Eltern, Über uns, Kooperationen, Kontakt mit Thema, neue Fußzeile
 // 1 Drei neue Seiten (de + en): 200 ohne Login, genau ein h1, Kernaussagen, hreflang, in Sitemap und /llms.txt,
 //   keine erfundenen Zahlen/Stimmen (kein „%“, keine „Partner“-Logos), am Handy ohne waagrechtes Scrollen
 // 2 Für Eltern: Zustimmungs-Abschnitt nur, wenn der Schalter „eltern_zustimmung“ für alle gilt; Knopf → /kontakt?thema=eltern
 // 3 Über uns: Name aus dem Impressum nur, wenn eingetragen (sonst „eine Privatperson“), keine Platzhalter
 // 4 Fußzeile (de + en): fünf Gruppen, Links auf alle neuen Seiten und den Notenrechner
-// 5 Kontakt: ?thema=firmen wählt „Firmen & Sponsoring“ vor; gespeichert mit „Thema: …“ als erster Zeile
+// 5 Kontakt: ?thema=firmen wählt „Kooperationen“ vor; gespeichert mit „Thema: …“ als erster Zeile
 //   (Allgemein ohne Zeile, damit alte Nachrichten gleich bleiben); Links zu den neuen Seiten in der Seitenleiste
 const DB = process.env.TEST_DATABASE_URL || 'postgres://sl:sl@localhost:5432/sl';
 const { chromium, request } = require('playwright');
@@ -27,7 +27,7 @@ async function neu(b, breite = 1280, extra = {}) {
 const SEITEN = [
   { de: '/fuer-eltern', en: '/en/for-parents', h1: /Für\s*Eltern/, h1en: /For\s*parents/i, muss: ['Keine fertigen Hausübungen', 'Kein Verkauf von Daten'] },
   { de: '/ueber-uns', en: '/en/about', h1: /Über\s*uns/, h1en: /About\s*us/i, muss: ['Privatperson', 'Impressum'] },
-  { de: '/fuer-firmen', en: '/en/partners', h1: /Zusammenarbeit\s*&\s*Sponsoring/, h1en: /Partnerships\s*&\s*sponsoring/i, muss: ['Keine Werbung in der App', 'hallo@prepped.at'] },
+  { de: '/kooperationen', en: '/en/partners', h1: /Kooperationen/, h1en: /Partnerships/i, muss: ['Keine Weitergabe von Daten', 'hallo@prepped.at'] },
 ];
 const K = 'eltern_zustimmung';
 /** Schalter per Datenbank; lib/schalter.ts merkt sich den Stand 30 s, darum warten, bis die Seite ihn zeigt */
@@ -96,7 +96,7 @@ async function bisSichtbar(p, soll) {
 
     console.log('4 Fußzeile');
     for (const [start, links] of [
-      ['/', ['/fuer-eltern', '/fuer-schulen', '/fuer-firmen', '/ueber-uns', '/presse', '/kontakt', '/notenrechner', '/impressum', '/datenschutz', '/nutzungsbedingungen', '/ratgeber', '/faq']],
+      ['/', ['/fuer-eltern', '/fuer-schulen', '/kooperationen', '/ueber-uns', '/presse', '/kontakt', '/notenrechner', '/impressum', '/datenschutz', '/nutzungsbedingungen', '/ratgeber', '/hilfe']],
       ['/en', ['/en/for-parents', '/en/for-schools', '/en/partners', '/en/about', '/en/contact', '/en/grade-calculator', '/en/imprint', '/en/privacy']],
     ]) {
       await p.goto(B + start);
@@ -114,9 +114,9 @@ async function bisSichtbar(p, soll) {
     const k = await neu(b);
     seiten.push(k);
     await k.goto(B + '/kontakt?thema=firmen');
-    pruef((await k.locator('#kt-thema').inputValue()) === 'firmen', '?thema=firmen wählt „Firmen & Sponsoring“ vor');
+    pruef((await k.locator('#kt-thema').inputValue()) === 'firmen', '?thema=firmen wählt „Kooperationen“ vor');
     pruef((await k.locator('#kt-thema option').count()) === 6, 'sechs Themen');
-    for (const l of ['/fuer-eltern', '/fuer-firmen', '/ueber-uns']) pruef((await k.locator(`.o-kt-seite a[href="${l}"]`).count()) === 1, `Seitenleiste verlinkt ${l}`);
+    for (const l of ['/fuer-eltern', '/kooperationen', '/ueber-uns']) pruef((await k.locator(`.o-kt-seite a[href="${l}"]`).count()) === 1, `Seitenleiste verlinkt ${l}`);
     await k.fill('#kt-name', 'Fritz Firma');
     await k.fill('#kt-mail', 'p201@example.org');
     await k.fill('#kt-text', 'P201: Wir würden gern eine Schule unterstützen.');
@@ -124,12 +124,12 @@ async function bisSichtbar(p, soll) {
     await k.waitForSelector('.o-danke', { timeout: 10000 }).catch(() => {});
     pruef((await k.locator('.o-danke').count()) === 1, 'Danke-Ansicht');
     const text = sql(`select text from feedback where funktion = 'kontakt' and kontakt_email = 'p201@example.org' order by erstellt_am desc limit 1`);
-    pruef(text.startsWith('Thema: Firmen & Sponsoring') && text.includes('P201: Wir würden gern'), `gespeichert mit Thema (${text.split('\n')[0]})`);
+    pruef(text.startsWith('Thema: Kooperationen') && text.includes('P201: Wir würden gern'), `gespeichert mit Thema (${text.split('\n')[0]})`);
     await k.goto(B + '/kontakt?thema=quatsch');
     pruef((await k.locator('#kt-thema').inputValue()) === 'allgemein', 'unbekanntes Thema → Allgemein');
     await k.goto(B + '/en/contact?thema=presse');
     pruef((await k.locator('#kt-thema option:checked').innerText()) === 'Press', 'englisch: „Press“ vorgewählt');
-    await p.goto(B + '/fuer-firmen');
+    await p.goto(B + '/kooperationen');
     pruef((await p.locator('.o-info-band a[href="/kontakt?thema=firmen"]').count()) === 1 && (await p.locator('.o-info-band a[href^="mailto:hallo@prepped.at"]').count()) >= 1, 'Zusammenarbeit: Anfrage → /kontakt?thema=firmen, Mail an hallo@prepped.at');
     await p.screenshot({ path: S + 'p201-firmen.png', fullPage: true });
 

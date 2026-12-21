@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import Link from "next/link";
 import { startTransition, useActionState, useRef, useState } from "react";
 import { benutzernameFrei, type NamePruefungLive, type NameStand, registrieren, type RegistrierenStatus } from "./aktionen";
@@ -317,14 +318,14 @@ export default function RegistrierenFormular({
                 <label htmlFor="schulform">
                   {t.schulformLabel} <span className="leise klein">{t.optional}</span>
                 </label>
-                <select className="eingabe" id="schulform" name="schulform" defaultValue="">
+                <Auswahl className="eingabe" id="schulform" name="schulform" defaultValue="">
                   <option value="">{t.schulformWeissNicht}</option>
                   {SCHULFORMEN.map((f) => (
                     <option key={f} value={f}>
                       {SCHULFORM_NAME[sprache][f]}
                     </option>
                   ))}
-                </select>
+                </Auswahl>
                 <span className="hilfe">{t.schulformHilfe}</span>
               </div>
             )}

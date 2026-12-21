@@ -1,5 +1,5 @@
 /**
- * Sprachdatei (lib/sprache.ts) für /fuer-firmen „Zusammenarbeit & Sponsoring“ (Englisch: /en/partners).
+ * Sprachdatei (lib/sprache.ts) für /kooperationen („Kooperationen“, früher /fuer-firmen) (Englisch: /en/partners).
  * Bewusst ohne Preise, Logos, Partner oder Zahlen: nur Wege, wie man zusammenarbeiten kann, und „sprecht uns an“.
  */
 import type { Sprachdatei } from "@/lib/sprache";
@@ -7,13 +7,13 @@ import type { InfoKarte, InfoTeil } from "@/components/oeffentlich/info/Teile";
 
 const de = {
   meta: {
-    titel: "Zusammenarbeit & Sponsoring · Prepped",
+    titel: "Kooperationen · Prepped",
     beschreibung: "Eine Schule mit Prepped unterstützen, Fachwissen beitragen oder zusammenarbeiten: So geht es, und das gibt es bei uns nicht.",
   },
-  pfad: { label: "Pfad", seite: "Zusammenarbeit" },
-  titel: "Zusammenarbeit & ",
-  titelMark: "Sponsoring.",
-  unter: "Ihr wollt Schüler:innen beim Lernen unterstützen? Sprecht uns an.",
+  pfad: { label: "Pfad", seite: "Kooperationen" },
+  titel: "",
+  titelMark: "Kooperationen.",
+  unter: "Für alle, die mit Prepped etwas für Schüler:innen machen wollen.",
   wege: {
     kicker: "Wege",
     titel: "So kann es aussehen.",
@@ -41,7 +41,7 @@ const de = {
     kicker: "Klare Grenzen",
     titel: "Was es bei uns nicht gibt.",
     text: [
-      "Keine Werbung in der App und keine Weitergabe von Daten der Schüler:innen, auch nicht an Sponsoren. Wie eine Unterstützung sichtbar wird, besprechen wir gemeinsam, und die Schule muss einverstanden sein. Mehr dazu in der ",
+      "Keine Weitergabe von Daten der Schüler:innen, auch nicht an Sponsoren. Wie eine Unterstützung sichtbar wird, besprechen wir gemeinsam, und die Schule muss einverstanden sein. Mehr dazu in der ",
       { text: "Datenschutzerklärung", href: "/datenschutz" },
       ".",
     ] as InfoTeil[],
@@ -50,7 +50,7 @@ const de = {
     kicker: "Ablauf",
     titel: "In drei Schritten.",
     schritte: [
-      { titel: "Schreibt uns", text: "Über das Kontaktformular mit dem Thema „Firmen & Sponsoring“ oder per Mail. Ein paar Sätze reichen." },
+      { titel: "Schreibt uns", text: "Über das Kontaktformular mit dem Thema „Kooperationen“ oder per Mail. Ein paar Sätze reichen." },
       { titel: "Wir reden darüber", text: "Wir melden uns und klären, was ihr vorhabt und was zu Prepped passt." },
       { titel: "Gemeinsam festlegen", text: "Erst wenn beide Seiten einverstanden sind, geht es los." },
     ],
@@ -69,13 +69,13 @@ export const TEXTE: Sprachdatei<FuerFirmenTexte> = {
   de,
   en: {
     meta: {
-      titel: "Partnerships & sponsoring · Prepped",
+      titel: "Partnerships · Prepped",
       beschreibung: "Support a school with Prepped, contribute expertise or work with us: how it works, and what we don't do.",
     },
     pfad: { label: "Breadcrumb", seite: "Partners" },
-    titel: "Partnerships & ",
-    titelMark: "sponsoring.",
-    unter: "Want to help students learn? Talk to us.",
+    titel: "",
+    titelMark: "Partnerships.",
+    unter: "For everyone who wants to do something for students with Prepped.",
     wege: {
       kicker: "Ways",
       titel: "What it can look like.",
@@ -103,7 +103,7 @@ export const TEXTE: Sprachdatei<FuerFirmenTexte> = {
       kicker: "Clear limits",
       titel: "What we don't do.",
       text: [
-        "No ads in the app and no sharing of students' data, not with sponsors either. How support becomes visible is something we agree on together, and the school has to agree. More in the ",
+        "No sharing of students' data, not with sponsors either. How support becomes visible is something we agree on together, and the school has to agree. More in the ",
         { text: "privacy policy", href: "/datenschutz" },
         ".",
       ],
@@ -112,7 +112,7 @@ export const TEXTE: Sprachdatei<FuerFirmenTexte> = {
       kicker: "How it works",
       titel: "In three steps.",
       schritte: [
-        { titel: "Write to us", text: "Use the contact form with the topic “Companies & sponsoring”, or send an email. A few sentences are enough." },
+        { titel: "Write to us", text: "Use the contact form with the topic “Partnerships”, or send an email. A few sentences are enough." },
         { titel: "We talk", text: "We get back to you and work out what you have in mind and what fits Prepped." },
         { titel: "Agree together", text: "Things only start once both sides agree." },
       ],

@@ -4,7 +4,6 @@ import Logo from "@/components/Logo";
 import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
 import { MarkHaken, Ok, Pfeil } from "@/components/oeffentlich/Symbole";
 import { HINWEISE, oeffentlicheLage, startphaseOeffentlich } from "@/lib/oeffentlich";
-import { link } from "@/lib/sprache";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 import { TEXTE } from "./texte";
@@ -81,8 +80,8 @@ const MITGLIEDER = [
 ];
 
 /**
- * Preise (Etappe 6): Gratis und Plus, Gruppen-Pass, Vergleichstabelle (zugeklappt). Bis es einen Preis gibt „Preis folgt“;
- * kein Monat/Jahr-Umschalter ohne Jahrespreis. Schulen stehen auf /fuer-schulen (nur ein Link hier).
+ * Preise (Etappe 6): Gratis, Plus (Monat oder Schuljahr), Schularbeits-Pass, Duo, Team, Gruppen-Pass, Vergleichstabelle (zugeklappt).
+ * Preise entschieden am 21.12.2026. Schulen stehen nicht auf dieser Seite, nur auf /fuer-schulen.
  * Alles zur Startphase nur, solange sie läuft (Datum aus dem Admin). Der Gründer-Vorteil steht nur im Ticket.
  * Zweisprachig: /preise und /en/pricing (Texte in texte.tsx, Sprache aus lib/sprache-server.ts).
  */
@@ -92,7 +91,6 @@ export default async function PreiseSeite() {
   const h = HINWEISE[sprache];
   const p = t.plaene;
   const vg = t.vergleich;
-  const anfrage = link(sprache, "/fuer-schulen#plaene");
   return (
     <OeffentlicherRahmen seite="preise" familie="f1" aktiv="preise">
     <section className="o-held-seite" aria-labelledby="titel">
@@ -177,63 +175,48 @@ export default async function PreiseSeite() {
         <div className="o-kopfzeile">
           <h2 id="t-plaene">{p.titel}</h2>
         </div>
-        {/* nur zwei Karten: Raster passt sich an (auf dem Handy eine Spalte) */}
-        <div className="o-plaene4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))" }}>
-          <article className="o-plan">
-            <div>
-              <span className="o-fuer">{p.gratis.fuer}</span>
-              <h3>{p.gratis.name}</h3>
-            </div>
-            <div>
-              <div className="o-preis-gross">{p.gratis.preis}</div>
-              <p className="o-preis-unter">{p.gratis.unter}</p>
-            </div>
-            <div className="o-trenner" />
-            <ul>
-              {p.gratis.punkte.map((punkt) => (
-                <li key={punkt}>
-                  <Ok />
-                  {punkt}
-                </li>
-              ))}
-            </ul>
-            <Link className="o-knopf o-hell" href="/registrieren">
-              {p.gratis.knopf}
-            </Link>
-          </article>
-          <article className="o-plan o-plus o-nacht">
-            {sp && <span className="o-plan-stempel">{p.plus.stempel}</span>}
-            <div>
-              <span className="o-fuer">{p.plus.fuer}</span>
-              <h3>{p.plus.name}</h3>
-            </div>
-            <div>
-              <div className="o-preis-gross o-text">{p.plus.preis}</div>
-              {sp && (
-                <p className="o-preis-unter" data-startphase="">
-                  {p.plus.unterSp(sp.kurz)}
-                </p>
-              )}
-            </div>
-            <div className="o-trenner" />
-            <ul>
-              {p.plus.punkte.map((punkt) => (
-                <li key={punkt}>
-                  <Ok />
-                  {punkt}
-                </li>
-              ))}
-            </ul>
-            <Link className="o-knopf" href="/registrieren">
-              {p.plus.knopf}
-            </Link>
-          </article>
+        {/* fünf Karten: Raster passt sich an (auf dem Handy eine Spalte) */}
+        <div className="o-plaene4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))" }}>
+          {[
+            { id: "gratis", k: p.gratis, plus: false },
+            { id: "plus", k: p.plus, plus: true },
+            { id: "pass", k: p.pass, plus: false },
+            { id: "duo", k: p.duo, plus: false },
+            { id: "team", k: p.team, plus: false },
+          ].map(({ id, k, plus }) => (
+            <article key={id} className={plus ? "o-plan o-plus o-nacht" : "o-plan"}>
+              {plus && sp && <span className="o-plan-stempel">{p.plus.stempel}</span>}
+              <div>
+                <span className="o-fuer">{k.fuer}</span>
+                <h3>{k.name}</h3>
+              </div>
+              <div>
+                <div className={plus ? "o-preis-gross o-text" : "o-preis-gross"}>
+                  {k.preis}
+                  {k.einheit && <small style={{ fontSize: "14px", fontWeight: 500, marginLeft: "6px" }}>{k.einheit}</small>}
+                </div>
+                <p className="o-preis-unter">{k.unter}</p>
+              </div>
+              <div className="o-trenner" />
+              <ul>
+                {k.punkte.map((punkt) => (
+                  <li key={punkt}>
+                    <Ok />
+                    {punkt}
+                  </li>
+                ))}
+              </ul>
+              <Link className={plus ? "o-knopf" : "o-knopf o-hell"} href="/registrieren">
+                {k.knopf}
+              </Link>
+            </article>
+          ))}
         </div>
-        <p style={{ marginTop: "28px" }}>
-          <Link className="o-pfeil-link" href={anfrage}>
-            {p.schulen}
-          </Link>
-        </p>
+        {sp && (
+          <p className="o-preis-unter" data-startphase="" style={{ marginTop: "20px" }}>
+            {p.startphaseDanach(sp.kurz)}
+          </p>
+        )}
       </div>
     </section>
     <section className="o-nacht o-nacht-band" id="gruppen-pass" aria-labelledby="t-gp" style={{ marginTop: "120px" }}>

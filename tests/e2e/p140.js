@@ -48,7 +48,7 @@ const tageBis = (d) => Math.round((Date.parse(d + 'T00:00:00Z') - Date.parse(heu
     await p.goto(B + '/ratgeber');
     const nav = await p.locator('.o-nav a').evaluateAll((as) => as.map((a) => [a.getAttribute('href'), a.textContent, a.getAttribute('aria-current')]));
     const iR = nav.findIndex((n) => n[0] === '/ratgeber');
-    pruef(iR >= 0 && nav[iR][1] === 'Ratgeber' && nav[iR + 1]?.[0] === '/faq', `Leiste: „Ratgeber“ vor „FAQ“ (${nav.map((n) => n[1]).join(', ')})`);
+    pruef(iR >= 0 && nav[iR][1] === 'Ratgeber' && nav[iR + 1]?.[0] === '/hilfe', `Leiste: „Ratgeber“ vor „Hilfe“ (${nav.map((n) => n[1]).join(', ')})`);
     pruef(nav.length === 6 && nav.filter((n) => n[2] === 'page').map((n) => n[0]).join() === '/ratgeber', 'auf /ratgeber ist „Ratgeber“ markiert (und nur das)');
     const zeilen = await p.locator('.o-nav a').evaluateAll((as) => new Set(as.map((a) => Math.round(a.getBoundingClientRect().top))).size);
     pruef(zeilen === 1 && (await kopfOk(p)), 'Leiste in einer Zeile, Kopfzeile ragt nicht über den Rand (1280)');
@@ -74,7 +74,7 @@ const tageBis = (d) => Math.round((Date.parse(d + 'T00:00:00Z') - Date.parse(heu
       await h.click('.o-menue summary');
       const menue = await h.locator('.o-menue nav a').evaluateAll((as) => as.map((a) => [a.getAttribute('href'), a.getAttribute('aria-current')]));
       const i = menue.findIndex((m) => m[0] === '/ratgeber');
-      pruef(i >= 0 && menue[i + 1]?.[0] === '/faq' && menue[i][1] === 'page', `${breite}: Menü enthält „Ratgeber“ vor „FAQ“, markiert`);
+      pruef(i >= 0 && menue[i + 1]?.[0] === '/hilfe' && menue[i][1] === 'page', `${breite}: Menü enthält „Ratgeber“ vor „Hilfe“, markiert`);
       const box = await h.locator('.o-menue nav').boundingBox();
       pruef(box && box.x >= 0 && box.x + box.width <= breite, `${breite}: Menü passt ins Fenster`);
       if (breite === 390) {

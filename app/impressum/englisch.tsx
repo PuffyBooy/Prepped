@@ -9,7 +9,7 @@ const l = (pfad: string) => link("en", pfad);
 const PLATZHALTER_EN = "[missing: please add in the admin area]";
 /** Übersetzung von STANDARD_BLATTLINIE (lib/rechtliches.ts) – nur, wenn der Admin keine eigene eingetragen hat */
 const STANDARD_BLATTLINIE_EN =
-  "Learning platform for students and teachers: learning material, exercises and organisation around lessons. No advertising, no selling of data.";
+  "Learning platform for students and teachers: learning material, exercises and organisation around lessons. No selling of data.";
 const CC_BY_EN = "https://creativecommons.org/licenses/by/4.0/deed.en";
 
 function Zeile({ name, children }: { name: string; children: React.ReactNode }) {

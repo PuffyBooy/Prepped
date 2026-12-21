@@ -1294,3 +1294,7 @@
   .oe-schule-finden .o-meta{font-size:13px}
   .oe-schule-finden .o-nicht-dabei{padding:22px;transform:none}
 }
+.oe-presse .o-pr-fakten{display:grid;grid-template-columns:minmax(120px,200px) 1fr;gap:12px 24px;margin:20px 0 0;max-width:760px}
+.oe-presse .o-pr-fakten dt{font-weight:600}
+.oe-presse .o-pr-fakten dd{margin:0}
+@media (max-width:600px){.oe-presse .o-pr-fakten{grid-template-columns:1fr;gap:2px}.oe-presse .o-pr-fakten dd{margin-bottom:12px}}

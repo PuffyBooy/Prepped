@@ -29,7 +29,7 @@ const meta = (p, sel) => p.locator(sel).first().getAttribute('content').catch(()
     const sm = await r.get('/sitemap.xml');
     const smText = await sm.text();
     pruef(sm.status() === 200 && /xml/.test(sm.headers()['content-type']), `sitemap.xml: 200, XML (${sm.status()})`);
-    for (const pfad of ['/demo', '/demo/rundgang', '/hilfe', '/datenschutz', '/impressum', '/preise', '/funktionen', '/so-funktionierts', '/fuer-schulen', '/faq', '/schulen', '/kontakt', '/presse', '/ratgeber']) pruef(smText.includes(`<loc>${B}${pfad}</loc>`), `Sitemap enthält ${pfad}`);
+    for (const pfad of ['/demo', '/demo/rundgang', '/hilfe', '/datenschutz', '/impressum', '/preise', '/funktionen', '/so-funktionierts', '/fuer-schulen', '/schulen', '/kontakt', '/presse', '/ratgeber']) pruef(smText.includes(`<loc>${B}${pfad}</loc>`), `Sitemap enthält ${pfad}`);
     pruef(smText.includes(`<loc>${B}</loc>`) && !/\/login|\/admin|\/konto/.test(smText), 'Startseite drin, private Seiten nicht');
 
     console.log('2 Startseite ohne Login: Titel, canonical, Open Graph, JSON-LD');

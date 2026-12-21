@@ -14,7 +14,7 @@ const sql = (q) => execFileSync('psql', [DB, '-At'], { input: q + ';' }).toStrin
 async function neu(b, breite = 1200) { const c = await b.newContext({ viewport: { width: breite, height: 900 } }); await c.addCookies([{ name: 'prepped_cookies', value: '1.s0.c0', url: B }]); const p = await c.newPage(); p.__fehler = []; p.on('pageerror', (e) => p.__fehler.push(String(e))); return p; }
 async function login(b, n, pw) { const p = await neu(b); await p.goto(B + '/login'); await p.fill('#benutzername', n); await p.click('#mit-passwort'); await p.fill('#passwort', pw); await p.click('button[type=submit]'); await p.waitForURL(B + '/'); return p; }
 
-const SEITEN = ['/', '/preise', '/funktionen', '/so-funktionierts', '/fuer-schulen', '/faq', '/kontakt', '/presse', '/hilfe', '/demo', '/schulen', '/impressum', '/datenschutz'];
+const SEITEN = ['/', '/preise', '/funktionen', '/so-funktionierts', '/fuer-schulen', '/kontakt', '/presse', '/hilfe', '/demo', '/schulen', '/impressum', '/datenschutz'];
 const STARTPHASE = (wert) => sql(`insert into einstellung (schluessel, wert) values ('plaene_startphase', '${JSON.stringify(wert)}') on conflict (schluessel) do update set wert = excluded.wert`);
 
 (async () => {
@@ -43,10 +43,10 @@ const STARTPHASE = (wert) => sql(`insert into einstellung (schluessel, wert) val
       await m.goto(B + '/preise');
       const leisteWeg = !(await m.locator('.o-nav').isVisible());
       await m.click('.o-menue summary');
-      await m.click('.o-menue nav a[href="/faq"]');
-      await m.waitForURL(B + '/faq');
+      await m.click('.o-menue nav a[href="/hilfe"]');
+      await m.waitForURL(B + '/hilfe');
       const breiteOk = await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
-      pruef(leisteWeg && breiteOk, `${breite} px: Menü führt zu /faq, Leiste versteckt ${leisteWeg ? 'ja' : 'nein'}, kein Seitwärts-Scrollen ${breiteOk ? 'ja' : 'nein'}`);
+      pruef(leisteWeg && breiteOk, `${breite} px: Menü führt zu /hilfe, Leiste versteckt ${leisteWeg ? 'ja' : 'nein'}, kein Seitwärts-Scrollen ${breiteOk ? 'ja' : 'nein'}`);
       await m.context().close();
     }
     const ico = await r.get('/favicon.ico');
@@ -55,8 +55,12 @@ const STARTPHASE = (wert) => sql(`insert into einstellung (schluessel, wert) val
     pruef(!(await p.locator('main').innerText()).includes('Wird nicht weitergegeben'), 'Registrieren: kein „Wird nicht weitergegeben“ (R4)');
     await p.goto(B + '/schule/gibt-es-nicht-p98');
     pruef((await p.locator('h1').innerText()).replace(/\s+/g, ' ').includes('Abhaken'), '404-Seite nach Vorlage (eingeloggt oder öffentlich)');
-    const faq = await (await r.get('/faq')).text();
-    pruef(faq.includes('"@type":"FAQPage"'), '/faq: FAQPage-JSON-LD');
+    const faq = await (await r.get('/hilfe')).text();
+    pruef(faq.includes('"@type":"FAQPage"'), '/hilfe: FAQPage-JSON-LD (FAQ und Hilfe sind eine Seite)');
+    const faqAlt = await r.get('/faq', { maxRedirects: 0 });
+    pruef([307, 308].includes(faqAlt.status()) && faqAlt.headers().location.endsWith('/hilfe#fragen'), `/faq → /hilfe#fragen (${faqAlt.status()})`);
+    const firmenAlt = await r.get('/fuer-firmen', { maxRedirects: 0 });
+    pruef([307, 308].includes(firmenAlt.status()) && firmenAlt.headers().location.endsWith('/kooperationen'), `/fuer-firmen → /kooperationen (${firmenAlt.status()})`);
     const anfrage = await r.get('/anfrage');
     pruef([307, 308].includes(anfrage.status()) && anfrage.headers().location.endsWith('/fuer-schulen#anfrage'), `/anfrage → /fuer-schulen#anfrage (${anfrage.status()})`);
     for (const datei of ['prepped-wortmarke.svg', 'prepped-wortmarke-dunkel.png', 'prepped-app-icon.png', 'prepped-favicon.svg']) {
@@ -76,7 +80,7 @@ const STARTPHASE = (wert) => sql(`insert into einstellung (schluessel, wert) val
     txt = await p.locator('main').innerText();
     pruef(txt.includes('15. März 2028') && txt.includes('15.3.2028') && txt.includes('4 Monate Plus') && txt.includes('kein Abo'), '/preise: Datum, Gründer-Monate und „kein Abo“ aus der Einstellung');
     STARTPHASE({ an: false, bis: '2028-03-15', vorlaufTage: 30, gruenderMonate: 4 });
-    for (const pfad of ['/', '/preise', '/funktionen', '/so-funktionierts', '/fuer-schulen', '/faq', '/demo']) {
+    for (const pfad of ['/', '/preise', '/funktionen', '/so-funktionierts', '/fuer-schulen', '/hilfe', '/demo']) {
       await p.goto(B + pfad);
       const t = await p.locator('main').innerText();
       pruef(!/Startphase|Gründer/.test(t) && !(await p.locator('[data-startphase]').count()), `Startphase aus: ${pfad} ohne Startphase-Hinweis`);

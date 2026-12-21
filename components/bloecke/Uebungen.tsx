@@ -5,6 +5,7 @@
  * Alles läuft im Browser; nur „In eigenen Worten“ fragt die KI am Server um Rückmeldung.
  * Ergebnisse gehen über den UebungsKontext nach außen (Fehlerheft, Auswertung eines Übungssets).
  */
+import Auswahl from "@/components/Auswahl";
 import { useState, useTransition } from "react";
 import { antwortNormal, antwortStimmt, gemischt, lueckenTeilen, zufallsGenerator, type Block } from "@/lib/bloecke";
 import { auswerten as formelAuswerten, eingabeLesen, einsetzen, stimmt, zahlText, zufallsWerte } from "@/lib/rechnen";
@@ -189,14 +190,14 @@ export function Zuordnen({ b }: { b: B<"zuordnen"> }) {
               <span className="bk-paar-links">
                 <Md text={p.links} inline />
               </span>
-              <select className="eingabe" value={wahl[i] ?? ""} disabled={geprueft} onChange={(e) => setWahl((w) => ({ ...w, [i]: e.target.value }))} aria-label={t.passtZu(p.links)}>
+              <Auswahl className="eingabe" value={wahl[i] ?? ""} disabled={geprueft} onChange={(e) => setWahl((w) => ({ ...w, [i]: e.target.value }))} aria-label={t.passtZu(p.links)}>
                 <option value="">{t.waehlen}</option>
                 {rechts.map((r) => (
                   <option key={r} value={r}>
                     {r}
                   </option>
                 ))}
-              </select>
+              </Auswahl>
               {zeigen && !ok && <span className="bk-luecke-loesung">{p.rechts}</span>}
               {zeigen && !ok && !pruefung && wahl[i] && <WarumFalsch frage={`${p.links} ↔ ?`} deine={wahl[i]} richtig={p.rechts} />}
             </li>
@@ -677,7 +678,7 @@ export function Vokabeln({ b }: { b: B<"vokabeln"> }) {
       <header className="reihe" style={{ justifyContent: "space-between", gap: 8 }}>
         <h3>{b.titel || t.vokabeln}</h3>
         {!pruefung && (
-          <select className="eingabe schmal" value={richtung} onChange={(e) => (setRichtung(e.target.value as Richtung), neu(e.target.value as Richtung, runde + 1))} aria-label={t.richtung}>
+          <Auswahl className="eingabe schmal" value={richtung} onChange={(e) => (setRichtung(e.target.value as Richtung), neu(e.target.value as Richtung, runde + 1))} aria-label={t.richtung}>
             <option value="hin">
               {b.links || t.wort} → {b.rechts || t.bedeutung}
             </option>
@@ -685,7 +686,7 @@ export function Vokabeln({ b }: { b: B<"vokabeln"> }) {
               {b.rechts || t.bedeutung} → {b.links || t.wort}
             </option>
             <option value="gemischt">{t.gemischt}</option>
-          </select>
+          </Auswahl>
         )}
       </header>
       <div className="bk-vokabel-stand leise klein">

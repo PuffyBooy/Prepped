@@ -85,7 +85,7 @@ export default async function DatenschutzSeite() {
           <section className="o-kurz-box" id="kurz">
             <h2>Kurz gesagt</h2>
             <ul>
-              <li>Wir speichern nur, was Prepped zum Lernen braucht. Keine Werbung, kein Verkauf von Daten.</li>
+              <li>Wir speichern nur, was Prepped zum Lernen braucht. Kein Verkauf von Daten.</li>
               <li>
                 Nur wenn du im Cookie-Banner <b>„Statistik“</b> erlaubst, messen wir, wie Prepped genutzt wird (mit PostHog, Server in der EU, ohne
                 deine IP-Adresse, ohne Namen). Bist du unter 14 oder hat dein Konto einen Schulbezug (Lehrkraft, Mitglied einer Schule, in einer Klasse oder einem
@@ -608,7 +608,7 @@ export default async function DatenschutzSeite() {
                       beigetreten oder von der Lehrkraft angelegt) – auch wenn im Cookie-Banner „Statistik“ erlaubt ist
                     </>
                   ),
-                  zweck: "verstehen, wie Prepped genutzt wird, wo es hakt und wo Neue hängen bleiben – um es zu verbessern; keine Werbung, kein Verkauf",
+                  zweck: "verstehen, wie Prepped genutzt wird, wo es hakt und wo Neue hängen bleiben – um es zu verbessern; kein Verkauf von Daten",
                   grundlage: einwilligung + " und § 165 Abs. 3 TKG 2021 – nur wenn du im Cookie-Banner „Statistik“ erlaubst; widerrufbar jederzeit über „Cookies“ unten auf jeder Seite",
                   dauer:
                     "bei PostHog 12 Monate, dann gelöscht; löschst du dein Konto, löschen wir dort auch deine Daten samt Ereignissen und Aufzeichnungen. Die Kennung in deinem Browser, bis du die Einwilligung widerrufst",

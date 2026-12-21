@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useTransition } from "react";
 import { anklopfenAktion, entfernenAktion, losAktion, modusAktion, niveauAktion, nochmalAktion, reinlassenAktion, verlassenAktion, type RaumErgebnis } from "../aktionen";
@@ -303,13 +304,13 @@ function Warteraum({ link, qr, melden }: { link: string; qr: string; melden: boo
           {sicht.ersteller && sicht.modus === "probe" && (
             <label className="feld" style={{ maxWidth: 240 }}>
               <span>{t.dauerLabel}</span>
-              <select className="eingabe" value={minuten} onChange={(e) => setMinuten(Number(e.target.value))} data-test="probe-dauer">
+              <Auswahl className="eingabe" value={minuten} onChange={(e) => setMinuten(Number(e.target.value))} data-test="probe-dauer">
                 {[20, 30, 50].map((n) => (
                   <option key={n} value={n}>
                     {t.minuten(n)}
                   </option>
                 ))}
-              </select>
+              </Auswahl>
             </label>
           )}
           {sicht.ersteller ? (
