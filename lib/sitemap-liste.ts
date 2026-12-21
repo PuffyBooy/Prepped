@@ -16,7 +16,6 @@ const SEITEN: { pfad: string; changeFrequency: "weekly" | "monthly" | "yearly"; 
   { pfad: "/fuer-eltern", changeFrequency: "monthly", priority: 0.7 },
   { pfad: "/demo", changeFrequency: "monthly", priority: 0.8, nurMitDemo: true },
   { pfad: "/demo/rundgang", changeFrequency: "monthly", priority: 0.7, nurMitDemo: true },
-  { pfad: "/faq", changeFrequency: "monthly", priority: 0.7 },
   { pfad: "/ratgeber", changeFrequency: "weekly", priority: 0.7 },
   // Matura-Countdown (app/ratgeber/matura-countdown): Tageszahlen ändern sich täglich, Termine selten
   { pfad: "/ratgeber/matura-countdown", changeFrequency: "weekly", priority: 0.7 },

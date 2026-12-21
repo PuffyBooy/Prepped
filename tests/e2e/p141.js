@@ -30,6 +30,8 @@ const SEITEN = [
       const deUrl = B + (de === '/' ? '' : de);
       pruef(html.includes(`hrefLang="de-AT" href="${deUrl}"`) && html.includes(`hrefLang="x-default" href="${deUrl}"`), `${en}: hreflang de-AT + x-default → ${de}`);
       pruef(!/Kostenlos starten|Datenschutzerklärung<\/h1>/.test(html.replace(/<main[\s\S]*<\/main>/, '')) || en === '/en/privacy', `${en}: Kopf/Fuß englisch`);
+      // Deutsch /faq leitet auf /hilfe#fragen (FAQ und Hilfe sind eine Seite), nur /en/faq bleibt eigen
+      if (de === '/faq') continue;
       const d = await r.get(de);
       const dhtml = await d.text();
       pruef(d.status() === 200 && /<html lang="de"/.test(dhtml) && dhtml.includes(`hrefLang="en" href="${B}${en}"`), `${de}: deutsch mit hreflang en`);

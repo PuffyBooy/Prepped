@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import { useRef, useState } from "react";
 import { useSprache } from "@/components/SprachKontext";
 import { TEXTE } from "./texte";
@@ -39,13 +40,13 @@ export default function MailVorschau({ mails }: { mails: VorschauMail[] }) {
         {/* Feld wächst mit, bleibt aber nie breiter als die Kachel (Handy: volle Breite, Knöpfe darunter) */}
         <div className="feld mail-vorschau-feld">
           <label htmlFor="mail-vorschau-wahl">{t.mail}</label>
-          <select id="mail-vorschau-wahl" className="eingabe" value={m.schluessel} onChange={(e) => setWelche(e.target.value)}>
+          <Auswahl id="mail-vorschau-wahl" className="eingabe" value={m.schluessel} onChange={(e) => setWelche(e.target.value)}>
             {mails.map((x) => (
               <option key={x.schluessel} value={x.schluessel}>
                 {x.name}
               </option>
             ))}
-          </select>
+          </Auswahl>
         </div>
         {BREITEN.map((b) => (
           <button key={b.wert} type="button" className={`knopf klein${breite === b.wert ? "" : " geist"}`} aria-pressed={breite === b.wert} onClick={() => setBreite(b.wert)}>

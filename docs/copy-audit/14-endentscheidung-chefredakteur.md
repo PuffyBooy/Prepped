@@ -178,3 +178,13 @@ Der Block darf nur entfernt werden, wenn jede Eingabe mit Sichtbarkeit eine eige
 6. **Instagram-DMs.** Werden sie beantwortet? Nur dann kommt Instagram auf die Kontaktseite.
 7. **„Keine Werbung“** in Datenschutzerklärung und Einwilligung behalten, und wie verträgt es sich mit den Startphase-Mails?
 8. **Schuleinstellungen.** In welcher Reihenfolge wird ausgebaut (Mitglieder, KI an/aus, Logo, Farbe, weitere)? Davon hängt ab, was die Schulseite versprechen darf.
+
+### Antworten von Alex, 21.12.2026
+
+1. **Team gegen Gruppen-Pass:** Variante A. Der Gratis-Gruppen-Pass gilt nur in der Startphase, danach gibt es Team (3 bis 6 Personen). Im Code endet er noch nicht von selbst (`lib/gruppen-pass.ts`), nur die Texte sagen es.
+2. **Preise:** wie vorgeschlagen. Plus 6,99 € im Monat oder 49 € fürs Schuljahr, Schularbeits-Pass 3,99 € für 7 Tage, Duo 9,99 €, Team 14,99 €.
+3. **Duo:** für zwei beliebige Personen.
+5. **Gründer in der Presse:** nur „Alex, Gründer“, kein Alter, keine Schule, kein Foto.
+6. **Instagram:** Nachrichten werden beantwortet, Instagram steht auf der Kontaktseite.
+7. **„Keine Werbung“:** überall raus (Datenschutz, Einwilligung, Über uns, Kooperationen, Impressum-Kurztext). „Kein Verkauf von Daten“ bleibt.
+8. **Schuleinstellungen:** zuerst Mitglieder, KI an/aus, danach Logo und Farbe.

@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -37,13 +38,13 @@ export default function FreigebenKnopf({ themaId, kurse }: { themaId: string; ku
   return (
     <span className="frei-knopf" data-test="freigeben">
       {waehlen && (
-        <select aria-label={t.kurs} value={kursId} onChange={(e) => setKursId(Number(e.target.value))}>
+        <Auswahl aria-label={t.kurs} value={kursId} onChange={(e) => setKursId(Number(e.target.value))}>
           {kurse.map((k) => (
             <option key={k.id} value={k.id}>
               {k.anzeige}
             </option>
           ))}
-        </select>
+        </Auswahl>
       )}
       <button
         type="button"

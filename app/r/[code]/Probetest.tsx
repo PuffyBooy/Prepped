@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import { useEffect, useState } from "react";
 import { probeAbgebenAktion, probeKorrekturAktion, probeVorzeitigAktion } from "../aktionen";
 import { useRaum } from "./Raum";
@@ -178,7 +179,7 @@ export default function Probetest() {
                         <label htmlFor={`r-${a.id}-${j}`}>
                           <MatheText text={r.punkt} />
                         </label>
-                        <select
+                        <Auswahl
                           id={`r-${a.id}-${j}`}
                           className="eingabe"
                           value={punkte[a.id]?.[j] ?? 0}
@@ -194,7 +195,7 @@ export default function Probetest() {
                               {p} / {r.punkte}
                             </option>
                           ))}
-                        </select>
+                        </Auswahl>
                       </li>
                     ))}
                   </ul>

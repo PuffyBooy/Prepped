@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import { useState, useTransition } from "react";
 import { kontrast, schulAkzent } from "@/lib/stile";
 import {
@@ -173,7 +174,7 @@ function PersonZeile({ schuleId, p, ich }: { schuleId: number; p: Person; ich: b
         </span>
       </td>
       <td>
-        <select
+        <Auswahl
           className="eingabe klein"
           aria-label={`Rolle von ${p.name}`}
           value={p.rolle}
@@ -188,7 +189,7 @@ function PersonZeile({ schuleId, p, ich }: { schuleId: number; p: Person; ich: b
               {v}
             </option>
           ))}
-        </select>
+        </Auswahl>
       </td>
       <td>
         {p.bestaetigtDurch ? (

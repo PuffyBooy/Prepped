@@ -57,7 +57,7 @@ export default function Englisch({
       <section className="o-kurz-box" id="kurz">
         <h2>In short</h2>
         <ul>
-          <li>We only store what Prepped needs for learning. No advertising, no selling of data.</li>
+          <li>We only store what Prepped needs for learning. No selling of data.</li>
           <li>
             Only if you allow <b>“Statistics”</b> in the cookie banner do we measure how Prepped is used (with PostHog, servers in the EU, without
             your IP address, without names). If you are under 14 or your account is linked to a school (teacher, member of a school, in a class or course), this is always off in your account. You can withdraw your consent at any time
@@ -578,7 +578,7 @@ export default function Englisch({
                   course (also if they joined themselves or the teacher created the account) – even if “Statistics” is allowed in the cookie banner
                 </>
               ),
-              zweck: "understanding how Prepped is used, where things go wrong and where newcomers get stuck, in order to improve it; no advertising, no selling",
+              zweck: "understanding how Prepped is used, where things go wrong and where newcomers get stuck, in order to improve it; no selling of data",
               grundlage:
                 einwilligung +
                 " and § 165(3) TKG 2021 (Austrian Telecommunications Act), only if you allow “Statistics” in the cookie banner; can be withdrawn at any time via “Cookies” at the bottom of every page",

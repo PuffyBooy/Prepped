@@ -4,7 +4,11 @@ import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
 import { Ok, Pfeil } from "@/components/oeffentlich/Symbole";
 import { HILFE, HILFE_GRUPPEN, hilfeGruppenFuer, type HilfeGruppe } from "@/lib/hilfe";
 import { hilfeThemen } from "@/lib/hilfe-themen";
-import { demoAn } from "@/lib/oeffentlich";
+import Fragen from "@/components/oeffentlich/Fragen";
+import { faqGruppen } from "@/lib/faq";
+import { demoAn, oeffentlicheLage } from "@/lib/oeffentlich";
+import { link } from "@/lib/sprache";
+import StrukturDaten from "../StrukturDaten";
 import { nutzerLesen } from "@/lib/session";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 import { spracheAktuell } from "@/lib/sprache-server";
@@ -29,7 +33,8 @@ const BELIEBT = ["anmelden", "tutor", "app", "pruefungen", "einladen", "code-per
 
 /** Hilfe (Etappe 6, Vorlage hilfe): Anleitungen aus lib/hilfe.ts mit Suche und Themen. Auch ohne Login lesbar. */
 export default async function HilfeSeite() {
-  const [ich, demo, sprache] = await Promise.all([nutzerLesen(), demoAn(), spracheAktuell()]);
+  const [ich, demo, sprache, lage] = await Promise.all([nutzerLesen(), demoAn(), spracheAktuell(), oeffentlicheLage()]);
+  const fragenGruppen = faqGruppen(lage, sprache);
   const t = TEXTE[sprache];
   const gruppenName = (g: HilfeGruppe) => t.gruppen?.[g] ?? HILFE_GRUPPEN[g];
   const gruppen: HilfeGruppe[] = ich ? hilfeGruppenFuer(ich.rolle) : ["schueler", "lehrkraft"];
@@ -40,7 +45,7 @@ export default async function HilfeSeite() {
   const beispielThema = themen.find((t) => t.liste.some((a) => a.id === beispiel?.id));
 
   return (
-    <OeffentlicherRahmen seite="hilfe" familie="f2">
+    <OeffentlicherRahmen seite="hilfe" familie="f2" aktiv="faq">
       <HilfeListe themen={themen} gruppen={gruppen.map((g) => ({ id: g, name: gruppenName(g) }))} demo={demo} oft={OFT.filter((o) => vorhanden.has(o.id)).map((o) => ({ ...o, text: t.oft[o.id] ?? o.text }))} />
 
       {beliebt.length > 0 && (
@@ -76,6 +81,22 @@ export default async function HilfeSeite() {
           </div>
         </section>
       )}
+
+      <section className="o-abschnitt" id="fragen" aria-labelledby="t-fragen">
+        <StrukturDaten fragen={fragenGruppen.flatMap((g) => g.fragen)} pfad={link(sprache, "/hilfe")} sprache={sprache} />
+        <div className="o-innen">
+          <h2 id="t-fragen">{t.fragen}</h2>
+          <p className="o-lead">{t.fragenUnter}</p>
+          {fragenGruppen.map((g) => (
+            <div key={g.id} id={g.kat}>
+              <h3>{g.titel}</h3>
+              <div className="o-faq">
+                <Fragen fragen={g.fragen} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
 
       <section className="o-nacht o-nacht-band" id="kontakt" aria-labelledby="t-kontakt">
         <div className="o-innen">
@@ -128,10 +149,6 @@ export default async function HilfeSeite() {
               <h3>{t.fehlerTitel}</h3> <p>{t.fehlerText}</p>
             </div>
           </div>
-          <p className="o-kw-faq">
-            {t.faq}
-            <Link href="/faq">FAQ</Link>.
-          </p>
         </div>
       </section>
     </OeffentlicherRahmen>

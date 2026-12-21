@@ -77,7 +77,7 @@ const de = {
   },
   band: {
     titel: "Noch Fragen?",
-    text: ["Schreiben Sie uns. Mehr Antworten in den ", { text: "häufigen Fragen", href: "/faq" }, "."] as InfoTeil[],
+    text: ["Schreiben Sie uns. Mehr Antworten in den ", { text: "häufigen Fragen", href: "/hilfe#fragen" }, "."] as InfoTeil[],
     knopf: "Nachricht schreiben",
     zweiter: "Demo ansehen",
   },

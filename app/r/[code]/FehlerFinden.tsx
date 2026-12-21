@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import { useState } from "react";
 import { fehlerAbgebenAktion, jetztDuAktion } from "../aktionen";
 import { useRaum } from "./Raum";
@@ -184,14 +185,14 @@ export default function FehlerFinden() {
             <>
               <label className="stapel" style={{ gap: 4 }}>
                 <span className="klein">{t.seiteWaehlen}</span>
-                <select className="eingabe" value={seite} onChange={(e) => setSeite(e.target.value)} data-test="jetzt-du-seite">
+                <Auswahl className="eingabe" value={seite} onChange={(e) => setSeite(e.target.value)} data-test="jetzt-du-seite">
                   <option value="">–</option>
                   {s.seiten.map((x) => (
                     <option key={x.slug} value={x.slug}>
                       {x.titel}
                     </option>
                   ))}
-                </select>
+                </Auswahl>
               </label>
               <button type="button" className="knopf hell" style={{ justifySelf: "start" }} disabled={!seite || laeuft} onClick={() => void bauen()} data-test="jetzt-du-bauen">
                 {t.fehlertextErstellen}

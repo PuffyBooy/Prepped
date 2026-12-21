@@ -65,7 +65,7 @@ const de = {
   mehrDazu: "Mehr dazu",
   /** Schritt 1: kurzer Datenschutzhinweis direkt am Formular (Art. 13 DSGVO) – davor/danach der Link */
   schritt1Datenschutz:
-    "Name, Benutzername und E-Mail-Adresse brauchen wir für dein Konto (Anmelden, Bestätigungs-Mail, Lehrkräfte und Gruppen finden dich). Verantwortlich ist der Betreiber von Prepped; bist du über deine Schule hier, gilt für den Unterricht die Schule. Kein Verkauf, keine Werbung. Mehr in der",
+    "Name, Benutzername und E-Mail-Adresse brauchen wir für dein Konto (Anmelden, Bestätigungs-Mail, Lehrkräfte und Gruppen finden dich). Verantwortlich ist der Betreiber von Prepped; bist du über deine Schule hier, gilt für den Unterricht die Schule. Kein Verkauf von Daten. Mehr in der",
   /** Pflicht-Haken vor „Konto anlegen“ (Feld hinweisGelesen): „Ich akzeptiere die … und habe die … gelesen.“ */
   zustimmungVor: "Ich akzeptiere die",
   nutzungsbedingungen: "Nutzungsbedingungen",
@@ -153,7 +153,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
     datenschutzKurz: "What we need your data for",
     mehrDazu: "More",
     schritt1Datenschutz:
-      "We need your name, username and email address for your account (logging in, confirmation email, teachers and groups can find you). The operator of Prepped is responsible; if you are here through your school, the school is responsible for use in lessons. No selling, no advertising. More in the",
+      "We need your name, username and email address for your account (logging in, confirmation email, teachers and groups can find you). The operator of Prepped is responsible; if you are here through your school, the school is responsible for use in lessons. No selling of data. More in the",
     zustimmungVor: "I accept the",
     nutzungsbedingungen: "terms of use",
     zustimmungMitte: "and have read the",

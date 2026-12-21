@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { permanentRedirect } from "next/navigation";
 import Link from "next/link";
 import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
 import { Ok } from "@/components/oeffentlich/Symbole";
@@ -17,9 +18,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return oeffentlicheSeite({ titel: t.titel, beschreibung: t.beschreibung, pfad: "/faq", sprache });
 }
 
-/** FAQ (Etappe 6): Fragen aus lib/faq.ts, dazu die FAQPage-Daten für Suchmaschinen. */
+/** FAQ (Etappe 6): Fragen aus lib/faq.ts, dazu die FAQPage-Daten für Suchmaschinen. Deutsch leitet auf /hilfe#fragen. */
 export default async function FaqSeite() {
   const sprache = await spracheAktuell();
+  // Deutsch: FAQ und Hilfe sind eine Seite (/hilfe#fragen). Englisch (/en/faq) bleibt, bis es eine englische Hilfe gibt.
+  if (sprache === "de") permanentRedirect("/hilfe#fragen");
   const t = TEXTE[sprache].band;
   const gruppen = faqGruppen(await oeffentlicheLage(), sprache);
   return (

@@ -96,7 +96,7 @@ async function bisSichtbar(p, soll) {
 
     console.log('4 Fußzeile');
     for (const [start, links] of [
-      ['/', ['/fuer-eltern', '/fuer-schulen', '/kooperationen', '/ueber-uns', '/presse', '/kontakt', '/notenrechner', '/impressum', '/datenschutz', '/nutzungsbedingungen', '/ratgeber', '/faq']],
+      ['/', ['/fuer-eltern', '/fuer-schulen', '/kooperationen', '/ueber-uns', '/presse', '/kontakt', '/notenrechner', '/impressum', '/datenschutz', '/nutzungsbedingungen', '/ratgeber', '/hilfe']],
       ['/en', ['/en/for-parents', '/en/for-schools', '/en/partners', '/en/about', '/en/contact', '/en/grade-calculator', '/en/imprint', '/en/privacy']],
     ]) {
       await p.goto(B + start);

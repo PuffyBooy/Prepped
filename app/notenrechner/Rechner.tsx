@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import { useEffect, useState } from "react";
 import { useSprache } from "@/components/SprachKontext";
 import { ARTEN, ARTEN_LISTE, STANDARD_GEWICHTE, eintraegeLesen, rechnen, type NotenArt, type NotenEintrag } from "@/lib/notenrechner-rechnen";
@@ -127,7 +128,7 @@ export default function OeffentlicherRechner() {
           <legend>{t.punkte.schluessel}</legend>
           <div className="o-feld">
             <label htmlFor="nr-vorlage">{t.punkte.vorlage}</label>
-            <select
+            <Auswahl
               id="nr-vorlage"
               className="o-eingabe"
               value={vorlage < 0 ? "eigen" : String(vorlage)}
@@ -146,7 +147,7 @@ export default function OeffentlicherRechner() {
               <option value="eigen" disabled={vorlage >= 0}>
                 {t.punkte.eigener}
               </option>
-            </select>
+            </Auswahl>
             <small className="o-nr-leise">{t.punkte.beispielHinweis}</small>
           </div>
           <div className="o-nr-grenzen">
@@ -247,23 +248,23 @@ export default function OeffentlicherRechner() {
         >
           <div className="o-feld">
             <label htmlFor="nr-art">{a.art}</label>
-            <select id="nr-art" className="o-eingabe" value={art} onChange={(e) => setArt(e.target.value as NotenArt)}>
+            <Auswahl id="nr-art" className="o-eingabe" value={art} onChange={(e) => setArt(e.target.value as NotenArt)}>
               {ARTEN_LISTE.map((x) => (
                 <option key={x} value={x}>
                   {artName(x)}
                 </option>
               ))}
-            </select>
+            </Auswahl>
           </div>
           <div className="o-feld">
             <label htmlFor="nr-note">{a.noteLabel}</label>
-            <select id="nr-note" className="o-eingabe" value={note} onChange={(e) => setNote(Number(e.target.value))}>
+            <Auswahl id="nr-note" className="o-eingabe" value={note} onChange={(e) => setNote(Number(e.target.value))}>
               {[1, 2, 3, 4, 5].map((n) => (
                 <option key={n} value={n}>
                   {n}
                 </option>
               ))}
-            </select>
+            </Auswahl>
           </div>
           <button type="submit" className="o-knopf o-klein">
             {a.dazu}

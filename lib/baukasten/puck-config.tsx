@@ -1,5 +1,6 @@
 "use client";
 
+import Auswahl from "@/components/Auswahl";
 import type { ReactElement, ReactNode } from "react";
 import type { ComponentConfig, Config, CustomField, Field, Fields, SlotComponent } from "@puckeditor/core";
 import TextEditor from "@/components/baukasten/TextEditor";
@@ -700,12 +701,12 @@ function bildWahlFeld(label: string, alle: MaterialInfo[], suche?: BildSucheOpti
       return (
         <div className="bk-feld-liste bap-bildwahl">
           <span className="bk-feld-titel">{label}</span>
-          <select className="eingabe" data-feld="bild-wahl" name={name} value={value ?? 0} disabled={readOnly} onChange={(e) => onChange(Number(e.target.value))}>
+          <Auswahl className="eingabe" data-feld="bild-wahl" name={name} value={value ?? 0} disabled={readOnly} onChange={(e) => onChange(Number(e.target.value))}>
             <option value={0}>– kein Bild –</option>
             {(m && !bilder.includes(m) ? [m, ...bilder] : bilder).map((x) => (
               <option key={x.id} value={x.id}>{`${x.titel || x.dateiname} (#${x.id})`}</option>
             ))}
-          </select>
+          </Auswahl>
           {/* eslint-disable-next-line @next/next/no-img-element -- Datei kommt geschützt über die eigene API */}
           {m && <img src={`/api/material/${m.id}`} alt="" />}
           {!readOnly && suche && (
@@ -797,12 +798,12 @@ function bildFeld(alle: MaterialInfo[], suche: BildSucheOption): CustomField<num
     render: ({ value, onChange, readOnly, name }): ReactElement => (
       <div className="bk-feld-liste">
         <span className="bk-feld-titel">Material</span>
-        <select className="eingabe" data-feld="bild-material" name={name} value={value ?? 0} disabled={readOnly} onChange={(e) => onChange(Number(e.target.value))}>
+        <Auswahl className="eingabe" data-feld="bild-material" name={name} value={value ?? 0} disabled={readOnly} onChange={(e) => onChange(Number(e.target.value))}>
           <option value={0}>– bitte wählen –</option>
           {alle.map((m) => (
             <option key={m.id} value={m.id}>{`${m.titel || m.dateiname} (#${m.id})`}</option>
           ))}
-        </select>
+        </Auswahl>
         {!readOnly && (
           <BildSuche
             seiteId={suche.seiteId}

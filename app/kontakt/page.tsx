@@ -6,6 +6,7 @@ import { link } from "@/lib/sprache";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 import { KONTAKT_MAIL } from "@/lib/kontakt";
+import { SOCIAL } from "@/lib/social";
 import KontaktFormular from "./KontaktFormular";
 import { themaAus, TEXTE } from "./texte";
 
@@ -60,10 +61,15 @@ export default async function KontaktSeite({ searchParams }: Props) {
               <a href={`mailto:${KONTAKT_MAIL}`}>{KONTAKT_MAIL}</a>
             </p>
             <p className="o-kt-weiter">
+              {t.instagram}
+              <a href={SOCIAL[0].href} rel="noopener" target="_blank">
+                @preppedat
+              </a>
+              . {t.instagramZeit}
+            </p>
+            <p className="o-kt-weiter">
               {t.beantwortet}
-              <Link href={link(sprache, "/faq")}>{t.faq}</Link>
-              {" · "}
-              <Link href="/hilfe">{t.hilfe}</Link>
+              <Link href="/hilfe#fragen">{t.hilfe}</Link>
             </p>
             <p className="o-kt-weiter">
               {t.mehr}:{" "}

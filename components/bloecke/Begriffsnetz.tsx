@@ -9,6 +9,7 @@
  *   - Prüfen mit Rückmeldung je Lücke, „Lösung zeigen“, „Nochmal“
  * Ohne Schalter: „A – Verbindung → B“ als Text (netzAlsText).
  */
+import Auswahl from "@/components/Auswahl";
 import "./begriffsnetz.css";
 import { useEffect, useId, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { gemischt, type BegriffsnetzBlock } from "@/lib/bloecke";
@@ -160,14 +161,14 @@ export function NetzSpiel({ b, netz: s }: { b: BegriffsnetzBlock; netz: Begriffs
           const ok = netzStimmt(kantenWahl[i], k.text);
           return (
             <span key={i} className={`bn-label bn-label-luecke${geprueft ? (ok ? " richtig" : " falsch") : ""}`} style={stil} data-kante={i}>
-              <select className="eingabe" value={kantenWahl[i] ?? ""} disabled={geprueft} aria-label={t.verbindungWahl(k.von, k.nach)} aria-invalid={geprueft && !ok ? true : undefined} onChange={(e) => (setKantenWahl((w) => ({ ...w, [i]: e.target.value })), setHinweis(""))}>
+              <Auswahl className="eingabe" value={kantenWahl[i] ?? ""} disabled={geprueft} aria-label={t.verbindungWahl(k.von, k.nach)} aria-invalid={geprueft && !ok ? true : undefined} onChange={(e) => (setKantenWahl((w) => ({ ...w, [i]: e.target.value })), setHinweis(""))}>
                 <option value="">{t.waehlen}</option>
                 {verbindungsWahl.map((x) => (
                   <option key={x} value={x}>
                     {x}
                   </option>
                 ))}
-              </select>
+              </Auswahl>
               {geprueft && !ok && <span className="bn-loesung">{t.richtigIst(k.text)}</span>}
             </span>
           );

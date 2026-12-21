@@ -5,6 +5,7 @@ import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
 import { MarkHaken, Ok } from "@/components/oeffentlich/Symbole";
 import { FAVICON, SYMBOL, symbolSvg } from "@/lib/logo";
 import { KONTAKT_MAIL } from "@/lib/kontakt";
+import { SOCIAL } from "@/lib/social";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 
 export const metadata: Metadata = oeffentlicheSeite({
@@ -227,6 +228,30 @@ export default async function PresseSeite() {
           <p className="o-sg-hinweis">Alle Screenshots zeigen Beispieldaten.</p>
         </div>
       </section>
+      <section className="o-abschnitt" id="fakten" aria-labelledby="t-fakten">
+        <div className="o-innen">
+          <h2 id="t-fakten">Fakten</h2>
+          <dl className="o-pr-fakten">
+            <dt>Gegründet von</dt>
+            <dd>Alex, Gründer</dd>
+            <dt>Preis</dt>
+            <dd>Gratis nutzbar. Plus kostet 6,99 € im Monat oder 49 € fürs Schuljahr.</dd>
+            <dt>Daten</dt>
+            <dd>Server und Datenbank liegen in der EU. KI-Anfragen gehen ohne Namen an Anthropic (USA).</dd>
+            <dt>Folgen</dt>
+            <dd>
+              {SOCIAL.map((x, i) => (
+                <span key={x.id}>
+                  {i > 0 && " · "}
+                  <a href={x.href} rel="noopener" target="_blank">
+                    {x.name}
+                  </a>
+                </span>
+              ))}
+            </dd>
+          </dl>
+        </div>
+      </section>
       <section className="o-abschnitt" id="kontakt" aria-labelledby="t-kontakt">
         <div className="o-innen">
           <div className="o-pk o-hellinsel">
@@ -239,7 +264,7 @@ export default async function PresseSeite() {
                 {"Fragen, Interview, "}
                 <span className="o-hl">Zugang?</span>
               </h2>
-              <p className="o-lead">Schreib uns. Für Recherchen richten wir dir gern einen Testzugang ein.</p>
+              <p className="o-lead">Presseanfragen an {KONTAKT_MAIL}. Für Recherchen richten wir dir gern einen Testzugang ein.</p>
             </div>
             <div className="o-pk-karte">
               {email ? (

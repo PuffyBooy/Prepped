@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
@@ -396,7 +397,7 @@ export default function Karte({ fach, themen, kanten, editierbar, mitStand, link
                     <label className="sr-only" htmlFor="karte-neu">
                       {t.hinzufuegen}
                     </label>
-                    <select id="karte-neu" value={neueVoraussetzung} onChange={(e) => setNeueVoraussetzung(e.target.value)} name="voraussetzung">
+                    <Auswahl id="karte-neu" value={neueVoraussetzung} onChange={(e) => setNeueVoraussetzung(e.target.value)} name="voraussetzung">
                       <option value="">{t.waehlen}</option>
                       {themen
                         .filter((x) => x.id !== g.id && !vorher.some((k) => k.brauchtId === x.id))
@@ -405,7 +406,7 @@ export default function Karte({ fach, themen, kanten, editierbar, mitStand, link
                             {x.titel}
                           </option>
                         ))}
-                    </select>
+                    </Auswahl>
                     <button type="submit" className="knopf klein lime" disabled={laeuft || !neueVoraussetzung}>
                       {t.dazu}
                     </button>

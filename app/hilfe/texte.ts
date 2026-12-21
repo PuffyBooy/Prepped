@@ -30,7 +30,8 @@ const de = {
   zumKontakt: "Zum Kontakt ",
   fehlerTitel: "Fehler melden",
   fehlerText: "Etwas stimmt auf einer Lernseite nicht? Über „Fehler melden“ direkt dort, mit Bild.",
-  faq: "Allgemeine Fragen zu Preisen und Datenschutz stehen im ",
+  fragen: "Häufige Fragen",
+  fragenUnter: "Preise, KI-Tutor, Datenschutz, Fragen von Eltern und Schulen.",
   liste: {
     minuten: (n: number) => `${n} Min.`,
     pfad: "Pfad",
@@ -88,7 +89,8 @@ export const TEXTE: Sprachdatei<typeof de> = {
     zumKontakt: "Go to contact ",
     fehlerTitel: "Report a mistake",
     fehlerText: "Something wrong on a study page? Use “Report a mistake” right there, with a picture.",
-    faq: "General questions about prices and privacy are answered in the ",
+    fragen: "Frequently asked questions",
+    fragenUnter: "Prices, AI tutor, privacy, questions from parents and schools.",
     liste: {
       minuten: (n) => `${n} min`,
       pfad: "Breadcrumb",

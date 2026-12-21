@@ -1,4 +1,5 @@
 "use client";
+import Auswahl from "@/components/Auswahl";
 import { useMemo, useState, useTransition } from "react";
 import Ikon from "@/components/Ikon";
 import { listeLoeschenAktion, verbLoeschenAktion } from "@/app/sprachen/aktionen";
@@ -113,11 +114,11 @@ export default function SprachTrainer(d: SeitenDaten) {
           {d.listen.length > 0 && (
             <label className="reihe sp-richtung">
               <span className="sp-klein">{t.abfrage}</span>
-              <select className="eingabe schmal" value={wahl} onChange={(e) => setWahl(e.target.value as Wahl)} aria-label={t.richtungAbfrage}>
+              <Auswahl className="eingabe schmal" value={wahl} onChange={(e) => setWahl(e.target.value as Wahl)} aria-label={t.richtungAbfrage}>
                 <option value="zurueck">{t.vonDeutsch(sprachName)}</option>
                 <option value="hin">{t.nachDeutsch(sprachName)}</option>
                 <option value="beide">{t.beideRichtungen}</option>
-              </select>
+              </Auswahl>
             </label>
           )}
         </div>
