@@ -195,7 +195,7 @@ export default async function Landing({ lage, fragen, sprache = "de" }: { lage: 
         <div className="o-kopfzeile">
           <h2 id="t-video">{t.video.titel}</h2>
         </div>
-        <StartVideo label={t.video.label} abspielen={t.video.abspielen} />
+        <StartVideo label={t.video.label} abspielen={t.video.abspielen} quelle={t.video.quelle} bild={t.video.bild} />
       </div>
     </section>
     <section className="o-abschnitt" id="funktionen" aria-labelledby="t-funktionen">

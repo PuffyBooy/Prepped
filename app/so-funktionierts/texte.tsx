@@ -20,6 +20,8 @@ const de = {
     video: {
       label: "Video: So funktioniert Prepped, 28 Sekunden, ohne Ton",
       abspielen: "Video abspielen",
+      quelle: "/bilder/video/prepped-in-28-sekunden.mp4",
+      bild: "/bilder/video/prepped-in-28-sekunden.webp",
     },
   },
   mehr: "Mehr dazu",
@@ -180,8 +182,10 @@ export const TEXTE: Sprachdatei<typeof de> = {
       starten: "Start for free ",
       demo: "Demo without signing up",
       video: {
-        label: "Video: how Prepped works, 28 seconds, no sound (in German)",
+        label: "Video: how Prepped works, 28 seconds, no sound",
         abspielen: "Play video",
+        quelle: "/bilder/video/prepped-in-28-seconds.mp4",
+        bild: "/bilder/video/prepped-in-28-seconds.webp",
       },
     },
     mehr: "More",
