@@ -13,6 +13,7 @@
 import type { Metadata } from "next";
 import { istSchulInstallation } from "@/lib/schul-installation";
 import { fassungen as alleFassungen, pfadFuer, SPRACHEN, STANDARD_SPRACHE, type Sprache } from "@/lib/sprache";
+import { SOCIAL } from "@/lib/social";
 
 /** Adresse der Installation, z. B. https://prepped.at (aus BETTER_AUTH_URL, lokal http://localhost:3000) */
 export function basisUrl(): URL {
@@ -54,7 +55,7 @@ export const BESCHREIBUNG =
  * strukturierten Daten (app/StrukturDaten.tsx): So erkennt Google, dass sie zur selben Marke gehören (Knowledge Panel).
  * Nur Profile eintragen, die es wirklich gibt und die öffentlich erreichbar sind.
  */
-export const PROFILE: string[] = ["https://www.linkedin.com/company/prepped-at/"];
+export const PROFILE: string[] = SOCIAL.map((s) => s.href);
 
 /** Gemeinsame Open-Graph-Angaben (Seiten, die openGraph setzen, ersetzen die aus dem Layout ganz – darum hier) */
 export const OG_STANDARD = { siteName: "Prepped", locale: "de_AT", type: "website" } as const;

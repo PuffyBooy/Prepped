@@ -19,7 +19,8 @@ const SEITEN: [string, string, string][] = [
   ["/fuer-schulen", "Für Schulen", "für Lehrkräfte, Schulen und Schulträger"],
   ["/fuer-eltern", "Für Eltern", "was Prepped ist, was der KI-Tutor darf, Zustimmung unter 14, Daten und Kosten"],
   ["/notenrechner", "Notenrechner", "Punkte der Schularbeit in eine Note von 1 bis 5 umrechnen, ohne Konto"],
-  ["/hilfe", "Hilfe und häufige Fragen", "Anleitungen zu allen Funktionen, Kosten, KI-Tutor, Datenschutz, Fragen von Eltern"],
+  ["/faq", "Häufige Fragen", "Kosten, KI-Tutor, Datenschutz, Fragen von Eltern"],
+  ["/hilfe", "Hilfe", "Anleitungen zu allen Funktionen"],
   ["/schulen", "Schulen", "Schulverzeichnis Österreich"],
 ];
 
@@ -55,7 +56,7 @@ export async function GET() {
     "## Optional",
     "",
     zeile("/ueber-uns", "Über uns", "wer Prepped baut und was uns wichtig ist"),
-    zeile("/kooperationen", "Kooperationen", "eine Schule unterstützen oder zusammenarbeiten"),
+    zeile("/kooperationen", "Kooperationen", "eine Schule unterstützen, Inhalte beisteuern oder zusammenarbeiten"),
     zeile("/presse", "Presse", "Kurzbeschreibung, Logos, Pressekontakt"),
     zeile("/impressum", "Impressum", "Betreiber"),
     zeile("/datenschutz", "Datenschutz", "Datenschutzerklärung"),

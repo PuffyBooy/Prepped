@@ -7,6 +7,7 @@ import { demoAn } from "@/lib/oeffentlich";
 import { nutzerLesen } from "@/lib/session";
 import { fassungen, link, SPRACH_CODES, SPRACHEN, type Sprache } from "@/lib/sprache";
 import { seitenPfad, spracheAktuell } from "@/lib/sprache-server";
+import { SOCIAL, type SocialId } from "@/lib/social";
 import { RAHMEN } from "@/lib/texte/rahmen";
 import SprachHinweis from "./SprachHinweis";
 import SprachWahl from "./SprachWahl";
@@ -123,6 +124,29 @@ async function OeffentlicherKopf({ aktiv, sprache }: { aktiv?: NavPunkt; sprache
   );
 }
 
+/** Einfache Symbole für die Social-Links der Fußzeile (Farbe über currentColor) */
+function SocialSymbol({ id }: { id: SocialId }) {
+  if (id === "instagram")
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="5" />
+        <circle cx="12" cy="12" r="4" />
+        <circle cx="17.3" cy="6.7" r="0.6" fill="currentColor" />
+      </svg>
+    );
+  if (id === "tiktok")
+    return (
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M16.6 3c.3 2.4 1.7 3.9 4 4.1v3.1c-1.5.1-2.8-.4-4-1.2v5.7c0 3.6-2.9 5.8-5.9 5.8-3.3 0-5.8-2.6-5.5-5.9.3-3.2 3.2-5.3 6.4-4.8v3.2c-1.6-.5-3.3.5-3.3 2.2 0 1.4 1.2 2.4 2.5 2.3 1.4-.1 2.2-1.1 2.2-2.5V3z" />
+      </svg>
+    );
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M5 3.5a2.5 2.5 0 110 5 2.5 2.5 0 010-5zM3 9.75h4V21H3zM9.5 9.75h3.8v1.6h.05c.53-1 1.82-2.05 3.75-2.05 4 0 4.75 2.6 4.75 6V21h-4v-5c0-1.2 0-2.75-1.7-2.75s-1.95 1.3-1.95 2.65V21h-4z" />
+    </svg>
+  );
+}
+
 /** Fußzeile aller öffentlichen Seiten (laut Brief: Produkt · Hilfe · Rechtliches, sonst nichts) + Sprach-Umschalter */
 function OeffentlicherFuss({ sprache, fassungen, demo }: { sprache: Sprache; fassungen: Partial<Record<Sprache, string>>; demo: boolean }) {
   const t = RAHMEN[sprache];
@@ -132,9 +156,20 @@ function OeffentlicherFuss({ sprache, fassungen, demo }: { sprache: Sprache; fas
   return (
     <footer className="o-fuss">
       <div className="o-innen">
-        <Link className="o-logo" href={l("/")} aria-label={t.startseite}>
-          <Logo hoehe={34} schlicht />
-        </Link>
+        <div className="o-fuss-links">
+          <Link className="o-logo" href={l("/")} aria-label={t.startseite}>
+            <Logo hoehe={34} schlicht />
+          </Link>
+          <ul className="o-fuss-social" aria-label={t.fuss.social}>
+            {SOCIAL.map((s) => (
+              <li key={s.id}>
+                <a href={s.href} target="_blank" rel="noopener noreferrer me" aria-label={`${t.fuss.socialLink} ${s.name}`}>
+                  <SocialSymbol id={s.id} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
         <nav className="o-fuss-spalten" aria-label={t.fuss.label}>
           <div>
             <p className="o-fuss-titel">{t.fuss.produkt}</p>
@@ -148,7 +183,7 @@ function OeffentlicherFuss({ sprache, fassungen, demo }: { sprache: Sprache; fas
             <p className="o-fuss-titel">{t.fuss.fuerWen}</p>
             <Link href={l("/fuer-eltern")}>{t.fuss.eltern}</Link>
             <Link href={l("/fuer-schulen")}>{t.fuss.schulen}</Link>
-            <Link href={l("/kooperationen")}>{t.fuss.firmen}</Link>
+            <Link href={l("/kooperationen")}>{t.fuss.kooperationen}</Link>
           </div>
           <div>
             <p className="o-fuss-titel">{t.fuss.hilfe}</p>

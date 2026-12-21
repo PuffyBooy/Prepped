@@ -117,7 +117,7 @@ export const TEXTE: Sprachdatei<UeberUnsTexte> = {
       karten: [
         { titel: "Feedback and ideas", text: ["What's missing, what's annoying, what's good: ", { text: "write to us", href: "/kontakt" }, ". Every message is read."] },
         { titel: "Schools and teachers", text: ["Prepped for your classes or the whole school: ", { text: "For schools", href: "/fuer-schulen" }, "."] },
-        { titel: "Partnerships", text: ["Support a school or work with us: ", { text: "Partners", href: "/kooperationen" }, "."] },
+        { titel: "Partnerships", text: ["Support a school or work with us: ", { text: "Partnerships", href: "/kooperationen" }, "."] },
         { titel: "Press", text: ["Short description, logo and contact for media: ", { text: "Press", href: "/presse" }, "."] },
       ],
     },

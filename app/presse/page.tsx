@@ -4,7 +4,8 @@ import Logo from "@/components/Logo";
 import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
 import { MarkHaken, Ok } from "@/components/oeffentlich/Symbole";
 import { FAVICON, SYMBOL, symbolSvg } from "@/lib/logo";
-import { INSTAGRAM_URL, KONTAKT_MAIL, LINKEDIN_URL, TIKTOK_URL } from "@/lib/kontakt";
+import { KONTAKT_MAIL } from "@/lib/kontakt";
+import { SOCIAL } from "@/lib/social";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 
 export const metadata: Metadata = oeffentlicheSeite({
@@ -239,11 +240,14 @@ export default async function PresseSeite() {
             <dd>Server und Datenbank liegen in der EU. KI-Anfragen gehen ohne Namen an Anthropic (USA).</dd>
             <dt>Folgen</dt>
             <dd>
-              <a href={INSTAGRAM_URL} rel="noopener" target="_blank">Instagram</a>
-              {" · "}
-              <a href={TIKTOK_URL} rel="noopener" target="_blank">TikTok</a>
-              {" · "}
-              <a href={LINKEDIN_URL} rel="noopener" target="_blank">LinkedIn</a>
+              {SOCIAL.map((x, i) => (
+                <span key={x.id}>
+                  {i > 0 && " · "}
+                  <a href={x.href} rel="noopener" target="_blank">
+                    {x.name}
+                  </a>
+                </span>
+              ))}
             </dd>
           </dl>
         </div>

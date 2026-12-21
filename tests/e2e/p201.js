@@ -4,7 +4,7 @@
 // 2 Für Eltern: Zustimmungs-Abschnitt nur, wenn der Schalter „eltern_zustimmung“ für alle gilt; Knopf → /kontakt?thema=eltern
 // 3 Über uns: Name aus dem Impressum nur, wenn eingetragen (sonst „eine Privatperson“), keine Platzhalter
 // 4 Fußzeile (de + en): fünf Gruppen, Links auf alle neuen Seiten und den Notenrechner
-// 5 Kontakt: ?thema=firmen wählt „Kooperationen“ vor; gespeichert mit „Thema: …“ als erster Zeile
+// 5 Kontakt: ?thema=kooperation (und altes ?thema=firmen) wählt „Kooperation“ vor; /fuer-firmen leitet nach /kooperationen; gespeichert mit „Thema: …“ als erster Zeile
 //   (Allgemein ohne Zeile, damit alte Nachrichten gleich bleiben); Links zu den neuen Seiten in der Seitenleiste
 const DB = process.env.TEST_DATABASE_URL || 'postgres://sl:sl@localhost:5432/sl';
 const { chromium, request } = require('playwright');
@@ -27,7 +27,7 @@ async function neu(b, breite = 1280, extra = {}) {
 const SEITEN = [
   { de: '/fuer-eltern', en: '/en/for-parents', h1: /Für\s*Eltern/, h1en: /For\s*parents/i, muss: ['Keine fertigen Hausübungen', 'Kein Verkauf von Daten'] },
   { de: '/ueber-uns', en: '/en/about', h1: /Über\s*uns/, h1en: /About\s*us/i, muss: ['Privatperson', 'Impressum'] },
-  { de: '/kooperationen', en: '/en/partners', h1: /Kooperationen/, h1en: /Partnerships/i, muss: ['Keine Weitergabe von Daten', 'hallo@prepped.at'] },
+  { de: '/kooperationen', en: '/en/partners', h1: /Kooperationen/, h1en: /Partnerships/i, muss: ['Keine Schülerdaten für Partner', 'hallo@prepped.at'] },
 ];
 const K = 'eltern_zustimmung';
 /** Schalter per Datenbank; lib/schalter.ts merkt sich den Stand 30 s, darum warten, bis die Seite ihn zeigt */
@@ -104,6 +104,9 @@ async function bisSichtbar(p, soll) {
       pruef((await fuss.locator('> div').count()) === 5, `${start}: fünf Gruppen`);
       const fehlt = [];
       for (const l of links) if ((await fuss.locator(`a[href="${l}"]`).count()) !== 1) fehlt.push(l);
+      const social = p.locator('.o-fuss-social a');
+      pruef((await social.count()) === 3 && (await social.evaluateAll((as) => as.map((a) => a.href.split('/')[2]))).join() === 'www.instagram.com,www.tiktok.com,www.linkedin.com', `${start}: Social-Links Instagram, TikTok, LinkedIn`);
+      pruef((await social.evaluateAll((as) => as.every((a) => a.getAttribute('aria-label') && a.rel.includes('noopener')))), `${start}: Social-Links mit Beschriftung und noopener`);
       pruef(fehlt.length === 0, `${start}: alle Links (${fehlt.length ? 'fehlt ' + fehlt.join(', ') : links.length})`);
     }
     await h.goto(B + '/');
@@ -113,8 +116,8 @@ async function bisSichtbar(p, soll) {
     console.log('5 Kontakt mit Thema');
     const k = await neu(b);
     seiten.push(k);
-    await k.goto(B + '/kontakt?thema=firmen');
-    pruef((await k.locator('#kt-thema').inputValue()) === 'firmen', '?thema=firmen wählt „Kooperationen“ vor');
+    await k.goto(B + '/kontakt?thema=kooperation');
+    pruef((await k.locator('#kt-thema').inputValue()) === 'kooperation', '?thema=kooperation wählt „Kooperation“ vor');
     pruef((await k.locator('#kt-thema option').count()) === 6, 'sechs Themen');
     for (const l of ['/fuer-eltern', '/kooperationen', '/ueber-uns']) pruef((await k.locator(`.o-kt-seite a[href="${l}"]`).count()) === 1, `Seitenleiste verlinkt ${l}`);
     await k.fill('#kt-name', 'Fritz Firma');
@@ -124,14 +127,18 @@ async function bisSichtbar(p, soll) {
     await k.waitForSelector('.o-danke', { timeout: 10000 }).catch(() => {});
     pruef((await k.locator('.o-danke').count()) === 1, 'Danke-Ansicht');
     const text = sql(`select text from feedback where funktion = 'kontakt' and kontakt_email = 'p201@example.org' order by erstellt_am desc limit 1`);
-    pruef(text.startsWith('Thema: Kooperationen') && text.includes('P201: Wir würden gern'), `gespeichert mit Thema (${text.split('\n')[0]})`);
+    pruef(text.startsWith('Thema: Kooperation') && text.includes('P201: Wir würden gern'), `gespeichert mit Thema (${text.split('\n')[0]})`);
+    await k.goto(B + '/kontakt?thema=firmen');
+    pruef((await k.locator('#kt-thema').inputValue()) === 'kooperation', 'altes ?thema=firmen wählt „Kooperation“ vor');
+    const alt = await r.get('/fuer-firmen');
+    pruef([301, 307, 308].includes(alt.status()) && (alt.headers()['location'] ?? '').endsWith('/kooperationen'), `/fuer-firmen leitet nach /kooperationen (${alt.status()})`);
     await k.goto(B + '/kontakt?thema=quatsch');
     pruef((await k.locator('#kt-thema').inputValue()) === 'allgemein', 'unbekanntes Thema → Allgemein');
     await k.goto(B + '/en/contact?thema=presse');
     pruef((await k.locator('#kt-thema option:checked').innerText()) === 'Press', 'englisch: „Press“ vorgewählt');
     await p.goto(B + '/kooperationen');
-    pruef((await p.locator('.o-info-band a[href="/kontakt?thema=firmen"]').count()) === 1 && (await p.locator('.o-info-band a[href^="mailto:hallo@prepped.at"]').count()) >= 1, 'Zusammenarbeit: Anfrage → /kontakt?thema=firmen, Mail an hallo@prepped.at');
-    await p.screenshot({ path: S + 'p201-firmen.png', fullPage: true });
+    pruef((await p.locator('.o-info-band a[href="/kontakt?thema=kooperation"]').count()) === 1 && (await p.locator('.o-info-band a[href^="mailto:hallo@prepped.at"]').count()) >= 1, 'Kooperationen: Anfrage → /kontakt?thema=kooperation, Mail an hallo@prepped.at');
+    await p.screenshot({ path: S + 'p201-kooperationen.png', fullPage: true });
 
     for (const s of seiten) if (s.__fehler.length) pruef(false, 'Browser-Fehler: ' + s.__fehler.join(' | '));
   } catch (e) {

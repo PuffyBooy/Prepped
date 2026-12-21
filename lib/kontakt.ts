@@ -10,8 +10,3 @@ export const KONTAKT_MAIL = "hallo@prepped.at";
  * § 25 MedienG). Zentrale Fassung für prepped.at UND die Schul-Installationen (lib/rechtliches.ts betreiberLesen).
  */
 export const BETREIBER_ANSCHRIFT = "Siebensterngasse 23/409, 1070 Wien, Österreich";
-
-/** Öffentliche Social-Konten (Kontakt, Presse). Instagram-Nachrichten werden beantwortet (Entscheidung 21.12.2026). */
-export const INSTAGRAM_URL = "https://www.instagram.com/preppedat/";
-export const TIKTOK_URL = "https://www.tiktok.com/@preppedat";
-export const LINKEDIN_URL = "https://www.linkedin.com/company/prepped-at/";

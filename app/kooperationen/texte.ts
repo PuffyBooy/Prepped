@@ -1,127 +1,108 @@
 /**
- * Sprachdatei (lib/sprache.ts) für /kooperationen („Kooperationen“, früher /fuer-firmen) (Englisch: /en/partners).
- * Bewusst ohne Preise, Logos, Partner oder Zahlen: nur Wege, wie man zusammenarbeiten kann, und „sprecht uns an“.
+ * Sprachdatei (lib/sprache.ts) für /kooperationen (Englisch: /en/partners). Früher /fuer-firmen „Zusammenarbeit &
+ * Sponsoring“, umbenannt laut docs/copy-audit/14-endentscheidung-chefredakteur.md (3.10). Bewusst ohne Preise, Logos,
+ * Partner oder Zahlen: drei Wege als Kurzzeile mit „Mehr dazu“, eine Datenzusage, ein Knopf zum Kontaktformular.
  */
 import type { Sprachdatei } from "@/lib/sprache";
-import type { InfoKarte, InfoTeil } from "@/components/oeffentlich/info/Teile";
+import type { InfoKarteMehr, InfoTeil } from "@/components/oeffentlich/info/Teile";
 
 const de = {
   meta: {
     titel: "Kooperationen · Prepped",
-    beschreibung: "Eine Schule mit Prepped unterstützen, Fachwissen beitragen oder zusammenarbeiten: So geht es, und das gibt es bei uns nicht.",
+    beschreibung: "Mit Prepped etwas für Schüler:innen machen: Inhalte beisteuern, eine Schule unterstützen oder eine eigene Idee umsetzen.",
   },
   pfad: { label: "Pfad", seite: "Kooperationen" },
   titel: "",
-  titelMark: "Kooperationen.",
+  titelMark: "Kooperationen",
   unter: "Für alle, die mit Prepped etwas für Schüler:innen machen wollen.",
   wege: {
     kicker: "Wege",
-    titel: "So kann es aussehen.",
-    lead: "Jede Zusammenarbeit ist anders. Das sind Beispiele, keine fertigen Pakete.",
+    titel: "Drei Möglichkeiten",
     karten: [
       {
-        titel: "Eine Schule unterstützen",
-        text: ["Ihr übernehmt den ", { text: "Schul-Plan", href: "/fuer-schulen#plaene" }, " für eine Schule: Plus für alle bestätigten Schulmitglieder, mit eigenem KI-Budget der Schule."],
+        titel: "Inhalte",
+        kurz: "Euer Fachwissen für Schüler:innen.",
+        mehr: ["Ihr kennt ein Fach oder einen Beruf gut? Wir überlegen mit euch, wie das beim Lernen hilft, zum Beispiel als Beitrag im ", { text: "Ratgeber", href: "/ratgeber" }, "."],
       },
       {
-        titel: "Fachwissen beitragen",
-        text: ["Ihr kennt euch in einem Fach oder Beruf aus? Wir reden gern darüber, wie euer Wissen Schüler:innen beim Lernen hilft, zum Beispiel im ", { text: "Ratgeber", href: "/ratgeber" }, "."],
+        titel: "Aktionen für Schulen",
+        kurz: "Eine Schule mit Prepped unterstützen.",
+        mehr: ["Ihr übernehmt den ", { text: "Schul-Plan", href: "/fuer-schulen#plaene" }, " einer Schule: Plus für alle bestätigten Schulmitglieder, mit eigenem KI-Budget der Schule. Auch Projekte mit Schulen sind möglich."],
       },
       {
         titel: "Eigene Idee",
-        text: ["Ihr habt etwas anderes im Kopf, eine Aktion, ein Projekt mit Schulen? Erzählt es uns."],
+        kurz: "Ihr habt etwas anderes im Kopf.",
+        mehr: ["Eine Aktion, ein Wettbewerb, ein gemeinsames Projekt? Erzählt es uns in ein paar Sätzen."],
       },
-      {
-        titel: "Presse und Medien",
-        text: ["Kurzbeschreibung, Logo und Kontakt stehen auf der Seite ", { text: "Presse", href: "/presse" }, "."],
-      },
-    ] as InfoKarte[],
+    ] as InfoKarteMehr[],
   },
-  regeln: {
-    kicker: "Klare Grenzen",
-    titel: "Was es bei uns nicht gibt.",
+  daten: {
+    kicker: "Daten",
+    titel: "Keine Schülerdaten für Partner.",
     text: [
-      "Keine Weitergabe von Daten der Schüler:innen, auch nicht an Sponsoren. Wie eine Unterstützung sichtbar wird, besprechen wir gemeinsam, und die Schule muss einverstanden sein. Mehr dazu in der ",
-      { text: "Datenschutzerklärung", href: "/datenschutz" },
+      "Kooperationspartner bekommen keine Daten von Schüler:innen. Wie eine Unterstützung sichtbar wird, klären wir gemeinsam, und die Schule muss zustimmen. ",
+      { text: "Mehr im Datenschutz", href: "/datenschutz" },
       ".",
     ] as InfoTeil[],
   },
-  ablauf: {
-    kicker: "Ablauf",
-    titel: "In drei Schritten.",
-    schritte: [
-      { titel: "Schreibt uns", text: "Über das Kontaktformular mit dem Thema „Kooperationen“ oder per Mail. Ein paar Sätze reichen." },
-      { titel: "Wir reden darüber", text: "Wir melden uns und klären, was ihr vorhabt und was zu Prepped passt." },
-      { titel: "Gemeinsam festlegen", text: "Erst wenn beide Seiten einverstanden sind, geht es los." },
-    ],
-  },
   band: {
-    titel: "Sprecht uns an.",
-    text: (mail: string): InfoTeil[] => ["Am einfachsten über das Kontaktformular, oder direkt an ", { text: mail, href: `mailto:${mail}` }, "."],
-    knopf: "Anfrage schicken",
+    titel: "Schreibt uns.",
+    text: (mail: string): InfoTeil[] => ["Ein paar Sätze reichen. Oder direkt an ", { text: mail, href: `mailto:${mail}` }, "."],
+    knopf: "Kooperation anfragen",
     zweiter: "Per Mail",
   },
+  mehrDazu: "Mehr dazu",
 };
 
-export type FuerFirmenTexte = typeof de;
+export type KooperationenTexte = typeof de;
 
-export const TEXTE: Sprachdatei<FuerFirmenTexte> = {
+export const TEXTE: Sprachdatei<KooperationenTexte> = {
   de,
   en: {
     meta: {
       titel: "Partnerships · Prepped",
-      beschreibung: "Support a school with Prepped, contribute expertise or work with us: how it works, and what we don't do.",
+      beschreibung: "Do something for students with Prepped: contribute content, support a school or bring your own idea.",
     },
-    pfad: { label: "Breadcrumb", seite: "Partners" },
+    pfad: { label: "Breadcrumb", seite: "Partnerships" },
     titel: "",
-    titelMark: "Partnerships.",
-    unter: "For everyone who wants to do something for students with Prepped.",
+    titelMark: "Partnerships",
+    unter: "For anyone who wants to do something for students with Prepped.",
     wege: {
       kicker: "Ways",
-      titel: "What it can look like.",
-      lead: "Every partnership is different. These are examples, not ready-made packages.",
+      titel: "Three options",
       karten: [
         {
-          titel: "Support a school",
-          text: ["You cover the ", { text: "school plan", href: "/fuer-schulen#plaene" }, " for one school: Plus for all confirmed school members, with the school's own AI budget."],
+          titel: "Content",
+          kurz: "Your expertise for students.",
+          mehr: ["You know a subject or a profession well? We'll work out with you how it helps students learn, for example as a piece in the ", { text: "guides", href: "/ratgeber" }, "."],
         },
         {
-          titel: "Contribute expertise",
-          text: ["You know a subject or a profession well? We're happy to talk about how your knowledge can help students learn, for example in the ", { text: "guides", href: "/ratgeber" }, "."],
+          titel: "Activities for schools",
+          kurz: "Support a school with Prepped.",
+          mehr: ["You cover the ", { text: "school plan", href: "/fuer-schulen#plaene" }, " for one school: Plus for all confirmed school members, with the school's own AI budget. Projects with schools are possible too."],
         },
         {
           titel: "Your own idea",
-          text: ["You have something else in mind, a campaign or a project with schools? Tell us about it."],
-        },
-        {
-          titel: "Press and media",
-          text: ["Short description, logo and contact are on the ", { text: "press", href: "/presse" }, " page (in German)."],
+          kurz: "You have something else in mind.",
+          mehr: ["A campaign, a competition, a joint project? Tell us in a few sentences."],
         },
       ],
     },
-    regeln: {
-      kicker: "Clear limits",
-      titel: "What we don't do.",
+    daten: {
+      kicker: "Data",
+      titel: "No student data for partners.",
       text: [
-        "No sharing of students' data, not with sponsors either. How support becomes visible is something we agree on together, and the school has to agree. More in the ",
-        { text: "privacy policy", href: "/datenschutz" },
+        "Partners get no data about students. How support becomes visible is something we agree on together, and the school has to agree. ",
+        { text: "More in the privacy policy", href: "/datenschutz" },
         ".",
       ],
     },
-    ablauf: {
-      kicker: "How it works",
-      titel: "In three steps.",
-      schritte: [
-        { titel: "Write to us", text: "Use the contact form with the topic “Partnerships”, or send an email. A few sentences are enough." },
-        { titel: "We talk", text: "We get back to you and work out what you have in mind and what fits Prepped." },
-        { titel: "Agree together", text: "Things only start once both sides agree." },
-      ],
-    },
     band: {
-      titel: "Talk to us.",
-      text: (mail) => ["The easiest way is the contact form, or write directly to ", { text: mail, href: `mailto:${mail}` }, "."],
-      knopf: "Send a request",
+      titel: "Write to us.",
+      text: (mail) => ["A few sentences are enough. Or write directly to ", { text: mail, href: `mailto:${mail}` }, "."],
+      knopf: "Ask about a partnership",
       zweiter: "By email",
     },
+    mehrDazu: "More",
   },
 };
