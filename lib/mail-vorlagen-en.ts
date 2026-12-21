@@ -28,8 +28,8 @@ const MONAT_EN: Record<string, string> = {
 };
 
 /**
- * Deutsch formatierte Daten (de-AT) auf Englisch: „Montag, 14. Dezember“ → „Monday, 14 December“, „31.8.2027“ →
- * „31 August 2027“, „heute um 14:00 Uhr“ → „today at 14:00“, „am Montag um 14:00 Uhr“ → „on Monday at 14:00“.
+ * Deutsch formatierte Daten (de-AT) auf Englisch: „Montag, 14. Dezember“ → „Monday, 14 December“, „30.1.2027“ →
+ * „30 January 2027“, „heute um 14:00 Uhr“ → „today at 14:00“, „am Montag um 14:00 Uhr“ → „on Monday at 14:00“.
  */
 export function datumEn(text: string): string {
   return text

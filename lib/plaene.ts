@@ -39,7 +39,7 @@ export type StartphaseEinstellung = {
 };
 
 const START_SCHLUESSEL = "plaene_startphase";
-export const STARTPHASE_VORGABE: StartphaseEinstellung = { an: true, bis: "2027-08-31", vorlaufTage: 30, gruenderMonate: 3 };
+export const STARTPHASE_VORGABE: StartphaseEinstellung = { an: true, bis: "2027-01-30", vorlaufTage: 30, gruenderMonate: 3 };
 
 export async function startphaseLesen(): Promise<StartphaseEinstellung> {
   try {

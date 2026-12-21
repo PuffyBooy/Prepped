@@ -1155,7 +1155,9 @@ export function AntwortMitQuellen({ text, letzte, laeuft, suchen }: { text: stri
                 <a href={q.url} target="_blank" rel="noopener noreferrer nofollow">
                   {q.titel}
                 </a>{" "}
-                <span className="leise">({quellenHost(q.url)})</span>
+                <span className="leise">
+                  ({quellenHost(q.url)}, {q.art === "original" ? t.quelleOriginal : t.quelleSekundaer})
+                </span>
               </li>
             ))}
           </ul>

@@ -48,7 +48,7 @@ import { neuerZaehler, tutorWerkzeuge, WERKZEUG_TEXT, werkzeugAusfuehren } from 
 import { darf } from "@/lib/plaene";
 import { plusText } from "@/lib/plaene-katalog";
 import { MUENDLICH, MUENDLICH_ALLGEMEIN, MUENDLICH_STIMME, MUENDLICH_STIMME_ALLGEMEIN } from "@/lib/tutor-start";
-import { quellenLesen, WEBSUCHE_LIMIT_REGEL, WEBSUCHE_REGEL, type Quelle } from "@/lib/websuche";
+import { quellenArt, quellenLesen, WEBSUCHE_LIMIT_REGEL, WEBSUCHE_REGEL, type Quelle } from "@/lib/websuche";
 import { and, eq, sql } from "drizzle-orm";
 import { funktionApiSperre } from "@/lib/funktion-pflicht";
 
@@ -90,11 +90,17 @@ function quellenAus(bloecke: Anthropic.Messages.ContentBlock[]): Quelle[] {
   const zitiert: Quelle[] = [];
   const treffer: Quelle[] = [];
   for (const b of bloecke) {
-    if (b.type === "text") for (const c of b.citations ?? []) if (c.type === "web_search_result_location") zitiert.push({ url: c.url, titel: c.title ?? c.url });
-    if (b.type === "web_search_tool_result" && Array.isArray(b.content)) for (const r of b.content) treffer.push({ url: r.url, titel: r.title || r.url });
+    if (b.type === "text") for (const c of b.citations ?? []) if (c.type === "web_search_result_location") zitiert.push({ url: c.url, titel: c.title ?? c.url, art: quellenArt(c.url) });
+    if (b.type === "web_search_tool_result" && Array.isArray(b.content)) for (const r of b.content) treffer.push({ url: r.url, titel: r.title || r.url, art: quellenArt(r.url) });
   }
   const gesehen = new Set<string>();
-  return [...zitiert, ...(zitiert.length ? [] : treffer.slice(0, 3))].filter((q) => /^https?:\/\//.test(q.url) && !gesehen.has(q.url) && gesehen.add(q.url)).slice(0, 6);
+  // Originalquellen (Fachzeitschrift, DOI) zuerst; sind bei den Treffern welche dabei, bleiben sie auch ohne Zitat dabei
+  const origTreffer = treffer.filter((q) => q.art === "original");
+  const liste = [...zitiert, ...(zitiert.length ? origTreffer : treffer.slice(0, 3).concat(origTreffer))];
+  return liste
+    .filter((q) => /^https?:\/\//.test(q.url) && !gesehen.has(q.url) && gesehen.add(q.url))
+    .sort((a, b) => Number(b.art === "original") - Number(a.art === "original"))
+    .slice(0, 6);
 }
 
 const anfrageSchema = z.object({

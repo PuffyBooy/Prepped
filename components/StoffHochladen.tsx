@@ -520,6 +520,7 @@ export function ThemaKnoepfe({
   kursVorauswahl,
   nochmalPlus,
   freigebenText,
+  ohneFreigeben,
 }: {
   bauId: number;
   themaId: string;
@@ -533,6 +534,8 @@ export function ThemaKnoepfe({
   nochmalPlus?: { frei: boolean; titel: string | null };
   /** Etappe 4: in der Gruppe „Für die Gruppe freigeben“ */
   freigebenText?: string;
+  /** „Nur für mich“: das Thema wird nach dem Bauen von selbst freigegeben – dann gibt es keinen Freigeben-Knopf */
+  ohneFreigeben?: boolean;
 }) {
   const router = useRouter();
   const [e, setE] = useState<Antwort | null>(null);
@@ -573,9 +576,11 @@ export function ThemaKnoepfe({
         </div>
       )}
       <div className="reihe">
-        <button type="button" className="knopf klein" disabled={laeuft || !bereit} onClick={() => los("freigeben")}>
-          {freigebenText ?? t.freigeben}
-        </button>
+        {!ohneFreigeben && (
+          <button type="button" className="knopf klein" disabled={laeuft || !bereit} onClick={() => los("freigeben")}>
+            {freigebenText ?? t.freigeben}
+          </button>
+        )}
         <button type="button" className="knopf geist klein" disabled={laeuft} onClick={() => los("verwerfen")}>
           {t.verwerfen}
         </button>

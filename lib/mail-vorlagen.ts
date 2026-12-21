@@ -881,7 +881,7 @@ export function mailLehrkraftPruefung(d: {
 /** Etappe 3: Vorankündigung „Die Startphase endet“ (einmal pro Person, lib/plaene-mail.ts). Datum immer aus den Daten. */
 export function mailStartphaseEndet(d: {
   name: string;
-  /** letzter Tag der Startphase, z. B. „31.8.2027“ */
+  /** letzter Tag der Startphase, z. B. „30.1.2027“ */
   bisText: string;
   tage: number;
   /** Gründer-Vorteil: Plus noch bis … (null = kein Gründer-Vorteil) */

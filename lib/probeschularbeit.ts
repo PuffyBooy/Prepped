@@ -26,7 +26,7 @@ import { kiSperrGrund } from "@/lib/eltern";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
 import { FORMELSAMMLUNG_REGEL, istMathe } from "@/lib/formelsammlung";
 import { BAUSTEINE_TEXT, budgetStand, KI_SEITE_JSON_REGEL, kiJsonLesen, kostenMikro } from "@/lib/ki-bau";
-import { DATEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
+import { DATEN_REGEL, FRAGEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
 import { noteAusPunkten, schluesselOderStandard, schluesselPruefen } from "@/lib/notenschluessel";
 import { darfKurs } from "@/lib/kurse";
 import { schalterAn } from "@/lib/schalter";
@@ -216,6 +216,8 @@ Regeln:
 - Auf Deutsch (österreichische Schulbegriffe), Formeln in LaTeX ($…$). Die Punkte vergibt Prepped selbst – schreib keine Punkte dazu.
 - „titel“: kurzer Name; „beschreibung“: ein Satz; „hinweis“: leer, außer etwas war unklar.
 
+${FRAGEN_REGEL}
+
 ${DATEN_REGEL}
 
 ${KI_SEITE_JSON_REGEL}`;
@@ -330,6 +332,8 @@ Für JEDE Antwort (gleiche nr):
 - fehler: die wichtigsten falschen Stellen (höchstens 5), original = wörtlich aus der Antwort, korrektur = richtig, erklaerung = ein Satz, art = Art des Fehlers.
 - gesamteindruck: 1–2 Sätze direkt an die Person („Du …“): was gelungen ist, was fehlt.
 - verbessert: die Antwort in verbesserter Fassung (kurz, eigene Formulierungen möglichst erhalten).
+
+${FRAGEN_REGEL}
 
 ${DATEN_REGEL}`;
 

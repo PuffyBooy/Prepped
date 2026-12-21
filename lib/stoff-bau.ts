@@ -342,6 +342,7 @@ Aus dem Material sollen Lernseiten werden. Deine Aufgabe ist nur der Plan, die S
 - Umfangreicher Stoff wird auf mehrere „stoff“-Seiten verteilt, jede mit genau einem Unterthema (etwa 1.000 bis 1.500 Wörter Seite,
   z. B. „Was ist eine Mutation“, „Genmutationen“, „Chromosomenmutationen“). Ist das Material klein, reicht eine „stoff“-Seite.
   Jedes Konzept steht auf genau einer Seite (seiner Heimat-Seite). Die Unterthemen überschneiden sich nicht.
+- Umfang: Er folgt dem Material und den Wünschen der Person, nicht dem Maximum. Ist das Material kurz (etwa eine Seite oder weniger), plane nur ein Thema mit einer kompakten „stoff“-Seite und höchstens die Seitenarten, die die Person ausdrücklich will oder die klar dazu passen – keine drei Seiten aus einer Seite Material. Nennt die Person Anzahlen („fünf Karten, drei Übungen“, „kompakt“), schreib sie wörtlich in den „schwerpunkt“ der Seite (z. B. „genau 5 Karten“), damit der Seitenbau sich daran hält. Was auf einer Seite steht, kommt auf den anderen Seiten nicht noch einmal ausführlich vor.
 - „lernkarten“, „uebungen“ und „probetest“ gibt es höchstens je einmal pro Thema. Sie decken das ganze Thema ab und fragen den Stoff nur ab.
 - Überschneiden sich zwei Themen großteils (z. B. „Mutationen“ und „Genmutationen“), mach daraus ein Thema mit mehreren „stoff“-Seiten.
   Prüf den Plan zum Schluss selbst: Kommt derselbe Inhalt in zwei Themen oder zwei Seiten vor, fasse sie zusammen oder trenne sie sauber.
@@ -871,6 +872,7 @@ function auftragText(b: typeof stoffBau.$inferSelect, wer: string, schwerpunkt: 
     b.wofuer ? `Der Stoff ist für: ${b.wofuer}.` : "",
     b.hinweis ? `Hinweis ${wer}: ${b.hinweis}` : "",
     wuensche ? `Wünsche ${wer} (aus dem Gespräch mit der KI vor dem Bauen): ${wuensche}` : "",
+    b.hinweis || wuensche ? "Mengenangaben und Wünsche zum Umfang (z. B. „kompakt“, „fünf Karten“, „wenige Übungen“) gelten genau; ohne Angabe richtet sich der Umfang nach dem Material, nicht nach dem Maximum." : "",
     zusatz,
   ]
     .filter(Boolean)

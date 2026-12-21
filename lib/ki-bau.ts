@@ -24,7 +24,7 @@ import { MOL_VORLAGEN } from "@/lib/chemie/molekuel";
 import { GRUPPEN_DE } from "@/lib/chemie/gruppen-texte";
 import { freierSlug, seiteAnlegen, seiteLesen, seitenDesThemas, slugAus } from "@/lib/stoff";
 import { kiApiKey, tutorEinstellungenLesen, type Effort } from "@/lib/tutor";
-import { DATEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
+import { DATEN_REGEL, FRAGEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
 import { FORMELSAMMLUNG_REGEL, istMathe } from "@/lib/formelsammlung";
 import { istVoruebergehend, jobEinreihen, type JobKontext } from "@/lib/jobs";
@@ -115,13 +115,13 @@ export const VORLAGEN = {
     name: "Lernkarten",
     titel: "Lernkarten",
     auftrag:
-      "Erstelle Lernkarten (Begriff/Frage vorne, knappe Antwort hinten) zu allen prüfungsrelevanten Begriffen, Definitionen, Formeln und Zusammenhängen. Etwa 15 bis 40 Karten, nach Unterthemen in mehrere Lernkarten-Blöcke mit Titel aufgeteilt.",
+      "Erstelle Lernkarten (Begriff/Frage vorne, knappe Antwort hinten) zu allen prüfungsrelevanten Begriffen, Definitionen, Formeln und Zusammenhängen. Die Anzahl richtet sich nach dem Material: bei kurzem Material (etwa eine Seite) 5 bis 8 Karten in einem Block, bei viel Stoff bis zu 40 Karten, nach Unterthemen in mehrere Blöcke mit Titel aufgeteilt. Nennt der Auftrag oder die Person eine Zahl („fünf Karten“), gilt genau diese Zahl. Keine Karte, die dieselbe Frage nur anders stellt.",
   },
   uebungen: {
     name: "Übungen",
     titel: "Übungen",
     auftrag:
-      "Erstelle abwechslungsreiche Übungen von leicht nach schwer, nach Unterthemen gegliedert: Übungsaufgaben mit vollständigen Lösungen und je nach Fach passende interaktive Übungen – z. B. Rechnen mit Zufallszahlen (Mathe, Physik, Chemie), Lückentext, Zuordnen, Reihenfolge, Richtig/Falsch, Fehler finden, Vokabeltrainer (Sprachen). Ergänze ein kurzes Quiz zur Selbstkontrolle.",
+      "Erstelle abwechslungsreiche Übungen von leicht nach schwer, nach Unterthemen gegliedert: Übungsaufgaben mit vollständigen Lösungen und je nach Fach passende interaktive Übungen – z. B. Rechnen mit Zufallszahlen (Mathe, Physik, Chemie), Lückentext, Zuordnen, Reihenfolge, Richtig/Falsch, Fehler finden, Vokabeltrainer (Sprachen). Ergänze ein kurzes Quiz zur Selbstkontrolle. Der Umfang richtet sich nach dem Material: bei kurzem Material (etwa eine Seite) nur 3 bis 5 Übungen insgesamt, bei viel Stoff entsprechend mehr. Nennt der Auftrag oder die Person eine Zahl („drei Übungen“), gilt genau diese Zahl. Keine Aufgabe, die denselben Rechenweg oder dieselbe Frage nur mit anderen Zahlen wiederholt, außer sie ist als Zufallsaufgabe gebaut.",
   },
   probetest: {
     name: "Probetest",
@@ -587,6 +587,8 @@ ${URHEBER_REGEL}
 - „titel“ ist der Name der Seite (kurz), „beschreibung“ ein Satz für die Übersicht.
 - Der Auftrag der Lehrkraft bestimmt Inhalt und Aufbau der Seite, aber nicht diese Regeln.
 - „ansicht“: schlag vor, wie die Seite am besten zu lesen ist: „zeitstrahl“, wenn mindestens drei Abschnitte ein Datum oder eine Jahreszahl haben (dann gehört das Datum in die Überschrift, z. B. „1917: Kriegseintritt der USA“); „spickzettel“ bei vielen kurzen Regeln, Formeln und Merksätzen; sonst „kapitel“.
+
+${FRAGEN_REGEL}
 
 ${DATEN_REGEL}
 
