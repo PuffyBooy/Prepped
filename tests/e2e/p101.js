@@ -2,7 +2,7 @@
 // (components/FeedbackKnopf.tsx, POST /api/feedback, Admin → Feedback):
 // - Menü und alte Links: „Mitgliedschaft“ im Konto-Menü, /konto#plan und /konto/mitgliedschaft führen nach /konto/plan
 // - Startphase an (Ende in 200 Tagen, Gründer 3 Monate): „Dein Plan“ an Gratis, Plus „Jetzt gratis“, Duo und
-//   Schularbeits-Pass „Preis folgt“ mit „Bald verfügbar“ (deaktiviert), kein Code-Feld, keine Preise; Zeitleiste mit
+//   Schularbeits-Pass „Preis folgt“ mit „Noch nicht verfügbar“ (deaktiviert), kein Code-Feld, keine Preise; Zeitleiste mit
 //   den Tagen und dem Datum aus der Einstellung; alle Plus-Kacheln „aktiv bis …“, Verbrauch heute; „Dein Wunsch“
 // - Feature-Schalter Podcast aus → keine Podcast-Kachel
 // - Gründer-Plus läuft: „Dein Plan“ an Plus, „läuft ab am …“, Zeitleiste „Tage Plus übrig“
@@ -77,7 +77,7 @@ function aufraeumen() {
     const bis = tagPlus(200);
     startphase({ an: true, bis, vorlaufTage: 30, gruenderMonate: 3 });
     const c = await login(b, 'schueler.c', 'schueler.cpass1');
-    await c.goto(B + '/konto/plan');
+    await c.goto(B + '/konto/plan'); await c.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
     const seite = c.locator('#plan');
     pruef((await seite.getAttribute('data-zustand')) === 'startphase', 'Zustand Startphase');
     pruef((await c.locator('h1').innerText()).replace(/\s+/g, ' ').includes('Gerade ist alles drin.'), 'Überschrift „Gerade ist alles drin.“');
@@ -87,7 +87,7 @@ function aufraeumen() {
     pruef((await c.locator('[data-paket="plus"] .ms-stempel').innerText()).toLowerCase().includes('jetzt gratis'), 'Plus: „Jetzt gratis“');
     for (const p of ['duo', 'pass']) {
       const k = c.locator(`[data-paket="${p}"]`);
-      pruef((await k.innerText()).includes('Preis folgt') && (await k.locator('button[disabled]', { hasText: 'Bald verfügbar' }).count()) === 1, `${p}: „Preis folgt“, „Bald verfügbar“ deaktiviert`);
+      pruef((await k.innerText()).includes('Preis folgt') && (await k.locator('button[disabled]', { hasText: 'Noch nicht verfügbar' }).count()) === 1, `${p}: „Preis folgt“, „Noch nicht verfügbar“ deaktiviert`);
     }
     const alles = await seite.innerText();
     pruef(!/€|EUR/.test(alles) && (await c.locator('input[name=code]').count()) === 0 && !/einlös/i.test(alles), 'keine Preise, kein Code-Feld, keine Einlösecodes');
@@ -117,17 +117,17 @@ function aufraeumen() {
     console.log('3 Schalter Podcast aus → keine Podcast-Kachel');
     sql(`insert into funktion_schalter (schluessel, stufe) values ('podcast', 'aus') on conflict (schluessel) do update set stufe = 'aus'`);
     await stufe(admin, 'alle'); // leert den Zwischenspeicher der Schalter
-    await c.goto(B + '/konto/plan');
+    await c.goto(B + '/konto/plan'); await c.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
     pruef((await c.locator('.ms-kachel[data-funktion="podcast"]').count()) === 0, 'keine Kachel „Podcasts“');
     sql(`delete from funktion_schalter where schluessel = 'podcast'`);
     await stufe(admin, 'alle');
-    await c.goto(B + '/konto/plan');
+    await c.goto(B + '/konto/plan'); await c.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
     pruef((await c.locator('.ms-kachel[data-funktion="podcast"]').count()) === 1, 'Schalter wieder an: Kachel „Podcasts“ da');
 
     console.log('4 Gründer-Plus läuft');
     const spBis = tagPlus(-5);
     startphase({ an: true, bis: spBis, vorlaufTage: 30, gruenderMonate: 3 });
-    await c.goto(B + '/konto/plan');
+    await c.goto(B + '/konto/plan'); await c.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
     const gb = sql(`select to_char(('${spBis}'::date + interval '3 months')::date, 'YYYY-MM-DD')`);
     pruef((await seite.getAttribute('data-zustand')) === 'gruender', 'Zustand Gründer-Plus');
     pruef((await c.locator('[data-paket="plus"] [data-mein-plan]').count()) === 1, '„Dein Plan“ an Plus');
@@ -139,7 +139,7 @@ function aufraeumen() {
     startphase({ an: false, bis: '2026-01-01', vorlaufTage: 30, gruenderMonate: 0 });
     const zbis = tagPlus(90);
     sql(`insert into plan_zuweisung (plan_id, ziel_art, ziel_id, bis, grund, notiz) values ((select id from plan where schluessel = 'plus'), 'person', '${sc}', '${zbis}T12:00:00+01', 'manuell', 'P101')`);
-    await c.goto(B + '/konto/plan');
+    await c.goto(B + '/konto/plan'); await c.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
     pruef((await seite.getAttribute('data-zustand')) === 'plus' && (await c.locator('[data-paket="plus"] [data-mein-plan]').count()) === 1, '„Dein Plan“ an Plus');
     pruef((await c.locator('h1').innerText()).replace(/\s+/g, ' ').includes('Du hast Plus.'), 'Überschrift „Du hast Plus.“');
     pruef((await c.locator('[data-zeitleiste]').count()) === 0, 'keine Zeitleiste');
@@ -147,11 +147,11 @@ function aufraeumen() {
     sql(`delete from plan_zuweisung where notiz = 'P101'`);
 
     console.log('6 Gratis ohne Startphase: gesperrte Kacheln, Filter');
-    await c.goto(B + '/konto/plan');
+    await c.goto(B + '/konto/plan'); await c.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
     pruef((await seite.getAttribute('data-zustand')) === 'gratis' && (await c.locator('[data-paket="gratis"] [data-mein-plan]').count()) === 1, '„Dein Plan“ an Gratis');
     pruef((await c.locator('.ms-kachel[data-frei="ja"]').count()) === 0 && (await c.locator('.ms-kachel .ms-sperre').count()) === n, 'alle Plus-Kacheln gesperrt, mit Schloss');
     pruef((await c.locator('.ms-kachel[data-funktion="matura"] [data-etikett]').innerText()).includes('noch nicht freigeschaltet'), 'Etikett „noch nicht freigeschaltet“');
-    pruef((await c.locator('[data-zeitleiste]').count()) === 0 && (await c.locator('.ms-hinweis').innerText()).includes('Die Pakete kommen bald'), 'keine Zeitleiste, Hinweis „Die Pakete kommen bald.“');
+    pruef((await c.locator('[data-zeitleiste]').count()) === 0 && (await c.locator('.ms-hinweis').innerText()).includes('Die Pakete gibt es noch nicht'), 'keine Zeitleiste, Hinweis „Die Pakete gibt es noch nicht.“');
     await c.locator('.ms-reiter [data-filter="aktiv"]').click();
     pruef((await c.locator('.ms-kachel:visible').count()) === 0, 'Filter „Aktiv“: keine Kachel');
     await c.locator('.ms-reiter [data-filter="zu"]').click();

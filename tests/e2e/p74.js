@@ -66,6 +66,7 @@ function aufraeumen() {
 /** Dateien wählen, Kostenschätzung prüfen, „Mach daraus Stoff“, warten bis fertig → id des Stapels */
 async function hochladenUndBauen(p, uid, dateien, wer) {
   await p.locator('label.haken input[type=checkbox]:not(#h-gleich)').check();
+  await p.evaluate(() => document.querySelectorAll('details.bau-mehr').forEach((d) => (d.open = true))); // Optionen sind aufklappbar
   await p.locator('#h-gleich').check(); // alter Ablauf: ohne Rückfragen gleich bauen (sonst startet der Chat, p75)
   await p.setInputFiles('#h-dateien', dateien);
   await p.waitForSelector(`text=${dateien.length} ${dateien.length === 1 ? 'Datei' : 'Dateien'} bereit`, { timeout: 20000 });
@@ -93,7 +94,7 @@ async function hochladenUndBauen(p, uid, dateien, wer) {
   await a.goto(B + '/admin/hochladen');
   pruef(await a.locator('#h-fach').inputValue() === '', 'Fach steht auf „KI erkennt das Fach“');
   pruef((await a.locator('#h-fach option').first().innerText()).includes('KI erkennt'), 'erste Fach-Option: „KI erkennt das Fach“');
-  pruef((await a.locator('#h-text').count()) === 1 && (await a.locator('label[for=h-text]').innerText()).includes('Stoff als Text einfügen'), 'Textfeld „Oder Stoff als Text einfügen“ ist da');
+  pruef((await a.locator('#h-text').count()) === 1 && (await a.locator('label[for=h-text]').textContent()).includes('Stoff als Text einfügen'), 'Textfeld „Oder Stoff als Text einfügen“ ist da');
   const bauA = await hochladenUndBauen(a, ADMIN, [HEFT, BLATT], 'Admin');
   const prompt = promptLetzt();
   const mids = materialVon(bauA);

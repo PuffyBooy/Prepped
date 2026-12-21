@@ -314,49 +314,7 @@ export function HochladenFormular({
         </div>
           </>
         )}
-        <div className="feld">
-          <label htmlFor="h-wofuer">
-            {selbst ? t.wofuerText : gruppeId ? t.wofuer : t.alsText} <span className="leise">{t.optional}</span>
-          </label>
-          <input id="h-wofuer" className="eingabe" value={wofuer} maxLength={120} placeholder={t.wofuerPlatzhalter} onChange={(e) => setWofuer(e.target.value)} />
-        </div>
       </div>
-      {selbst && (
-        <div className="stapel" style={{ gap: 8 }}>
-          <label className="haken klein">
-            <input id="h-mit-pruefung" type="checkbox" checked={mitPruefung} disabled={!zielFach} onChange={(e) => setMitPruefung(e.target.checked)} />
-            <span>
-              {t.pruefungDazu} <span className="leise">{zielFach ? t.optional : t.pruefungNurFach}</span>
-            </span>
-          </label>
-          {mitPruefung && zielFach && (
-            <div className="formular-raster">
-              <div className="feld">
-                <label htmlFor="h-p-art">{t.pruefungArt}</label>
-                <Auswahl id="h-p-art" className="eingabe" value={art} onChange={(e) => setArt(e.target.value)}>
-                  {selbst.arten.map((a) => (
-                    <option key={a} value={a}>
-                      {a}
-                    </option>
-                  ))}
-                </Auswahl>
-              </div>
-              <div className="feld">
-                <label htmlFor="h-p-datum">{t.pruefungDatum}</label>
-                <input id="h-p-datum" className="eingabe" type="date" value={datum} onChange={(e) => setDatum(e.target.value)} required />
-              </div>
-              <div className="feld">
-                <label htmlFor="h-p-zeit">
-                  {t.pruefungZeit} <span className="leise">{t.optional}</span>
-                </label>
-                <input id="h-p-zeit" className="eingabe" type="time" value={zeit} onChange={(e) => setZeit(e.target.value)} />
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {grenzen && <StapelGrenzenZeile g={grenzen} />}
       <label className="haken klein">
         <input type="checkbox" checked={erlaubt} onChange={(e) => setErlaubt(e.target.checked)} />
         <span>
@@ -385,41 +343,91 @@ export function HochladenFormular({
           ))}
         </ul>
       )}
-      <div className="feld">
-        <label htmlFor="h-text">
-          {t.textEinfuegen} <span className="leise">{t.textOptional}</span>
-        </label>
-        <textarea
-          id="h-text"
-          className="eingabe"
-          rows={8}
-          maxLength={TEXT_MAX}
-          value={text}
-          disabled={aus}
-          placeholder={t.textPlatzhalter}
-          onChange={(e) => setText(e.target.value)}
-        />
-        {textLaenge > 0 && (
-          <p className="hilfe">
-            {textLaenge < TEXT_MIN
-              ? t.zuKurz(TEXT_MIN)
-              : t.zeichen(textLaenge.toLocaleString(SPRACHEN[sprache].intl))}
-            {mitText && !erlaubt && t.bestaetigen}
-          </p>
-        )}
-      </div>
-      <div className="feld">
-        <label htmlFor="h-hinweis">
-          {t.hinweisKi} <span className="leise">{t.optional}</span>
-        </label>
-        <textarea id="h-hinweis" className="eingabe" rows={2} maxLength={1000} value={hinweis} placeholder={t.hinweisPlatzhalter} onChange={(e) => setHinweis(e.target.value)} />
-      </div>
-      <label className="haken klein">
-        <input id="h-gleich" type="checkbox" checked={gleich} onChange={(e) => setGleich(e.target.checked)} />
-        <span>
-          {t.gleich} <span className="leise">{t.gleichErklaerung}</span>
-        </span>
-      </label>
+      {/* Weniger Text auf einen Blick: Text einfügen und alles Optionale aufklappbar (Copy-Audit 20.12.) */}
+      <details className="bau-mehr" open={text.length > 0 || undefined}>
+        <summary className="klein">{t.textEinfuegen}</summary>
+        <div className="feld">
+          <label htmlFor="h-text" className="sr-only">
+            {t.textEinfuegen} <span className="leise">{t.textOptional}</span>
+          </label>
+          <textarea
+            id="h-text"
+            className="eingabe"
+            rows={8}
+            maxLength={TEXT_MAX}
+            value={text}
+            disabled={aus}
+            placeholder={t.textPlatzhalter}
+            onChange={(e) => setText(e.target.value)}
+          />
+          {textLaenge > 0 && (
+            <p className="hilfe">
+              {textLaenge < TEXT_MIN
+                ? t.zuKurz(TEXT_MIN)
+                : t.zeichen(textLaenge.toLocaleString(SPRACHEN[sprache].intl))}
+              {mitText && !erlaubt && t.bestaetigen}
+            </p>
+          )}
+        </div>
+      </details>
+      <details className="bau-mehr mehr-optionen">
+        <summary className="klein">{t.mehrOptionen}</summary>
+        <div className="stapel" style={{ gap: 12, marginTop: 8 }}>
+          <div className="feld">
+            <label htmlFor="h-wofuer">
+              {selbst ? t.wofuerText : gruppeId ? t.wofuer : t.alsText} <span className="leise">{t.optional}</span>
+            </label>
+            <input id="h-wofuer" className="eingabe" value={wofuer} maxLength={120} placeholder={t.wofuerPlatzhalter} onChange={(e) => setWofuer(e.target.value)} />
+          </div>
+          {selbst && (
+            <div className="stapel" style={{ gap: 8 }}>
+              <label className="haken klein">
+                <input id="h-mit-pruefung" type="checkbox" checked={mitPruefung} disabled={!zielFach} onChange={(e) => setMitPruefung(e.target.checked)} />
+                <span>
+                  {t.pruefungDazu} <span className="leise">{zielFach ? t.optional : t.pruefungNurFach}</span>
+                </span>
+              </label>
+              {mitPruefung && zielFach && (
+                <div className="formular-raster">
+                  <div className="feld">
+                    <label htmlFor="h-p-art">{t.pruefungArt}</label>
+                    <Auswahl id="h-p-art" className="eingabe" value={art} onChange={(e) => setArt(e.target.value)}>
+                      {selbst.arten.map((a) => (
+                        <option key={a} value={a}>
+                          {a}
+                        </option>
+                      ))}
+                    </Auswahl>
+                  </div>
+                  <div className="feld">
+                    <label htmlFor="h-p-datum">{t.pruefungDatum}</label>
+                    <input id="h-p-datum" className="eingabe" type="date" value={datum} onChange={(e) => setDatum(e.target.value)} required />
+                  </div>
+                  <div className="feld">
+                    <label htmlFor="h-p-zeit">
+                      {t.pruefungZeit} <span className="leise">{t.optional}</span>
+                    </label>
+                    <input id="h-p-zeit" className="eingabe" type="time" value={zeit} onChange={(e) => setZeit(e.target.value)} />
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+          <div className="feld">
+            <label htmlFor="h-hinweis">
+              {t.hinweisKi} <span className="leise">{t.optional}</span>
+            </label>
+            <textarea id="h-hinweis" className="eingabe" rows={2} maxLength={1000} value={hinweis} placeholder={t.hinweisPlatzhalter} onChange={(e) => setHinweis(e.target.value)} />
+          </div>
+          <label className="haken klein">
+            <input id="h-gleich" type="checkbox" checked={gleich} onChange={(e) => setGleich(e.target.checked)} />
+            <span>
+              {t.gleich} <span className="leise">{t.gleichErklaerung}</span>
+            </span>
+          </label>
+          {grenzen && <StapelGrenzenZeile g={grenzen} />}
+        </div>
+      </details>
       {anzahl > 0 && schaetzung && (
         <p className="bau-schaetzung leise klein">
           {t.schaetzung}{" "}

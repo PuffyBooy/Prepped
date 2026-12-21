@@ -867,10 +867,12 @@ export default function Tutor({ bereichId, titel, uebrigStart, limit, eingericht
           </div>
         ) : (
           <>
-            <div className="hinweis blase system">
-              <b>{t.kiHinweisFett}</b>
-              {t.kiHinweis(chatTage)}
-            </div>
+            <details className="hinweis blase system">
+              <summary>
+                <b>{t.kiHinweisFett}</b> <span className="leise klein">{t.kiHinweisMehr}</span>
+              </summary>
+              <p style={{ margin: "6px 0 0" }}>{t.kiHinweis(chatTage)}</p>
+            </details>
             {verlauf.length === 0 && (
               <div className="tutor-gruss">
                 <Kaestchen zustand={tipptGerade ? "denkt" : "ruhig"} groesse={80} className="nur-wow" />

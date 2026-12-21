@@ -106,6 +106,8 @@ async function schritt1(p, name) {
     await schritt1(r, 'p167.ja');
     if (klassenCode) await r.fill('#klassenCode', klassenCode);
     const frage = r.locator('[data-test="reg-alter"]');
+    // Erklärung steht aufgeklappt unter „Warum fragen wir?“
+    await r.evaluate(() => document.querySelectorAll('[data-test="reg-alter"] details').forEach((d) => (d.open = true)));
     const frageText = await text(frage);
     pruef(frageText.includes('Bist du mindestens 14 Jahre alt?') && frageText.includes('fast überall KI') && !/optional|für Schüler/.test(frageText), `Frage mit Erklärung, nicht „optional“ („${frageText.slice(0, 120)}“)`);
     pruef((await r.locator('input[name=mind14][required]').count()) === 2, 'Ja/Nein sind Pflichtfelder im Browser');
@@ -113,13 +115,13 @@ async function schritt1(p, name) {
     await shot(r, 'registrieren', true);
     // Browser-Prüfung umgehen: der Server lehnt trotzdem ab
     await r.evaluate(() => document.querySelectorAll('input[name=mind14]').forEach((e) => e.removeAttribute('required')));
-    await r.getByRole('button', { name: /Account anlegen/ }).click();
+    await r.getByRole('button', { name: /Konto anlegen/ }).click();
     const fehler1 = r.locator('[data-schritt="2"] .meldung.fehler');
     await fehler1.waitFor({ timeout: 15000 }).catch(() => {});
     pruef(/ob du mindestens 14|Frage zu deinem Alter/.test(await text(fehler1)), `ohne Antwort: Fehler im Schritt 2 (Browser oder Server) („${await text(fehler1)}“)`);
     pruef(sql(`select count(*) from "user" where username = 'p167.ja'`) === '0', 'kein Konto angelegt');
     await r.locator('input[name=mind14][value=ja]').check();
-    await r.getByRole('button', { name: /Account anlegen/ }).click();
+    await r.getByRole('button', { name: /Konto anlegen/ }).click();
     await r.waitForURL(/\/registrieren\/bestaetigen/, { timeout: 15000 });
     pruef(sql(`select coalesce(mind14::text, 'null') from "user" where username = 'p167.ja'`) === 'true', '„Ja“ → mind14 = true');
     await r.click('#spaeter');
@@ -140,7 +142,7 @@ async function schritt1(p, name) {
     await n.fill('#elternEmail', ELTERN);
     await n.locator('input[name=hinweisGelesen]').check();
     const mv = mails().length;
-    await n.getByRole('button', { name: /Account anlegen/ }).click();
+    await n.getByRole('button', { name: /Konto anlegen/ }).click();
     await n.waitForURL(/\/registrieren\/bestaetigen/, { timeout: 15000 });
     const [m14, el, angefragt] = sql(`select coalesce(mind14::text, 'null'), coalesce(eltern_email, ''), coalesce(eltern_angefragt_am::text, '') from "user" where username = 'p167.nein'`).split('|');
     pruef(m14 === 'false' && el === ELTERN && angefragt !== '', `mind14 = ${m14}, Eltern-Adresse ${el}, angefragt`);
@@ -157,7 +159,7 @@ async function schritt1(p, name) {
     await schritt1(lk, 'p167.lena');
     pruef((await lk.locator('[data-test="reg-alter"]').count()) === 0 && (await lk.locator('input[name=mind14]').count()) === 0, 'Lehrkraft-Einladung: keine Altersfrage');
     await lk.locator('input[name=hinweisGelesen]').check();
-    await lk.getByRole('button', { name: /Account anlegen/ }).click();
+    await lk.getByRole('button', { name: /Konto anlegen/ }).click();
     await lk.waitForURL(/\/registrieren\/bestaetigen/, { timeout: 15000 });
     pruef(sql(`select role || '|' || coalesce(mind14::text, 'null') from "user" where username = 'p167.lena'`) === 'lehrkraft|null', 'Konto als Lehrkraft, ohne Altersangabe');
     await lk.click('#spaeter');

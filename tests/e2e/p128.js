@@ -1,7 +1,7 @@
 // Anfängerfreundlich · Gruppen & Hilfen (app/gruppen/page.tsx, app/gruppen/[id]/page.tsx, components/SeitenHinweis.tsx,
 // components/SeitenTour.tsx „gruppen“/„uebungen“, lib/navigation.ts gruppen()):
 // Zwei eigene Personen: p128.a (leer, keine Klasse, alle Seiten-Hinweise offen), p128.b (in den Klassen von schueler.a).
-// 1 /gruppen leer: oben „Gruppe gründen“ und „Mit Code beitreten“, darunter „Gruppe, Klasse, Kurs – was ist was?“
+// 1 /gruppen leer: oben „Gruppe gründen“ und „Mit Code beitreten“, darunter „Gruppe, Klasse, Kurs: was ist was?“
 // 2 „Neu hier? Kurz zeigen“ startet die Tour (nicht von selbst), danach ist die Zeile weg – auch nach dem Neuladen (am Konto gespeichert)
 // 3 /uebungen: Hinweis-Zeile, × blendet sie für immer aus
 // 4 Gruppe über die obere Karte gründen → Gruppendetail: „Erste Schritte“ (0 von 3), Leerzustände mit Knöpfen, keine Suche;
@@ -69,7 +69,7 @@ function aufraeumen() {
     pruef((await a.locator('[data-test=gruppen-start] #neue-gruppe').count()) === 1 && (await a.locator('[data-test=gruppen-start] #code-einloesen').count()) === 1, 'oben zwei Karten: Gruppe gründen, Mit Code beitreten');
     pruef((await text(a.locator('#neue-gruppe'))).includes('Gruppe gründen') && (await a.locator('#neue-gruppe button.knopf.lime').count()) === 1, '„Gruppe gründen“ mit lime Knopf');
     pruef((await text(a.locator('#code-einloesen'))).includes('Mit Code beitreten'), '„Mit Code beitreten“ mit Codefeld');
-    pruef((await a.locator('#was-ist-was .begriff').count()) === 3 && (await text(a.locator('#was-ist-was h2'))) === 'Gruppe, Klasse, Kurs – was ist was?', '„Was ist was?“ mit 3 Karten');
+    pruef((await a.locator('#was-ist-was .begriff').count()) === 3 && (await text(a.locator('#was-ist-was h2'))) === 'Gruppe, Klasse, Kurs: was ist was?', '„Was ist was?“ mit 3 Karten');
     pruef((await a.locator('[data-test=gruppen-liste]').count()) === 0 && (await a.locator('.formular-raster #neue-gruppe').count()) === 0, 'keine leere Liste, Formulare nicht doppelt');
     const startY = await a.locator('[data-test=gruppen-start]').evaluate((e) => e.getBoundingClientRect().top);
     const wasY = await a.locator('#was-ist-was').evaluate((e) => e.getBoundingClientRect().top);

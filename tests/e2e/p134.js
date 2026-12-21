@@ -54,7 +54,7 @@ async function registrieren(b, d) {
   const feste = await p.locator('[data-test=feste-schule]').innerText().catch(() => '');
   if (d.code) await p.fill('#klassenCode', d.code);
   await p.locator('input[name=mind14][value=ja]').check(); await p.locator('input[name=hinweisGelesen]').check();
-  await p.getByRole('button', { name: 'Account anlegen' }).click();
+  await p.getByRole('button', { name: 'Konto anlegen' }).click();
   let da = await p.waitForURL(/\/registrieren\/bestaetigen/, { timeout: 15000 }).then(() => true, () => false);
   if (da) {
     await p.click('#spaeter');

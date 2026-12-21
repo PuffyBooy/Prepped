@@ -38,6 +38,7 @@ const aufraeumen = () => sql(`delete from stoff_seite where thema_id like 'gesch
   pruef(await a.locator('#h-fach').inputValue() === 'geschichte', 'Fach ist schon ausgewählt');
   await a.selectOption('#h-stufe', '8');
   await a.locator('label.haken input[type=checkbox]:not(#h-gleich)').check();
+  await a.evaluate(() => document.querySelectorAll('details.bau-mehr').forEach((d) => (d.open = true))); // Optionen sind aufklappbar
   await a.locator('#h-gleich').check(); // alter Ablauf: ohne Rückfragen gleich bauen (sonst startet der Chat, p75)
   await a.setInputFiles('#h-dateien', __dirname + '/heft.png');
   await a.waitForSelector('text=1 Datei bereit', { timeout: 15000 });

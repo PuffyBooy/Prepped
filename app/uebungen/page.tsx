@@ -141,7 +141,6 @@ export default async function UebungenSeite() {
         <h1>
           <span className="mark">{t.titel}</span>
         </h1>
-        <p className="lead">{t.lead}</p>
       </header>
 
       <SeitenHinweis id="uebungen">{t.hinweis}</SeitenHinweis>

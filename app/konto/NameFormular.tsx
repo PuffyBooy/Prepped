@@ -30,8 +30,11 @@ export default function NameFormular({ vorname, nachname, nummer, pflicht = fals
       <h2>{pflicht ? t.titelPflicht : t.titel}</h2>
       <p className="leise klein">
         {pflicht ? t.textPflicht : t.text}
-        {t.nummer}{" "}
-        <b className="mono">#{nummer}</b>
+        {pflicht && (
+          <>
+            {t.nummer} <b className="mono">#{nummer}</b>
+          </>
+        )}
       </p>
       <div className="reihe">
         <input className="eingabe" style={{ maxWidth: 200 }} placeholder={t.vorname} aria-label={t.vorname} value={v} onChange={(x) => setV(x.target.value)} required maxLength={60} autoComplete="given-name" />

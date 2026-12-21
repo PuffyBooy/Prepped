@@ -117,7 +117,7 @@ function aufraeumen() {
     pruef(!bereit.includes('P109 nicht erlaubt'), 'Lernkarten zählen nicht als Aufgabe');
     const auftrag = JSON.parse(fs.readFileSync(__dirname + '/mock-probe.json', 'utf8')).texte;
     pruef(auftrag.includes('genau 5 Aufgaben') && auftrag.includes('P109 Schularbeit'), 'Auftrag an die KI: 5 Aufgaben, für die Prüfung');
-    await a.getByRole('button', { name: 'Los – Uhr starten' }).click();
+    await a.getByRole('button', { name: 'Los: Uhr starten' }).click();
     await a.locator('[data-test="probe-laeuft"]').waitFor({ timeout: 15000 });
     pruef(/⏱ (29|30):\d\d/.test(await text(a.locator('[data-test="probe-uhr"]'))), 'Uhr läuft (30 Minuten)');
     pruef(sql(`select gestartet_am is not null from probeschularbeit where id = ${PID}`) === 't', 'Startzeit gespeichert');

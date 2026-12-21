@@ -23,39 +23,33 @@ export async function generateMetadata(): Promise<Metadata> {
 type VgTexte = (typeof TEXTE)["de"]["vergleich"];
 /** Zelle der Vergleichstabelle: j = enthalten, n = nicht enthalten, sonst ein Wert (klein = kleinere Schrift) */
 type Zelle = "j" | "n" | { wert: (t: VgTexte) => string; klein?: boolean };
-type VgZeile = { gruppe: keyof VgTexte["gruppen"] } | { zeile: keyof VgTexte["zeilen"]; zellen: [Zelle, Zelle, Zelle, Zelle] };
+type VgZeile = { gruppe: keyof VgTexte["gruppen"] } | { zeile: keyof VgTexte["zeilen"]; zellen: [Zelle, Zelle] };
 
 const fest = (wert: string): Zelle => ({ wert: () => wert });
 const mehr: Zelle = { wert: (t) => t.mehr };
 
-/** Vergleichstabelle: Spalten Gratis, Plus, Schul-Plan, Schulen & Träger (Texte in texte.tsx) */
+/** Vergleichstabelle: Spalten Gratis und Plus (Texte in texte.tsx). Schulen stehen auf /fuer-schulen. */
 const VERGLEICH: VgZeile[] = [
   { gruppe: "lernen" },
-  { zeile: "hochladen", zellen: ["j", "j", "j", "j"] },
-  { zeile: "stapel", zellen: [fest("3"), mehr, mehr, mehr] },
-  { zeile: "lernseiten", zellen: ["j", "j", "j", "j"] },
-  { zeile: "uebungenBauen", zellen: ["n", "j", "j", "j"] },
-  { zeile: "neuBauen", zellen: ["n", "j", "j", "j"] },
-  { zeile: "podcast", zellen: ["n", "j", "j", "j"] },
+  { zeile: "hochladen", zellen: ["j", "j"] },
+  { zeile: "stapel", zellen: [fest("3"), mehr] },
+  { zeile: "lernseiten", zellen: ["j", "j"] },
+  { zeile: "uebungenBauen", zellen: ["n", "j"] },
+  { zeile: "neuBauen", zellen: ["n", "j"] },
+  { zeile: "podcast", zellen: ["n", "j"] },
   { gruppe: "tutor" },
-  { zeile: "fragen", zellen: [fest("10"), fest("50"), fest("50"), fest("50")] },
-  { zeile: "tipps", zellen: ["j", "j", "j", "j"] },
-  { zeile: "foto", zellen: ["n", "j", "j", "j"] },
-  { zeile: "muendlich", zellen: ["n", "j", "j", "j"] },
+  { zeile: "fragen", zellen: [fest("10"), fest("50")] },
+  { zeile: "tipps", zellen: ["j", "j"] },
+  { zeile: "foto", zellen: ["n", "j"] },
+  { zeile: "muendlich", zellen: ["n", "j"] },
   { gruppe: "ueben" },
-  { zeile: "checkliste", zellen: ["j", "j", "j", "j"] },
-  { zeile: "uebungen", zellen: ["n", "j", "j", "j"] },
-  { zeile: "probetest", zellen: ["n", "j", "j", "j"] },
-  { zeile: "matura", zellen: ["n", "j", "j", "j"] },
+  { zeile: "checkliste", zellen: ["j", "j"] },
+  { zeile: "uebungen", zellen: ["n", "j"] },
+  { zeile: "probetest", zellen: ["n", "j"] },
+  { zeile: "matura", zellen: ["n", "j"] },
   { gruppe: "gemeinsam" },
-  { zeile: "gruppen", zellen: ["j", "j", "j", "j"] },
-  { zeile: "gruppenPass", zellen: ["j", "j", "j", "j"] },
-  { gruppe: "schulen" },
-  { zeile: "schulPlus", zellen: ["n", "n", "j", "j"] },
-  { zeile: "kiBudget", zellen: ["n", "n", "j", "j"] },
-  { zeile: "mehrereSchulen", zellen: ["n", "n", "n", "j"] },
-  { zeile: "avv", zellen: ["n", "n", { wert: (t) => t.aufAnfrage, klein: true }, { wert: (t) => t.aufAnfrage, klein: true }] },
-  { zeile: "ansprechperson", zellen: ["n", "n", "n", "j"] },
+  { zeile: "gruppen", zellen: ["j", "j"] },
+  { zeile: "gruppenPass", zellen: ["j", "j"] },
 ];
 
 function VgZelle({ zelle, t }: { zelle: Zelle; t: VgTexte }) {
@@ -87,8 +81,9 @@ const MITGLIEDER = [
 ];
 
 /**
- * Preise (Etappe 6). Plan-Karten so gebaut, dass später echte Preise (monatlich/jährlich) eingesetzt werden können;
- * bis dahin „Preis folgt“. Alles zur Startphase nur, solange sie läuft (Datum aus dem Admin).
+ * Preise (Etappe 6): Gratis und Plus, Gruppen-Pass, Vergleichstabelle (zugeklappt). Bis es einen Preis gibt „Preis folgt“;
+ * kein Monat/Jahr-Umschalter ohne Jahrespreis. Schulen stehen auf /fuer-schulen (nur ein Link hier).
+ * Alles zur Startphase nur, solange sie läuft (Datum aus dem Admin). Der Gründer-Vorteil steht nur im Ticket.
  * Zweisprachig: /preise und /en/pricing (Texte in texte.tsx, Sprache aus lib/sprache-server.ts).
  */
 export default async function PreiseSeite() {
@@ -97,18 +92,12 @@ export default async function PreiseSeite() {
   const h = HINWEISE[sprache];
   const p = t.plaene;
   const vg = t.vergleich;
-  const anfrage = link(sprache, "/fuer-schulen#anfrage");
+  const anfrage = link(sprache, "/fuer-schulen#plaene");
   return (
     <OeffentlicherRahmen seite="preise" familie="f1" aktiv="preise">
     <section className="o-held-seite" aria-labelledby="titel">
       <div className="o-innen">
         <div>
-          {sp && (
-            <a className="o-etikett" href="#gruender" data-startphase="">
-              <span className="o-punkt" />
-              <span>{t.held.etikett(sp.bis)}</span>
-            </a>
-          )}
           {sp ? (
             <h1 id="titel">
               <span className="o-zeile">{t.held.titelSp[0]}</span>
@@ -132,14 +121,7 @@ export default async function PreiseSeite() {
           )}
           {sp ? (
             <p className="o-unter" data-startphase="">
-              {t.held.unterSp(sp.bis)}
-              {sp.gruenderMonate > 0 && (
-                <>
-                  {" "}
-                  {t.held.unterGruender(sp.gruenderMonate)}
-                </>
-              )}{" "}
-              {h.keinAbo}
+              {t.held.unterSp(sp.bis)} {h.keinAbo}
             </p>
           ) : (
             <p className="o-unter">{t.held.unter}</p>
@@ -149,7 +131,7 @@ export default async function PreiseSeite() {
               {t.held.start}
               <Pfeil />
             </Link>
-            <a className="o-knopf o-hell" href="#vergleich">
+            <a className="o-knopf o-hell" href="#plaene">
               {t.held.vergleichen}
             </a>
           </div>
@@ -165,14 +147,6 @@ export default async function PreiseSeite() {
                 <br />
                 {t.ticket.zeile2}
               </b>
-              <ul>
-                {t.ticket.punkte.map((punkt) => (
-                  <li key={punkt}>
-                    <Ok />
-                    {punkt}
-                  </li>
-                ))}
-              </ul>
             </div>
             <div className="o-ticket-r" data-startphase="">
               <small>{t.ticket.gueltigBis}</small>
@@ -201,26 +175,10 @@ export default async function PreiseSeite() {
     <section className="o-abschnitt" id="plaene" aria-labelledby="t-plaene">
       <div className="o-innen">
         <div className="o-kopfzeile">
-          <div>
-            <span className="o-kicker">
-              <Ok />
-              {p.kicker}
-            </span>
-            <h2 id="t-plaene">
-              {p.titel}
-              <span className="o-hl">{p.titelHl}</span>
-            </h2>
-          </div>
-          <p className="o-lead">{p.lead}</p>
+          <h2 id="t-plaene">{p.titel}</h2>
         </div>
-        <div className="o-umschalt-zeile">
-          <div className="o-umschalter" role="group" aria-label={p.abrechnung}>
-            <span className="o-an">{p.monatlich}</span>
-            <span>{p.jaehrlich}</span>
-          </div>
-          <span className="o-chip-o">{sp ? p.preiseFolgenSp : p.preiseFolgen}</span>
-        </div>
-        <div className="o-plaene4">
+        {/* nur zwei Karten: Raster passt sich an (auf dem Handy eine Spalte) */}
+        <div className="o-plaene4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))" }}>
           <article className="o-plan">
             <div>
               <span className="o-fuer">{p.gratis.fuer}</span>
@@ -267,74 +225,30 @@ export default async function PreiseSeite() {
               ))}
             </ul>
             <Link className="o-knopf" href="/registrieren">
-              {sp ? p.plus.knopfSp : p.plus.knopf}
-            </Link>
-          </article>
-          <article className="o-plan o-schule o-farbig">
-            <div>
-              <span className="o-fuer">{p.schule.fuer}</span>
-              <h3>{p.schule.name}</h3>
-            </div>
-            <div>
-              <div className="o-preis-gross o-text">{p.schule.preis}</div>
-              <p className="o-preis-unter">{p.schule.unter}</p>
-            </div>
-            <div className="o-trenner" />
-            <ul>
-              {p.schule.punkte.map((punkt) => (
-                <li key={punkt}>
-                  <Ok />
-                  {punkt}
-                </li>
-              ))}
-            </ul>
-            <Link className="o-knopf o-tinte" href={anfrage}>
-              {p.schule.knopf}
-            </Link>
-          </article>
-          <article className="o-plan o-traeger o-farbig">
-            <div>
-              <span className="o-fuer">{p.traeger.fuer}</span>
-              <h3>{p.traeger.name}</h3>
-            </div>
-            <div>
-              <div className="o-preis-gross o-text">{p.traeger.preis}</div>
-              <p className="o-preis-unter">{p.traeger.unter}</p>
-            </div>
-            <div className="o-trenner" />
-            <ul>
-              {p.traeger.punkte.map((punkt) => (
-                <li key={punkt}>
-                  <Ok />
-                  {punkt}
-                </li>
-              ))}
-            </ul>
-            <Link className="o-knopf o-hell" href={anfrage}>
-              {p.traeger.knopf}
+              {p.plus.knopf}
             </Link>
           </article>
         </div>
+        <p style={{ marginTop: "28px" }}>
+          <Link className="o-pfeil-link" href={anfrage}>
+            {p.schulen}
+          </Link>
+        </p>
       </div>
     </section>
     <section className="o-nacht o-nacht-band" id="gruppen-pass" aria-labelledby="t-gp" style={{ marginTop: "120px" }}>
       <div className="o-innen o-gp-raster">
         <div>
-          <span className="o-kicker">
-            <Ok />
-            {t.gruppenPass.kicker}
-          </span>
           <h2 id="t-gp">
             {t.gruppenPass.titel}
             <span className="o-hl">{t.gruppenPass.titelHl}</span>
           </h2>
           <p className="o-lead">{t.gruppenPass.lead}</p>
           <ol className="o-gp-schritte">
-            {t.gruppenPass.schritte.map((s) => (
-              <li key={s.titel}>
+            {t.gruppenPass.schritte.map((schritt) => (
+              <li key={schritt}>
                 <div>
-                  <b>{s.titel}</b>
-                  <span>{s.text}</span>
+                  <b>{schritt}</b>
                 </div>
               </li>
             ))}
@@ -382,76 +296,18 @@ export default async function PreiseSeite() {
         </div>
       </div>
     </section>
-    {sp && sp.gruenderMonate > 0 && (
-    <section className="o-abschnitt" id="gruender" aria-labelledby="t-gruender">
-      <div className="o-innen">
-        <div className="o-kopfzeile">
-          <div>
-            <span className="o-kicker">
-              <Ok />
-              {t.gruender.kicker}
-            </span>
-            <h2 id="t-gruender">
-              {t.gruender.titel}
-              <span className="o-hl">{t.gruender.titelHl}</span>
-            </h2>
-          </div>
-          <p className="o-lead">{t.gruender.lead(sp.bis, sp.gruenderMonate)}</p>
-        </div>
-        <div className="o-zeitleiste">
-          <div className="o-zl-spur" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-            <i />
-          </div>
-          <div className="o-zl-text">
-            <div>
-              <small>{t.gruender.heute.klein}</small>
-              <b>{t.gruender.heute.titel}</b>
-              <span>{t.gruender.heute.text}</span>
-            </div>
-            <div>
-              <small>{t.gruender.bis.klein(sp.kurz)}</small>
-              <b>
-                <span className="o-hl-b">{t.gruender.bis.titel}</span>
-              </b>
-              <span>{t.gruender.bis.text}</span>
-            </div>
-            <div>
-              <small>{t.gruender.danach.klein}</small>
-              <b>{t.gruender.danach.titel(sp.gruenderMonate)}</b>
-              <span>{t.gruender.danach.text}</span>
-            </div>
-            <div>
-              <small>{t.gruender.dann.klein}</small>
-              <b>{t.gruender.dann.titel}</b>
-              <span>{t.gruender.dann.text}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-    )}
     <section className="o-abschnitt" id="vergleich" aria-labelledby="t-vergleich">
       <div className="o-innen">
-        <div className="o-kopfzeile">
-          <div>
-            <span className="o-kicker">
-              <Ok />
-              {vg.kicker}
-            </span>
-            <h2 id="t-vergleich" className="o-h2-breit">
+        {/* Tabelle zugeklappt: die Karten oben reichen den meisten */}
+        <details>
+          <summary style={{ cursor: "pointer" }}>
+            <h2 id="t-vergleich" style={{ display: "inline" }}>
               {vg.titel}
-              <span className="o-hl">{vg.titelHl}</span>
             </h2>
-          </div>
-          <p className="o-lead">{vg.lead}{sp && vg.leadSp}</p>
-        </div>
-        <p className="o-wisch-hinweis">{vg.wischen}</p>
-        <div className="o-vg-huelle">
+          </summary>
+        <div className="o-vg-huelle" style={{ marginTop: "24px" }}>
           <div className="o-vg-scroll">
-            <table className="o-vg">
+            <table className="o-vg" style={{ minWidth: 0 }}>
               <thead>
                 <tr>
                   <th scope="col">{vg.funktion}</th>
@@ -463,14 +319,6 @@ export default async function PreiseSeite() {
                     <b>{vg.spalten.plus.name}</b>
                     <small>{vg.spalten.plus.preis}</small>
                   </th>
-                  <th scope="col">
-                    <b>{vg.spalten.schule.name}</b>
-                    <small>{vg.spalten.schule.preis}</small>
-                  </th>
-                  <th scope="col">
-                    <b>{vg.spalten.traeger.name}</b>
-                    <small>{vg.spalten.traeger.preis}</small>
-                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -481,8 +329,6 @@ export default async function PreiseSeite() {
                         <td colSpan={i === 0 ? 1 : undefined}>{vg.gruppen[z.gruppe]}</td>
                         <td />
                         <td className="o-sp-plus" />
-                        <td />
-                        <td />
                       </tr>
                     );
                   const zeile: { name: string; klein?: string } = vg.zeilen[z.zeile];
@@ -503,64 +349,8 @@ export default async function PreiseSeite() {
               </tbody>
             </table>
           </div>
-          {sp && (
-          <div className="o-vg-fuss">
-            <span>
-              <Ok />
-              <span style={{ display: "block" }}>{vg.fussSp(sp.kurz)}</span>
-            </span>
-          </div>
-          )}
         </div>
-      </div>
-    </section>
-    <section className="o-abschnitt o-faq" id="faq" aria-labelledby="t-faq">
-      <div className="o-innen o-faq-raster">
-        <div>
-          <span className="o-kicker">
-            <Ok />
-            {t.faq.kicker}
-          </span>
-          <h2 id="t-faq">
-            {t.faq.titel}
-            <span className="o-hl">{t.faq.titelHl}</span>
-          </h2>
-          <p className="o-lead">{t.faq.lead}</p>
-        </div>
-        <div>
-          {sp ? (
-            <>
-              <details open>
-                <summary>{t.faq.jetztFrage}</summary>
-                <p>
-                  {t.faq.jetztAntwort(sp.bis)}
-                  {h.keinAbo}
-                  {unter14 && ` ${h.unter14}`}
-                </p>
-              </details>
-              <details>
-                <summary>{t.faq.danachFrage(sp.bis)}</summary>
-                <p>
-                  {t.faq.danachAntwort}
-                  {sp.gruenderMonate > 0 && t.faq.danachGruender(sp.bis, sp.gruenderMonate)}
-                </p>
-              </details>
-            </>
-          ) : (
-            <details open>
-              <summary>{t.faq.kostenFrage}</summary>
-              <p>{t.faq.kostenAntwort}</p>
-            </details>
-          )}
-          <details>
-            <summary>{t.faq.passFrage}</summary>
-            <p>{t.faq.passAntwort}</p>
-          </details>
-          <details>
-            <summary>{t.faq.schuleFrage}</summary>
-            <p>{t.faq.schuleAntwort}</p>
-          </details>
-        </div>
+        </details>
       </div>
     </section>
     <section className="o-nacht o-nacht-band o-schluss" aria-labelledby="t-schluss">

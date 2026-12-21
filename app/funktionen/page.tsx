@@ -17,7 +17,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return oeffentlicheSeite({ titel: t.meta.titel, beschreibung: t.meta.beschreibung, pfad: "/funktionen", sprache });
 }
 
-/** Funktionen (Etappe 6): alles, was Prepped kann, in fünf Bereichen. Textmarker (Idee 7) nur mit Schalter „wow_momente“. */
+/**
+ * Funktionen (Etappe 6): alles, was Prepped kann, in fünf Bereichen. Ein Textmarker (Idee 7, beim Tutor) nur mit Schalter
+ * „wow_momente“. Seit 20.12.2026 kurz: pro Bereich nur Überschrift und Karten, kein Kicker, kein Lead (außer Tutor).
+ */
 export default async function FunktionenSeite() {
   const { sp, unter14 } = await oeffentlicheLage();
   const wow = await schalterAn("wow_momente", null);
@@ -30,10 +33,6 @@ export default async function FunktionenSeite() {
       <div className="o-innen">
         <div className="o-oben">
           <div>
-            <a className="o-etikett" href="#lernen">
-              <span className="o-punkt" />
-              {held.etikett}
-            </a>
             <h1 id="titel">
               <span className="o-zeile">{held.zeile1}</span>
               <span className="o-zeile">
@@ -45,9 +44,6 @@ export default async function FunktionenSeite() {
             </h1>
           </div>
           <div>
-            <p className="o-unter">
-              {held.unter}
-            </p>
             <p className="o-legende">
               <PlusAbz title={sprache === "en" ? "Plus feature" : undefined} />
               <span>{held.legende}{sp && held.legendeStartphase(sp.kurz)}</span>
@@ -62,8 +58,7 @@ export default async function FunktionenSeite() {
                   <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM13 4h5.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H13z" />
                 </svg>
               </span>
-              <b>{held.gruppen.lernen.titel}</b>
-              <small>{held.gruppen.lernen.text}</small>
+              <b>{held.gruppen.lernen}</b>
             </a>
           </li>
           <li>
@@ -73,8 +68,7 @@ export default async function FunktionenSeite() {
                   <path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H10l-4 3v-3H6a2 2 0 0 1-2-2z" />
                 </svg>
               </span>
-              <b>{held.gruppen.tutor.titel}</b>
-              <small>{held.gruppen.tutor.text}</small>
+              <b>{held.gruppen.tutor}</b>
             </a>
           </li>
           <li>
@@ -84,8 +78,7 @@ export default async function FunktionenSeite() {
                   <path d="M5 12.5l4.5 4.5L19 7.5" />
                 </svg>
               </span>
-              <b>{held.gruppen.ueben.titel}</b>
-              <small>{held.gruppen.ueben.text}</small>
+              <b>{held.gruppen.ueben}</b>
             </a>
           </li>
           <li>
@@ -97,8 +90,7 @@ export default async function FunktionenSeite() {
                   <path d="M2.5 19.5c.9-3.2 3-5 5.5-5s4.6 1.8 5.5 5M14 14.6c2.6-.6 5.6.7 6.8 4.9" />
                 </svg>
               </span>
-              <b>{held.gruppen.gemeinsam.titel}</b>
-              <small>{held.gruppen.gemeinsam.text}</small>
+              <b>{held.gruppen.gemeinsam}</b>
             </a>
           </li>
           <li>
@@ -109,8 +101,7 @@ export default async function FunktionenSeite() {
                   <path d="M4 10h16M9 3v4M15 3v4" />
                 </svg>
               </span>
-              <b>{held.gruppen.organisieren.titel}</b>
-              <small>{held.gruppen.organisieren.text}</small>
+              <b>{held.gruppen.organisieren}</b>
             </a>
           </li>
         </ul>
@@ -121,25 +112,13 @@ export default async function FunktionenSeite() {
         <div className="o-gk">
           <span className="o-zahl" aria-hidden="true">01</span>
           <div>
-            <span className="o-kicker">
-              <Ok />
-              {lernen.kicker}
-            </span>
-            <h2 id="t-lernen">
-              {lernen.titel.vor}
-              <span className="o-hl">{lernen.titel.hl}</span>
-            </h2>
+            <h2 id="t-lernen">{lernen.titel}</h2>
           </div>
-          <p className="o-lead">
-            {lernen.lead.vor}
-            <M an={wow}>{lernen.lead.mark}</M>
-            {lernen.lead.nach}
-          </p>
         </div>
         <div className="o-fx-raster">
           <article className="o-fx o-lime o-farbig">
             <h3>{lernen.hochladen.titel}</h3>
-            <p>{lernen.hochladen.text}</p>
+            {lernen.hochladen.text && <p>{lernen.hochladen.text}</p>}
             <div className="o-mock" aria-hidden="true">
               <div className="o-formate">
                 <span>
@@ -170,7 +149,7 @@ export default async function FunktionenSeite() {
           </article>
           <article className="o-fx">
             <h3>{lernen.lernseiten.titel}</h3>
-            <p>{lernen.lernseiten.text}</p>
+            {lernen.lernseiten.text && <p>{lernen.lernseiten.text}</p>}
             <div className="o-mock o-mini-seite" aria-hidden="true">
               <b>{lernen.lernseiten.beispiel}</b>
               <div className="o-formel">
@@ -189,7 +168,7 @@ export default async function FunktionenSeite() {
           </article>
           <article className="o-fx o-sky o-farbig">
             <h3>{lernen.lernkarten.titel}</h3>
-            <p>{lernen.lernkarten.text}</p>
+            {lernen.lernkarten.text && <p>{lernen.lernkarten.text}</p>}
             <div className="o-mock o-stapel" aria-hidden="true">
               {lernen.lernkarten.karten.map((k) => (
                 <div key={k}>{k}</div>
@@ -201,7 +180,7 @@ export default async function FunktionenSeite() {
               <h3>{lernen.podcast.titel}</h3>
               <PlusAbz title={sprache === "en" ? "Plus feature" : undefined} />
             </div>
-            <p>{lernen.podcast.text}</p>
+            {lernen.podcast.text && <p>{lernen.podcast.text}</p>}
             <div className="o-mock" aria-hidden="true">
               <div className="o-player">
                 <span className="o-pl-k">
@@ -241,14 +220,7 @@ export default async function FunktionenSeite() {
         <div className="o-gk">
           <span className="o-zahl" aria-hidden="true">02</span>
           <div>
-            <span className="o-kicker">
-              <Ok />
-              {tutor.kicker}
-            </span>
-            <h2 id="t-tutor-f">
-              {tutor.titel.vor}
-              <span className="o-hl">{tutor.titel.hl}</span>
-            </h2>
+            <h2 id="t-tutor-f">{tutor.titel}</h2>
           </div>
           <p className="o-lead">
             {tutor.lead.vor}
@@ -304,7 +276,7 @@ export default async function FunktionenSeite() {
           <div className="o-fd-raster">
             <article className="o-fd o-s3 o-hervor">
               <h3>{tutor.stoff.titel}</h3>
-              <p>{tutor.stoff.text}</p>
+              {tutor.stoff.text && <p>{tutor.stoff.text}</p>}
             </article>
             <article className="o-fd o-s3">
               <span className="o-ic">
@@ -313,7 +285,7 @@ export default async function FunktionenSeite() {
                 </svg>
               </span>
               <h3>{tutor.tipps.titel}</h3>
-              <p>{tutor.tipps.text}</p>
+              {tutor.tipps.text && <p>{tutor.tipps.text}</p>}
             </article>
             <article className="o-fd o-s3">
               <div className="o-fx-kopf">
@@ -326,7 +298,7 @@ export default async function FunktionenSeite() {
                 <PlusAbz title={sprache === "en" ? "Plus feature" : undefined} />
               </div>
               <h3>{tutor.foto.titel}</h3>
-              <p>{tutor.foto.text}</p>
+              {tutor.foto.text && <p>{tutor.foto.text}</p>}
             </article>
             <article className="o-fd o-s3">
               <div className="o-fx-kopf">
@@ -339,7 +311,7 @@ export default async function FunktionenSeite() {
                 <PlusAbz title={sprache === "en" ? "Plus feature" : undefined} />
               </div>
               <h3>{tutor.muendlich.titel}</h3>
-              <p>{tutor.muendlich.text}</p>
+              {tutor.muendlich.text && <p>{tutor.muendlich.text}</p>}
             </article>
             <article className="o-fd o-s3">
               <span className="o-ic">
@@ -349,7 +321,7 @@ export default async function FunktionenSeite() {
                 </svg>
               </span>
               <h3>{tutor.einfach.titel}</h3>
-              <p>{tutor.einfach.text}</p>
+              {tutor.einfach.text && <p>{tutor.einfach.text}</p>}
             </article>
             <article className="o-fd o-s3">
               <span className="o-ic">
@@ -358,7 +330,7 @@ export default async function FunktionenSeite() {
                 </svg>
               </span>
               <h3>{tutor.latein.titel}</h3>
-              <p>{tutor.latein.text}</p>
+              {tutor.latein.text && <p>{tutor.latein.text}</p>}
             </article>
           </div>
         </div>
@@ -369,21 +341,16 @@ export default async function FunktionenSeite() {
         <div className="o-gk">
           <span className="o-zahl" aria-hidden="true">03</span>
           <div>
-            <span className="o-kicker">
-              <Ok />
-              {ueben.kicker}
-            </span>
-            <h2 id="t-ueben">
-              {ueben.titel.vor}
-              <span className="o-hl">{ueben.titel.hl}</span>
-            </h2>
+            <h2 id="t-ueben">{ueben.titel}</h2>
           </div>
-          <p className="o-lead">{ueben.lead}</p>
         </div>
         <div className="o-fx-raster">
           <article className="o-fx o-s4">
-            <h3>{ueben.uebungen.titel}</h3>
-            <p>{ueben.uebungen.text}</p>
+            <div className="o-fx-kopf">
+              <h3>{ueben.uebungen.titel}</h3>
+              <PlusAbz title={sprache === "en" ? "Plus feature" : undefined} />
+            </div>
+            {ueben.uebungen.text && <p>{ueben.uebungen.text}</p>}
             <div className="o-mock o-ueb" aria-hidden="true">
               <div className="o-frage">{ueben.uebungen.frage}</div>
               <div className="o-zahlen">
@@ -400,7 +367,7 @@ export default async function FunktionenSeite() {
               <h3>{ueben.probetest.titel}</h3>
               <PlusAbz title={sprache === "en" ? "Plus feature" : undefined} />
             </div>
-            <p>{ueben.probetest.text}</p>
+            {ueben.probetest.text && <p>{ueben.probetest.text}</p>}
             <div className="o-mock o-probe" aria-hidden="true">
               <div className="o-ring">
                 <svg viewBox="0 0 36 36">
@@ -420,7 +387,7 @@ export default async function FunktionenSeite() {
               <h3>{ueben.eigene.titel}</h3>
               <PlusAbz title={sprache === "en" ? "Plus feature" : undefined} />
             </div>
-            <p>{ueben.eigene.text}</p>
+            {ueben.eigene.text && <p>{ueben.eigene.text}</p>}
             <div className="o-mock o-prompt" aria-hidden="true">
               <div className="o-eingabe">
                 <span>{ueben.eigene.eingabe}</span>
@@ -438,7 +405,7 @@ export default async function FunktionenSeite() {
               <h3>{ueben.matura.titel}</h3>
               <PlusAbz title={sprache === "en" ? "Plus feature" : undefined} />
             </div>
-            <p>{ueben.matura.text}</p>
+            {ueben.matura.text && <p>{ueben.matura.text}</p>}
             <div className="o-mock o-matura" aria-hidden="true">
               <div>
                 {ueben.matura.teil1}
@@ -458,21 +425,13 @@ export default async function FunktionenSeite() {
         <div className="o-gk">
           <span className="o-zahl" aria-hidden="true">04</span>
           <div>
-            <span className="o-kicker">
-              <Ok />
-              {gemeinsam.kicker}
-            </span>
-            <h2 id="t-gem">
-              {gemeinsam.titel.vor}
-              <span className="o-hl">{gemeinsam.titel.hl}</span>
-            </h2>
+            <h2 id="t-gem">{gemeinsam.titel}</h2>
           </div>
-          <p className="o-lead">{gemeinsam.lead}</p>
         </div>
         <div className="o-fd-raster">
           <article className="o-fd">
             <h3>{gemeinsam.gruppen.titel}</h3>
-            <p>{gemeinsam.gruppen.text}</p>
+            {gemeinsam.gruppen.text && <p>{gemeinsam.gruppen.text}</p>}
             <div className="o-mock o-einladung" aria-hidden="true">
               <span>prepped.at/g/mathe-crew-6b</span>
               <b>{gemeinsam.gruppen.kopieren}</b>
@@ -480,7 +439,7 @@ export default async function FunktionenSeite() {
           </article>
           <article className="o-fd">
             <h3>{gemeinsam.teilen.titel}</h3>
-            <p>{gemeinsam.teilen.text}</p>
+            {gemeinsam.teilen.text && <p>{gemeinsam.teilen.text}</p>}
             <div className="o-mock o-geteilt" aria-hidden="true">
               <div>
                 <span className="o-av" style={{ background: "#cfe6ff" }}>JK</span>
@@ -496,7 +455,7 @@ export default async function FunktionenSeite() {
           </article>
           <article className="o-fd">
             <h3>{gemeinsam.challenges.titel}</h3>
-            <p>{gemeinsam.challenges.text}</p>
+            {gemeinsam.challenges.text && <p>{gemeinsam.challenges.text}</p>}
             <div className="o-mock o-mini-podium" aria-hidden="true">
               <div className="o-p2">
                 <span className="o-av" style={{ background: "#7cc4ff" }}>JK</span>
@@ -514,7 +473,7 @@ export default async function FunktionenSeite() {
           </article>
           <article className="o-fd o-s3 o-hervor">
             <h3>{gemeinsam.pass.titel}</h3>
-            <p>{gemeinsam.pass.text}</p>
+            {gemeinsam.pass.text && <p>{gemeinsam.pass.text}</p>}
             <div className="o-mock o-pass-mini" aria-hidden="true">
               <div>
                 <span>{gemeinsam.pass.bestaetigt}</span>
@@ -528,7 +487,7 @@ export default async function FunktionenSeite() {
           </article>
           <article className="o-fd o-s3">
             <h3>{gemeinsam.lehrkraft.titel}</h3>
-            <p>{gemeinsam.lehrkraft.text}</p>
+            {gemeinsam.lehrkraft.text && <p>{gemeinsam.lehrkraft.text}</p>}
             <div className="o-mock o-geteilt" aria-hidden="true">
               <div>
                 <span className="o-av" style={{ background: "#e3dcff" }}>MH</span>
@@ -545,21 +504,13 @@ export default async function FunktionenSeite() {
         <div className="o-gk">
           <span className="o-zahl" aria-hidden="true">05</span>
           <div>
-            <span className="o-kicker">
-              <Ok />
-              {organisieren.kicker}
-            </span>
-            <h2 id="t-org">
-              {organisieren.titel.vor}
-              <span className="o-hl">{organisieren.titel.hl}</span>
-            </h2>
+            <h2 id="t-org">{organisieren.titel}</h2>
           </div>
-          <p className="o-lead">{organisieren.lead}</p>
         </div>
         <div className="o-fx-raster">
           <article className="o-fx">
             <h3>{organisieren.checkliste.titel}</h3>
-            <p>{organisieren.checkliste.text}</p>
+            {organisieren.checkliste.text && <p>{organisieren.checkliste.text}</p>}
             <div className="o-mock o-cl" aria-hidden="true">
               <div className="o-cl-kopf">
                 {organisieren.checkliste.kopf}
@@ -586,7 +537,7 @@ export default async function FunktionenSeite() {
           </article>
           <article className="o-fx o-sky o-farbig">
             <h3>{organisieren.kalender.titel}</h3>
-            <p>{organisieren.kalender.text}</p>
+            {organisieren.kalender.text && <p>{organisieren.kalender.text}</p>}
             <div className="o-mock o-kal" aria-hidden="true" style={{ "--karte2": "#fff", "--linie": "rgba(0,0,0,.14)", "--muted": "#3b3b36" } as React.CSSProperties}>
               {organisieren.kalender.termine.map((termin) => (
                 <div key={termin.datum}>
@@ -599,7 +550,7 @@ export default async function FunktionenSeite() {
           </article>
           <article className="o-fx o-peach o-farbig">
             <h3>{organisieren.schule.titel}</h3>
-            <p>{organisieren.schule.text}</p>
+            {organisieren.schule.text && <p>{organisieren.schule.text}</p>}
             <div className="o-mock o-such-mock" aria-hidden="true">
               <div className="o-schulsuche">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round">
@@ -620,7 +571,7 @@ export default async function FunktionenSeite() {
           </article>
           <article className="o-fx o-lime o-farbig">
             <h3>{organisieren.ueberall.titel}</h3>
-            <p>{organisieren.ueberall.text}</p>
+            {organisieren.ueberall.text && <p>{organisieren.ueberall.text}</p>}
             <div className="o-mock o-geraete" aria-hidden="true">
               <span className="o-geraet o-h">
                 <svg viewBox="0 0 24 24">
@@ -645,10 +596,6 @@ export default async function FunktionenSeite() {
     </section>
     <section className="o-abschnitt" aria-labelledby="t-ehrlich">
       <div className="o-innen">
-        <span className="o-kicker">
-          <Ok />
-          {ehrlich.kicker}
-        </span>
         <h2 id="t-ehrlich" className="o-h2-breit">
           {ehrlich.titel.vor}
           <span className="o-hl">{ehrlich.titel.hl}</span>

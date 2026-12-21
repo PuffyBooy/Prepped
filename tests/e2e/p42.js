@@ -102,6 +102,7 @@ async function login(b, n, pw) { const p = await neu(b); await p.goto(B + '/logi
 
     console.log('5 ⓘ-Erklärungen');
     await s.goto(B + '/uebungen/neu');
+    await s.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
     const info = s.locator('label[for="u-schwer"] .info-knopf');
     await info.click();
     pruef((await s.locator('.info-text').innerText()).includes('Gemischt'), 'ⓘ bei „Schwierigkeit“ erklärt die Stufen');

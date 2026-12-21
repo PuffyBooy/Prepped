@@ -62,7 +62,7 @@ const C = "(select id from \"user\" where username='schueler.c')";
   await r.fill('#klassenCode', 'Mathe 9a');
   await r.locator('input[name=mind14][value=ja]').check(); await r.locator('input[name=hinweisGelesen]').check();
   const mv = mails().length;
-  await r.getByRole('button', { name: /Account anlegen/ }).click();
+  await r.getByRole('button', { name: /Konto anlegen/ }).click();
   await r.waitForURL(/\/registrieren\/bestaetigen\?weiter=%2Fabgaben$/, { timeout: 15000 });
   pruef((await text(r)).includes('mia.neu@x.at'), 'Schritt 3: „Gesendet an“ mit der eigenen Adresse');
   // Willkommens-Mail mit dem 6-stelligen Code (und dem Link als zweitem Weg)

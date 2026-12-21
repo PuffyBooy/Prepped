@@ -9,7 +9,7 @@
 //   lehrer.b (Mathematik nur mit der 8c) nicht. „Mein Stoff“ listet es mit „Nur für dich“ und Prüfung. Baukasten geht.
 // 4 Lerngruppe: Ziel „p143-Lerngruppe“ → Themen gleich für die Gruppe freigegeben (thema_info.klasse_id, nicht privat),
 //   schueler.c (Mitglied) sieht es
-// 4b Ohne Fach: Vorgabe „Nur für mich – die KI erkennt das Fach“ → privat, Fach aus den bestehenden (kein neues Fach)
+// 4b Ohne Fach: Vorgabe „Nur für mich (Fach erkennt die KI)“ → privat, Fach aus den bestehenden (kein neues Fach)
 // 5 Admin gibt für die Klasse frei (per SQL wie sb-admin: privat = false, klasse_id = 9a) → schueler.a sieht es weiter,
 //   schueler.c (8c) nicht; lehrer.b als Lehrkraft schon
 // Mit P143_BILDER=<ordner>/ macht der Test Bildschirmfotos der neuen Seiten. Am Ende ist alles wieder weg.
@@ -81,6 +81,7 @@ async function bauen(p, ziel, extra = async () => {}) {
   await p.setInputFiles('#h-dateien', [HEFT]);
   await p.waitForSelector('text=1 Datei bereit', { timeout: 20000 });
   await extra();
+  await p.evaluate(() => document.querySelectorAll('details.bau-mehr').forEach((d) => (d.open = true))); // Optionen sind aufklappbar
   await p.check('#h-gleich');
   const vorher = letzterBau();
   await p.getByRole('button', { name: 'Lernseiten bauen' }).click();
@@ -118,11 +119,12 @@ async function bauen(p, ziel, extra = async () => {}) {
 
     console.log('2 Fach „nur für mich“ mit eigener Prüfung – ohne Freigabe-Klick');
     await a.goto(B + '/hochladen');
-    const kopf = (await a.locator('main').innerText()).replace(/\s+/g, ' ');
+    const kopf = (await a.locator('main').textContent()).replace(/\s+/g, ' ');
     pruef(kopf.includes('Lernseiten bauen') && kopf.includes('eigene Verantwortung') && kopf.includes('Keine Fotos von Personen'), 'Seite mit Hinweisen (keine Personen, eigene Verantwortung)');
     pruef((await a.locator('#h-fach').count()) === 0 && (await a.locator('#h-ziel').count()) === 1, 'nur „Wofür baust du?“ statt Fach/Stufe/Prüfung');
     const datum = heutePlus(14);
     const bau1 = await bauen(a, 'f:mathematik', async () => {
+      await a.evaluate(() => document.querySelectorAll('details.bau-mehr').forEach((d) => (d.open = true))); // Optionen sind aufklappbar
       await a.fill('#h-wofuer', 'P143 Schularbeit');
       await a.check('#h-mit-pruefung');
       await a.selectOption('#h-p-art', 'Schularbeit');
@@ -199,10 +201,10 @@ async function bauen(p, ziel, extra = async () => {}) {
     pruef((await status(c, `/${T2}`)) === 200, 'schueler.c (Mitglied) sieht es');
     pruef((await status(lb, `/${T2}`)) === 404, 'lehrer.b (kein Mitglied) nicht');
 
-    console.log('4b Ohne Fach: „Nur für mich – die KI erkennt das Fach“ ist vorgewählt, kein eigenes Fach nötig');
+    console.log('4b Ohne Fach: „Nur für mich (Fach erkennt die KI)“ ist vorgewählt, kein eigenes Fach nötig');
     sql(`delete from rate_limit`);
     await a.goto(B + '/hochladen');
-    pruef((await a.locator('#h-ziel').inputValue()) === 'ki', 'Vorgabe: „Nur für mich – die KI erkennt das Fach“');
+    pruef((await a.locator('#h-ziel').inputValue()) === 'ki', 'Vorgabe: „Nur für mich (Fach erkennt die KI)“');
     pruef(await a.locator('#h-mit-pruefung').isDisabled(), 'eigene Prüfung erst mit einem Fach');
     const bau3 = await bauen(a, 'ki');
     pruef(sql(`select privat::text || '|' || coalesce(fach,'-') || '|' || (klasse_id is null)::text from stoff_bau where id=${bau3}`) === 'true|-|true', 'stoff_bau: privat, ohne Fach, ohne Gruppe');

@@ -42,8 +42,11 @@ const BLOECKE = [
     console.log('1 Gestufte Tipps und Selbsteinschätzung');
     const s = await login(b, 'schueler.a', 'schueler.apass1');
     await s.goto(`${B}/${THEMA}/${SLUG}`);
+    // Erst klicken, wenn die Seite fertig geladen ist (sonst geht der Klick vor dem Hydrieren ins Leere)
+    await s.waitForLoadState('networkidle').catch(() => {});
     const auf = s.locator('.bk-aufgaben');
     await auf.getByRole('button', { name: /Tipp \(1\/2\)/ }).click();
+    await auf.locator('.bk-tipp').first().waitFor({ timeout: 5000 }).catch(() => {});
     pruef((await auf.locator('.bk-tipp').count()) === 1 && (await auf.innerText()).includes('P45 Tipp eins'), 'Tipp 1 aufgedeckt');
     await auf.getByRole('button', { name: /Noch ein Tipp \(2\/2\)/ }).click();
     pruef((await auf.locator('.bk-tipp').count()) === 2 && (await auf.getByRole('button', { name: /Tipp/ }).count()) === 0, 'Tipp 2, dann keine weiteren');
@@ -145,7 +148,7 @@ const BLOECKE = [
     await s.goto(`${B}/uebungen/fehlerheft`);
     const ty = s.locator('#typisch');
     pruef((await ty.innerText()).includes('Vorzeichen') && (await ty.innerText()).includes('Minus vor einer Klammer'), '„Deine typischen Fehler“ mit Vorzeichen und Tipp');
-    pruef((await s.locator('.abzeichen.gold', { hasText: '💡 2 Tipps' }).count()) === 1, 'Eintrag zeigt „💡 2 Tipps“');
+    pruef((await s.locator('.abzeichen.gold', { hasText: '2 Tipps' }).count()) === 1, 'Eintrag zeigt „2 Tipps“');
     await ty.getByRole('button', { name: 'Gezielt üben: Vorzeichen' }).click();
     await s.waitForURL(/\/uebungen\/\d+$/, { timeout: 10000 });
     const setId = Number(/uebungen\/(\d+)/.exec(s.url())[1]);

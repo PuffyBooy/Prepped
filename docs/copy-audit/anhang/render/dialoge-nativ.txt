@@ -1,0 +1,2 @@
+desktop | /uebungen/85 | confirm | Dieses Übungsset löschen?
+handy | /uebungen/87 | confirm | Dieses Übungsset löschen?

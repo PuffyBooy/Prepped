@@ -74,6 +74,7 @@ async function hochladen(p, datei, hinweis) {
   await p.locator('main label.haken input[type=checkbox]:not(#h-gleich)').check();
   await p.setInputFiles('#h-dateien', [datei]);
   await p.waitForSelector('text=1 Datei bereit', { timeout: 20000 });
+  await p.evaluate(() => document.querySelectorAll('details.bau-mehr').forEach((d) => (d.open = true))); // Optionen sind aufklappbar
   await p.fill('#h-hinweis', hinweis);
   const vorher = letzterBau();
   await p.getByRole('button', { name: 'Mach daraus Stoff' }).click();

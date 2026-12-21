@@ -41,7 +41,7 @@ export default async function PostfachSeite({ searchParams }: Props) {
         <h1>
           <span className="mark">{t.titel}</span>
         </h1>
-        <p className="lead">{ich.rolle === "mitglied" ? t.lead : t.leadLehrkraft}</p>
+        {ich.rolle !== "mitglied" && <p className="lead">{t.leadLehrkraft}</p>}
       </header>
       <div className="postfach-raster">
         <nav className="postfach-filter" aria-label={t.filter}>

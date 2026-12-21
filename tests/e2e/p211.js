@@ -122,7 +122,7 @@ function datenAnlegen() {
     if (klassenCode) await r.fill('#klassenCode', klassenCode);
     await r.locator('input[name=mind14][value=ja]').check();
     await r.locator('input[name=hinweisGelesen]').check();
-    await r.getByRole('button', { name: /Account anlegen/ }).click();
+    await r.getByRole('button', { name: /Konto anlegen/ }).click();
     await r.waitForURL(/\/registrieren\/bestaetigen/, { timeout: 15000 });
     pruef(sql(`select coalesce(schulform, 'null') from "user" where username = 'p211.neu'`) === 'htl', 'gemerkt: user.schulform = htl');
     await r.context().close();

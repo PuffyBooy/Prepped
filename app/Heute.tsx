@@ -289,13 +289,9 @@ async function FuerSchueler({
     ? t.unter.naechste(naechste.titel || artIn(naechste.art, sprache), naechste.fachName, abstand)
     : offen.length
       ? t.unter.blaetter(offen.length)
-      : schritteOffen === 4
-        ? selbstBauen
-          ? t.unter.willkommenBauen
-          : t.unter.willkommen
-        : schritteOffen > 0
-          ? t.unter.nochSchritte(schritteOffen)
-          : t.unter.nichts;
+      : schritteOffen === 4 && selbstBauen
+        ? t.unter.willkommenBauen
+        : t.unter.nichts;
   const vorschlaege = [
     naechste ? t.vorschlag.pruefung(naechste.titel || artIn(naechste.art, sprache), naechste.fachName) : null,
     zuletzt[0] ? t.vorschlag.erklaer(zuletzt[0].thema.titel) : null,
@@ -337,7 +333,7 @@ async function FuerSchueler({
             <LeerZustand
               ikon="kalender"
               titel={t.nochNichtsGeplant}
-              text={schritte?.klasse ? t.leerMitKlasse : t.leerOhneKlasse}
+              text={t.leer}
               knopf={ich.ansichtVon || ich.demo ? { href: "/pruefungen", text: t.allePruefungen } : { href: "/pruefungen/eintragen", text: t.pruefungEintragen, ikon: "plus" }}
               neben={schritte && !schritte.klasse ? { href: "/gruppen/beitreten", text: t.klasseBeitreten } : undefined}
             />
@@ -378,7 +374,7 @@ async function FuerSchueler({
               </Link>
             </div>
           ) : zuletzt.length === 0 ? (
-            <LeerZustand ikon="faecher" titel={t.nochNichtsAngefangen} text={t.nochNichtsAngefangenText} knopf={{ href: "/faecher", text: t.fachAussuchen }} />
+            <LeerZustand ikon="faecher" text={t.nochNichtsAngefangen} knopf={{ href: "/faecher", text: t.fachAussuchen }} />
           ) : (
             <div className="heute-liste">
               {zuletzt.map(({ thema, fach, bereich }) => (

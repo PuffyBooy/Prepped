@@ -19,8 +19,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Für Eltern: was Prepped ist, Tipps statt Lösungen, Zustimmung unter 14 (nur wenn der Schalter „eltern_zustimmung“
- * für alle gilt), Daten (dieselbe Antwort wie in lib/faq.ts), Kosten (Bezahlen-Text nur, wenn „bezahlen“ für alle an ist).
+ * Für Eltern: was Prepped ist, keine fertigen Hausübungen, Zustimmung unter 14 (nur wenn der Schalter „eltern_zustimmung“
+ * für alle gilt; die vier Schritte aufklappbar), Daten (dieselbe Antwort wie in lib/faq.ts), Kosten (Bezahlen-Text nur, wenn
+ * „bezahlen“ für alle an ist).
  */
 export default async function FuerElternSeite() {
   const [lage, sprache, bezahlen] = await Promise.all([oeffentlicheLage(), spracheAktuell(), schalterAn("bezahlen", null)]);
@@ -45,15 +46,22 @@ export default async function FuerElternSeite() {
       </InfoAbschnitt>
       {lage.unter14 && (
         <InfoAbschnitt id="unter-14" kicker={t.unter14.kicker} titel={t.unter14.titel} lead={t.unter14.lead}>
-          <InfoSchritte schritte={t.unter14.schritte(fakten)} />
           <p className="o-info-kasten">{t.unter14.ohne}</p>
+          <details className="o-eltern-mehr">
+            <summary>{t.unter14.wie}</summary>
+            <InfoSchritte schritte={t.unter14.schritte(fakten)} />
+          </details>
         </InfoAbschnitt>
       )}
       {daten && (
         <InfoAbschnitt id="daten" kicker={t.daten.kicker} titel={t.daten.titel}>
-          <p className="o-info-kasten">
-            <Antwort a={daten.a} />
-          </p>
+          <p className="o-lead">{t.daten.kurz}</p>
+          <details className="o-eltern-mehr">
+            <summary>{t.daten.mehr}</summary>
+            <p className="o-info-kasten">
+              <Antwort a={daten.a} />
+            </p>
+          </details>
         </InfoAbschnitt>
       )}
       <InfoAbschnitt id="kosten" kicker={t.kosten.kicker} titel={t.kosten.titel}>

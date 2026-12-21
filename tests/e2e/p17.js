@@ -127,6 +127,7 @@ const warte = async (f, ms = 60000) => { const ende = Date.now() + ms; while (Da
   await a.selectOption('#h-stufe', '8');
   await a.selectOption('#h-pruefung', SA);
   await a.locator('label.haken input[type=checkbox]:not(#h-gleich)').check();
+  await a.evaluate(() => document.querySelectorAll('details.bau-mehr').forEach((d) => (d.open = true))); // Optionen sind aufklappbar
   await a.locator('#h-gleich').check(); // alter Ablauf: ohne Rückfragen gleich bauen (sonst startet der Chat, p75)
   await a.setInputFiles('#h-dateien', __dirname + '/heft.png');
   await a.waitForSelector('text=1 Datei bereit', { timeout: 15000 });
@@ -167,6 +168,7 @@ const warte = async (f, ms = 60000) => { const ende = Date.now() + ms; while (Da
   await a.goto(B + '/admin/hochladen');
   await a.selectOption('#h-fach', 'mathematik');
   await a.locator('label.haken input[type=checkbox]:not(#h-gleich)').check();
+  await a.evaluate(() => document.querySelectorAll('details.bau-mehr').forEach((d) => (d.open = true))); // Optionen sind aufklappbar
   await a.locator('#h-gleich').check(); // alter Ablauf: ohne Rückfragen gleich bauen (sonst startet der Chat, p75)
   await a.setInputFiles('#h-dateien', __dirname + '/heft.png');
   await a.waitForSelector('text=1 Datei bereit', { timeout: 15000 });

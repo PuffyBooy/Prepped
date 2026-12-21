@@ -67,8 +67,8 @@ async function login(b, n, pw) { const p = await neu(b); await p.goto(B + '/logi
     await s.fill('.tutor-eingabe textarea', 'Integrieren ist das Gegenteil von Ableiten, man sucht eine Stammfunktion.');
     await s.locator('.tutor-eingabe').getByRole('button', { name: 'Senden' }).click();
     await s.locator('.tutor-erklaer-ende').waitFor({ timeout: 15000 });
-    pruef(true, '„Fertig – wie war ich?“ erscheint');
-    await s.getByRole('button', { name: 'Fertig – wie war ich?' }).click();
+    pruef(true, '„Fertig, wie war ich?“ erscheint');
+    await s.getByRole('button', { name: 'Fertig, wie war ich?' }).click();
     await s.locator('.tutor-verlauf').getByText('🗣️ Fertig – wie gut war meine Erklärung?').waitFor({ timeout: 10000 });
     await s.waitForTimeout(2500);
     pruef((await s.locator('.tutor-erklaer-ende').count()) === 0, 'nach der Rückmeldung kein „Fertig“ mehr');
