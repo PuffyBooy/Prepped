@@ -31,7 +31,7 @@ import { kiSperreStreng } from "@/lib/eltern";
 import { fehlerText, NutzerFehler } from "@/lib/fehler";
 import { FORMELSAMMLUNG_REGEL, istMathe } from "@/lib/formelsammlung";
 import { BAUSTEINE_TEXT, budgetStand, KI_SEITE_JSON_REGEL, kiJsonLesen, kostenMikro } from "@/lib/ki-bau";
-import { DATEN_REGEL, datenAttribut } from "@/lib/ki-sicher";
+import { DATEN_REGEL, FRAGEN_REGEL, datenAttribut } from "@/lib/ki-sicher";
 import { maturaFach, type MaturaFach } from "@/lib/matura";
 import { kiKostenMelden } from "@/lib/nutzung-server";
 import { BEWERTUNG_SYSTEM, probeAbgeben, probeLesen, PUNKTE, teileVon, type AufgabenErgebnis, type ProbeAufgabe, type ProbeErgebnis } from "@/lib/probeschularbeit";
@@ -342,6 +342,8 @@ Regeln:
 - Jede Aufgabe bekommt einen kurzen „titel“. Bei Mathematik (AHS) steht die Grundkompetenz vorne, z. B. „AN 1.3 – Änderungsmaße“; sonst ein kurzes Thema.
 - Fachlich korrekt: Prüfe jede Lösung, jede richtige Antwort und jede Rechnung, bevor du sie hinschreibst. Formeln in LaTeX ($…$).
 - Die Punkte vergibt Prepped selbst – schreib keine Punkte dazu. „titel“: kurzer Name; „beschreibung“: ein Satz; „hinweis“: leer, außer etwas war unklar.
+
+${FRAGEN_REGEL}
 
 ${DATEN_REGEL}
 

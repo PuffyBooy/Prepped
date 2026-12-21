@@ -169,9 +169,9 @@ export function mailBeispiele(seite: string): { schluessel: string; name: string
       "Startphase endet (Plan)",
       mailStartphaseEndet({
         name: "Lena",
-        bisText: "31.8.2027",
+        bisText: "30.1.2027",
         tage: 30,
-        gruenderBisText: "30.11.2027",
+        gruenderBisText: "30.4.2027",
         funktionen: ["Fotos im Tutor", "Eigene Übungen mit KI", "Probetests", "Podcasts und Hörfassung"],
         url: `${s}/konto/plan`,
         abmeldenUrl: `${s}/konto/benachrichtigungen#erinnerungen`,

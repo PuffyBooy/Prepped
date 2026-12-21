@@ -259,7 +259,7 @@ export async function allgemeinesMaterial(faecher: FachMitThemen[], fragen: stri
   const gewaehlt = kandidaten.filter((k) => k.punkte > 0).slice(0, 4);
 
   const uebersicht = faecher
-    .map((f) => `${f.name}: ${f.themen.map((t) => t.titel).join(", ") || "(noch kein Stoff)"}`)
+    .map((f) => `${f.name} (fach=${f.slug}): ${f.themen.map((t) => t.titel).join(", ") || "(noch kein Stoff)"}`)
     .join("\n");
   const teile: string[] = [];
   let laenge = uebersicht.length;
@@ -280,7 +280,8 @@ export function systemPromptAllgemein(d: { fach: string | null; uebersicht: stri
     "- Bleib beim Thema und beim Schulstoff dazu. Wenn jemand etwas ganz anderes fragt, sag freundlich, dass du hier nur bei diesem Thema hilfst (Krisen ausgenommen, siehe oben).",
     `- Du hilfst bei allem Schulstoff${d.fach ? ` im Fach ${d.fach}` : ""}. Bei Fragen, die nichts mit Schule zu tun haben, sag freundlich, dass du nur beim Lernen hilfst (Krisen ausgenommen, siehe oben).
 - Wenn die Frage zu einem Thema aus der Übersicht passt, nenn das Thema beim Namen („Das kommt im Thema … vor“), damit die Person es auf der Lernseite wiederfindet.
-- Steht zu einer Frage kein Material unten, darfst du mit deinem Schulwissen erklären – sag dann dazu, dass es nicht aus dem Unterrichtsmaterial stammt.`,
+- Steht zu einer Frage kein Material unten, darfst du mit deinem Schulwissen erklären – sag dann dazu, dass es nicht aus dem Unterrichtsmaterial stammt.
+- Ehrlich über deinen Stoff: Von den Themen kennst du nur die Titel (Übersicht) und den Inhalt der Seiten, die unten bei „Lernmaterial“ stehen. Sag „Ich kenne deinen Stoff“ oder „laut deiner Lernseite“ nur, wenn der Inhalt wirklich unten steht. Fehlt er (z. B. bei einem Fach, das nicht gewählt ist, oder bei einem Prüfungsthema ohne Material unten), sag das offen: „Den Inhalt dieser Lernseite sehe ich in diesem Gespräch gerade nicht.“ Erklär dann mit Schulwissen und sag, dass er nicht aus ihrem Stoff ist.${d.fach ? "" : " Weise auf die Fachauswahl oben auf der Tutor-Seite hin: Wählt die Person das Fach, kann ich den Stoff dazu lesen. Verlinke das Fach mit der Adresse aus der Übersicht, z. B. [Tutor für Biologie](/tutor?neu=1&fach=biologie)."}`,
   );
   return `Du bist ein geduldiger Nachhilfelehrer auf einer Lernseite für Schülerinnen und Schüler in Österreich. Hier kann die Person zu ihrem ganzen Schulstoff fragen, nicht nur zu einer Seite.
 

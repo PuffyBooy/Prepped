@@ -15,21 +15,21 @@ import { spracheAktuell } from "@/lib/sprache-server";
 const MONATE = ["Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-/** „2027-08-31“ → „31. August 2027“ (Englisch: „31 August 2027“) */
+/** „2027-01-30“ → „30. Januar 2027“ (Englisch: „30 January 2027“) */
 export function datumLang(iso: string, sprache: Sprache = "de") {
   const [j, m, t] = iso.slice(0, 10).split("-").map(Number);
   return sprache === "en" ? `${t} ${MONTHS[m - 1]} ${j}` : `${t}. ${MONATE[m - 1]} ${j}`;
 }
 
 export type OeffentlicheStartphase = {
-  /** „31. August 2027“ */
+  /** „30. Januar 2027“ */
   bis: string;
-  /** „31.8.2027“ */
+  /** „30.1.2027“ */
   kurz: string;
-  /** „31.8.“ und „2027“ (Ticket auf /preise) */
+  /** „30.1.“ und „2027“ (Ticket auf /preise) */
   tagMonat: string;
   jahr: string;
-  /** „31. August“ */
+  /** „30. Januar“ */
   tagMonatLang: string;
   /** Gründer-Vorteil: Monate Plus nach dem Ende (0 = aus) */
   gruenderMonate: number;
@@ -37,7 +37,7 @@ export type OeffentlicheStartphase = {
 
 /**
  * Läuft die Startphase gerade? Dann Datum (lang) und Gründer-Monate, sonst null (alle Startphase-Hinweise ausblenden).
- * Daten in der Sprache der Seite (lib/sprache.ts): Englisch „31 August 2027“, „31/8/2027“, „31 Aug“.
+ * Daten in der Sprache der Seite (lib/sprache.ts): Englisch „30 January 2027“, „30/1/2027“, „31 Aug“.
  */
 export async function startphaseOeffentlich(): Promise<OeffentlicheStartphase | null> {
   const [s, sprache] = await Promise.all([startphaseStand(), spracheAktuell()]);

@@ -106,6 +106,8 @@ export default async function StoffBauKarten({
         const faecherImStapel = [...new Set(themen.map((t) => t.fachName || t.fach).filter(Boolean))];
         const zielText = selbst ? (b.klasseId ? tx.fuerGruppe : tx.fuerMich) : gruppe ? tx.fuerGruppe : undefined;
         const alleText = selbst ? (b.klasseId ? tx.alleFuerGruppe : tx.alleFuerMich) : gruppe ? tx.alleFuerGruppe : undefined;
+        // „Nur für mich“: fertige Themen werden von selbst freigegeben (lib/stoff-bau.ts autoFreigabe) – kein Knopf dafür
+        const autoIch = Boolean(selbst) && !b.klasseId;
         const kopf = b.fach ? (themen.find((t) => t.fach === b.fach)?.fachName ?? b.fach) : faecherImStapel.length ? faecherImStapel.join(", ") : tx.fachErkennt;
         return (
           <article key={b.id} className={`panel stapel bau-karte${b.status === "fertig" ? " fertig" : ""}`} style={{ gap: 10 }}>
@@ -116,7 +118,11 @@ export default async function StoffBauKarten({
                 {b.wofuer ? tx.fuer(b.wofuer) : ""}
               </b>
               <span className="reihe" style={{ gap: 6 }}>
-                {selbst && <span className="abzeichen grau" data-ziel={b.klasseId ? "gruppe" : "ich"}>{b.klasseId ? tx.zielGruppe : tx.zielIch}</span>}
+                {selbst && (
+                  <span className="abzeichen grau" data-ziel={b.klasseId ? "gruppe" : "ich"} title={b.klasseId ? tx.sichtbarGruppe : tx.sichtbarIch}>
+                    {b.klasseId ? tx.zielGruppe : tx.zielIch}
+                  </span>
+                )}
                 {/* Idee 3/9: solange die KI liest, plant oder baut, denkt das Kästchen neben dem Stand (nur mit Wow-Momenten) */}
                 {(b.status === "plant" || b.status === "baut" || b.status === "denkt") && <Kaestchen zustand="denkt" groesse={26} className="nur-wow" />}
                 <span className={`abzeichen${b.status === "fertig" ? " lime" : b.status === "fehler" ? " warn" : " grau"}`}>{tx.status[b.status] ?? b.status}</span>
@@ -154,6 +160,7 @@ export default async function StoffBauKarten({
                 ))}
               </details>
             )}
+            {selbst && <p className="leise klein">{b.klasseId ? tx.sichtbarGruppe : `${tx.sichtbarIch}${b.status === "denkt" || b.status === "klaert" || b.status === "plant" || b.status === "baut" ? ` ${tx.autoFreigabeIch}` : ""}`}</p>}
             {b.plan?.hinweis && <p className="klein">💬 {b.plan.hinweis}</p>}
             {themen.map((t) => {
               const status = t.status ?? "entwurf";
@@ -165,7 +172,7 @@ export default async function StoffBauKarten({
                   <p className="bau-thema-kopf">
                     <b>{t.titel}</b> <span className="abzeichen grau">{t.neu ? tx.neuesThema : tx.kommtDazu}</span>
                     {t.fachNeu && <span className="abzeichen lime">{tx.neuesFach}</span>}
-                    {status === "freigegeben" && <span className="abzeichen gruen">{tx.freigegeben}</span>}
+                    {status === "freigegeben" && <span className="abzeichen gruen">{selbst ? (b.klasseId ? tx.freigegebenGruppe : tx.freigegebenIch) : tx.freigegeben}</span>}
                     {status === "verworfen" && <span className="abzeichen warn">{tx.verworfen}</span>}
                   </p>
                   <p className="leise klein">
@@ -192,13 +199,14 @@ export default async function StoffBauKarten({
                       kursVorauswahl={vorauswahl}
                       nochmalPlus={nochmalPlus}
                       freigebenText={zielText}
+                      ohneFreigeben={autoIch}
                     />
                   )}
                 </div>
               );
             })}
             {(offen.length > 0 || b.status === "fehler") && b.status !== "plant" && (
-              <BauEntscheiden id={b.id} fertig={b.status === "fertig" && offen.length > 0} aktion={entscheiden} freigebenText={alleText} />
+              <BauEntscheiden id={b.id} fertig={b.status === "fertig" && offen.length > 0 && !autoIch} aktion={entscheiden} freigebenText={alleText} />
             )}
             {!gruppe && !selbst && <p className="bau-kosten leise klein">{tx.kosten(dollarText(b.kostenMikro ?? 0))}</p>}
           </article>

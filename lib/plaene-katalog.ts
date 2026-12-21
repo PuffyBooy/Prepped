@@ -49,7 +49,7 @@ export type PlanInfo = {
   funktionen: Funktion[];
 };
 
-/** Text für den Startphase-Hinweis, z. B. „Startphase: Plus gratis bis 31.8.2027“ */
+/** Text für den Startphase-Hinweis, z. B. „Startphase: Plus gratis bis 30.1.2027“ */
 export function startphaseText(bis: string | null) {
   return bis ? `Startphase: Plus gratis bis ${datumDeutsch(bis)}` : "Startphase: Plus gratis";
 }

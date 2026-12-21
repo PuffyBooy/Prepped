@@ -13,7 +13,7 @@ import { fehlerText, NutzerFehler } from "@/lib/fehler";
 import { bereichLesen, themaLesen } from "@/lib/inhalte";
 import { BAUSTEINE_TEXT, KI_SEITE_JSON_REGEL, kiJsonLesen, kostenMikro } from "@/lib/ki-bau";
 import { FORMELSAMMLUNG_REGEL, istMathe } from "@/lib/formelsammlung";
-import { DATEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
+import { DATEN_REGEL, FRAGEN_REGEL, datenAttribut, datenText } from "@/lib/ki-sicher";
 import type { AktuellerNutzer } from "@/lib/session";
 import { seiteLesen } from "@/lib/stoff";
 import { kiApiKey, themaMaterialLesen, tutorEinstellungenLesen } from "@/lib/tutor";
@@ -120,6 +120,8 @@ Regeln:
 - Auf Deutsch (österreichische Schulbegriffe), klar und altersgerecht. Formeln in LaTeX ($…$).
 - „titel“: kurzer Name des Sets; „beschreibung“: ein Satz; „hinweis“: leer, außer etwas war unklar.
 
+${FRAGEN_REGEL}
+
 ${DATEN_REGEL}
 
 ${KI_SEITE_JSON_REGEL}`;
@@ -135,6 +137,8 @@ Regeln:
 - Fachlich korrekt: Prüfe jede Lösung, jede richtige Antwort und jede Rechnung, bevor du sie hinschreibst.
 - Lösungen vollständig und nachvollziehbar, bei Mathematik mit Rechenweg; Formeln in LaTeX ($…$).
 - Österreichische Schulbegriffe. „titel“: kurzer Name des Sets; „beschreibung“: ein Satz; „hinweis“: leer, außer etwas war unklar.
+
+${FRAGEN_REGEL}
 
 ${DATEN_REGEL}
 
@@ -154,6 +158,8 @@ Regeln:
 - In Erklärungen und Lösungen kurz auf die Falle hinweisen (ohne Vorwurf, Du-Form).
 - Auf Deutsch (österreichische Schulbegriffe), klar und altersgerecht. Formeln in LaTeX ($…$).
 - „titel“: kurz; „beschreibung“: ein Satz; „hinweis“: leer, außer etwas war unklar.
+
+${FRAGEN_REGEL}
 
 ${DATEN_REGEL}
 

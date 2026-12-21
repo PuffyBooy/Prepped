@@ -1,7 +1,7 @@
 /**
  * Etappe 15 (Schalter „baukasten_modi“): die EINE Liste der Funktionen, die später zu Plus gehören sollen und darum ein
  * kleines Abzeichen „Plus“ tragen (components/PlusAbzeichen.tsx → PlusMarke). Gesperrt wird hier nichts und es gibt kein
- * Bezahlen: Während der Startphase (Admin → Pläne, Vorgabe bis 31.8.2027, lib/plaene.ts startphaseStand) ist alles frei,
+ * Bezahlen: Während der Startphase (Admin → Pläne, Vorgabe bis 30.1.2027, lib/plaene.ts startphaseStand) ist alles frei,
  * das Abzeichen zeigt dann „Plus · gerade gratis“. Plus selbst gibt es weiter nur per Einlösecode.
  * Ohne Server-Code: geht in Server- und Browser-Komponenten.
  */
