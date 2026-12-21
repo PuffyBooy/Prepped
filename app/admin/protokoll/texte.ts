@@ -70,6 +70,7 @@ const en: typeof de = {
     meldungen: "Reports",
     medien: "Media",
     system: "System",
+    hq: "HQ interface",
   },
   arten: { personen: "people only", admin: "admin actions only", system: "system only" },
   hilfe:

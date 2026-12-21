@@ -48,6 +48,7 @@ import { istPlatzhalterEmail, lesbaresPasswort } from "@/lib/passwort";
 import { adminPflicht, lehrkraftPflicht } from "@/lib/session";
 import { grosseAktionFehlt, grosseAktionPflicht } from "@/lib/grosse-aktion";
 import { jobAbbrechen, jobNochmal } from "@/lib/jobs";
+import { einsichtAktiv } from "@/lib/hq/einsicht";
 import { zweiFaktorZuruecksetzen } from "@/lib/zwei-faktor";
 import { passkeysEntfernen } from "@/lib/passkeys";
 import { bannerSpeichern } from "@/lib/banner";
@@ -1039,7 +1040,9 @@ export async function alsNutzerAnsehen(userId: string): Promise<Ergebnis> {
   }
   // Hinweis für proxy.ts: solange gesetzt, wird alles abgelehnt, was etwas ändert
   (await cookies()).set("prepped_ansicht", "1", { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 30 * 60 });
-  await protokollieren("warnung", "konten", `Admin sieht Prepped als ${u.name} an (nur lesen, 30 Minuten)`, wer(ich), { zielId: userId });
+  // läuft für diese Person eine Notfall-Einsicht aus dem HQ (lib/hq/einsicht.ts)? Dann steht ihre Nummer im Protokoll
+  const einsicht = await einsichtAktiv(userId);
+  await protokollieren("warnung", "konten", `Admin sieht Prepped als ${u.name} an (nur lesen, 30 Minuten)${einsicht ? ` · Notfall-Einsicht #${einsicht.id} aus dem HQ` : ""}`, wer(ich), { zielId: userId });
   redirect("/");
 }
 

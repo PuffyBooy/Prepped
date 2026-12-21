@@ -11,6 +11,7 @@ import {
   einladung,
   erklaerVersuch,
   unklarMarkierung,
+  hqAktionAnfrage,
   feedback,
   gruppenAnfrage,
   kalenderToken,
@@ -232,6 +233,8 @@ async function loeschfristenAnwenden() {
   await db.delete(aufgabeAntwort).where(sql`${aufgabeAntwort.zuletztAm} < now() - make_interval(days => ${AUFGABE_ANTWORT_TAGE})`);
   // „Unklar?“ markieren: Markierungen nach 12 Monaten
   await db.delete(unklarMarkierung).where(lt(unklarMarkierung.erstelltAm, sql`now() - make_interval(months => ${UNKLAR_AUFBEWAHRUNG_MONATE})`));
+  // HQ-Schnittstelle: Schutz gegen Doppelausführung gilt nur kurz (docs/hq-schnittstelle.md). Notfall-Einsichten bleiben als Nachweis.
+  await db.delete(hqAktionAnfrage).where(lt(hqAktionAnfrage.erstelltAm, sql`now() - interval '30 days'`));
   // Gemeinsam lernen: Lernräume samt Antworten 24 h nach Ablauf, eigene Duell-Ergebnisse nach 30 Tagen
   await (await import("@/lib/lernraum")).lernraeumeAufraeumen();
 }

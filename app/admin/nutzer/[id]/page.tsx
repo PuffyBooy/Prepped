@@ -8,6 +8,7 @@ import { personenkarte, personZuKennung } from "@/lib/personenkarte";
 import { SCHUL_ROLLEN, type SchulRolle } from "@/lib/schulen";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { adminPflicht } from "@/lib/session";
+import { einsichtAktiv } from "@/lib/hq/einsicht";
 import { datumKurzIn, datumMitZeitIn } from "../../texte";
 import { TEXTE } from "../texte";
 import NutzerAktionen from "../NutzerAktionen";
@@ -42,6 +43,7 @@ export default async function PersonSeite({ params }: { params: Promise<{ id: st
   if (!p) notFound();
   if (roh !== p.kurzId.toLowerCase()) redirect(`/admin/nutzer/${p.kurzId.toLowerCase()}`);
   const pId = kurzIdAnzeigen("P", p.kurzId);
+  const einsicht = await einsichtAktiv(p.id);
 
   return (
     <div className="stapel" style={{ gap: 18 }} data-person={p.id}>
@@ -61,6 +63,12 @@ export default async function PersonSeite({ params }: { params: Promise<{ id: st
           <Link href={`/admin/protokoll?person=${encodeURIComponent(p.id)}`}>{t.protokollLink}</Link>
         </p>
       </div>
+
+      {einsicht && (
+        <p className="meldung klein" role="status" data-test="notfall-einsicht">
+          {t.notfallEinsicht(datumMitZeitIn(einsicht.bis, sprache), einsicht.grund)}
+        </p>
+      )}
 
       <div className="admin-spalten">
         <section className="panel stapel" style={{ gap: 8 }} id="kennungen">

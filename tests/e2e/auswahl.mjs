@@ -105,6 +105,7 @@ const OHNE_TESTS = [
  * z. B. weil eine neue Datei noch nicht in git ist, oder weil eine geteilte Datei sonst „alle“ auslöst).
  */
 const FESTE_TESTS = [
+  [/^(lib\/hq\/|app\/api\/intern\/hq\/|app\/admin\/sicherheit\/|lib\/hq\/einsicht\.ts)/, [226], "HQ-Schnittstelle: Schlüssel, Lese-Routen, Aktionen, Notfall-Einsicht"],
   [/^(lib\/stoff-bau\.ts|app\/admin\/hochladen\/|app\/unterricht\/stoff\/hochladen\/|components\/StoffHochladen|components\/StoffBauKarten)/, [17, 19, 74, 75, 89], "Stoff hochladen → KI macht Themen (mit Chat)"],
   [/^(lib\/vorpruefung\.ts|lib\/schueler-upload\.ts|app\/gruppen\/\[id\]\/hochladen\/|app\/api\/material\/(hochladen|teile)\/|lib\/browser\/bild\.ts)/, [89], "Schüler-Upload in Gruppen (Vorprüfung, Gruppen-Stoff)"],
   [/^(lib\/schueler-stoff-admin\.ts|app\/admin\/schueler-stoff\/)/, [144], "Selbst bauen: Admin gibt Lernseiten von Schüler:innen frei, Postfach der Lehrkraft"],

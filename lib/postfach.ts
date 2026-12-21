@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { and, desc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { lehrerFrage, mitschrift, stoffVorschlag, user, wunsch } from "@/lib/db/schema";
 import { abhakenErlaubt, meineBlaetter } from "@/lib/abgaben";
@@ -147,7 +147,14 @@ async function fuerSchueler(ich: AktuellerNutzer): Promise<Omit<PostfachEintrag,
     db
       .select()
       .from(wunsch)
-      .where(and(eq(wunsch.userId, ich.id), eq(wunsch.status, "erledigt"), gte(wunsch.erledigtAm, seit()))),
+      // eigene Wünsche und Wünsche, bei denen die Person „Ich auch“ gedrückt hat (Hinweis „Wunsch ist live“ aus dem HQ, lib/hq/aktionen.ts)
+      .where(
+        and(
+          or(eq(wunsch.userId, ich.id), sql`exists (select 1 from wunsch_stimme ws where ws.wunsch_id = ${wunsch.id} and ws.user_id = ${ich.id})`),
+          eq(wunsch.status, "erledigt"),
+          gte(wunsch.erledigtAm, seit()),
+        ),
+      ),
     meineBlaetter(ich.id),
     db
       .select()
@@ -179,7 +186,7 @@ async function fuerSchueler(ich: AktuellerNutzer): Promise<Omit<PostfachEintrag,
     ...wuensche.map((w) => ({
       id: `w${w.id}`,
       art: "antwort" as const,
-      titel: "Dein Wunsch ist erledigt",
+      titel: w.userId === ich.id ? "Dein Wunsch ist erledigt" : "Ein Wunsch, den du unterstützt hast, ist umgesetzt",
       text: w.antwort ? `„${w.text}“ – ${w.antwort}` : w.text,
       href: "/wuensche",
       zeit: w.erledigtAm ?? w.erstelltAm,

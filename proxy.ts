@@ -235,6 +235,7 @@ export const config = {
   // /api/karten/ (Kartendateien, Schalter karte): viele kleine Range-Anfragen pro Karte – prüft das Login-Cookie selbst, ohne IP-Bremse.
   // /api/code/ (Schalter code_feld): abgeschotteter Rahmen zum Code-Ausführen mit eigener CSP und die Python-Dateien (Pyodide) – ohne Login, ohne Cookies.
   // /api/zahlung/stripe ist der Webhook von Stripe – ohne Login, mit Signatur (app/api/zahlung/stripe/route.ts).
+  // /api/intern/hq/ ist die Schnittstelle zum HQ (lib/hq/zugriff.ts): ohne Login-Cookie, mit eigenem Schlüssel (Admin → Sicherheit), eigener Bremse für falsche Schlüssel, nur vom Server selbst.
   // /api/intern/konto-da fragt prepped.at eine Schul-Installation über das Docker-Netz – ohne Login, mit gemeinsamem Geheimnis, eigener Bremse.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|favicon-96.png|robots.txt|llms.txt|indexnow.txt|sitemap.xml|opengraph-image|twitter-image|manifest.webmanifest|icon-192.png|icon-512.png|icon-maskable-512.png|apple-touch-icon.png|sw.js|offline.html|mail/|bilder/|api/material/hochladen|api/material/teile|api/hochladen|api/zeitplan|api/gesund|api/fehler|api/nutzung|api/intern/tls-erlaubt|api/intern/konto-da|api/zahlung/stripe|api/karten/|api/code/).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|favicon-96.png|robots.txt|llms.txt|indexnow.txt|sitemap.xml|opengraph-image|twitter-image|manifest.webmanifest|icon-192.png|icon-512.png|icon-maskable-512.png|apple-touch-icon.png|sw.js|offline.html|mail/|bilder/|api/material/hochladen|api/material/teile|api/hochladen|api/zeitplan|api/gesund|api/fehler|api/nutzung|api/intern/tls-erlaubt|api/intern/konto-da|api/intern/hq/|api/zahlung/stripe|api/karten/|api/code/).*)"],
 };

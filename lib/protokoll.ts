@@ -29,6 +29,7 @@ export const BEREICHE = {
   meldungen: "Meldungen",
   medien: "Medien",
   system: "System",
+  hq: "HQ-Schnittstelle",
 } as const;
 export type Bereich = keyof typeof BEREICHE;
 

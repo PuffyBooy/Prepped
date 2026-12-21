@@ -299,7 +299,7 @@ export async function meldungEntscheiden(
   id: number,
   status: Exclude<MeldungStatus, "neu">,
   antwort: string,
-  vonId: string,
+  vonId: string | null,
 ): Promise<{ mail: boolean; mailBetroffen: boolean; userId: string | null; themaId: string; seiteId: number | null; klasseId: number | null } | null> {
   const m = await meldungZuId(id);
   if (!m) return null;
