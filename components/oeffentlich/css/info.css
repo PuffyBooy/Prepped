@@ -12,6 +12,9 @@
 .oe .o-info-karte p{margin:0;color:var(--muted);line-height:1.55}
 .oe .o-info-karte a{font-weight:600;color:var(--tinte)}
 .oe .o-info-karte .o-box{font-size:20px}
+.oe .o-info-mehr summary{cursor:pointer;font-weight:600;color:var(--tinte);width:fit-content;text-decoration:underline;text-decoration-color:var(--lime-tief);text-decoration-thickness:3px;text-underline-offset:3px}
+.oe .o-info-mehr summary:focus-visible{outline:3px solid var(--lime-tief);outline-offset:3px;border-radius:4px}
+.oe .o-info-mehr[open] summary{margin-bottom:8px}
 .oe .o-info-karte-kopf{display:flex;align-items:center;gap:10px}
 .oe .o-info-schritte{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:schritt}
 .oe .o-info-schritte li{counter-increment:schritt;display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 16px;align-items:start;background:var(--karte);border:1.5px solid var(--linie);border-radius:18px;padding:16px 18px}

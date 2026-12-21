@@ -24,7 +24,7 @@ const SEITEN: { pfad: string; changeFrequency: "weekly" | "monthly" | "yearly"; 
   { pfad: "/schulen", changeFrequency: "monthly", priority: 0.6 },
   { pfad: "/hilfe", changeFrequency: "weekly", priority: 0.6 },
   { pfad: "/ueber-uns", changeFrequency: "monthly", priority: 0.5 },
-  { pfad: "/fuer-firmen", changeFrequency: "monthly", priority: 0.4 },
+  { pfad: "/kooperationen", changeFrequency: "monthly", priority: 0.4 },
   { pfad: "/kontakt", changeFrequency: "yearly", priority: 0.4 },
   { pfad: "/presse", changeFrequency: "yearly", priority: 0.3 },
   { pfad: "/datenschutz", changeFrequency: "yearly", priority: 0.2 },

@@ -52,7 +52,7 @@ const de = {
     karten: [
       { titel: "Feedback und Ideen", text: ["Was fehlt, was nervt, was gut ist: ", { text: "Schreib uns", href: "/kontakt" }, ". Jede Nachricht wird gelesen."] },
       { titel: "Schulen und Lehrkräfte", text: ["Prepped für eure Klassen oder die ganze Schule: ", { text: "Für Schulen", href: "/fuer-schulen" }, "."] },
-      { titel: "Firmen und Sponsoring", text: ["Eine Schule unterstützen oder zusammenarbeiten: ", { text: "Zusammenarbeit", href: "/fuer-firmen" }, "."] },
+      { titel: "Kooperationen", text: ["Eine Schule unterstützen oder zusammenarbeiten: ", { text: "Kooperationen", href: "/kooperationen" }, "."] },
       { titel: "Presse", text: ["Kurzbeschreibung, Logo und Kontakt für Medien: ", { text: "Presse", href: "/presse" }, "."] },
     ] as InfoKarte[],
   },
@@ -117,7 +117,7 @@ export const TEXTE: Sprachdatei<UeberUnsTexte> = {
       karten: [
         { titel: "Feedback and ideas", text: ["What's missing, what's annoying, what's good: ", { text: "write to us", href: "/kontakt" }, ". Every message is read."] },
         { titel: "Schools and teachers", text: ["Prepped for your classes or the whole school: ", { text: "For schools", href: "/fuer-schulen" }, "."] },
-        { titel: "Companies and sponsoring", text: ["Support a school or work with us: ", { text: "Partners", href: "/fuer-firmen" }, "."] },
+        { titel: "Partnerships", text: ["Support a school or work with us: ", { text: "Partnerships", href: "/kooperationen" }, "."] },
         { titel: "Press", text: ["Short description, logo and contact for media: ", { text: "Press", href: "/presse" }, "."] },
       ],
     },

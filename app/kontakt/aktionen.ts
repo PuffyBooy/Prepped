@@ -9,7 +9,7 @@ import { bremse, ipAusHeadern } from "@/lib/versuchsbremse";
 import { botPruefenFormular } from "@/lib/botschutz";
 import { pruefeFormular } from "@/lib/eingaben";
 import { istSprache, type Sprache } from "@/lib/sprache";
-import { istThema, TEXTE, type Thema } from "./texte";
+import { themaAus, TEXTE, type Thema } from "./texte";
 
 export type KontaktErgebnis = { ok: boolean; text: string } | null;
 
@@ -42,7 +42,7 @@ export async function kontaktSenden(_vorher: KontaktErgebnis, formular: FormData
   const k = geprueft.data;
   // Thema aus der Auswahl (unbekannt → allgemein); steht als erste Zeile im Text, damit es im Postfach sichtbar ist
   const roh = formular.get("thema");
-  const thema: Thema = istThema(roh) ? roh : "allgemein";
+  const thema: Thema = themaAus(roh);
   const themaName = TEXTE.de.formular.themen[thema];
   const text = thema === "allgemein" ? k.nachricht : `Thema: ${themaName}\n\n${k.nachricht}`;
   const nutzer = await nutzerLesen().catch(() => null);

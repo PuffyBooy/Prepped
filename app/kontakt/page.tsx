@@ -7,7 +7,7 @@ import { spracheAktuell } from "@/lib/sprache-server";
 import { oeffentlicheSeite } from "@/lib/suchmaschinen";
 import { KONTAKT_MAIL } from "@/lib/kontakt";
 import KontaktFormular from "./KontaktFormular";
-import { istThema, TEXTE } from "./texte";
+import { themaAus, TEXTE } from "./texte";
 
 type Props = { searchParams: Promise<{ thema?: string | string[] }> };
 
@@ -19,11 +19,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * Kontakt (Etappe 6): Nachricht landet im Admin unter Postfach → Feedback. Zweisprachig: Texte aus ./texte.ts.
- * ?thema=eltern|schule|firmen|presse|fehler wählt das Thema im Formular vor (Links von /fuer-eltern, /fuer-firmen …).
+ * ?thema=eltern|schule|kooperation|presse|fehler wählt das Thema im Formular vor (Links von /fuer-eltern, /kooperationen …).
  */
 export default async function KontaktSeite({ searchParams }: Props) {
   const [sprache, sp] = await Promise.all([spracheAktuell(), searchParams]);
-  const thema = istThema(sp.thema) ? sp.thema : "allgemein";
+  const thema = themaAus(sp.thema);
   const t = TEXTE[sprache];
   return (
     <OeffentlicherRahmen seite="kontakt" familie="f2">
@@ -69,7 +69,7 @@ export default async function KontaktSeite({ searchParams }: Props) {
               {t.mehr}:{" "}
               <Link href={link(sprache, "/fuer-eltern")}>{t.mehrLinks.eltern}</Link>
               {" · "}
-              <Link href={link(sprache, "/fuer-firmen")}>{t.mehrLinks.firmen}</Link>
+              <Link href={link(sprache, "/kooperationen")}>{t.mehrLinks.kooperation}</Link>
               {" · "}
               <Link href={link(sprache, "/ueber-uns")}>{t.mehrLinks.ueberUns}</Link>
             </p>

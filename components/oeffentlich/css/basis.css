@@ -415,6 +415,12 @@
 .oe .o-schluss .o-wortmarke.o-gross{height:1.28em;transform:translateY(.27em);color:var(--tinte)}
 .oe .o-fuss{padding:64px 0 40px;background:var(--seite)}
 .oe .o-fuss .o-innen{display:grid;grid-template-columns:auto minmax(0,1fr);gap:32px 56px;align-items:start}
+.oe .o-fuss-links{display:flex;flex-direction:column;gap:18px;align-items:flex-start}
+.oe .o-fuss-social{list-style:none;margin:0;padding:0;display:flex;gap:8px}
+.oe .o-fuss-social a{display:grid;place-items:center;width:44px;height:44px;border:1.5px solid var(--linie);border-radius:999px;color:var(--tinte)}
+.oe .o-fuss-social a:hover{background:var(--lime);border-color:var(--tinte);color:#111}
+.oe .o-fuss-social a:focus-visible{outline:3px solid var(--lime-tief);outline-offset:3px}
+.oe .o-fuss-social svg{width:20px;height:20px}
 .oe .o-fuss-spalten{display:grid;grid-template-columns:repeat(5,minmax(0,auto));justify-content:end;gap:24px 44px;font-size:15px}
 /* fünf Gruppen: unter 1100 px drei pro Reihe */
 @media (max-width:1100px){.oe .o-fuss .o-innen{grid-template-columns:minmax(0,1fr)}.oe .o-fuss-spalten{grid-template-columns:repeat(3,minmax(0,1fr));justify-content:stretch}}

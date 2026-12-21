@@ -56,7 +56,7 @@ export async function GET() {
     "## Optional",
     "",
     zeile("/ueber-uns", "Über uns", "wer Prepped baut und was uns wichtig ist"),
-    zeile("/fuer-firmen", "Zusammenarbeit & Sponsoring", "eine Schule unterstützen oder zusammenarbeiten, ohne Werbung in der App"),
+    zeile("/kooperationen", "Kooperationen", "eine Schule unterstützen, Inhalte beisteuern oder zusammenarbeiten"),
     zeile("/presse", "Presse", "Kurzbeschreibung, Logos, Pressekontakt"),
     zeile("/impressum", "Impressum", "Betreiber"),
     zeile("/datenschutz", "Datenschutz", "Datenschutzerklärung"),
