@@ -29,14 +29,14 @@ const OEFFENTLICH = ["/", "/demo", "/eingeladen", "/demo/rundgang", "/api/besuch
   "/preise", "/funktionen", "/so-funktionierts", "/fuer-schulen", "/anfrage", "/faq", "/kontakt", "/presse", "/schulen",
   // Ratgeber (lib/ratgeber): Übersicht; Artikel /ratgeber/<slug> unten über startsWith
   "/ratgeber",
-  // Für Eltern, Über uns, Zusammenarbeit & Sponsoring, Notenrechner ohne Login
-  "/fuer-eltern", "/ueber-uns", "/fuer-firmen", "/notenrechner"];
+  // Für Eltern, Über uns, Kooperationen, Notenrechner ohne Login
+  "/fuer-eltern", "/ueber-uns", "/kooperationen", "/notenrechner"];
 
 /**
  * Öffentliche Seiten von Prepped (Startseite für Besucher, Demo, Preise, Schulseiten …). In einer Schul-Installation
  * (lib/schul-installation.ts) gibt es sie nicht – siehe zuPrepped().
  */
-const NUR_PREPPED = ["/demo", "/eingeladen", "/preise", "/funktionen", "/so-funktionierts", "/fuer-schulen", "/anfrage", "/faq", "/kontakt", "/presse", "/schulen", "/ratgeber", "/fuer-eltern", "/ueber-uns", "/fuer-firmen", "/notenrechner"];
+const NUR_PREPPED = ["/demo", "/eingeladen", "/preise", "/funktionen", "/so-funktionierts", "/fuer-schulen", "/anfrage", "/faq", "/kontakt", "/presse", "/schulen", "/ratgeber", "/fuer-eltern", "/ueber-uns", "/kooperationen", "/notenrechner"];
 
 /**
  * Seiten bekommen eine CSP mit Nonce (lib/csp.ts). Der Nonce steht auch im Anfrage-Header, damit Next.js ihn an

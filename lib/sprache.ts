@@ -76,7 +76,7 @@ export const SEITEN: Record<string, Partial<Record<Exclude<Sprache, "de">, strin
   "/kontakt": { en: "/contact" },
   "/fuer-eltern": { en: "/for-parents" },
   "/ueber-uns": { en: "/about" },
-  "/fuer-firmen": { en: "/partners" },
+  "/kooperationen": { en: "/partners" },
   "/ratgeber": { en: "/guides" },
   "/notenrechner": { en: "/grade-calculator" },
   "/datenschutz": { en: "/privacy" },

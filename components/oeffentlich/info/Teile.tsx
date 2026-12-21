@@ -96,6 +96,31 @@ export function InfoKarten({ karten, sprache }: { karten: InfoKarte[]; sprache: 
   );
 }
 
+export type InfoKarteMehr = { titel: string; kurz: string; mehr: InfoTeil[] };
+
+/** Karten mit Kurzzeile; der Rest klappt unter „Mehr dazu“ auf (echtes details/summary, per Tastatur bedienbar) */
+export function InfoKartenMehr({ karten, sprache, mehrDazu }: { karten: InfoKarteMehr[]; sprache: Sprache; mehrDazu: string }) {
+  return (
+    <ul className="o-info-karten">
+      {karten.map((k) => (
+        <li key={k.titel} className="o-info-karte">
+          <div className="o-info-karte-kopf">
+            <Ok />
+            <h3>{k.titel}</h3>
+          </div>
+          <p>{k.kurz}</p>
+          <details className="o-info-mehr">
+            <summary>{mehrDazu}</summary>
+            <p>
+              <InfoText teile={k.mehr} sprache={sprache} />
+            </p>
+          </details>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function InfoSchritte({ schritte }: { schritte: { titel: string; text: string }[] }) {
   return (
     <ol className="o-info-schritte">

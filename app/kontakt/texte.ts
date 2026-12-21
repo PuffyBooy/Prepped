@@ -4,9 +4,14 @@
  */
 import type { Sprachdatei } from "@/lib/sprache";
 
-/** Themen der Auswahl im Formular; ?thema=… in der Adresse wählt vor (z. B. /kontakt?thema=firmen von /fuer-firmen) */
-export const THEMEN = ["allgemein", "eltern", "schule", "firmen", "presse", "fehler"] as const;
+/** Themen der Auswahl im Formular; ?thema=… in der Adresse wählt vor (z. B. /kontakt?thema=firmen von /kooperationen) */
+export const THEMEN = ["allgemein", "eltern", "schule", "kooperation", "presse", "fehler"] as const;
 export type Thema = (typeof THEMEN)[number];
+/** Alte Adressen /kontakt?thema=firmen führen zur Kooperation */
+export function themaAus(wert: unknown): Thema {
+  if (wert === "firmen") return "kooperation";
+  return istThema(wert) ? wert : "allgemein";
+}
 export function istThema(wert: unknown): wert is Thema {
   return typeof wert === "string" && (THEMEN as readonly string[]).includes(wert);
 }
@@ -29,7 +34,7 @@ const de = {
   faq: "FAQ",
   hilfe: "Hilfe",
   mehr: "Mehr über Prepped",
-  mehrLinks: { eltern: "Für Eltern", firmen: "Zusammenarbeit & Sponsoring", ueberUns: "Über uns" },
+  mehrLinks: { eltern: "Für Eltern", kooperation: "Kooperationen", ueberUns: "Über uns" },
   formular: {
     angekommen: "Angekommen.",
     thema: "Worum geht's?",
@@ -37,7 +42,7 @@ const de = {
       allgemein: "Allgemein",
       eltern: "Als Elternteil",
       schule: "Schule oder Lehrkraft",
-      firmen: "Firmen & Sponsoring",
+      kooperation: "Kooperation",
       presse: "Presse",
       fehler: "Fehler melden",
     } as Record<Thema, string>,
@@ -88,7 +93,7 @@ export const TEXTE: Sprachdatei<KontaktTexte> = {
     faq: "FAQ",
     hilfe: "Help",
     mehr: "More about Prepped",
-    mehrLinks: { eltern: "For parents", firmen: "Partnerships & sponsoring", ueberUns: "About us" },
+    mehrLinks: { eltern: "For parents", kooperation: "Partnerships", ueberUns: "About us" },
     formular: {
       angekommen: "Received.",
       thema: "What is it about?",
@@ -96,7 +101,7 @@ export const TEXTE: Sprachdatei<KontaktTexte> = {
         allgemein: "General",
         eltern: "As a parent",
         schule: "School or teacher",
-        firmen: "Companies & sponsoring",
+        kooperation: "Partnership",
         presse: "Press",
         fehler: "Report a bug",
       },

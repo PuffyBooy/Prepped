@@ -24,6 +24,10 @@ const nextConfig: NextConfig = {
    * pro Anfrage mit Nonce aus proxy.ts (lib/csp.ts); Dateien und Lernseiten setzen ihre eigene in der Route.
    */
   /** Etappe 8: /@lena.maier ist das Mini-Profil (app/profil/[benutzername]; „@“ geht als Ordnername nicht, das sind Slots) */
+  /** /fuer-firmen heißt seit Dezember 2026 /kooperationen (Anfrage-Thema bleibt über ?thema=firmen erreichbar) */
+  async redirects() {
+    return [{ source: "/fuer-firmen", destination: "/kooperationen", permanent: true }];
+  },
   async rewrites() {
     return [{ source: "/@:benutzername", destination: "/profil/:benutzername" }];
   },
