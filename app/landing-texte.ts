@@ -57,6 +57,8 @@ const de = {
     titel: "Prepped in 28 Sekunden",
     label: "Video: So funktioniert Prepped, 28 Sekunden, ohne Ton",
     abspielen: "Video abspielen",
+    quelle: "/bilder/video/prepped-in-28-sekunden.mp4",
+    bild: "/bilder/video/prepped-in-28-sekunden.webp",
   },
   funktionen: {
     titel: "Aus deinem Stoff, nicht aus irgendeinem Lehrbuch.",
@@ -210,8 +212,10 @@ export const LANDING_TEXTE: Sprachdatei<typeof de> = {
     },
     video: {
       titel: "Prepped in 28 seconds",
-      label: "Video: how Prepped works, 28 seconds, no sound (in German)",
+      label: "Video: how Prepped works, 28 seconds, no sound",
       abspielen: "Play video",
+      quelle: "/bilder/video/prepped-in-28-seconds.mp4",
+      bild: "/bilder/video/prepped-in-28-seconds.webp",
     },
     funktionen: {
       titel: "From your own material, not some random textbook.",

@@ -1,15 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
-const QUELLE = "/bilder/video/prepped-in-28-sekunden.mp4";
-const BILD = "/bilder/video/prepped-in-28-sekunden.webp";
-
 /**
  * Startseiten-Video (28 s, ohne Ton). Spielt stumm in Schleife, sobald es sichtbar ist – außer bei
  * „weniger Bewegung“ (Gerät oder Konto → Darstellung → Ruhig): dann nur Standbild mit Knopf zum Abspielen.
+ * Pro Sprache ein eigenes Video (deutsche bzw. englische Bildschirmaufnahme, Adressen stehen in den Sprachdateien).
  * Lädt erst, wenn es in die Nähe des Bildschirms kommt (preload="none" + IntersectionObserver).
  */
-export default function StartVideo({ label, abspielen }: { label: string; abspielen: string }) {
+export default function StartVideo({ label, abspielen, quelle, bild }: { label: string; abspielen: string; quelle: string; bild: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [ruhig, setRuhig] = useState(false);
   const [laeuft, setLaeuft] = useState(false);
@@ -36,8 +34,8 @@ export default function StartVideo({ label, abspielen }: { label: string; abspie
     <figure className="o-video-rahmen">
       <video
         ref={ref}
-        src={QUELLE}
-        poster={BILD}
+        src={quelle}
+        poster={bild}
         muted
         loop
         playsInline

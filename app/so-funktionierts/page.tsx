@@ -55,7 +55,7 @@ export default async function SoFunktioniertsSeite() {
           </div>
         </div>
         <div className="o-video o-video-echt">
-          <StartVideo label={held.video.label} abspielen={held.video.abspielen} />
+          <StartVideo label={held.video.label} abspielen={held.video.abspielen} quelle={held.video.quelle} bild={held.video.bild} />
         </div>
       </div>
     </section>
