@@ -42,8 +42,11 @@ const BLOECKE = [
     console.log('1 Gestufte Tipps und Selbsteinschätzung');
     const s = await login(b, 'schueler.a', 'schueler.apass1');
     await s.goto(`${B}/${THEMA}/${SLUG}`);
+    // Erst klicken, wenn die Seite fertig geladen ist (sonst geht der Klick vor dem Hydrieren ins Leere)
+    await s.waitForLoadState('networkidle').catch(() => {});
     const auf = s.locator('.bk-aufgaben');
     await auf.getByRole('button', { name: /Tipp \(1\/2\)/ }).click();
+    await auf.locator('.bk-tipp').first().waitFor({ timeout: 5000 }).catch(() => {});
     pruef((await auf.locator('.bk-tipp').count()) === 1 && (await auf.innerText()).includes('P45 Tipp eins'), 'Tipp 1 aufgedeckt');
     await auf.getByRole('button', { name: /Noch ein Tipp \(2\/2\)/ }).click();
     pruef((await auf.locator('.bk-tipp').count()) === 2 && (await auf.getByRole('button', { name: /Tipp/ }).count()) === 0, 'Tipp 2, dann keine weiteren');
