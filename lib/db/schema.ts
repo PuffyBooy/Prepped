@@ -2570,3 +2570,56 @@ export const unklarMarkierung = pgTable(
   },
   (t) => [uniqueIndex("unklar_markierung_eindeutig").on(t.userId, t.seiteId, t.blockId), index("unklar_markierung_seite_idx").on(t.seiteId, t.blockId)],
 );
+
+/* ------------------------------------------------------------------ */
+/* Schnittstelle zum HQ (team.prepped.at), lib/hq/*, docs/hq-schnittstelle.md */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Schlüssel des HQ (Admin → Sicherheit). Gespeichert wird nur der SHA-256-Hash; der Klartext wird genau einmal beim
+ * Ausstellen angezeigt. `praefix` sind die ersten Zeichen zum Wiedererkennen in der Liste. Gesperrt = sofort ungültig.
+ */
+export const hqSchluessel = pgTable(
+  "hq_schluessel",
+  {
+    id: serial("id").primaryKey(),
+    name: text("name").notNull(),
+    praefix: text("praefix").notNull(),
+    hash: text("hash").notNull().unique(),
+    erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+    erstelltVon: text("erstellt_von").references(() => user.id, { onDelete: "set null" }),
+    gesperrtAm: zeit("gesperrt_am"),
+    gesperrtVon: text("gesperrt_von").references(() => user.id, { onDelete: "set null" }),
+    zuletztBenutztAm: zeit("zuletzt_benutzt_am"),
+  },
+  (t) => [index("hq_schluessel_gesperrt_idx").on(t.gesperrtAm)],
+);
+
+/**
+ * Notfall-Einsicht (nur Owner im HQ, mit Grund, befristet): Prepped hält Grund, Akteur und Frist fest und gilt nach `bis`
+ * nicht mehr als aktiv. Das HQ bekommt nie Inhalte, nur den Verweis auf den Prepped-Admin und die Frist.
+ */
+export const hqEinsicht = pgTable(
+  "hq_einsicht",
+  {
+    id: serial("id").primaryKey(),
+    kontoId: text("konto_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    grund: text("grund").notNull(),
+    akteur: text("akteur").notNull().default(""),
+    akteurRolle: text("akteur_rolle").notNull().default(""),
+    dauerMin: integer("dauer_min").notNull(),
+    von: zeit("von").notNull().defaultNow(),
+    bis: zeit("bis").notNull(),
+    beendetAm: zeit("beendet_am"),
+  },
+  (t) => [index("hq_einsicht_konto_idx").on(t.kontoId, t.bis)],
+);
+
+/** Schutz gegen Doppelausführung: gleiche `x-hq-anfrage` = gleiche Antwort (Aktionen des HQ) */
+export const hqAktionAnfrage = pgTable("hq_aktion_anfrage", {
+  anfrage: text("anfrage").primaryKey(),
+  aktion: text("aktion").notNull(),
+  status: integer("status").notNull(),
+  antwort: jsonb("antwort").notNull(),
+  erstelltAm: zeit("erstellt_am").notNull().defaultNow(),
+});

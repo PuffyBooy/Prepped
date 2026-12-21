@@ -589,6 +589,13 @@
       "when": 1797284022325,
       "tag": "0083_unklar_markierung",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1797837807248,
+      "tag": "0084_hq_schnittstelle",
+      "breakpoints": true
     }
   ]
 }

@@ -199,3 +199,48 @@ export async function umfrageFaecher(tage: AuswertungTage): Promise<{ fach: stri
     group by a.fach order by n desc, a.fach limit 30`);
   return r.rows.map((z) => ({ fach: z.fach, n: Number(z.n) }));
 }
+
+export type StelleSumme = {
+  stelle: UmfrageStelle;
+  /** wie oft gefragt (umfrage_gezeigt.anzahl) und wie viele Antworten – nur von Konten mit „mindestens 14“ bzw. Lehrkräften */
+  gezeigt: number;
+  antworten: number;
+  /** Anzahl je Wert (Gesichter/Daumen 1–3, Weiterempfehlen 0–10) */
+  werte: Record<number, number>;
+  /** Anzahl je Chip (Schlüssel) */
+  chips: Record<string, number>;
+};
+
+/**
+ * Nur Summen je Stelle für das HQ (lib/hq/lesen-weitere.ts): nie Einzelantworten, nie Text, nie Person. Mitgezählt werden nur
+ * Lehrkräfte/Admins und Schüler:innen mit bestätigtem „mindestens 14“ (Vertrag: Umfragen erst ab 14); Antworten ohne Konto
+ * (gelöscht) zählen nicht, weil das Alter nicht mehr bekannt ist. Ob eine kleine Gruppe versteckt wird, entscheidet der Aufrufer.
+ */
+export async function stellenSummenAb14(): Promise<StelleSumme[]> {
+  const ab14 = sql`(u.role <> 'mitglied' or u.mind14 is true)`;
+  const [antw, chips, gezeigt] = await Promise.all([
+    db.execute<{ stelle: string; wert: number; n: number }>(sql`
+      select a.stelle, a.wert, count(*)::int as n from umfrage_antwort a join "user" u on u.id = a.user_id
+      where ${ab14} group by a.stelle, a.wert`),
+    db.execute<{ stelle: string; g: string; n: number }>(sql`
+      select a.stelle, g, count(*)::int as n
+      from umfrage_antwort a join "user" u on u.id = a.user_id, unnest(string_to_array(a.gruende, ',')) as g
+      where ${ab14} and a.gruende <> '' group by a.stelle, g`),
+    db.execute<{ stelle: string; n: number }>(sql`
+      select z.stelle, coalesce(sum(z.anzahl), 0)::int as n from umfrage_gezeigt z join "user" u on u.id = z.user_id
+      where ${ab14} group by z.stelle`),
+  ]);
+  return STELLEN.map((stelle) => {
+    const werte: Record<number, number> = {};
+    for (const r of antw.rows) if (r.stelle === stelle) werte[Number(r.wert)] = Number(r.n);
+    const ch: Record<string, number> = {};
+    for (const r of chips.rows) if (r.stelle === stelle) ch[r.g] = Number(r.n);
+    return {
+      stelle,
+      gezeigt: Number(gezeigt.rows.find((r) => r.stelle === stelle)?.n ?? 0),
+      antworten: Object.values(werte).reduce((s, n) => s + n, 0),
+      werte,
+      chips: ch,
+    };
+  });
+}

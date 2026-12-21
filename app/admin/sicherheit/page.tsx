@@ -5,6 +5,8 @@ import { schluesselwechselAngefordert, sicherheitPruefen } from "@/lib/sicherhei
 import { serverStatusLesen } from "@/lib/system";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { datumMitZeitIn } from "../system/datum";
+import { schluesselListe } from "@/lib/hq/schluessel";
+import HqSchluessel from "./HqSchluessel";
 import SchluesselKnopf from "./SchluesselKnopf";
 import { TEXTE } from "./texte";
 
@@ -18,7 +20,7 @@ export default async function SicherheitSeite() {
   await adminPflicht();
   const sprache = await spracheAktuell();
   const t = TEXTE[sprache];
-  const [pruefungen, server, angefordert] = await Promise.all([sicherheitPruefen(), serverStatusLesen(), schluesselwechselAngefordert()]);
+  const [pruefungen, server, angefordert, hqListe] = await Promise.all([sicherheitPruefen(), serverStatusLesen(), schluesselwechselAngefordert(), schluesselListe()]);
   const offen = pruefungen.filter((p) => p.ampel === "fehler" || p.ampel === "warnung").length;
   const s = server?.schluessel;
 
@@ -60,6 +62,21 @@ export default async function SicherheitSeite() {
           </p>
         )}
         <SchluesselKnopf angefordert={Boolean(angefordert)} />
+      </section>
+
+      <section className="panel stapel" id="hq-schluessel">
+        <h2>{t.hqTitel}</h2>
+        <p className="klein">{t.hqHilfe}</p>
+        <HqSchluessel
+          liste={hqListe.map((z) => ({
+            id: z.id,
+            name: z.name,
+            praefix: z.praefix,
+            erstellt: datumMitZeitIn(z.erstelltAm, sprache),
+            benutzt: z.zuletztBenutztAm ? datumMitZeitIn(z.zuletztBenutztAm, sprache) : "",
+            gesperrt: Boolean(z.gesperrtAm),
+          }))}
+        />
       </section>
     </>
   );

@@ -110,6 +110,8 @@ export const GRENZEN = {
   // Schul-Installation: Konto-Abfrage von prepped.at (app/api/intern/konto-da) pro IP der Person und für alle zusammen
   kontoDaIp: { max: 20, minuten: 15 },
   kontoDaGesamt: { max: 300, minuten: 15 },
+  // HQ-Schnittstelle (lib/hq/zugriff.ts): falsche oder gesperrte Schlüssel zusammen – danach 429 statt 401 (nur Ablehnungen zählen, ein gültiger Schlüssel wird nie gebremst)
+  hqFalsch: { max: 60, minuten: 15 },
 } as const;
 
 export type Grenze = keyof typeof GRENZEN;
