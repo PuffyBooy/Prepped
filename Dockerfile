@@ -67,6 +67,10 @@ ENV SENTRY_RELEASE=$GIT_COMMIT
 # Ordner für hochgeladene Mitschriften (wird als Volume eingehängt und gehört "node")
 RUN mkdir -p /app/uploads && chown node:node /app/uploads
 
+# Bild-Zwischenspeicher von Next.js (/_next/image): .next wird als root kopiert, "node" muss dort schreiben dürfen
+# (Sentry PREPPED-5: EACCES mkdir /app/.next/cache)
+RUN mkdir -p /app/.next/cache && chown -R node:node /app/.next/cache
+
 # Nicht als root laufen (den Benutzer "node" gibt es im Node-Image schon)
 USER node
 EXPOSE 3000
