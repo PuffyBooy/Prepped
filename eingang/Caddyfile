@@ -59,6 +59,17 @@ team.{$BASIS_DOMAIN} {
 	import seite {$HQ_PORT}
 }
 
+# Mail-Server (Stalwart, Ordner mail/ im HQ): nur die Bestätigung für das Zertifikat (ACME HTTP-01) von mx.<basis>,
+# alles andere gibt es hier nicht. Stalwart lauscht intern auf 127.0.0.1:8080 (nur lokal veröffentlicht).
+http://mx.{$BASIS_DOMAIN} {
+	handle /.well-known/acme-challenge/* {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle {
+		respond "Nicht gefunden" 404
+	}
+}
+
 # Basis-Domain: bis zum Umschalten (Etappe 0c) Sacré Coeur, danach das neue Prepped (HAUPT_ZIEL in .env)
 {$BASIS_DOMAIN} {
 	import seite {$HAUPT_PORT}
