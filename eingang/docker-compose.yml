@@ -9,6 +9,7 @@
 #   test.<BASIS_DOMAIN>         → HAUPT_ZIEL=prepped: Testsystem des neuen Prepped (127.0.0.1:PREPPED_TEST_PORT,
 #                                 Standard 3030); HAUPT_ZIEL=sc: noch das neue Prepped selbst (PREPPED_PORT)
 #   www.<BASIS_DOMAIN>          → Weiterleitung auf <BASIS_DOMAIN>
+#   app.usemonet.tech, usemonet.tech → Monet (127.0.0.1:8017 und 8018, fest im Caddyfile)
 #   alles andere (später Schulen) → neues Prepped (127.0.0.1:PREPPED_PORT, Standard 3020)
 #
 # Zertifikate holt Caddy erst beim ersten Aufruf einer Adresse („on demand“) – und nur, wenn das neue Prepped
