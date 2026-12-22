@@ -59,6 +59,29 @@ team.{$BASIS_DOMAIN} {
 	import seite {$HQ_PORT}
 }
 
+# Monet (eigene App mit eigener Domain, eigene Installation in ~/Monet): App auf Port 8017, Website auf Port 8018.
+# Nicht über „seite“: tls-erlaubt kennt nur Adressen von <basis>. Der eigene Zertifikats-Aussteller hält die beiden
+# Namen aus der on-demand-Regel heraus. Caddy holt ihre Zertifikate beim Start, der DNS-Eintrag muss also vorher da sein.
+app.usemonet.tech {
+	tls {
+		issuer acme
+	}
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	reverse_proxy 127.0.0.1:8017
+}
+
+usemonet.tech {
+	tls {
+		issuer acme
+	}
+	header -Server
+	reverse_proxy 127.0.0.1:8018
+}
+
 # Mail-Server (Stalwart, Ordner mail/ im HQ): nur die Bestätigung für das Zertifikat (ACME HTTP-01) von mx.<basis>,
 # alles andere gibt es hier nicht. Stalwart lauscht intern auf 127.0.0.1:8080 (nur lokal veröffentlicht).
 http://mx.{$BASIS_DOMAIN} {
