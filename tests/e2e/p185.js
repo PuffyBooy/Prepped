@@ -108,7 +108,8 @@ const tagDb = (plan, n) => plan.tage.find((x) => x.datum === tag(n));
 
 /** Stufe eines Schalters über die Admin-Seite setzen (leert auch den Zwischenspeicher am Server) */
 async function stufe(admin, K, wert) {
-  await admin.goto(B + '/admin/tester');
+  // networkidle: erst wählen, wenn das Skript der Seite da ist – sonst geht die Auswahl verloren und es wird nichts gespeichert
+  await admin.goto(B + '/admin/tester', { waitUntil: 'networkidle' });
   const sel = admin.locator(`select[name="stufe-${K}"]`);
   // freigegebene Funktionen („fertig“, z. B. fehlerheft) haben keine Auswahl – die sind ohnehin an
   if ((await sel.count()) === 0) return;
