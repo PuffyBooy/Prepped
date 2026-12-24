@@ -13,7 +13,7 @@ Damit alle gleich aussehen, halten sie sich an diese Regeln. Die App h√§ngt zus√
   --accent:#111111; --accent-soft:rgba(198,244,50,.55); --lime:#c6f432;
   --pi:#d9431f; --pi-soft:rgba(255,90,54,.14);
   --good:#1e7a3c; --good-soft:rgba(30,122,60,.12); --warn:#c8341b; --warn-soft:rgba(200,52,27,.10);
-  --f-display:"Inter Tight","Segoe UI",system-ui,sans-serif;
+  --f-display:"Inter","Segoe UI",system-ui,sans-serif;
   --f-body:"Inter","Segoe UI",system-ui,sans-serif;
   --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
   --radius:20px; --radius-s:12px;

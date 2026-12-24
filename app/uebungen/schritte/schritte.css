@@ -29,13 +29,13 @@
   background: var(--paper);
   color: var(--ink);
   font-weight: 700;
-  font-size: 14px;
+  font-size: 15px;
 }
 .schritt-zeile.ok .schritt-nr { border-color: var(--good); color: var(--good); }
 .schritt-zeile.falsch .schritt-nr { border-color: var(--warn); color: var(--warn); }
 .schritt-inhalt { gap: 6px; min-width: 0; }
-.schritt-text { font-family: var(--f-mono, ui-monospace, monospace); font-size: 16px; overflow-wrap: anywhere; color: var(--ink); }
-.schritt-eingabe { width: 100%; font-family: var(--f-mono, ui-monospace, monospace); font-size: 16px; }
+.schritt-text { font-family: var(--f-mono, ui-monospace, monospace); font-size: 15px; overflow-wrap: anywhere; color: var(--ink); }
+.schritt-eingabe { width: 100%; font-family: var(--f-mono, ui-monospace, monospace); font-size: 17px; }
 .schritt-eingabe.falsch { border-color: var(--warn); }
 .schritt-eingabe.fast { border-color: var(--gold); }
 .schritt-vorher s { color: var(--warn); text-decoration-thickness: 2px; overflow-wrap: anywhere; }
@@ -47,11 +47,11 @@
 .schritt-knoepfe { align-items: center; }
 .schritte-fertig { border-color: var(--good); background: var(--good-soft); }
 .schritte-fertig h2 { font-size: 22px; }
-.schritte-start textarea { width: 100%; resize: vertical; font-size: 16px; }
+.schritte-start textarea { width: 100%; resize: vertical; font-size: 17px; }
 
 @media (max-width: 520px) {
   .schritt-zeile { grid-template-columns: 24px minmax(0, 1fr); gap: 8px; padding: 8px 10px; }
-  .schritt-nr { width: 24px; height: 24px; font-size: 13px; }
+  .schritt-nr { width: 24px; height: 24px; font-size: 15px; }
   .schritt-knoepfe .knopf { flex: 1 1 auto; justify-content: center; }
 }
 

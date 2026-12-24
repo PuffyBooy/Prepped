@@ -29,7 +29,7 @@
 .pa-pfeile i:nth-child(3) { opacity: 0.4; }
 .lp-tag.pa-verschoben { background: transparent; border-style: dashed; }
 .lp-tag.pa-verschoben .lp-inhalt { color: var(--muted); }
-.pa-dazu { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; font: 600 11px/1.6 var(--f-mono); text-transform: uppercase; letter-spacing: 0.04em; background: var(--merke-bg); color: var(--ink); border: 1px solid var(--lime-tief); }
+.pa-dazu { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; font: 600 15px/1.6 var(--f-body); background: var(--merke-bg); color: var(--ink); border: 1px solid var(--lime-tief); }
 @media (max-width: 520px) { .pa-knoepfe { justify-content: flex-start; } }
 
 @keyframes pa-rein { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
