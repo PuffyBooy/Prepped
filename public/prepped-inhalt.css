@@ -26,7 +26,7 @@ html:root {
   --good-soft: rgba(30, 122, 60, 0.12);
   --warn: #c8341b;
   --warn-soft: rgba(200, 52, 27, 0.1);
-  --f-display: "Inter Tight", "Segoe UI", system-ui, sans-serif;
+  --f-display: "Inter", "Segoe UI", system-ui, sans-serif;
   --f-body: "Inter", "Segoe UI", system-ui, sans-serif;
   --paper-2: #e9e9e1;
   --lime: #c6f432;
@@ -54,7 +54,7 @@ html:root {
   --sky: #cfe6ff;
   --peach: #ffd9bf;
   --lila: #e3dcff;
-  --schatten-sticker: 5px 6px 0 var(--schatten);
+  --schatten-sticker: var(--shadow-sanft);
   --schatten-knopf: 4px 4px 0 var(--knopf-schatten);
 }
 @media (prefers-color-scheme: dark) {

@@ -7,13 +7,13 @@
 .ft-karte-kopf h2 { font-size: 22px; margin: 0; }
 .ft-zahlen { display: flex; flex-wrap: wrap; gap: 10px; }
 .ft-zahl { display: grid; gap: 2px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); min-width: 120px; }
-.ft-zahl b { font: 800 26px/1 var(--f-display); letter-spacing: -0.02em; }
-.ft-zahl small { font: 600 12px/1.2 var(--f-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.ft-zahl b { font: 700 22px/1 var(--f-display); letter-spacing: -0.028em; }
+.ft-zahl small { font: 600 15px/1.2 var(--f-body); color: var(--muted); }
 .ft-zahl.dran { background: var(--merke-bg); border-color: var(--lime-tief); }
 .ft-ki-box { display: grid; gap: 6px; padding-top: 12px; border-top: 1px dashed var(--line); }
 
 /* Stufe als Punkte (●●○○) */
-.ft-stufe { display: inline-flex; align-items: center; gap: 6px; font: 600 12px/1.2 var(--f-mono); color: var(--muted); }
+.ft-stufe { display: inline-flex; align-items: center; gap: 6px; font: 600 15px/1.2 var(--f-body); color: var(--muted); }
 .ft-punkte { display: inline-flex; gap: 3px; }
 .ft-punkte i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--ink); background: transparent; }
 .ft-punkte i.an { background: var(--ink); }
@@ -33,7 +33,7 @@ html[data-bewegung="ruhig"] .ft-balken span { transition: none; }
 /* Zusammenfassung */
 .ft-summe { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
 .ft-summe li { display: grid; gap: 2px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); }
-.ft-summe li b { font: 800 28px/1 var(--f-display); }
+.ft-summe li b { font: 700 22px/1 var(--f-display); }
 .ft-summe li[data-ausgang="gelernt"] { background: var(--merke-bg); border-color: var(--lime-tief); }
 
 @media (max-width: 480px) {

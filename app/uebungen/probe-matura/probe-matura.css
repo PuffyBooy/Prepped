@@ -7,10 +7,10 @@
   display: grid; gap: 2px; padding: 10px 16px; min-width: 120px; text-align: left; cursor: pointer; font: inherit; color: var(--ink);
   background: var(--card); border: 1.5px solid var(--line); border-radius: var(--r-kasten);
 }
-.pm-reiter-knopf b { font: 750 17px/1.2 var(--f-display); }
+.pm-reiter-knopf b { font: 700 17px/1.2 var(--f-display); }
 .pm-reiter-knopf small { color: var(--muted); }
-.pm-reiter-knopf[aria-selected="true"] { border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
-.pm-reiter-knopf:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.pm-reiter-knopf[aria-selected="true"] { border: 2px solid var(--ink); box-shadow: var(--shadow-sanft); }
+.pm-reiter-knopf:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .pm-bereiche { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .pm-bereiche li { display: flex; gap: 10px; justify-content: space-between; align-items: baseline; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-kasten); background: var(--card); overflow-wrap: anywhere; }
 .ps-balken.pm-gestrichen { opacity: 0.55; }

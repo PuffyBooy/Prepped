@@ -47,7 +47,7 @@
   --shadow-sanft: 0 1px 0 rgba(17, 17, 17, 0.03), 0 10px 28px -14px rgba(17, 17, 17, 0.18);
   /* Merke-Kasten: ruhige Limette statt vollflächig */
   --merke-bg: color-mix(in srgb, var(--lime) 14%, var(--card));
-  --f-display: var(--font-intertight), "Inter Tight", "Segoe UI", system-ui, sans-serif;
+  --f-display: var(--font-inter), "Inter", "Segoe UI", system-ui, sans-serif;
   --f-body: var(--font-inter), "Inter", "Segoe UI", system-ui, sans-serif;
   --f-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace, Menlo, monospace;
   --kopf-hoehe: 60px;
@@ -70,7 +70,7 @@
   --sky: #cfe6ff;
   --peach: #ffd9bf;
   --lila: #e3dcff;
-  --schatten-sticker: 5px 6px 0 var(--schatten);
+  --schatten-sticker: var(--shadow-sanft);
   --schatten-knopf: 4px 4px 0 var(--knopf-schatten);
   /* Fachpunkt (Vorgabe, falls eine Seite kein Fach hat) */
   --fach: #55554f;

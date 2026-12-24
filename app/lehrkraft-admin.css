@@ -298,8 +298,10 @@ table.la-tab { width: 100%; border-collapse: collapse; font-size: 14.5px; }
 .la-heute-kachel .la-meter { margin-top: 8px; }
 .la-bestand { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .la-bestand > div { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-karte); padding: 14px 14px 14px 18px; min-width: 0; }
-.la-bestand > div > a:first-child { display: flex; align-items: baseline; gap: 10px; color: var(--ink); text-decoration: none; flex: 1; min-width: 0; }
+.la-bestand > div > a:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; color: var(--ink); text-decoration: none; flex: 1; min-width: 0; }
 .la-bestand b { font-family: var(--f-display); font-size: 26px; font-weight: 850; }
+/* schmale Kachel: kleiner Knopf, damit „Personen“ daneben Platz hat (p114) */
+.la-bestand .la-bestand-neu { font-size: 13.5px; padding: 5px 9px; }
 .la-bestand span { font-weight: 650; }
 .la-bestand .knopf { flex: none; }
 @media (max-width: 1100px) {

@@ -9,33 +9,32 @@
 .dran-zeit { font: 600 15px/1 var(--f-body); padding: 10px 18px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
 .dran-zeit:hover { border-color: var(--ink); }
 .dran-zeit.an { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-.dran-zeit:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.dran-zeit:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
 .dran-raster { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); gap: 20px; align-items: start; }
 .dran-rechts { display: grid; gap: 20px; min-width: 0; }
 .dran-nur-karten { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 20px; align-items: start; }
 @media (max-width: 1000px) { .dran-raster { grid-template-columns: minmax(0, 1fr); } .dran-rechts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); } }
 
-/* Balken (Plan, Bereitschaft): Limette mit dunkler Kante wie in der Skizze */
+/* Balken (Plan, Bereitschaft): hell Tinte, dunkel Limette */
 .dran-balken { display: block; height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 9%, transparent); overflow: hidden; }
-.dran-balken i { display: block; height: 100%; min-width: 0; border-radius: inherit; background: var(--lime); box-shadow: inset -2px 0 0 var(--ink); transition: width 0.3s ease; }
-.dran-balken i[style*="width: 0%"] { box-shadow: none; }
+.dran-balken i { display: block; height: 100%; min-width: 0; border-radius: inherit; background: var(--accent); transition: width 0.3s ease; }
 @media (prefers-reduced-motion: reduce) { .dran-balken i { transition: none; } }
 :root[data-bewegung="ruhig"] .dran-balken i { transition: none; }
 
 /* Plan */
-.heute-schueler .zp-karte { border: 2px solid var(--ink); gap: 16px; padding: 24px 26px; }
+.heute-schueler .zp-karte { gap: 16px; padding: 24px 26px; }
 .zp-kopf { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 14px; }
-.zp-kopf h2 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.035em; }
+.zp-kopf h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.028em; }
 .zp-schritte { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 @media (max-width: 640px) { .zp-schritte { grid-template-columns: minmax(0, 1fr); } .heute-schueler .zp-karte { padding: 18px; } .zp-kopf h2 { font-size: 22px; } }
 .zp-schritt { display: grid; gap: 6px; align-content: start; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--r-kasten, 14px); background: var(--card); min-width: 0; }
 .zp-schritt.jetzt { border: 2px solid var(--ink); padding: 15px 17px; }
 .zp-haken { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
 .zp-haken input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--ink); cursor: pointer; }
-.zp-titel { font-weight: 700; font-size: 16px; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.zp-titel { font-weight: 700; font-size: 15px; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
 .zp-titel:hover { text-decoration: underline; }
-.zp-unter { color: var(--muted); font-size: 14px; padding-left: 28px; overflow-wrap: anywhere; }
+.zp-unter { color: var(--muted); font-size: 15px; padding-left: 28px; overflow-wrap: anywhere; }
 .zp-los { justify-self: start; margin: 6px 0 0 28px; }
 .zp-schritt.ab .zp-titel { text-decoration: line-through; text-decoration-thickness: 1.5px; color: var(--muted); }
 .zp-schritt.ab { background: color-mix(in srgb, var(--ink) 3%, var(--card)); }
@@ -57,7 +56,7 @@
 .wz-felder i.joker { background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--ink) 14%, transparent) 6px 9px); border: 1.5px dashed var(--muted); }
 .wz-text { margin: 0; }
 .wz-text b { color: var(--ink); font-weight: 600; }
-.wz-woche { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; font: 600 11px/1 var(--f-mono); color: var(--muted); letter-spacing: 0.04em; }
+.wz-woche { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; font: 600 15px/1 var(--f-body); color: var(--muted); }
 .wz-woche li { display: grid; justify-items: center; gap: 5px; }
 .wz-woche i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--line); }
 .wz-woche li.an i { background: var(--ink); border-color: var(--ink); }
