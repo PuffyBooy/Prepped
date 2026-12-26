@@ -19,8 +19,8 @@ const de = {
   vorschlag: "KI-Vorschlag",
   alsNaechstes: "Als Nächstes sinnvoll:",
   ansehen: "Ansehen",
-  allesSitzt: "Alles sitzt – stark! Wiederhol ab und zu, damit es so bleibt.",
-  leerHinweis: "Für dieses Fach sind noch keine Voraussetzungen festgelegt. Deine Themen stehen darum erst einmal nebeneinander.",
+  allesSitzt: "Alles sitzt. Wiederhol ab und zu, damit es so bleibt.",
+  leerHinweis: "Noch keine Voraussetzungen festgelegt. Deine Themen stehen darum nebeneinander.",
   festlegen: "Voraussetzungen festlegen",
   knotenLabel: (titel: string, stufe: string, stand: number, offen: number) =>
     `${titel}: ${stufe}, ${stand} %${offen ? `, ${offen} ${offen === 1 ? "Fehler" : "Fehler"} offen` : ""}`,
@@ -32,7 +32,7 @@ const de = {
   erklaert: (p: number) => `erklärt ${p} %`,
   offeneFehler: (n: number) => `${n} ${n === 1 ? "Fehler" : "Fehler"} offen`,
   brauchstVorher: "Das brauchst du vorher",
-  keineVoraussetzung: "Keine Voraussetzungen – du kannst gleich loslegen.",
+  keineVoraussetzung: "Keine Voraussetzungen.",
   bautAuf: "Baut darauf auf",
   zumThema: "Zum Thema",
   ueben: "Üben",
@@ -59,7 +59,7 @@ const de = {
   gespeichert: "Gespeichert ✓",
   // Einstiege
   einstiegFach: "Wissenslandkarte",
-  kachelText: "Deine Themen als Netz – was sitzt, was kommt als Nächstes.",
+  kachelText: "Was sitzt schon, was kommt als Nächstes?",
 };
 
 export const TEXTE: Sprachdatei<typeof de> = {
@@ -81,8 +81,8 @@ export const TEXTE: Sprachdatei<typeof de> = {
     vorschlag: "AI suggestion",
     alsNaechstes: "Makes sense next:",
     ansehen: "Open",
-    allesSitzt: "You've mastered everything – great! Revise now and then to keep it that way.",
-    leerHinweis: "No prerequisites have been set for this subject yet, so your topics are shown side by side for now.",
+    allesSitzt: "You've mastered everything. Revise now and then to keep it that way.",
+    leerHinweis: "No prerequisites set yet, so your topics are shown side by side.",
     festlegen: "Set prerequisites",
     knotenLabel: (titel, stufe, stand, offen) => `${titel}: ${stufe}, ${stand} %${offen ? `, ${offen} open ${offen === 1 ? "mistake" : "mistakes"}` : ""}`,
     schliessen: "Close",
@@ -92,7 +92,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
     erklaert: (p) => `explained ${p} %`,
     offeneFehler: (n) => `${n} open ${n === 1 ? "mistake" : "mistakes"}`,
     brauchstVorher: "You need this first",
-    keineVoraussetzung: "No prerequisites – you can start right away.",
+    keineVoraussetzung: "No prerequisites.",
     bautAuf: "Builds on this",
     zumThema: "Go to topic",
     ueben: "Practise",
@@ -117,6 +117,6 @@ export const TEXTE: Sprachdatei<typeof de> = {
     alleUebernehmen: "Accept all",
     gespeichert: "Saved ✓",
     einstiegFach: "Knowledge map",
-    kachelText: "Your topics as a network – what you know, what's next.",
+    kachelText: "What do you know, what's next?",
   },
 };

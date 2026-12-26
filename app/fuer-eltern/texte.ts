@@ -56,7 +56,7 @@ const de = {
       { titel: "Plus", text: ["Mehr Tutor-Fragen, Probetest, Matura-Training. Details unter ", { text: "Preise", href: "/preise" }, "."] },
       bezahlen
         ? { titel: "Wer zahlt", text: ["Unter 18 zahlt Ihr Kind nie selbst. Möchte es Plus, schickt es Ihnen eine Mail mit Link. Sie zahlen auf Ihrer eigenen Seite und können dort jederzeit kündigen."] }
-        : { titel: "Wer zahlt", text: ["Im Moment gibt es nichts zu bezahlen. Plus gibt es derzeit über die Startphase, die Schule oder einen Code."] },
+        : { titel: "Wer zahlt", text: ["Im Moment gibt es nichts zu bezahlen."] },
     ],
   },
   fragen: {
@@ -68,11 +68,11 @@ const de = {
     },
     schule: {
       f: "Braucht mein Kind eine Schule, die Prepped nutzt?",
-      a: "Nein. Hochladen, Lernseiten und der KI-Tutor gehen auch ohne Schule. Ist die Schule dabei, kann die Lehrkraft zusätzlich Stoff freigeben.",
+      a: "Nein. Ist die Schule dabei, kann die Lehrkraft zusätzlich Stoff freigeben.",
     },
     loeschen: {
       f: "Kann ich die Daten meines Kindes löschen lassen?",
-      a: "Ja. Ihr Kind kann unter „Mein Konto“ seine Daten herunterladen und das Konto löschen. Sie können uns auch schreiben.",
+      a: "Ja. Ihr Kind kann das Konto unter „Mein Konto“ löschen. Oder Sie schreiben uns.",
     },
   },
   band: {
@@ -135,7 +135,7 @@ export const TEXTE: Sprachdatei<ElternTexte> = {
         { titel: "Plus", text: ["More tutor questions, practice tests, Matura training. Details under ", { text: "pricing", href: "/preise" }, "."] },
         bezahlen
           ? { titel: "Who pays", text: ["Under 18, your child never pays themselves. If they want Plus, they send you an email with a link. You pay on your own page and can cancel there at any time."] }
-          : { titel: "Who pays", text: ["At the moment there is nothing to pay. Plus is currently available through the launch phase, the school or a code."] },
+          : { titel: "Who pays", text: ["At the moment there is nothing to pay."] },
       ],
     },
     fragen: {
@@ -151,7 +151,7 @@ export const TEXTE: Sprachdatei<ElternTexte> = {
       },
       loeschen: {
         f: "Can I have my child's data deleted?",
-        a: "Yes. Your child can download their data and delete the account under “My account”. You can also write to us.",
+        a: "Yes. Your child can delete the account under “My account”. Or you write to us.",
       },
     },
     band: {

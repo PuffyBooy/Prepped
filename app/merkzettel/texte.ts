@@ -4,8 +4,8 @@ import type { Sprachdatei } from "@/lib/sprache";
 const de = {
   titel: "Merkzettel",
   kicker: "Lernen",
-  lead: "Was du mit „Merken“ markiert hast. Gilt nur in diesem Browser.",
-  leer: "Noch nichts gemerkt – tipp bei einem Thema auf „Merken“.",
+  lead: "Gilt nur in diesem Browser.",
+  leer: "Noch nichts gemerkt. Tipp bei einem Thema auf „Merken“.",
   zuFaechern: "Zu den Fächern",
   notizPlatzhalter: "Notiz, z. B. „Seite 3 nochmal anschauen“",
   notizZu: (titel: string) => `Notiz zu ${titel}`,
@@ -23,7 +23,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
   en: {
     titel: "Saved",
     kicker: "Learn",
-    lead: "Everything you marked with \"Save\". Only stored in this browser.",
+    lead: "Only stored in this browser.",
     leer: "Nothing saved yet. Tap \"Save\" on a topic.",
     zuFaechern: "Go to subjects",
     notizPlatzhalter: "Note, e.g. \"look at page 3 again\"",

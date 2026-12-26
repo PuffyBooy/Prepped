@@ -14,10 +14,10 @@ const de = {
   },
   pfad: "Pfad",
   demo: "Demo",
-  etikett: "Ohne Login. Ohne E-Mail.",
+  etikett: "Ohne Anmeldung",
   titel: ["Probier es ", "aus."],
   unter: "Eine fertige Beispielklasse, nur für dich. ",
-  unterStunden: (stunden: number) => `Klick dich durch. Nach ${stunden} Stunden ist alles wieder weg.`,
+  unterStunden: (stunden: number) => `Nach ${stunden} Stunden wird sie automatisch gelöscht.`,
   werBistDu: "Wer bist du?",
   angemeldet: ["Du bist als ", " angemeldet. Die Demo startet in einem eigenen Konto, du wirst dafür abgemeldet."],
   schueler: {
@@ -34,19 +34,13 @@ const de = {
     mockAnzahl: "7 Schüler:innen",
     mockZeile: "HÜ 12: 5 von 7 fertig",
   },
-  hinweis: "In der Demo gehen keine Mails raus, der KI-Tutor antwortet nicht und Hochladen ist aus. Alles andere funktioniert wie echt.",
-  fakten: {
-    klasse: ["Beispielklasse", "Fertig befüllt mit Stoff, Prüfungen und Abgaben."],
-    nurDu: ["Nur für dich", "Niemand sonst sieht, was du klickst."],
-    stunden: [" Stunden", "Danach wird alles gelöscht. Automatisch."],
-    konto: ["Kein Konto", "Kein Login, keine E-Mail, keine Installation."],
-  },
+  hinweis: "Der KI-Tutor, Hochladen und Mails sind in der Demo aus. Sonst funktioniert alles.",
   rundgang: {
     kicker: "Geführter Rundgang",
     titel: ["Lieber erst ", "zuschauen?"],
-    lead: "In acht Schritten durch Prepped. Von der Prüfung im Kalender bis zur abgehakten Hausübung.",
+    lead: "Von der Prüfung im Kalender bis zur abgehakten Hausübung.",
     starten: "Rundgang starten",
-    tempo: "8 Schritte. Du bestimmst das Tempo.",
+    tempo: "8 Schritte",
   },
   /** Vorschau des Rundgangs auf /demo: Schritte mit Bild-Inhalten */
   vorschau: {
@@ -179,8 +173,8 @@ const de = {
     startseite: "Prepped Startseite",
     soFunktionierts: "So funktioniert Prepped",
     ausprobieren: "Ausprobieren",
-    held: { tag: "Demo", zeile1: "Von „Was kommt?“", zeile2: "bis ", markiert: "vorbereitet.", unter: "Einmal durch Prepped – in acht Schritten. Einfach scrollen." },
-    schluss: { unter: "Jetzt selbst ausprobieren – ohne Anmeldung.", demo: "Demo ausprobieren", schule: "Schule anfragen" },
+    held: { tag: "Demo", zeile1: "Von „Was kommt?“", zeile2: "bis ", markiert: "vorbereitet.", unter: "Scroll dich in acht Schritten durch Prepped." },
+    schluss: { unter: "Ohne Anmeldung.", demo: "Demo ausprobieren", schule: "Schule anfragen" },
   },
 };
 
@@ -193,10 +187,10 @@ export const TEXTE: Sprachdatei<typeof de> = {
     },
     pfad: "Breadcrumb",
     demo: "Demo",
-    etikett: "No login. No email.",
+    etikett: "No sign-up",
     titel: ["Try it ", "out."],
     unter: "A ready-made sample class, just for you. ",
-    unterStunden: (stunden) => `Click around. After ${stunden} hours, it's all gone again.`,
+    unterStunden: (stunden) => `It's deleted automatically after ${stunden} hours.`,
     werBistDu: "Who are you?",
     angemeldet: ["You're signed in as ", ". The demo starts in a separate account, so you'll be signed out."],
     schueler: {
@@ -213,19 +207,13 @@ export const TEXTE: Sprachdatei<typeof de> = {
       mockAnzahl: "7 students",
       mockZeile: "HW 12: 5 of 7 done",
     },
-    hinweis: "In the demo, no emails go out, the AI tutor doesn't answer and uploading is switched off. Everything else works like the real thing.",
-    fakten: {
-      klasse: ["Sample class", "Fully stocked with material, exams and assignments."],
-      nurDu: ["Just for you", "Nobody else sees what you click."],
-      stunden: [" hours", "After that, everything is deleted. Automatically."],
-      konto: ["No account", "No login, no email, no installation."],
-    },
+    hinweis: "The AI tutor, uploads and emails are off in the demo. Everything else works.",
     rundgang: {
       kicker: "Guided tour",
       titel: ["Rather watch ", "first?"],
-      lead: "Eight steps through Prepped. From the exam in the calendar to the ticked-off homework.",
+      lead: "From the exam in the calendar to the ticked-off homework.",
       starten: "Start the tour",
-      tempo: "8 steps. You set the pace.",
+      tempo: "8 steps",
     },
     vorschau: {
       termin: {
@@ -358,8 +346,8 @@ export const TEXTE: Sprachdatei<typeof de> = {
       startseite: "Prepped home page",
       soFunktionierts: "How Prepped works",
       ausprobieren: "Try it",
-      held: { tag: "Demo", zeile1: "From “What's coming up?”", zeile2: "to ", markiert: "prepared.", unter: "A tour of Prepped in eight steps. Just scroll." },
-      schluss: { unter: "Try it yourself now, no sign-up needed.", demo: "Try the demo", schule: "Enquire as a school" },
+      held: { tag: "Demo", zeile1: "From “What's coming up?”", zeile2: "to ", markiert: "prepared.", unter: "Scroll through Prepped in eight steps." },
+      schluss: { unter: "No sign-up needed.", demo: "Try the demo", schule: "Enquire as a school" },
     },
   },
 };
