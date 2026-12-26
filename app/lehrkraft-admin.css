@@ -38,7 +38,7 @@ main.seite.la-seite { max-width: var(--inhalt-breite); gap: 0; padding-top: 36px
 .la-reiter a[aria-current="page"]::after, .la-reiter a.an::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--ink); }
 .la-reiter button { all: unset; box-sizing: border-box; cursor: pointer; padding: 12px 14px; font-size: 15px; font-weight: 600; color: var(--muted); white-space: nowrap; position: relative; }
 .la-reiter button:hover { color: var(--ink); }
-.la-reiter button:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: -3px; border-radius: 8px; }
+.la-reiter button:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; border-radius: 8px; }
 .la-reiter button.an { color: var(--ink); font-weight: 700; }
 .la-reiter button.an::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--ink); }
 .la-reiter-gruppe { min-width: 0; }
@@ -298,10 +298,8 @@ table.la-tab { width: 100%; border-collapse: collapse; font-size: 14.5px; }
 .la-heute-kachel .la-meter { margin-top: 8px; }
 .la-bestand { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .la-bestand > div { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-karte); padding: 14px 14px 14px 18px; min-width: 0; }
-.la-bestand > div > a:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; color: var(--ink); text-decoration: none; flex: 1; min-width: 0; }
+.la-bestand > div > a:first-child { display: flex; align-items: baseline; gap: 10px; color: var(--ink); text-decoration: none; flex: 1; min-width: 0; }
 .la-bestand b { font-family: var(--f-display); font-size: 26px; font-weight: 850; }
-/* schmale Kachel: kleiner Knopf, damit „Personen“ daneben Platz hat (p114) */
-.la-bestand .la-bestand-neu { font-size: 13.5px; padding: 5px 9px; }
 .la-bestand span { font-weight: 650; }
 .la-bestand .knopf { flex: none; }
 @media (max-width: 1100px) {
@@ -324,7 +322,7 @@ table.la-tab { width: 100%; border-collapse: collapse; font-size: 14.5px; }
 .la-suchfeld .ikon { width: 18px; height: 18px; color: var(--muted); flex: none; }
 .la-suchfeld input { all: unset; flex: 1; min-width: 0; font-size: 15.5px; color: var(--ink); }
 .la-suchfeld input::placeholder { color: var(--leise); }
-.la-suchfeld:focus-within { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.la-suchfeld:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
 .la-pillen { display: flex; gap: 8px; flex-wrap: wrap; }
 .la-pillen a { display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border: 1.5px solid var(--line); border-radius: 99px; font-weight: 650; font-size: 14.5px; text-decoration: none; color: var(--ink); background: var(--card); }
 .la-pillen a small { font-family: var(--f-mono); font-size: 12px; color: var(--muted); font-weight: 600; }
@@ -360,12 +358,12 @@ table.la-tab { width: 100%; border-collapse: collapse; font-size: 14.5px; }
 .la-menue > summary { list-style: none; width: 36px; height: 36px; border-radius: 10px; border: 1.5px solid var(--linie2); display: grid; place-items: center; cursor: pointer; background: var(--card); color: var(--ink); }
 .la-menue > summary::-webkit-details-marker { display: none; }
 .la-menue > summary:hover, .la-menue[open] > summary { border-color: var(--ink); }
-.la-menue > summary:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.la-menue > summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .la-menue > summary .ikon { width: 18px; height: 18px; }
 .la-menue-liste { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 290px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-kasten); box-shadow: var(--shadow); padding: 6px; display: grid; gap: 1px; }
 .la-menue-liste > button, .la-menue-liste > a { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; font-size: 14.5px; font-weight: 550; color: var(--ink); cursor: pointer; white-space: nowrap; }
 .la-menue-liste > button:hover, .la-menue-liste > a:hover { background: var(--flaeche); }
-.la-menue-liste > button:focus-visible, .la-menue-liste > a:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: -2px; }
+.la-menue-liste > button:focus-visible, .la-menue-liste > a:focus-visible { outline: 3px solid var(--ink); outline-offset: -2px; }
 .la-menue-liste > button:disabled { opacity: 0.55; cursor: default; }
 .la-menue-liste > button .ikon, .la-menue-liste > a .ikon { width: 17px; height: 17px; color: var(--muted); flex: none; }
 .la-menue-liste > button.warn { color: var(--warn); }
