@@ -182,27 +182,6 @@ export default async function DemoSeite() {
               <p className="o-dm-hinweis">{t.hinweis}</p>
             }
           />
-          <ul className="o-dm-fakten">
-            <li>
-              <b>{t.fakten.klasse[0]}</b>
-              <span>{t.fakten.klasse[1]}</span>
-            </li>
-            <li>
-              <b>{t.fakten.nurDu[0]}</b>
-              <span>{t.fakten.nurDu[1]}</span>
-            </li>
-            <li>
-              <b>
-                {DEMO_STUNDEN}
-                {t.fakten.stunden[0]}
-              </b>
-              <span>{t.fakten.stunden[1]}</span>
-            </li>
-            <li>
-              <b>{t.fakten.konto[0]}</b>
-              <span>{t.fakten.konto[1]}</span>
-            </li>
-          </ul>
         </div>
       </section>
       <section className="o-nacht o-nacht-band" id="rundgang" aria-labelledby="t-rundgang">

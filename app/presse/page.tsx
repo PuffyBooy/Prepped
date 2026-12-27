@@ -57,7 +57,7 @@ export default async function PresseSeite() {
           </h1>
           <p className="o-unter o-pr-text">
             Prepped ist eine Lern-Web-App für Schüler:innen in Österreich, von der Unterstufe bis zur Matura. Aus einem Foto vom Schulstoff macht Prepped
-            Lernseiten, Lernkarten, Übungen und Probetests mit Note. Der KI-Tutor kennt den eigenen Stoff und hilft mit Tipps statt fertigen Lösungen.
+            Lernseiten und Lernkarten, mit Plus auch Übungen und Probetests. Der KI-Tutor gibt zuerst einen Tipp, nicht gleich die Lösung.
           </p>
           <div className="o-aktionen o-pr-aktionen">
             <a className="o-knopf" href="#logos">

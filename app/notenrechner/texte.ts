@@ -17,11 +17,11 @@ const de = {
   etikett: "Ohne Anmeldung · bleibt in deinem Browser",
   h1: "Punkte rein, ",
   h1Mark: "Note raus.",
-  unter: "Rechne die Punkte deiner Schularbeit in eine Note um und schau, was du bei der nächsten Schularbeit brauchst.",
+  unter: "Punkte in eine Note umrechnen und sehen, was du bei der nächsten Schularbeit brauchst.",
   /** Hinweis ganz oben, darf nie fehlen (lib/ratgeber/artikel/notenschluessel-schularbeit.ts) */
   gesetz: {
     titel: "Wichtig: Den Schlüssel legt deine Lehrkraft fest.",
-    text: "In Österreich gibt es keinen gesetzlichen Notenschlüssel in Prozent. Die Leistungsbeurteilungsverordnung (LBVO) beschreibt die fünf Noten nur mit Worten. Trag darum den Schlüssel ein, den deine Lehrkraft angibt. Die Voreinstellungen unten sind nur Beispiele.",
+    text: "In Österreich gibt es keinen gesetzlichen Notenschlüssel in Prozent. Trag darum den von deiner Lehrkraft ein. Die Vorlagen unten sind nur Beispiele.",
     artikel: "Mehr dazu im Ratgeber: Notenschlüssel bei der Schularbeit",
   },
   punkte: {
@@ -50,11 +50,11 @@ const de = {
   },
   schnitt: {
     titel: "2. Welche Note brauchst du noch?",
-    lead: "Trag deine bisherigen Noten in einem Fach ein. Der Rechner sagt dir, was du bei der nächsten Schularbeit für dein Ziel brauchst. Die Punkte rechnet er mit dem Schlüssel von oben um.",
+    lead: "Trag deine bisherigen Noten in einem Fach ein. Die Punkte rechnet Prepped mit dem Schlüssel von oben um.",
   },
   speichern: {
     titel: "Deine Noten im Blick behalten",
-    text: "In Prepped merkt sich der Notenrechner deine Noten pro Fach, und du siehst direkt, was bis zur nächsten Schularbeit noch zu lernen ist.",
+    text: "Im Konto speichert der Notenrechner deine Noten pro Fach.",
     knopf: "In Prepped speichern",
     eingeloggt: "Zum Notenrechner in Prepped",
   },
@@ -79,7 +79,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
     unter: "Turn the points of your class test into a grade and see what you need in the next one. Austrian grades: 1 is the best, 5 is a fail.",
     gesetz: {
       titel: "Important: your teacher sets the scale.",
-      text: "In Austria there is no official percentage scale. The grading regulation (LBVO) only describes the five grades in words. So enter the scale your teacher gives you. The presets below are only examples.",
+      text: "In Austria there is no official percentage scale. So enter the one your teacher uses. The presets below are only examples.",
       artikel: "",
     },
     punkte: {
@@ -108,11 +108,11 @@ export const TEXTE: Sprachdatei<typeof de> = {
     },
     schnitt: {
       titel: "2. Which grade do you still need?",
-      lead: "Enter your grades so far in one subject. The calculator tells you what you need in the next class test for your target. Points are converted with the scale above.",
+      lead: "Enter your grades so far in one subject. Points are converted with the scale above.",
     },
     speichern: {
       titel: "Keep track of your grades",
-      text: "In Prepped, the grade calculator remembers your grades for each subject, and you see right away what's left to study before the next class test.",
+      text: "With an account, the grade calculator saves your grades for each subject.",
       knopf: "Save it in Prepped",
       eingeloggt: "Open the grade calculator in Prepped",
     },

@@ -40,7 +40,7 @@ const de = {
     code: "Code",
     beitreten: "Beitreten",
     einloesen: "Einlösen",
-    keinCode: "Kein Code? Frag deine Lehrkraft – du kannst bis dahin ",
+    keinCode: "Kein Code? Frag deine Lehrkraft. Bis dahin kannst du ",
     alleinLernen: "schon allein lernen",
   },
   datei: {
@@ -74,7 +74,7 @@ const de = {
     tippen: "Tippe auf ein Beispiel, wenn du es gerechnet hast. „?“ = Frage an die Lehrkraft.",
     freiwillig: (belohnung: string) => `Freiwillig · ${belohnung}`,
     geschafft: (kurz: string) => `★ ${kurz} geschafft`,
-    bonusText: (belohnung: string) => `Zählt nicht zu den nötigen Beispielen. Hak alle ab, dann sieht deine Lehrkraft: ${belohnung} verdient.`,
+    bonusText: (belohnung: string) => `Freiwillig. Hak alle ab, dann sieht deine Lehrkraft: ${belohnung} verdient.`,
     kommentar: "Kommentar an die Lehrkraft (optional)",
     kommentarBeispiel: "z. B. War am Mittwoch krank.",
     kommentarSpeichern: "Kommentar speichern",

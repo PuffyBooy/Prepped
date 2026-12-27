@@ -120,7 +120,7 @@ const de = {
     treffer: "Fächer, Themen und Prüfungen",
     imStoff: "Im Lernstoff",
     sinn: "Passt vom Sinn her",
-    sinnText: "Diese Stellen enthalten nicht unbedingt dieselben Wörter, behandeln aber dasselbe.",
+    sinnText: "Andere Wörter, selbes Thema.",
     /** Art des Treffers (lib/suche.ts) */
     art: (art: string) => art,
     /** Zweite Zeile eines Treffers (lib/suche.ts), z. B. „12 Themen“ */
@@ -270,7 +270,7 @@ export const HEUTE_TEXTE: Sprachdatei<typeof de> = {
       treffer: "Subjects, topics and exams",
       imStoff: "In the study material",
       sinn: "Similar in meaning",
-      sinnText: "These parts don't necessarily contain the same words, but they cover the same thing.",
+      sinnText: "Different words, same topic.",
       art: (art) => ({ Fach: "Subject", Thema: "Topic", Bereich: "Section", Prüfung: "Exam" })[art] ?? art,
       unter: (unter) => unter.replace(/^(\d+) Themen$/, (_, n: string) => (n === "1" ? "1 topic" : `${n} topics`)),
     },
@@ -314,22 +314,22 @@ export const HEUTE_TEXTE: Sprachdatei<typeof de> = {
 export const NEUIGKEITEN_EN: Record<string, { titel: string; text: string; link?: string }> = {
   "websuche-selbst": {
     titel: "The tutor searches the web by itself",
-    text: "You no longer need to write “search the web”: for current topics, facts it isn't sure about, or when you need sources, the tutor searches by itself. The sources are listed under the answer.",
+    text: "You no longer need to write “search the web”. The sources are listed under the answer.",
     link: "Go to the tutor",
   },
   formelsammlung: {
     titel: "Official formula booklet",
-    text: "The formula booklet for the maths Matura is now in Prepped, with a jump to every chapter. When practising maths, tap “Formula booklet” at the top.",
+    text: "The formula booklet for the maths Matura is now in Prepped. When practising maths, you'll find it at the top.",
     link: "Have a look",
   },
   matura: {
     titel: "Matura training",
-    text: "Tasks like in the Matura: maths by core skills, languages, German, Latin and the oral Matura for every subject. Best in exam mode.",
+    text: "Tasks in the format of the Matura, including the oral exam.",
     link: "Try it",
   },
   lernhilfen: {
     titel: "Hints, photo check and your typical mistakes",
-    text: "Get a hint for a task before the solution, let the AI check a photo of your working, and make a mock class test out of your own mistakes.",
+    text: "Get a hint before the solution, have a photo of your working checked, and practise your own mistakes.",
     link: "Go to the mistake log",
   },
   "bonus-schueler": {

@@ -173,7 +173,8 @@ const BLOECKE = [
 
     console.log('8 Lehrkraft: Editor und Texte');
     const l = await login(b, 'lehrerin', 'lehrerin1234');
-    await l.goto(`${B}/unterricht/stoff/seite/${seite}`);
+    // networkidle: erst tippen, wenn das Skript der Seite da ist, sonst prüft der Editor den Term nicht
+    await l.goto(`${B}/unterricht/stoff/seite/${seite}`, { waitUntil: 'networkidle' });
     const ed = await l.locator('main').innerText();
     pruef((await l.locator('input[aria-label="Tipp 1"]').count()) >= 2, 'Editor: Tipp-Felder bei Aufgaben und Rechnen');
     pruef((await l.locator('input[aria-label="Term 1"]').inputValue()) === 'k*x+d' && (await l.locator('input[aria-label="Kriterium 1"]').inputValue()) === 'Aufgabenerfüllung', 'Editor: Funktion und Schreibaufgabe');

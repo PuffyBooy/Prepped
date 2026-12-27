@@ -39,7 +39,7 @@ async function login(b, n, pw) { const p = await neu(b); await p.goto(B + '/logi
     const s = await neu(b);
     await s.goto(`${B}/abgaben/${blatt}`);
     pruef(s.url() === `${B}/login?weiter=${encodeURIComponent('/abgaben/' + blatt)}`, 'nicht angemeldet → Login mit Rückweg');
-    pruef((await s.locator('main').innerText()).includes('danach geht es direkt weiter'), 'Hinweis beim Login');
+    pruef((await s.locator('main').innerText()).includes('dann geht es weiter'), 'Hinweis beim Login');
     await anmelden(s, 'schueler.a', 'schueler.apass1');
     await s.waitForURL(`${B}/abgaben/${blatt}`, { timeout: 15000 });
     pruef((await s.locator('main').innerText()).includes('HÜ Funktionen'), 'nach dem Login auf dem Blatt');

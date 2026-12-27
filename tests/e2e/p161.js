@@ -170,7 +170,7 @@ async function freieAufgabe(p, text) {
     pruef((await z3b.locator('.schritt-vorher s').innerText()) === 'x = 5', 'die falsche Fassung bleibt durchgestrichen sichtbar');
     const fertig = s.locator('[data-test="schritte-fertig"]');
     pruef(await warte(async () => (await fertig.count()) === 1, 5000), 'fertig');
-    pruef((await fertig.innerText()).includes('Geschafft in 3 Schritten mit 3 Tipps!'), `Zusammenfassung: „${(await fertig.innerText()).split('\n')[0]}“`);
+    pruef((await fertig.innerText()).includes('Geschafft in 3 Schritten mit 3 Tipps.'), `Zusammenfassung: „${(await fertig.innerText()).split('\n')[0]}“`);
     pruef((await aktivFeld(s).count()) === 0 && (await s.locator('.schritt-knoepfe').count()) === 0, 'nach dem Ende kein Eingabefeld mehr');
     pruef(fragenHeute() === f0 + 7, 'insgesamt 7 Tutor-Fragen (4 Prüfungen, 3 Tipps)');
     await bild(s, '3-fertig', { fullPage: true });

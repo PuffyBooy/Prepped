@@ -58,7 +58,8 @@ const bloeckeWeg = () => sql(`update stoff_seite set bloecke = coalesce((select 
 
 /** Stufe eines Schalters über die Admin-Seite setzen (leert auch den Zwischenspeicher am Server) */
 async function stufe(admin, K, wert) {
-  await admin.goto(B + '/admin/tester');
+  // networkidle: erst wählen, wenn das Skript der Seite da ist, sonst wird nichts gespeichert
+  await admin.goto(B + '/admin/tester', { waitUntil: 'networkidle' });
   const sel = admin.locator(`select[name="stufe-${K}"]`);
   if ((await sel.inputValue()) === wert) {
     await sel.selectOption(wert === 'alle' ? 'tester' : 'alle');

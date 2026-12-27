@@ -71,19 +71,19 @@ export function startFragen(lage: Lage, sprache: Sprache = "de"): Frage[] {
   if (sprache === "en")
     return [
       { f: "Is Prepped really free?", a: gratisAntwort(lage, true, sprache) },
-      { f: "Does the AI do my homework for me?", a: ["No. The AI tutor gives you hints and asks you questions instead of writing down finished answers. That way you really understand the material, and you will notice it in your class test (Schularbeit)."] },
-      { f: "Which files can I upload?", a: ["Photos of your exercise book, the board or a worksheet, plus PDF, Word and GoodNotes. Prepped turns them into a study page, flashcards and exercises."] },
-      { f: "Do I need an app from the app store?", a: ["No. Prepped runs in the browser on your phone, tablet and laptop. If you like, you can install it as an app on your home screen with one tap."] },
+      { f: "Does the AI do my homework for me?", a: ["No. The AI tutor gives you hints and asks you questions instead of writing down finished answers."] },
+      { f: "Which files can I upload?", a: ["Photos of your exercise book, the board or a worksheet, plus PDF, Word and GoodNotes."] },
+      { f: "Do I need an app from the app store?", a: ["No. Prepped runs in the browser on your phone, tablet and laptop. You can add it to your home screen as an app."] },
       { f: "What happens to my data?", a: datenAntwort(lage, false, sprache) },
-      { f: "Does it work for the Matura too?", a: ["Yes. There is dedicated Matura training (the Matura is the Austrian school-leaving exam), and you can upload your Matura material just like the material for a class test."] },
+      { f: "Does it work for the Matura too?", a: ["Yes. You can upload your material for the Matura, the Austrian school-leaving exam. Plus also includes Matura training."] },
     ];
   return [
     { f: "Ist Prepped wirklich gratis?", a: gratisAntwort(lage, true, sprache) },
-    { f: "Macht die KI meine Hausübung für mich?", a: ["Nein. Der KI-Tutor gibt dir Tipps und stellt Fragen, statt fertige Lösungen hinzuschreiben. So verstehst du den Stoff wirklich, und das merkst du bei der Schularbeit."] },
-    { f: "Welche Dateien kann ich hochladen?", a: ["Fotos von Heft, Tafel oder Arbeitsblatt, dazu PDF, Word und GoodNotes. Prepped macht daraus Lernseite, Lernkarten und Übungen."] },
-    { f: "Brauche ich eine App aus dem Store?", a: ["Nein. Prepped läuft im Browser auf Handy, Tablet und Laptop. Wenn du willst, installierst du es mit einem Tipp als App auf deinem Startbildschirm."] },
+    { f: "Macht die KI meine Hausübung für mich?", a: ["Nein. Der KI-Tutor gibt dir Tipps und stellt Fragen, statt fertige Lösungen hinzuschreiben."] },
+    { f: "Welche Dateien kann ich hochladen?", a: ["Fotos von Heft, Tafel oder Arbeitsblatt, dazu PDF, Word und GoodNotes."] },
+    { f: "Brauche ich eine App aus dem Store?", a: ["Nein. Prepped läuft im Browser auf Handy, Tablet und Laptop. Du kannst es als App auf den Startbildschirm legen."] },
     { f: "Was passiert mit meinen Daten?", a: datenAntwort(lage, false, sprache) },
-    { f: "Funktioniert das auch für die Matura?", a: ["Ja. Es gibt ein eigenes Matura-Training, und du kannst deinen Maturastoff genauso hochladen wie den Stoff für eine Schularbeit."] },
+    { f: "Funktioniert das auch für die Matura?", a: ["Ja. Du kannst deinen Maturastoff hochladen. Mit Plus gibt es dazu ein Matura-Training."] },
   ];
 }
 
@@ -98,7 +98,7 @@ export function faqGruppen(lage: Lage, sprache: Sprache = "de"): FragenGruppe[] 
       fragen: [
         {
           f: "Was ist Prepped?",
-          a: ["Eine Lern-Web-App für Schüler:innen in Österreich, von der Unterstufe bis zur Matura. Du lädst deinen Stoff hoch, Prepped macht daraus Lernseite, Lernkarten und Übungen. Dazu kommen Checkliste, Probetest mit Note und ein KI-Tutor."],
+          a: ["Eine Lern-App für Schüler:innen in Österreich, von der Unterstufe bis zur Matura. Du lädst deinen Stoff hoch, Prepped macht daraus Lernseite und Lernkarten. Dazu kommen Checkliste und KI-Tutor, mit Plus auch Übungen und Probetest."],
         },
         { f: "Welche Dateien kann ich hochladen?", a: ["Fotos von Heft, Tafel oder Arbeitsblatt, dazu PDF, Word und GoodNotes."] },
         { f: "Macht die KI meine Hausübung für mich?", a: ["Nein. Der KI-Tutor gibt dir Tipps und stellt Fragen, statt fertige Lösungen hinzuschreiben. Er kennt den Stoff, den du hochgeladen hast."] },
@@ -144,7 +144,7 @@ function faqGruppenEn(lage: Lage): FragenGruppe[] {
       fragen: [
         {
           f: "What is Prepped?",
-          a: ["A study web app for students in Austria, from lower secondary all the way to the Matura (the Austrian school-leaving exam). You upload your material, and Prepped turns it into a study page, flashcards and exercises. On top of that you get a checklist, a practice test with a grade and an AI tutor."],
+          a: ["A study app for students in Austria, from lower secondary to the Matura (the Austrian school-leaving exam). You upload your material, and Prepped turns it into a study page and flashcards. You also get a checklist and an AI tutor, and with Plus exercises and practice tests."],
         },
         { f: "Which files can I upload?", a: ["Photos of your exercise book, the board or a worksheet, plus PDF, Word and GoodNotes."] },
         { f: "Does the AI do my homework for me?", a: ["No. The AI tutor gives you hints and asks you questions instead of writing down finished answers. It knows the material you uploaded."] },
