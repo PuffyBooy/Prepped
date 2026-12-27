@@ -89,7 +89,7 @@ a { color: var(--accent); }
   white-space: nowrap;
   border-radius: 6px;
 }
-.logo:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 4px; }
+.logo:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 /* Logo (components/Logo.tsx, Form in lib/logo.ts): Schrift in der Textfarbe, Schatten des Kästchens in Tinte
    (dunkel: Papier), Funken in --haken (hell Tinte, dunkel Limette). Kästchen, Haken und Versatz bleiben fest. */
 .logo-marke { display: block; flex: none; overflow: visible; }
@@ -130,7 +130,7 @@ a { color: var(--accent); }
 .nav-menue-knopf[aria-expanded="true"]::after { transform: rotate(180deg); }
 .nav-menue-knopf:hover, .nav-menue-knopf[aria-expanded="true"] { background: var(--flaeche); color: var(--ink); }
 .nav-menue-knopf.hier { color: var(--ink); font-weight: 600; }
-.nav-menue-knopf:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.nav-menue-knopf:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .nav-menue-knopf .zaehler { margin-left: 0; }
 .menue-liste[hidden] { display: none; }
 .menue-liste {
@@ -304,7 +304,7 @@ mark { background: var(--pi-soft); color: var(--ink); border-radius: 3px; paddin
 .knopf .nav-symbol, .knopf .ikon { width: 18px; height: 18px; }
 .knopf.klein .nav-symbol, .knopf.klein .ikon { width: 15px; height: 15px; }
 .knopf:disabled, .knopf[aria-disabled="true"] { opacity: 0.55; cursor: default; }
-.knopf:focus-visible, .rund:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 3px; }
+.knopf:focus-visible, .rund:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .rund {
   width: 38px;
   height: 38px;
@@ -334,7 +334,7 @@ input.eingabe, textarea.eingabe, select.eingabe, button.eingabe {
 }
 .eingabe::placeholder { color: var(--leise); }
 input.eingabe:focus-visible, textarea.eingabe:focus-visible, select.eingabe:focus-visible, button.eingabe:focus-visible {
-  outline: 3px solid var(--lime-tief);
+  outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
 input.eingabe:disabled, textarea.eingabe:disabled, select.eingabe:disabled, button.eingabe:disabled, input.eingabe[readonly], textarea.eingabe[readonly] {
@@ -507,7 +507,8 @@ input.eingabe[aria-invalid="true"], textarea.eingabe[aria-invalid="true"] { bord
   text-decoration: none;
   font-size: 15px;
 }
-.bereich-chip:hover, .bereich-chip:focus-visible { border-color: var(--accent); color: var(--accent); outline: none; }
+.bereich-chip:hover, .bereich-chip:focus-visible { border-color: var(--accent); color: var(--accent); }
+.bereich-chip:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
 /* ---------- Themen-Seite (HTML im Rahmen) ---------- */
 .thema-layout {
@@ -701,7 +702,7 @@ main.seite.admin-rahmen { max-width: 1240px; grid-template-columns: 236px minmax
 }
 .kopf-link:hover { background: var(--flaeche); color: var(--ink); }
 .kopf-link[aria-current="page"] { color: var(--ink); font-weight: 600; }
-.kopf-link:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.kopf-link:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 /* Etappe 6: Punkte der Leiste oben über die ganze Höhe, der aktive mit Strich unten (wie die Website-Navigation) */
 .kopf-nav { align-self: stretch; }
 .kopf-nav > .kopf-link, .kopf-nav > .nav-menue { position: relative; height: 100%; }
@@ -1372,7 +1373,7 @@ button.kopf-suche { font: inherit; cursor: pointer; }
 .kopf-hochladen:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--hochladen-schatten); }
 .kopf-hochladen:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--hochladen-schatten); }
 .kopf-hochladen[aria-current="page"] { box-shadow: 0 0 0 var(--hochladen-schatten); }
-.kopf-hochladen:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 3px; }
+.kopf-hochladen:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .unten-leiste .unten-hochladen .unten-symbol { width: 44px; height: 32px; background: var(--ink); color: var(--lime); border-radius: var(--r-klein); }
 :root[data-theme="dark"] .unten-leiste .unten-hochladen .unten-symbol { color: #111111; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .unten-leiste .unten-hochladen .unten-symbol { color: #111111; } }
@@ -1864,7 +1865,7 @@ button.kopf-suche { font: inherit; cursor: pointer; }
 .uebung-kachel { display: grid; gap: 6px; padding: 18px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); color: inherit; text-decoration: none; transition: border-color 0.15s, transform 0.15s; }
 .uebung-kachel:hover, .uebung-kachel:focus-visible { border-color: var(--ink); transform: translateY(-1px); }
 .uebung-kachel b { font-family: var(--f-display); font-size: 20px; }
-.uebung-kachel span:last-child { color: var(--muted); font-size: 15px; }
+.uebung-kachel > span:last-child { color: var(--muted); font-size: 15px; }
 .uebung-kachel.haupt { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .uebung-kachel.haupt span:last-child { color: inherit; opacity: 0.8; }
 .uebung-kachel-symbol { font-size: 22px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: var(--lime); color: #111; }
@@ -1911,6 +1912,7 @@ button.kopf-suche { font: inherit; cursor: pointer; }
 .start-frage { display: grid; gap: 10px; }
 .start-frage-feld { display: flex; gap: 8px; padding: 6px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); box-shadow: 0 1px 2px rgba(17, 17, 17, 0.04); transition: border-color 0.15s; }
 .start-frage-feld:focus-within { border-color: var(--ink); }
+.start-frage-feld:has(.eingabe:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
 .start-frage-feld .eingabe { flex: 1; min-width: 0; border: 0; background: transparent; box-shadow: none; font-size: 17px; }
 .start-frage-feld .eingabe:focus { outline: none; }
 .start-frage-feld .knopf { border-radius: 13px; }
@@ -2133,10 +2135,10 @@ button.heute-gross { font: inherit; text-align: left; background: transparent; c
 .tutor-kachel:disabled { opacity: 0.55; cursor: default; }
 .tutor-kachel .sym { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: var(--accent-soft); font-size: 18px; margin-bottom: 4px; }
 .tutor-kachel b { font-family: var(--f-display); font-size: 16px; letter-spacing: -0.01em; line-height: 1.2; }
-.tutor-kachel span:not(.sym) { font-size: 13.5px; color: var(--muted); line-height: 1.35; }
+.tutor-kachel span:not(.sym):not(.plus-abzeichen) { font-size: 13.5px; color: var(--muted); line-height: 1.35; }
 /* erste Kachel hervorgehoben, über zwei Spalten (5 Kacheln gehen so in 3 wie in 2 Spalten glatt auf) */
 .tutor-kachel.haupt { grid-column: span 2; background: var(--ink); color: var(--paper); border-color: var(--ink); }
-.tutor-kachel.haupt span:not(.sym) { color: var(--paper); opacity: 0.72; }
+.tutor-kachel.haupt span:not(.sym):not(.plus-abzeichen) { color: var(--paper); opacity: 0.72; }
 .tutor-kachel.haupt .sym { background: var(--lime); }
 .tutor-beispiele { display: grid; gap: 6px; }
 .tutor-beispiele > div { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -2153,13 +2155,13 @@ button.heute-gross { font: inherit; text-align: left; background: transparent; c
 @container tutor-verlauf (max-width: 560px) {
   .tutor-start .tutor-kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .tutor-kachel { padding: 12px; }
-  .tutor-kachel span:not(.sym) { font-size: 12.5px; }
+  .tutor-kachel span:not(.sym):not(.plus-abzeichen) { font-size: 12.5px; }
 }
 @container tutor-verlauf (max-width: 420px) {
   .tutor-kachel { padding: 10px; gap: 2px; border-radius: 14px; }
   .tutor-kachel .sym { width: 30px; height: 30px; border-radius: 9px; font-size: 16px; margin-bottom: 2px; }
   .tutor-kachel b { font-size: 14.5px; }
-  .tutor-kachel span:not(.sym) { font-size: 12px; }
+  .tutor-kachel span:not(.sym):not(.plus-abzeichen) { font-size: 12px; }
   .tutor-beispiel { font-size: 13px; padding: 4px 10px; }
 }
 
@@ -2567,7 +2569,7 @@ button.heute-gross { font: inherit; text-align: left; background: transparent; c
 .startphase-hinweis .haken-box { font-size: 14px; border-width: 1.5px; border-color: #111111; background: #ffffff; }
 .startphase-hinweis .haken-box::after { border-color: #111111; }
 a.startphase-hinweis:hover { box-shadow: 2px 2px 0 #111111; }
-a.startphase-hinweis:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+a.startphase-hinweis:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .banner-leiste.startphase { background: color-mix(in srgb, var(--lime) 28%, var(--card)); color: var(--ink); }
 .banner-leiste.startphase a { color: inherit; font-weight: 700; }
 .plan-funktionen { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
@@ -2603,7 +2605,7 @@ a.startphase-hinweis:focus-visible { outline: 3px solid var(--lime-tief); outlin
 }
 body:has(.tutor-knopf) .feedback-knopf { bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + 62px); }
 .feedback-knopf:hover, .feedback-knopf.offen { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-.feedback-knopf:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.feedback-knopf:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .feedback-schleier { position: fixed; inset: 0; z-index: 84; background: rgba(17, 17, 17, 0.28); }
 .feedback-fenster {
   position: fixed; z-index: 85;
@@ -2618,7 +2620,7 @@ body:has(.tutor-knopf) .feedback-fenster { bottom: calc(max(16px, env(safe-area-
 .feedback-kopf h2 { font-size: 26px; font-weight: 850; letter-spacing: -0.04em; margin: 0; }
 .feedback-kopf p { font-size: 14px; color: var(--muted); margin: 4px 0 0; }
 .feedback-zu { width: 34px; height: 34px; border-radius: 10px; border: 0; background: var(--flaeche); color: var(--ink); display: grid; place-items: center; cursor: pointer; flex: none; }
-.feedback-zu:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.feedback-zu:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .feedback-formular { display: grid; gap: 14px; }
 .feedback-arten { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .feedback-art {
@@ -2626,7 +2628,7 @@ body:has(.tutor-knopf) .feedback-fenster { bottom: calc(max(16px, env(safe-area-
   border: 1.5px solid var(--line); background: var(--card); color: var(--muted); font: 700 14px var(--f-display); cursor: pointer;
 }
 .feedback-art:hover { border-color: var(--linie2); color: var(--ink); }
-.feedback-art:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.feedback-art:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .feedback-art.an { border: 2px solid #111111; color: #111111; box-shadow: 3px 3px 0 var(--schatten); }
 .feedback-art.an.idee { background: var(--sky); }
 .feedback-art.an.fehler { background: var(--peach); }
@@ -2635,10 +2637,10 @@ body:has(.tutor-knopf) .feedback-fenster { bottom: calc(max(16px, env(safe-area-
   font: 500 15.5px/1.45 var(--f-body); color: var(--ink); background: var(--card); border: 2px solid var(--rand); border-radius: 16px;
   padding: 13px 14px; width: 100%; min-height: 118px; resize: vertical;
 }
-.feedback-formular textarea:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.feedback-formular textarea:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .feedback-zeichen { display: flex; justify-content: space-between; gap: 10px; font: 600 11.5px var(--f-mono); color: var(--leise); margin-top: -8px; }
 .feedback-anhang { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 14px; background: var(--flaeche); cursor: pointer; }
-.feedback-anhang:focus-within { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.feedback-anhang:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
 .feedback-anhang-bild { width: 46px; height: 38px; border-radius: 8px; border: 1.5px solid var(--linie2); background: var(--paper); display: grid; place-items: center; color: var(--muted); }
 .feedback-anhang b { display: block; font: 700 14px var(--f-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .feedback-anhang small { display: block; font-size: 12.5px; color: var(--muted); }
@@ -2745,7 +2747,7 @@ tr.schalter-abgeschaltet td:first-child { box-shadow: inset 4px 0 0 var(--warn);
 .auth-zurueck { color: var(--muted); font-weight: 600; font-size: 15px; text-decoration: none; }
 .auth-zurueck:hover { color: var(--ink); }
 .auth-inhalt { width: min(470px, 100%); background: var(--card); border: 2px solid var(--ink); border-radius: 26px; padding: clamp(24px, 4vw, 38px); box-shadow: 7px 7px 0 var(--ink); }
-.auth-formular .eingabe { border: 1.5px solid var(--line); }
+.auth-formular .eingabe { border: 1.5px solid var(--leise); }
 .auth-formular .eingabe:focus-visible { border-color: var(--ink); outline: 3px solid color-mix(in srgb, #c6f432 70%, transparent); outline-offset: 1px; }
 .auth:not(.mit-schule) .auth-knopf:not(.zweit) { background: #c6f432; color: #111111; border: 2px solid #111111; box-shadow: 4px 4px 0 #111111; }
 .auth:not(.mit-schule) .auth-knopf:not(.zweit) .pfeil { color: inherit; }
@@ -2842,7 +2844,7 @@ tr.schalter-abgeschaltet td:first-child { box-shadow: inset 4px 0 0 var(--warn);
 .ansicht-umschalter button:hover:not(:disabled) { color: var(--ink); }
 .ansicht-umschalter button.an { background: var(--lime); color: #111111; border-color: #111111; }
 .ansicht-umschalter button:disabled { opacity: 0.4; cursor: not-allowed; }
-.ansicht-umschalter button:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.ansicht-umschalter button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
 /* Kapitel: Inhaltsverzeichnis oben */
 .kapitel-inhalt { border: 1.5px solid var(--line); border-radius: var(--r-kasten); background: var(--card); padding: 14px 18px; display: grid; gap: 8px; margin-bottom: 8px; }
@@ -2950,7 +2952,7 @@ tr.schalter-abgeschaltet td:first-child { box-shadow: inset 4px 0 0 var(--warn);
 .sp-tasten { display: flex; flex-wrap: wrap; gap: 6px; }
 .sp-tasten button { min-width: 34px; height: 34px; display: inline-grid; place-items: center; border: 2px solid var(--rand); border-radius: 8px; background: var(--card); color: var(--ink); font: 700 16px var(--f-body); box-shadow: 2px 2px 0 var(--schatten); cursor: pointer; padding: 0 6px; }
 .sp-tasten button:active { transform: translate(2px, 2px); box-shadow: none; }
-.sp-tasten button:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.sp-tasten button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .sp-ergebnis { border-radius: var(--r-mini); padding: 10px 12px; display: grid; gap: 4px; justify-items: start; font-size: 15px; border: 2px solid var(--line); }
 .sp-ergebnis.richtig { border-color: color-mix(in srgb, var(--good) 45%, transparent); background: var(--good-soft); }
 .sp-ergebnis.richtig > b { color: var(--good); }
@@ -2971,7 +2973,7 @@ tr.schalter-abgeschaltet td:first-child { box-shadow: inset 4px 0 0 var(--warn);
 .sp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .sp-chip { font: 700 13px/1 var(--f-body); padding: 7px 11px; border-radius: 999px; border: 2px solid var(--line); background: var(--card); color: var(--muted); cursor: pointer; }
 .sp-chip.an { border-color: var(--rand); color: var(--ink); box-shadow: inset 0 -3px 0 var(--fach); }
-.sp-chip:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.sp-chip:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .sp-feld-titel { font-weight: 700; font-size: 15px; }
 .sp-tabelle-rahmen { overflow-x: auto; max-width: 100%; }
 .sp-tabelle { border-collapse: separate; border-spacing: 6px 6px; margin: -6px; min-width: 100%; }
@@ -2994,7 +2996,7 @@ tr.schalter-abgeschaltet td:first-child { box-shadow: inset 4px 0 0 var(--warn);
 .sp-verb-knopf { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 2px; padding: 9px 12px; }
 .sp-verb-knopf b { font: 800 17px/1.2 var(--f-display); }
 .sp-verb-knopf small { font-size: 12.5px; color: var(--muted); }
-.sp-verb-knopf:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; border-radius: var(--r-klein); }
+.sp-verb-knopf:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: var(--r-klein); }
 .sp-verb-weg { width: 30px; height: 30px; margin-right: 4px; }
 
 /* Formulare */
@@ -3013,7 +3015,7 @@ tr.schalter-abgeschaltet td:first-child { box-shadow: inset 4px 0 0 var(--warn);
 .fb-kopf { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
 .fb-hilfe { margin: 0; font-size: 14px; color: var(--muted); }
 .fb-ergebnis { font-family: var(--f-display); }
-.fb button:focus-visible, .fb [tabindex="0"]:focus-visible, .fb select:focus-visible, .fb textarea:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.fb button:focus-visible, .fb [tabindex="0"]:focus-visible, .fb select:focus-visible, .fb textarea:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .fb-nr { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 4px; border-radius: 13px; border: 2px solid var(--fach); background: var(--card); font: 700 13px/1 var(--f-mono); color: var(--ink); flex: none; }
 .fb-ersatz { border-left: 3px solid var(--line); padding: 2px 0 2px 14px; }
 
@@ -3178,7 +3180,7 @@ body:has(.tutor-knopf) .umfrage-karte { bottom: calc(max(16px, env(safe-area-ins
 .umfrage-kopf { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .umfrage-frage { margin: 0; font: 800 17px/1.3 var(--f-display); letter-spacing: -0.02em; }
 .umfrage-zu { width: 30px; height: 30px; flex: none; border: 0; border-radius: 9px; background: var(--flaeche); color: var(--ink); font-size: 20px; line-height: 1; cursor: pointer; }
-.umfrage-zu:focus-visible, .umfrage-gesicht:focus-visible, .umfrage-zahl:focus-visible, .umfrage-chip:focus-visible, .tutor-daumen-knopf:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.umfrage-zu:focus-visible, .umfrage-gesicht:focus-visible, .umfrage-zahl:focus-visible, .umfrage-chip:focus-visible, .tutor-daumen-knopf:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .umfrage-gesichter { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .umfrage-gesicht { font-size: 30px; line-height: 1; padding: 10px 0; border-radius: 14px; border: 1.5px solid var(--line); background: var(--card); cursor: pointer; transition: transform 0.12s, border-color 0.12s; }
 .umfrage-gesicht:hover { transform: translateY(-2px); border-color: var(--linie2); }

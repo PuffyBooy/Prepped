@@ -97,7 +97,7 @@
 .ms-reiter button b { font: 700 11px var(--f-mono); color: var(--leise); }
 .ms-reiter button.an { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .ms-reiter button.an b { color: var(--paper); opacity: 0.7; }
-.ms-reiter button:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.ms-reiter button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
 .ms-kacheln { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .ms-kacheln[data-filter="aktiv"] [data-frei="nein"],
@@ -208,7 +208,7 @@
 .ms-dialog-kopf .ms-plus-z { width: 28px; height: 28px; }
 .ms-dialog-zu { margin-left: auto; width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--ink); display: grid; place-items: center; cursor: pointer; flex: none; }
 .ms-dialog-zu:hover { background: var(--flaeche); }
-.ms-dialog-zu:focus-visible, .ms-wahl input:focus-visible, .ms-haken input:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.ms-dialog-zu:focus-visible, .ms-wahl input:focus-visible, .ms-haken input:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .ms-wer { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 .ms-wer legend { font: 700 11px var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; padding: 0; }
 .ms-wahl { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--line); cursor: pointer; }

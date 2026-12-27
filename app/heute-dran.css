@@ -9,7 +9,7 @@
 .dran-zeit { font: 600 15px/1 var(--f-body); padding: 10px 18px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
 .dran-zeit:hover { border-color: var(--ink); }
 .dran-zeit.an { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-.dran-zeit:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.dran-zeit:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
 .dran-raster { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); gap: 20px; align-items: start; }
 .dran-rechts { display: grid; gap: 20px; min-width: 0; }

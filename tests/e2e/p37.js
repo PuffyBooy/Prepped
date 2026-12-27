@@ -97,13 +97,14 @@ async function warteAufSet(p, text, max = 40) {
     const alt = sql(`select bloecke::text from stoff_seite where id=${SEITE}`);
     sql(`update stoff_seite set bloecke = ${lit(JSON.stringify([{ id: 'q37', typ: 'quiz', titel: 'P37 Seitenquiz', fragen: [{ frage: 'P37 Seite: 1+1?', antworten: ['1', '2'], richtig: 1, erklaerung: '' }] }]))}::jsonb where id=${SEITE}`);
     try {
-      await s.goto(B + '/mathematik/integralrechnung/lineare-funktionen');
+      // networkidle: erst klicken, wenn das Skript der Seite da ist – sonst geht die Antwort verloren und „Auswerten“ bleibt gesperrt
+      await s.goto(B + '/mathematik/integralrechnung/lineare-funktionen', { waitUntil: 'networkidle' });
       await s.locator('.bk-quiz').getByRole('radio').first().click();
       await s.locator('.bk-quiz').getByRole('button', { name: 'Auswerten' }).click();
       await s.waitForTimeout(1500);
       pruef(sql(`select count(*) from fehlerheft where user_id='${A()}' and quelle='seite:${SEITE}' and frage like 'P37 Seite%'`) === '1', 'Schülerin: falsche Antwort auf der Lernseite → Fehlerheft');
       const l = await login(b, 'lehrerin', 'lehrerin1234');
-      await l.goto(B + '/mathematik/integralrechnung/lineare-funktionen');
+      await l.goto(B + '/mathematik/integralrechnung/lineare-funktionen', { waitUntil: 'networkidle' });
       await l.locator('.bk-quiz').getByRole('radio').first().click();
       await l.locator('.bk-quiz').getByRole('button', { name: 'Auswerten' }).click();
       await l.waitForTimeout(1500);
