@@ -183,3 +183,25 @@ ist danach weg. `SCHUL_INSTALLATION` und `SCHUL_INHALTE` dürfen in der `.env` b
   `bash scripts/schul-inhalte.sh --neu` (danach `docker compose restart app worker`).
 - **Probelauf**: Die Umstellung wurde vorher an einer Kopie der Test-Datenbank von Sacré Coeur geprüft: alle 65
   Migrationen eingetragen, gleiche Tabellen wie eine frische main-Datenbank, keine Zeile verloren, zweiter Lauf ändert nichts.
+
+---
+
+## Später: Login-Cookie nur noch für sacrecoeur.prepped.at (Plan 5.4 Schritt 6)
+
+Seit dem Umschalten gilt das Login-Cookie von Sacré Coeur für ganz `prepped.at` (`COOKIE_DOMAIN=prepped.at`), damit
+beim Umzug niemand abgemeldet wurde. Danach reicht der eigene Host. So geht es nicht mehr an andere Adressen unter
+prepped.at (HQ, Mailserver, Testseiten).
+
+In `~/SacreLernen/.env` die Zeile `COOKIE_DOMAIN=prepped.at` ersetzen durch:
+
+```
+COOKIE_PRAEFIX=sc
+COOKIE_DOMAIN_ALT=prepped.at
+```
+
+Danach `docker compose up -d` (liest die `.env` neu). Beim nächsten Aufruf übernimmt jeder Browser sein Login-Cookie
+einmal auf `sacrecoeur.prepped.at` und löscht das alte für `prepped.at` (`proxy.ts`, `lib/login-cookie.ts`). Niemand
+wird abgemeldet. Folge: Wer bei Sacré Coeur angemeldet ist und `prepped.at` öffnet, wird nicht mehr automatisch
+weitergeleitet. Der Link „Sacré Coeur? Hier anmelden“ auf dem Login von prepped.at bleibt.
+
+`COOKIE_DOMAIN_ALT` kann nach etwa einem Monat wieder raus. Zurück geht es jederzeit mit der alten Zeile.
