@@ -46,6 +46,7 @@ export default async function UebungenSeite() {
   const probeAn = await funktionAn("probeschularbeit");
   // Schalter simulationen: Galerie „Simulationen zum Ausprobieren“
   const simAn = await funktionAn("simulationen");
+  const genetikAn = await funktionAn("genetik");
   const erklaerAn = await funktionAn("erklaer_zurueck");
   // „Schritt für Schritt lösen“ (Schalter schritt_loesen)
   const schrittAn = await funktionAn("schritt_loesen");
@@ -112,6 +113,17 @@ export default async function UebungenSeite() {
             {t.simTitel} <BetaAbzeichen />
           </b>
           <span>{t.simText}</span>
+        </Link>
+    ) },
+    { id: "genetik", kachel: genetikAn && (
+        <Link href="/uebungen/genetik" className="uebung-kachel" data-test="einstieg-genetik">
+          <span className="uebung-kachel-symbol" aria-hidden>
+            <Ikon name="stoff" />
+          </span>
+          <b>
+            {t.genetikTitel} <BetaAbzeichen />
+          </b>
+          <span>{t.genetikText}</span>
         </Link>
     ) },
     { id: "schritte", kachel: schrittAn && (

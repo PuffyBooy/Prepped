@@ -280,6 +280,12 @@ export const SCHALTER = {
     vorgabe: "fertig",
     gruppe: "neu",
   },
+  genetik: {
+    name: "Genetik zum Üben",
+    beschreibung: "Neue Seite „Genetik zum Ausprobieren“ unter Üben (Biologie): Kreuzungsquadrat mit Eltern zum Auswählen (ein oder zwei Merkmale, dominant-rezessiv oder unvollständig dominant) mit kleinen Aufgaben, und Mutationen: eine Base der DNA ändern, einfügen oder löschen und sofort sehen, was mit mRNA und Eiweiß passiert (stumm, Missense, Nonsense, Leserasterverschiebung). Reine Rechnung im Code, ohne KI, auch unter 14.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
   schritt_loesen: {
     name: "Schritt für Schritt selbst lösen",
     beschreibung: "Schüler:innen rechnen eine Aufgabe selbst, Zeile für Zeile. Die KI prüft jeden Schritt (stimmt / stimmt nicht) und gibt nur einen Tipp für den nächsten Schritt – nie gleich die Lösung. Start unter Üben oder mit „Schritt für Schritt lösen“ an Aufgaben, Rechnen-Übungen und im Fehlerheft. Zählt als Tutor-Fragen. KI-Funktion: unter 14 (oder Alter nicht angegeben) erst mit Zustimmung der Eltern.",
