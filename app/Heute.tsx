@@ -24,6 +24,7 @@ import AppHinweis from "@/components/AppHinweis";
 import { aktiveFunktionen, schalterAn } from "@/lib/schalter";
 import Neuigkeiten from "./Neuigkeiten";
 import { neuigkeitenFuer } from "@/lib/neuigkeiten";
+import { naechsterSchritt, type Schritt } from "@/lib/heute-naechster-schritt";
 import { fehlerOffen, gruss, jetztMs, startStand, zuletztGelernt } from "@/lib/start";
 import { setsLesen } from "@/lib/uebungen";
 import { datumKurz } from "@/lib/zeit";
@@ -119,6 +120,32 @@ function Kopf({ ich, unter, rechts, sprache, gestern = null }: { ich: AktuellerN
       </header>
     );
   return <header className="heute-kopf">{text}</header>;
+}
+
+/** Schalter „heute_ruhiger“: genau ein nächster Schritt mit einem Knopf */
+function NaechsterSchritt({ schritt, sprache }: { schritt: Schritt; sprache: Sprache }) {
+  const t = HEUTE_TEXTE[sprache].ruhig;
+  const d = schritt.daten;
+  const text =
+    schritt.art === "abgabe"
+      ? { titel: t.abgabe.titel(String(d.titel)), unter: t.abgabe.unter(klein(HEUTE_TEXTE[sprache].frist[Number(d.tage) < 1 ? "heute" : "morgen"])), knopf: t.abgabe.knopf }
+      : schritt.art === "pruefung"
+        ? { titel: t.pruefung.titel(String(d.titel), String(d.fach)), unter: t.pruefung.unter(klein(HEUTE_TEXTE[sprache].abstand(Number(d.tage)))), knopf: t.pruefung.knopf }
+        : schritt.art === "fehler"
+          ? { titel: t.fehler.titel(Number(d.n)), unter: t.fehler.unter, knopf: t.fehler.knopf }
+          : { titel: t.weiter.titel(String(d.thema)), unter: t.weiter.unter(String(d.fach)), knopf: t.weiter.knopf };
+  return (
+    <section className="heute-karte heute-schritt" aria-label={t.titel} data-test="heute-schritt" data-art={schritt.art}>
+      <div className="heute-schritt-text">
+        <span className="leise">{t.titel}</span>
+        <b>{text.titel}</b>
+        <small>{text.unter}</small>
+      </div>
+      <Link href={schritt.href} className="knopf" data-test="heute-schritt-knopf">
+        {text.knopf}
+      </Link>
+    </section>
+  );
 }
 
 function Karte({ titel, mehr, children, className = "" }: { titel: string; mehr?: { href: string; text: string }; children: React.ReactNode; className?: string }) {
@@ -241,6 +268,7 @@ async function FuerSchueler({
   // alles gleichzeitig; was voneinander abhängt, hängt mit .then direkt dran
   const faecherUndPruefungen = inhaltOptionen(ich).then((optionen) => Promise.all([faecherLesen(optionen), pruefungenLesen(optionen)]));
   const kurseListe = kurseDesSchuelers(ich.id);
+  const ruhig = await schalterAn("heute_ruhiger", ich);
   const [[faecher, pruefungen], blaetter, kurse, fehler, sets, zuletzt, mitteilungen, ziel, fehlerDran, eigene] = await Promise.all([
     faecherUndPruefungen,
     meineBlaetter(ich.id),
@@ -261,6 +289,7 @@ async function FuerSchueler({
   const jetzt = jetztMs();
   // Ausbau interaktiv (Schalter „klassen_puls“): „12 aus deiner Klasse haben heute schon für Mathe geübt.“
   const puls = await pulsAnzeige(ich, (await faecherUndPruefungen)[0]);
+  const pulsKarte = puls && <KlassenPuls {...puls} tag={heuteInWien()} />;
   const kommend = aufteilen(pruefungen).kommend.slice(0, 4);
   const offen = blaetter
     .filter((b) => !b.stand.erfuellt && abhakenErlaubt(b.blatt))
@@ -284,6 +313,17 @@ async function FuerSchueler({
   const nichtsGelernt = zuletzt.length === 0 && sets.length === 0 && !schritte?.uebung;
   const schritteOffen = schritte && !schritte.ausgeblendet ? [schritte.klasse, schritte.foto, schritte.uebung, schritte.pruefung].filter((x) => !x).length : 0;
   // Dranbleiben (zeit_plan, bereit_tests, wochenziel): app/heute-dran-laden.tsx – ohne Plan, solange fast alle „Erste Schritte“ offen sind
+  // Schalter „heute_ruhiger“: ein klarer nächster Schritt – nicht bei ganz neuen Konten (dort gibt es „Erste Schritte“) und nicht in der Tour
+  const heuteTag = new Date(heuteInWien() + "T00:00:00Z").getTime();
+  const schritt =
+    ruhig && !tour && schritteOffen < 3
+      ? naechsterSchritt({
+          abgabe: offen[0]?.blatt.frist ? { titel: offen[0].blatt.titel, href: `/abgaben/${offen[0].blatt.id}`, tage: Math.floor((offen[0].blatt.frist.getTime() - jetzt) / 86_400_000) } : null,
+          pruefung: naechste ? { titel: naechste.titel || artIn(naechste.art, sprache), fach: naechste.fachName, href: naechste.quelle === "admin" ? `/uebungen/neu?pruefung=${naechste.id}` : "/uebungen/neu", tage: Math.round((new Date(naechste.datum + "T00:00:00Z").getTime() - heuteTag) / 86_400_000) } : null,
+          fehlerDran,
+          zuletzt: zuletzt[0] ? { thema: zuletzt[0].thema.titel, fach: zuletzt[0].fach.name, href: zuletzt[0].bereich ? `/${zuletzt[0].bereich.id}` : `/${zuletzt[0].thema.id}` } : null,
+        })
+      : null;
   const dran = await heuteDranLaden(ich, { kommend: aufteilen(pruefungen).kommend, zuletzt, faecher, sets, revanche: interaktiv.revanche, sprache, neuesKonto: schritteOffen >= 3 });
   const unter = naechste
     ? t.unter.naechste(naechste.titel || artIn(naechste.art, sprache), naechste.fachName, abstand)
@@ -306,12 +346,13 @@ async function FuerSchueler({
   return (
     <main className="seite seite-breit heute heute-schueler">
       <Kopf ich={ich} unter={unter} rechts={naechste ? <Countdown p={naechste} sprache={sprache} /> : null} sprache={sprache} gestern={interaktiv.gestern} />
-      {puls && <KlassenPuls {...puls} tag={heuteInWien()} />}
+      {schritt && <NaechsterSchritt schritt={schritt} sprache={sprache} />}
+      {!ruhig && pulsKarte}
       {fertigKarte && eigene && <SeiteFertigKarte titel={eigene.titel} href={eigene.href} />}
       {weiterKarte && <ErsteSeiteKarte lehrkraft={false} laeuft={erste.laeuft} leise={schritteZeigen} />}
       {app}
       {interaktiv.hinweis}
-      {!nichtsGelernt && dran}
+      {!nichtsGelernt && !ruhig && dran}
       {/* auch bei 0 offenen Schritten: die Karte zeigt sich dann nur einmal, wenn der letzte Schritt gerade erst erledigt wurde (Idee 2) */}
       {schritte && schritteZeigen && <ErsteSchritte erledigt={schritte} nutzer={ich.id} ziele={schrittZiele} fotoArt={fotoArt} />}
       {!ich.ansichtVon && (
@@ -410,7 +451,7 @@ async function FuerSchueler({
               </span>
               <Ikon name="weiter" className="heute-pfeil" />
             </Link>
-            {zuletzt[0] && (
+            {zuletzt[0] && !ruhig && (
               <ErklaerKnopf fach={zuletzt[0].fach.slug} thema={zuletzt[0].thema.titel} className="heute-gross">
                 <span className="ikon-kachel" aria-hidden>
                   <Ikon name="mikrofon" />
@@ -456,7 +497,7 @@ async function FuerSchueler({
               </Link>
             )}
           </div>
-          {sets.length > 0 && (
+          {sets.length > 0 && !ruhig && (
             <div className="heute-liste">
               {sets.slice(0, 3).map((s) => (
                 <Link key={s.id} href={`/uebungen/${s.id}`} className="heute-zeile">
@@ -489,7 +530,8 @@ async function FuerSchueler({
         )}
       </div>
       {/* PA-005: für ganz neue Konten (noch nichts gelernt) stehen Wochenziel und Co. unten statt als erster Block */}
-      {nichtsGelernt && dran}
+      {(nichtsGelernt || ruhig) && dran}
+      {ruhig && pulsKarte}
       {oben}
     </main>
   );

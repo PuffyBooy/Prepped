@@ -2625,6 +2625,7 @@ INSERT INTO public.funktion_schalter (schluessel, stufe) VALUES
   ('ganzes_beispiel', 'tester'),
   ('ratgeber_karten', 'tester'),
   ('seite_ruhiger', 'tester'),
+  ('heute_ruhiger', 'tester'),
   ('sql_uebung', 'tester'),
   ('er_diagramm', 'tester')
 ON CONFLICT (schluessel) DO NOTHING;
