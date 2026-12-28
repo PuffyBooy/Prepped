@@ -70,6 +70,6 @@ async function login(b, n) {
     await b.close();
     aufraeumen();
   }
-  console.log(`\n${ok} ok, ${fail} Fehler`);
+  console.log(`${ok} ok, ${fail} fehlgeschlagen`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
