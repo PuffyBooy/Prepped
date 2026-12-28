@@ -1,4 +1,4 @@
-// p227 · Genetik zum Üben (Schalter „genetik“) – lib/genetik.ts, components/genetik/Genetik.tsx, Seite app/uebungen/genetik
+// p232 · Genetik zum Üben (Schalter „genetik“) – lib/genetik.ts, components/genetik/Genetik.tsx, Seite app/uebungen/genetik
 // 1 Übungen: Kachel „Genetik zum Üben“ führt zur Seite
 // 2 Kreuzen: Aa × Aa → 3 : 1 und 1 : 2 : 1 (Genotypen); unvollständig dominant 2 : 1 : 1; zwei Merkmale AaBb × AaBb → 9 : 3 : 3 : 1
 // 3 Aufgabe: falsche und richtige Antwort, Lösung zeigen
@@ -11,7 +11,7 @@ const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const B = process.env.E2E_BASIS || 'http://localhost:3000';
-const SHOTS = process.env.P227_BILDER || path.join(__dirname, 'shots');
+const SHOTS = process.env.P232_BILDER || path.join(__dirname, 'shots');
 let ok = 0, fail = 0;
 const pruef = (c, t) => { c ? ok++ : fail++; console.log(c ? '  ✓' : '  ✗', t); };
 const sql = (q) => execFileSync('psql', [DB, '-At', '-v', 'ON_ERROR_STOP=1'], { input: q + ';' }).toString().trim();
@@ -94,7 +94,7 @@ async function stufe(admin, wert) {
     p = await phaeno();
     pruef(p.length === 4 && p[0].includes('violett, rund') && p[0].includes('9 von 16'), `AaBb × AaBb: 9 : 3 : 3 : 1 (${p.join(' | ')})`);
     pruef((await s.locator('text=Verhältnis 9 : 3 : 3 : 1').count()) === 1, 'Verhältnis 9 : 3 : 3 : 1');
-    await s.screenshot({ path: path.join(SHOTS, 'p227-kreuzen.png'), fullPage: true });
+    await s.screenshot({ path: path.join(SHOTS, 'p232-kreuzen.png'), fullPage: true });
 
     console.log('3 Aufgabe');
     await s.locator('[data-test="genetik-aufgabe-neu"]').click();
@@ -138,7 +138,7 @@ async function stufe(admin, wert) {
     await dna.nth(4).click(); await s.locator('[data-test="genetik-loeschen"]').click();
     pruef((await urteil()) === 'raster', 'Base gelöscht: Leserasterverschiebung');
     pruef((await s.locator('.gen-ziele li[data-erledigt="ja"]').count()) === 3, 'Alle drei Ziele abgehakt');
-    await s.screenshot({ path: path.join(SHOTS, 'p227-mutieren.png'), fullPage: true });
+    await s.screenshot({ path: path.join(SHOTS, 'p232-mutieren.png'), fullPage: true });
     await s.locator('[data-test="genetik-zurueck"]').click();
     pruef((await urteil()) === 'gleich' && (await dna.count()) === 18, 'Zurücksetzen');
 
@@ -148,11 +148,11 @@ async function stufe(admin, wert) {
     await h.goto(B + '/uebungen/genetik');
     await h.locator('[data-test="genetik-quadrat"]').waitFor({ timeout: 10000 });
     pruef(await h.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'Handy Kreuzen: kein waagrechtes Scrollen');
-    await h.screenshot({ path: path.join(SHOTS, 'p227-handy-kreuzen.png'), fullPage: true });
+    await h.screenshot({ path: path.join(SHOTS, 'p232-handy-kreuzen.png'), fullPage: true });
     await h.locator('[data-test="genetik-reiter-mutieren"]').click();
     await h.locator('[data-test="genetik-dna"]').waitFor();
     pruef(await h.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'Handy Mutieren: kein waagrechtes Scrollen');
-    await h.screenshot({ path: path.join(SHOTS, 'p227-handy-mutieren.png'), fullPage: true });
+    await h.screenshot({ path: path.join(SHOTS, 'p232-handy-mutieren.png'), fullPage: true });
 
     console.log('6 Schalter aus');
     await stufe(admin, 'aus');
