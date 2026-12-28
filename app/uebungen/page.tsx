@@ -16,6 +16,7 @@ import { plusAnzeige } from "@/lib/plaene";
 import { funktionAn } from "@/lib/funktion-pflicht";
 import BetaAbzeichen from "@/components/BetaAbzeichen";
 import SeitenHinweis from "@/components/SeitenHinweis";
+import FunktionsTipp from "@/components/FunktionsTipp";
 import TutorSeitenchat, { seitenchatKontext } from "@/components/TutorSeitenchat";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { datumMitZeitIn, TEXTE } from "./texte";
@@ -144,6 +145,7 @@ export default async function UebungenSeite() {
       </header>
 
       <SeitenHinweis id="uebungen">{t.hinweis}</SeitenHinweis>
+      <FunktionsTipp ort="uebungen" ich={ich} />
 
       <div className="uebung-kacheln">
         {kacheln

@@ -1,0 +1,11 @@
+/* Funktions-Tipp (components/FunktionsTippZeile.tsx): dünne Zeile, bewusst leiser als „Neu hier?“ */
+.funktions-tipp { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 14px; border: 1px dashed var(--line); border-radius: var(--r-karte); }
+.funktions-tipp > p { flex: 1; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.45; min-width: 0; }
+.funktions-tipp > p b { color: var(--ink); margin-right: 4px; }
+.funktions-tipp-knoepfe { display: flex; align-items: center; gap: 6px; flex: none; }
+.funktions-tipp-zu { width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: var(--r-mini); background: transparent; color: var(--muted); cursor: pointer; }
+.funktions-tipp-zu:hover, .funktions-tipp-zu:focus-visible { background: var(--flaeche); color: var(--ink); }
+@media (max-width: 600px) {
+  .funktions-tipp { flex-wrap: wrap; }
+  .funktions-tipp > p { flex-basis: 100%; }
+}
