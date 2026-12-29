@@ -280,6 +280,12 @@ export const SCHALTER = {
     vorgabe: "fertig",
     gruppe: "neu",
   },
+  genetik: {
+    name: "Genetik zum Üben",
+    beschreibung: "Neue Seite „Genetik zum Ausprobieren“ unter Üben (Biologie): Kreuzungsquadrat mit Eltern zum Auswählen (ein oder zwei Merkmale, dominant-rezessiv oder unvollständig dominant) mit kleinen Aufgaben, und Mutationen: eine Base der DNA ändern, einfügen oder löschen und sofort sehen, was mit mRNA und Eiweiß passiert (stumm, Missense, Nonsense, Leserasterverschiebung). Reine Rechnung im Code, ohne KI, auch unter 14.",
+    vorgabe: "fertig",
+    gruppe: "neu",
+  },
   schritt_loesen: {
     name: "Schritt für Schritt selbst lösen",
     beschreibung: "Schüler:innen rechnen eine Aufgabe selbst, Zeile für Zeile. Die KI prüft jeden Schritt (stimmt / stimmt nicht) und gibt nur einen Tipp für den nächsten Schritt – nie gleich die Lösung. Start unter Üben oder mit „Schritt für Schritt lösen“ an Aufgaben, Rechnen-Übungen und im Fehlerheft. Zählt als Tutor-Fragen. KI-Funktion: unter 14 (oder Alter nicht angegeben) erst mit Zustimmung der Eltern.",
@@ -289,6 +295,12 @@ export const SCHALTER = {
   erklaer_zurueck: {
     name: "Erklär's mir zurück",
     beschreibung: "Man erklärt ein Thema in eigenen Worten (tippen oder diktieren), die KI vergleicht mit dem Lernstoff des Themas: was schon sitzt, welche Lücken und Fehler es gibt, und eine Nachfrage. Ergebnis in Prozent, fließt in die Wissenslandkarte ein. KI-Funktion: unter 14 (oder Alter nicht angegeben) erst mit Zustimmung der Eltern.",
+    vorgabe: "fertig",
+    gruppe: "neu",
+  },
+  funktions_tipps: {
+    name: "Funktions-Tipps",
+    beschreibung: "Prepped schlägt im richtigen Moment eine Funktion vor, die die Person noch nie benutzt hat: eine ruhige Zeile mit einem Knopf auf Lernseiten und unter Üben (Tutor, „Unklar?“, Erklär's zurück, Fehler-Training, Prüfung eintragen). Nur Schüler:innen, nie auf „Heute“, höchstens ein Tipp pro Tag, jeder nur einmal, erst ab dem dritten Tag nach der Anmeldung. Aus = keine Tipps.",
     vorgabe: "fertig",
     gruppe: "neu",
   },
@@ -496,6 +508,12 @@ export const SCHALTER = {
   seite_ruhiger: {
     name: "Ruhigere Lernseite",
     beschreibung: "Weniger Doppeltes auf Lernseiten aus dem Baukasten: am breiten Schirm keine Karte „Gleich üben“ rechts (dieselben Links stehen als Reiter oben; unter dem Inhalt am Handy und Tablet bleibt sie), keine Tutor-Karte (der Tutor-Knopf bleibt), ohne rechte Spalte eine ruhige Lesespalte; kein Chip „N Abschnitte“ neben der Prep-Liste; am Handy „Seite nachbessern“ in der Leiste nur als Stift (überdeckte sonst den Weg).",
+    vorgabe: "fertig",
+    gruppe: "neu",
+  },
+  heute_ruhiger: {
+    name: "Ruhigere Heute-Seite",
+    beschreibung: "Heute (Schüler:innen) zeigt oben eine Karte „Dein nächster Schritt“ mit genau einem Knopf (fällige Abgabe, Prüfung in den nächsten 7 Tagen, fällige Fehler oder Weiterlernen – nicht bei ganz neuen Konten, dort gibt es „Erste Schritte“). Plan, „Bereit für die Tests“, Wochenziel und Klassen-Puls rutschen unter die drei Karten; in der Kachel „Üben“ fallen „Erklär’s mir“ und die Liste der letzten Sets weg (der Tutor steht direkt darüber). Nichts wird gelöscht.",
     vorgabe: "fertig",
     gruppe: "neu",
   },

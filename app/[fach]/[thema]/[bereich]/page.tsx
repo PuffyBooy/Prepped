@@ -39,6 +39,7 @@ import { istBeta, schalterAn } from "@/lib/schalter";
 import ChallengeProbetest from "@/components/challenge/ChallengeProbetest";
 import { challengeFuerSeite } from "@/lib/challenges";
 import Link from "next/link";
+import FunktionsTipp from "@/components/FunktionsTipp";
 import SchalterBeta from "@/components/SchalterBeta";
 import { darfGruppenSeiteBearbeiten } from "@/lib/baukasten-schueler";
 import LernAnsichten from "@/components/ansichten/LernAnsichten";
@@ -358,6 +359,7 @@ export default async function BereichSeite({ params, searchParams }: Props) {
                 {ganzesBeispiel && <GanzesBeispiel bereichId={bereich.id} schrittLoesen={ganzesBeispiel.schrittLoesen} />}
                 {fokusAn && <FehlerSerie />}
                 {ratgeberAn && <RatgeberKarten info={info} />}
+                <FunktionsTipp ort="lernseite" ich={nutzer} />
               </div>
               <GleichUeben info={info} tutor={!nutzer.ansichtVon && tutorAn} sprachen={sprachen} oben={fokusAn ? <FokusLeiste /> : null} ruhig={ruhigAn} />
             </div>

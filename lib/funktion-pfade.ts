@@ -16,6 +16,7 @@ const PFADE: [pfad: string, schalter: string][] = [
   ["/uebungen/notenrechner", "notenrechner"],
   ["/uebungen/dranbleiben", "tagesziel"],
   ["/uebungen/simulationen", "simulationen"],
+  ["/uebungen/genetik", "genetik"],
   ["/uebungen/schritte", "schritt_loesen"],
   ["/uebungen/erklaeren", "erklaer_zurueck"],
   ["/formelsammlung", "formelsammlung"],

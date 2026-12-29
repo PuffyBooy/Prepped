@@ -49,7 +49,10 @@ pruef(als('', '', `select count(*) from klasse`) !== '0', 'andere Tabellen (ohne
 
 console.log('5 Eigene + Admin');
 pruef(als(C, 'mitglied', `select count(*) from tutor_frage where user_id <> '${C}'`) === '0', 'Schüler sieht nur eigene Tutor-Fragen');
+// eigene Zeile anlegen: andere Tests (je nach Aufteilung in Teile) räumen die Tutor-Fragen aus den Grunddaten weg
+sql(`insert into tutor_frage (user_id, thema_id, tag) values ('${C}', 'P22', current_date)`);
 pruef(Number(als(ADM, 'admin', `select count(distinct user_id) from tutor_frage`)) >= 1, 'Admin sieht Tutor-Fragen aller (Statistik)');
+sql(`delete from tutor_frage where thema_id='P22'`);
 pruef(als(A, 'mitglied', `select count(*) from mitschrift where user_id <> '${A}' or user_id is null`) === '0', 'Mitschriften: nur eigene');
 
 console.log('6 Erinnerungen: Lehrkraft sieht die Zahl zu Prüfungen ihres Kurses');

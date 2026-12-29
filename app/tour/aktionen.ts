@@ -3,6 +3,7 @@
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/schema";
+import { istTippId, tippErledigtListe } from "@/lib/funktions-tipps-regeln";
 import { nutzerPflicht } from "@/lib/session";
 
 export async function tourErledigt() {
@@ -28,4 +29,14 @@ export async function hinweisGesehen(id: string) {
     .update(user)
     .set({ hinweiseGesehen: sql`(select coalesce(jsonb_agg(distinct x), '[]'::jsonb) from jsonb_array_elements_text(${user.hinweiseGesehen} || ${JSON.stringify([id])}::jsonb) as x)` })
     .where(eq(user.id, ich.id));
+}
+
+/** Funktions-Tipp (components/FunktionsTipp.tsx) weggeklickt oder ausprobiert → nie wieder, und heute kein weiterer Tipp */
+export async function tippErledigt(id: string) {
+  if (!istTippId(id)) return;
+  const ich = await nutzerPflicht();
+  if (ich.ansichtVon || ich.demo) return;
+  const [z] = await db.select({ h: user.hinweiseGesehen }).from(user).where(eq(user.id, ich.id));
+  if (!z) return;
+  await db.update(user).set({ hinweiseGesehen: tippErledigtListe(z.h, id, new Date()) }).where(eq(user.id, ich.id));
 }

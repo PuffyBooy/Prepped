@@ -16,6 +16,7 @@ import { plusAnzeige } from "@/lib/plaene";
 import { funktionAn } from "@/lib/funktion-pflicht";
 import BetaAbzeichen from "@/components/BetaAbzeichen";
 import SeitenHinweis from "@/components/SeitenHinweis";
+import FunktionsTipp from "@/components/FunktionsTipp";
 import TutorSeitenchat, { seitenchatKontext } from "@/components/TutorSeitenchat";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { datumMitZeitIn, TEXTE } from "./texte";
@@ -46,6 +47,7 @@ export default async function UebungenSeite() {
   const probeAn = await funktionAn("probeschularbeit");
   // Schalter simulationen: Galerie „Simulationen zum Ausprobieren“
   const simAn = await funktionAn("simulationen");
+  const genetikAn = await funktionAn("genetik");
   const erklaerAn = await funktionAn("erklaer_zurueck");
   // „Schritt für Schritt lösen“ (Schalter schritt_loesen)
   const schrittAn = await funktionAn("schritt_loesen");
@@ -114,6 +116,17 @@ export default async function UebungenSeite() {
           <span>{t.simText}</span>
         </Link>
     ) },
+    { id: "genetik", kachel: genetikAn && (
+        <Link href="/uebungen/genetik" className="uebung-kachel" data-test="einstieg-genetik">
+          <span className="uebung-kachel-symbol" aria-hidden>
+            <Ikon name="stoff" />
+          </span>
+          <b>
+            {t.genetikTitel} <BetaAbzeichen />
+          </b>
+          <span>{t.genetikText}</span>
+        </Link>
+    ) },
     { id: "schritte", kachel: schrittAn && (
         <Link href="/uebungen/schritte" className="uebung-kachel" data-test="einstieg-schritte">
           <span className="uebung-kachel-symbol" aria-hidden>
@@ -144,6 +157,7 @@ export default async function UebungenSeite() {
       </header>
 
       <SeitenHinweis id="uebungen">{t.hinweis}</SeitenHinweis>
+      <FunktionsTipp ort="uebungen" ich={ich} />
 
       <div className="uebung-kacheln">
         {kacheln

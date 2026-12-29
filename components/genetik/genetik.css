@@ -1,0 +1,60 @@
+/*
+ * Genetik zum Üben (Schalter genetik, components/genetik/Genetik.tsx).
+ * Ruhige Farbregel wie bei den Simulationen: Tinte und Linien; Hervorhebung für „anders“ mit Unterstrich/Rand,
+ * nie nur über Farbe (Genotyp steht immer als Text in der Zelle, Phänotypen haben Farbpunkt + Wort).
+ */
+.gen { --gen-1: var(--ink); --gen-2: var(--lime-tief); --gen-3: var(--muted); --gen-4: var(--pi, var(--muted)); min-width: 0; }
+.gen button.chip-link { cursor: pointer; }
+.gen-h { margin: 0; font-size: 18px; }
+.gen-label { font: 700 11.5px/1.2 var(--f-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.gen-kleiner { margin: 0; font-size: 13px; color: var(--muted); }
+.gen-gut { font-weight: 700; }
+
+.gen-einstellung { display: grid; gap: 14px; }
+.gen-gruppe { display: grid; gap: 6px; }
+.gen-eltern { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.gen-feld { border: 1px solid var(--line); border-radius: var(--r-klein, 12px); padding: 10px 12px 12px; display: grid; gap: 8px; min-width: 0; margin: 0; }
+.gen-feld legend { font: 700 13px var(--f-body); padding: 0 6px; }
+.gen-wahl { display: grid; gap: 4px; font-size: 13.5px; min-width: 0; }
+.gen-wahl select, .gen-wahl input { font: inherit; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: var(--r-mini, 8px); background: var(--card); color: var(--ink); min-width: 0; }
+
+.gen-scroll { overflow-x: auto; }
+.gen-quadrat { border-collapse: separate; border-spacing: 4px; margin: 0 auto; }
+.gen-quadrat th { font: 700 14px var(--f-mono); padding: 6px 10px; color: var(--ink); background: var(--paper); border-radius: 6px; min-width: 44px; }
+.gen-zelle { font: 700 15px var(--f-mono); text-align: center; padding: 12px 10px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--card); min-width: 64px; }
+.gen-zelle.gp0, .gen-punkt.gp0 { --f: var(--gen-1); }
+.gen-zelle.gp1, .gen-punkt.gp1 { --f: var(--gen-2); }
+.gen-zelle.gp2, .gen-punkt.gp2 { --f: var(--gen-3); }
+.gen-zelle.gp3, .gen-punkt.gp3 { --f: var(--gen-4); }
+.gen-zelle { border-left: 6px solid var(--f, var(--line)); }
+.gen-ergebnis { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.gen-liste { list-style: none; margin: 6px 0 4px; padding: 0; display: grid; gap: 4px; }
+.gen-liste li { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.gen-punkt { width: 12px; height: 12px; border-radius: 50%; background: var(--f, var(--line)); border: 1.5px solid var(--ink); display: inline-block; flex: none; align-self: center; }
+.gen-geno { font: 700 14px var(--f-mono); min-width: 52px; }
+
+.gen-dna { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+.gen-triplett { display: inline-flex; gap: 2px; padding: 3px; border: 1px dashed var(--line); border-radius: 8px; }
+.gen-base { font: 700 16px var(--f-mono); width: 36px; height: 40px; border: 1.5px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); cursor: pointer; }
+.gen-base:hover { border-color: var(--ink); }
+.gen-base.gewaehlt { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.gen-base.anders { box-shadow: inset 0 -4px 0 var(--lime-tief); }
+.gen-base:focus-visible, .gen .knopf:focus-visible { outline: 3px solid var(--lime-tief); outline-offset: 2px; }
+.gen-aktionen { display: grid; gap: 8px; }
+.gen-aktion { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+.gen-vergleich { display: grid; gap: 10px; }
+.gen-zeile { display: grid; gap: 4px; min-width: 0; }
+.gen-kette { display: flex; flex-wrap: wrap; gap: 6px; }
+.gen-chip { font: 600 13px var(--f-body); padding: 5px 9px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--card); }
+.gen-chip.mono { font-family: var(--f-mono); border-radius: 6px; }
+.gen-chip.anders { border-color: var(--ink); box-shadow: inset 0 -4px 0 var(--lime-tief); font-weight: 800; }
+.gen-chip.stopp { background: var(--paper); text-transform: uppercase; font-size: 11.5px; letter-spacing: 0.06em; }
+.gen-chip.fehlt { border-style: dashed; color: var(--muted); }
+.gen-urteil { border-left: 4px solid var(--ink); padding: 6px 12px; display: grid; gap: 4px; }
+.gen-urteil p { margin: 0; }
+.gen-ziele { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.gen-ziele li { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.gen-haken { width: 22px; height: 22px; border: 1.5px solid var(--ink); border-radius: 6px; display: inline-grid; place-items: center; font-weight: 800; flex: none; }
+.gen-ziele li[data-erledigt="ja"] .gen-haken { background: var(--lime-tief); }
+@media (max-width: 520px) { .gen-base { width: 30px; height: 38px; } .gen-zelle { min-width: 52px; padding: 10px 6px; } }
