@@ -283,7 +283,7 @@ export const SCHALTER = {
   genetik: {
     name: "Genetik zum Üben",
     beschreibung: "Neue Seite „Genetik zum Ausprobieren“ unter Üben (Biologie): Kreuzungsquadrat mit Eltern zum Auswählen (ein oder zwei Merkmale, dominant-rezessiv oder unvollständig dominant) mit kleinen Aufgaben, und Mutationen: eine Base der DNA ändern, einfügen oder löschen und sofort sehen, was mit mRNA und Eiweiß passiert (stumm, Missense, Nonsense, Leserasterverschiebung). Reine Rechnung im Code, ohne KI, auch unter 14.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   schritt_loesen: {
@@ -514,7 +514,7 @@ export const SCHALTER = {
   heute_ruhiger: {
     name: "Ruhigere Heute-Seite",
     beschreibung: "Heute (Schüler:innen) zeigt oben eine Karte „Dein nächster Schritt“ mit genau einem Knopf (fällige Abgabe, Prüfung in den nächsten 7 Tagen, fällige Fehler oder Weiterlernen – nicht bei ganz neuen Konten, dort gibt es „Erste Schritte“). Plan, „Bereit für die Tests“, Wochenziel und Klassen-Puls rutschen unter die drei Karten; in der Kachel „Üben“ fallen „Erklär’s mir“ und die Liste der letzten Sets weg (der Tutor steht direkt darüber). Nichts wird gelöscht.",
-    vorgabe: "tester",
+    vorgabe: "fertig",
     gruppe: "neu",
   },
   // ---- Ältere, fertige Funktionen (Vorgabe „fertig“): stehen hier, damit man sie im Notfall abschalten kann. ----
