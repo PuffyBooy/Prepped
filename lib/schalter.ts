@@ -511,6 +511,12 @@ export const SCHALTER = {
     vorgabe: "fertig",
     gruppe: "neu",
   },
+  heute_ruhiger: {
+    name: "Ruhigere Heute-Seite",
+    beschreibung: "Heute (Schüler:innen) zeigt oben eine Karte „Dein nächster Schritt“ mit genau einem Knopf (fällige Abgabe, Prüfung in den nächsten 7 Tagen, fällige Fehler oder Weiterlernen – nicht bei ganz neuen Konten, dort gibt es „Erste Schritte“). Plan, „Bereit für die Tests“, Wochenziel und Klassen-Puls rutschen unter die drei Karten; in der Kachel „Üben“ fallen „Erklär’s mir“ und die Liste der letzten Sets weg (der Tutor steht direkt darüber). Nichts wird gelöscht.",
+    vorgabe: "tester",
+    gruppe: "neu",
+  },
   // ---- Ältere, fertige Funktionen (Vorgabe „fertig“): stehen hier, damit man sie im Notfall abschalten kann. ----
   // Was zu welchem Schalter gehört (Seiten, Server-Funktionen, Links): lib/funktion-pfade.ts und lib/funktion-pflicht.ts.
   pruefungen: {

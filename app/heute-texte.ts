@@ -29,6 +29,14 @@ const de = {
     matura: "Was kommt bei der Mathe-Matura dran?",
   },
   fragTutor: "Frag den Tutor",
+  /** Schalter heute_ruhiger: eine Karte „Dein nächster Schritt“ */
+  ruhig: {
+    titel: "Dein nächster Schritt",
+    abgabe: { titel: (blatt: string) => blatt, unter: (wann: string) => `Abgabe ${wann}`, knopf: "Öffnen" },
+    pruefung: { titel: (name: string, fach: string) => `Üben für ${name} ${fach}`, unter: (abstand: string) => `Die Prüfung ist ${abstand}.`, knopf: "Übungsset bauen" },
+    fehler: { titel: (n: number) => (n === 1 ? "1 Fehler wiederholen" : `${n} Fehler wiederholen`), unter: "Heute sind sie wieder dran.", knopf: "Wiederholen" },
+    weiter: { titel: (thema: string) => `Weiter bei ${thema}`, unter: (fach: string) => fach, knopf: "Weiterlernen" },
+  },
   meineChats: "Meine Chats",
   alsNaechstes: "Als Nächstes",
   allePruefungen: "Alle Prüfungen",
@@ -180,6 +188,13 @@ export const HEUTE_TEXTE: Sprachdatei<typeof de> = {
       matura: "What comes up in the maths Matura?",
     },
     fragTutor: "Ask the tutor",
+    ruhig: {
+      titel: "Your next step",
+      abgabe: { titel: (blatt) => blatt, unter: (wann) => `Due ${wann}`, knopf: "Open" },
+      pruefung: { titel: (name, fach) => `Practise for ${name} ${fach}`, unter: (abstand) => `The exam is ${abstand}.`, knopf: "Build a practice set" },
+      fehler: { titel: (n) => (n === 1 ? "Review 1 mistake" : `Review ${n} mistakes`), unter: "They are due again today.", knopf: "Review" },
+      weiter: { titel: (thema) => `Continue with ${thema}`, unter: (fach) => fach, knopf: "Keep learning" },
+    },
     meineChats: "My chats",
     alsNaechstes: "Coming up",
     allePruefungen: "All exams",
