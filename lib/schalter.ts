@@ -298,6 +298,12 @@ export const SCHALTER = {
     vorgabe: "fertig",
     gruppe: "neu",
   },
+  funktions_tipps: {
+    name: "Funktions-Tipps",
+    beschreibung: "Prepped schlägt im richtigen Moment eine Funktion vor, die die Person noch nie benutzt hat: eine ruhige Zeile mit einem Knopf auf Lernseiten und unter Üben (Tutor, „Unklar?“, Erklär's zurück, Fehler-Training, Prüfung eintragen). Nur Schüler:innen, nie auf „Heute“, höchstens ein Tipp pro Tag, jeder nur einmal, erst ab dem dritten Tag nach der Anmeldung. Aus = keine Tipps.",
+    vorgabe: "fertig",
+    gruppe: "neu",
+  },
   fehler_training: {
     name: "Fehler-Training",
     beschreibung: "Das Fehlerheft wird zum Training: Fehler kommen nach 1, 3, 7 und 14 Tagen wieder (jedes Mal richtig = eine Stufe weiter, nach der letzten Stufe gelernt; falsch = von vorn), Rechenaufgaben mit neuen Zahlen. Mit KI entstehen aus den eigenen Fehlern neue, ähnliche Übungen genau zu diesem Fehler. Ohne KI (z. B. unter 14 ohne Eltern-OK) gibt es das Wiederholen trotzdem.",
