@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import Ikon from "@/components/Ikon";
 import BetaAbzeichen from "@/components/BetaAbzeichen";
 import { useSprache } from "@/components/SprachKontext";
@@ -168,9 +168,18 @@ export function TafelModus({ bloecke, materialien, titel, beta }: { bloecke: Sei
     if (!offen || ende) return;
     const el = flaeche.current?.querySelector<HTMLElement>(`[data-schritt="${i}"]`);
     if (!el) return;
-    el.scrollIntoView({ block: "nearest", behavior: ruhig() ? "auto" : "smooth" });
-    const z = window.setTimeout(() => zeichnen(el), 30);
-    return () => window.clearTimeout(z);
+    // erst nach dem ersten Bild des neuen Schritts: Scrollen und Linienzeichnen stören das Einblenden nicht
+    let r2 = 0;
+    const r1 = requestAnimationFrame(() => {
+      r2 = requestAnimationFrame(() => {
+        el.scrollIntoView({ block: "nearest", behavior: ruhig() ? "auto" : "smooth" });
+        zeichnen(el);
+      });
+    });
+    return () => {
+      cancelAnimationFrame(r1);
+      cancelAnimationFrame(r2);
+    };
   }, [offen, ende, i]);
 
   const taste = (e: ReactKeyboardEvent<HTMLDialogElement>) => {
@@ -263,7 +272,7 @@ export function TafelModus({ bloecke, materialien, titel, beta }: { bloecke: Sei
             {Math.min(i + 1, n)} / {n}
           </span>
           <span className="tafel-balken" aria-hidden>
-            <span style={{ width: `${anteil * 100}%` }} />
+            <span style={{ transform: `scaleX(${anteil})` }} />
           </span>
         </div>
         <button type="button" ref={weiterKnopf} className="tafel-nav tafel-weiter" onClick={weiter} disabled={ende}>
@@ -275,7 +284,8 @@ export function TafelModus({ bloecke, materialien, titel, beta }: { bloecke: Sei
   );
 }
 
-function Schritt({ s, materialien, t }: { s: TafelSchritt; materialien: Record<number, MaterialInfo>; t: typeof de }) {
+// memo: beim Weiterschalten werden die schon stehenden Schritte nicht neu gerechnet (Formeln, Graphen) – das ruckelte
+const Schritt = memo(function Schritt({ s, materialien, t }: { s: TafelSchritt; materialien: Record<number, MaterialInfo>; t: typeof de }) {
   switch (s.art) {
     case "titel":
       return s.neueTafel ? <h2 className="tafel-kreide">{s.text}</h2> : <h3 className="tafel-kreide">{s.text}</h3>;
@@ -302,7 +312,7 @@ function Schritt({ s, materialien, t }: { s: TafelSchritt; materialien: Record<n
         </div>
       );
   }
-}
+});
 
 /**
  * Linien in Zeichnungen und Graphen „ziehen“: stroke-dasharray = Länge, dann dashoffset → 0. Danach werden die
@@ -314,7 +324,8 @@ function zeichnen(el: HTMLElement) {
   const formen = Array.from(el.querySelectorAll<SVGGeometryElement>("svg path, svg line, svg polyline, svg polygon, svg circle, svg ellipse"));
   if (formen.length === 0 || formen.length > 250) return;
   const dauer = 900;
-  let k = 0;
+  // 1. alles lesen (keine Layout-Neuberechnung pro Linie), 2. alles setzen, 3. ein Reflow, 4. starten
+  const liste: { f: SVGGeometryElement; laenge: number; verzoegerung: number }[] = [];
   for (const f of formen) {
     if (f.closest(".ikon")) continue;
     const cs = getComputedStyle(f);
@@ -327,19 +338,27 @@ function zeichnen(el: HTMLElement) {
       continue;
     }
     if (!laenge || !Number.isFinite(laenge)) continue;
-    const verzoegerung = Math.min(k++ * 35, 700);
+    liste.push({ f, laenge, verzoegerung: Math.min(liste.length * 35, 700) });
+  }
+  if (!liste.length) return;
+  for (const { f, laenge } of liste) {
     f.style.transition = "none";
     f.style.strokeDasharray = `${laenge} ${laenge}`;
     f.style.strokeDashoffset = `${laenge}`;
-    void f.getBoundingClientRect();
-    requestAnimationFrame(() => {
-      f.style.transition = `stroke-dashoffset ${dauer}ms ease-in-out ${verzoegerung}ms`;
+  }
+  void el.getBoundingClientRect();
+  requestAnimationFrame(() => {
+    for (const { f, verzoegerung } of liste) {
+      f.style.transition = `stroke-dashoffset ${dauer}ms cubic-bezier(0.4, 0, 0.2, 1) ${verzoegerung}ms`;
       f.style.strokeDashoffset = "0";
-    });
-    window.setTimeout(() => {
+    }
+  });
+  const ende = dauer + (liste[liste.length - 1]?.verzoegerung ?? 0) + 120;
+  window.setTimeout(() => {
+    for (const { f } of liste) {
       f.style.transition = "";
       f.style.strokeDasharray = "";
       f.style.strokeDashoffset = "";
-    }, dauer + verzoegerung + 120);
-  }
+    }
+  }, ende);
 }

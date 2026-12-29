@@ -97,7 +97,57 @@ export function tafelSchritte(bloecke: SeitenBlock[]): { schritte: TafelSchritt[
     }
   };
   gehe(bloecke);
-  return { schritte, uebungen };
+  return { schritte: beispieleOrdnen(schritte), uebungen };
+}
+
+/** Ein Absatz, der mit „Beispiel: …“ (auch fett, „Zum Beispiel“, „Bsp.“) beginnt */
+export function istBeispiel(s: TafelSchritt): boolean {
+  return s.art === "text" && /^[\s#>*_-]*(?:Beispiele?|Bsp\.?|Zum Beispiel|Rechenbeispiel|Musterbeispiel)\b/i.test(s.md);
+}
+
+/** Ein Schritt, der etwas erklärt (Regel, Definition, Zeichnung …) – kein Beispiel, keine bloße Überschrift */
+function erklaert(s: TafelSchritt): boolean {
+  return s.art !== "titel" && !istBeispiel(s);
+}
+
+/**
+ * Beispiele ohne Erklärung ergeben an der Tafel keinen Sinn. Darum:
+ * - Eine Tafel (von Überschrift zu Überschrift) hat zuerst die Erklärung, dann die Beispiele: stehen Beispiele vor der
+ *   ersten Erklärung, rutschen sie dahinter.
+ * - Besteht eine Tafel nur aus Beispielen (keine Erklärung), wird sie nicht gewischt: Überschrift und Beispiele
+ *   hängen an die Tafel davor, als kleiner Zwischentitel. Gibt es keine Tafel davor, bleibt sie, wie sie ist.
+ */
+export function beispieleOrdnen(schritte: TafelSchritt[]): TafelSchritt[] {
+  // in Tafeln teilen
+  const tafeln: TafelSchritt[][] = [];
+  for (const s of schritte) {
+    if (!tafeln.length || (s.art === "titel" && s.neueTafel)) tafeln.push([s]);
+    else tafeln[tafeln.length - 1].push(s);
+  }
+  const aus: TafelSchritt[][] = [];
+  for (const t of tafeln) {
+    const kopf = t[0].art === "titel" ? [t[0]] : [];
+    const rest = t.slice(kopf.length);
+    const beispiele = rest.filter(istBeispiel);
+    if (beispiele.length === 0) {
+      aus.push(t);
+      continue;
+    }
+    if (!rest.some(erklaert)) {
+      // nur Beispiele: an die vorige Tafel hängen
+      if (aus.length) {
+        const klein = kopf.map((k) => (k.art === "titel" ? { ...k, neueTafel: false } : k));
+        aus[aus.length - 1].push(...klein, ...rest);
+      } else aus.push(t);
+      continue;
+    }
+    // Erklärung zuerst: Beispiele vor der ersten Erklärung wandern hinter die erste Erklärung
+    const ersteErklaerung = rest.findIndex(erklaert);
+    const davor = rest.slice(0, ersteErklaerung).filter(istBeispiel);
+    const neu = [...rest.slice(0, ersteErklaerung).filter((x) => !istBeispiel(x)), rest[ersteErklaerung], ...davor, ...rest.slice(ersteErklaerung + 1)];
+    aus.push([...kopf, ...neu]);
+  }
+  return aus.flat();
 }
 
 /** Index des Schritts, mit dem die Tafel von Schritt i beginnt (die letzte Überschrift davor) */
