@@ -23,6 +23,6 @@ const pruef = (c, t) => { c ? ok++ : fail++; console.log(c ? '  ✓' : '  ✗', 
     await c.close();
   }
   await b.close();
-  console.log(`p233 ${ok} ok, ${fail} fehlgeschlagen`);
+  console.log(`\n${ok} ok, ${fail} fehlgeschlagen`);
   process.exit(fail ? 1 : 0);
 })();
