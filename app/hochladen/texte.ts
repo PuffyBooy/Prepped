@@ -10,7 +10,7 @@ const de = {
   /** sichtbar statt des ganzen Regel-Kastens; der Rest steht unter „Mehr dazu“ */
   kurzRegeln: "Niemand prüft die Seiten vorher. Sie können Fehler enthalten.",
   mehrDazu: "Mehr dazu",
-  sichtbar: "Wer sieht das? Im Fach nur du und deine Lehrkräfte im Fach, in einer Lerngruppe alle Mitglieder. Mit Plus baut die KI auch Übungen und einen Probetest.",
+  sichtbar: "Wer sieht das? Im Fach du, deine Lehrkräfte im Fach und der Admin, in einer Lerngruppe die Mitglieder und der Admin. Mit Plus baut die KI auch Übungen und einen Probetest.",
   regeln: [
     "Nur eigene Unterlagen oder Schulstoff aus dem Unterricht (Mitschriften, Heft, Arbeitsblätter, Buchseiten).",
     "Keine Fotos von Personen, auch nicht von dir selbst oder von Mitschülerinnen und Mitschülern.",
@@ -81,7 +81,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
     bevor: "Before you upload",
     kurzRegeln: "Nobody checks the pages first. They can contain mistakes.",
     mehrDazu: "More",
-    sichtbar: "Who can see it? In a subject only you and your teachers in that subject, in a study group all members. With Plus the AI also builds exercises and a practice test.",
+    sichtbar: "Who can see it? In a subject you, your teachers in that subject and the admin, in a study group the members and the admin. With Plus the AI also builds exercises and a practice test.",
     regeln: [
       "Only your own materials or school content from lessons (notes, notebook, worksheets, textbook pages).",
       "No photos of people, not even of yourself or your classmates.",

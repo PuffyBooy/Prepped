@@ -10,6 +10,7 @@ import { umfrageAnfragen } from "@/components/umfrage/umfrage-client";
 import { funktionGenutzt } from "@/lib/browser/nutzung";
 import { useMeldung, useSprache } from "@/components/SprachKontext";
 import { SPRACHEN } from "@/lib/sprache";
+import { ersterNaechsterMonat } from "@/lib/zeit";
 import { STOFF_TEXTE } from "./StoffTexte";
 
 /**
@@ -254,6 +255,7 @@ export function HochladenFormular({
                 </optgroup>
               )}
             </Auswahl>
+            <p className="leise klein" data-test="sichtbar-vorher">{zielGruppe ? t.vorherGruppe : t.vorherIch}</p>
           </div>
         )}
         {!gruppeId && !selbst && (
@@ -442,7 +444,7 @@ export function HochladenFormular({
       )}
       {monatVoll && grenzen && (
         <p className="meldung fehler klein" data-stapel-voll="">
-          {t.monatVoll(grenzen.diesenMonat, grenzen.proMonat)}
+          {t.monatVoll(grenzen.diesenMonat, grenzen.proMonat, ersterNaechsterMonat(SPRACHEN[sprache].intl))}
         </p>
       )}
       {selbst && !ziel && anzahl > 0 && <p className="leise klein">{t.wohinFehlt}</p>}

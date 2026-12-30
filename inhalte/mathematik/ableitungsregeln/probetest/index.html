@@ -164,7 +164,7 @@ details[open] > summary{border-bottom:1px solid var(--line);padding-bottom:10px;
 <h2>Dein Ergebnis</h2>
 <div class="row" style="gap:24px;align-items:flex-end"><div><span class="leise">Note (grobe Orientierung)</span><div class="note" id="note"></div></div><div><span class="leise">Punkte</span><div class="note" id="punkte"></div></div></div>
 <p id="ergebnisText"></p>
-<p class="leise">Die Lösungswege stehen jetzt unter jeder Aufgabe. Schlüssel: ab 88 % Sehr gut, ab 75 % Gut, ab 63 % Befriedigend, ab 50 % Genügend. An deiner Schule kann der Schlüssel anders sein.</p>
+<p class="leise">Die Lösungswege stehen jetzt unter jeder Aufgabe. <span id="schluessel"></span> An deiner Schule kann der Schlüssel anders sein.</p>
 <div class="row"><button type="button" id="nochmal">Noch einmal</button></div>
 </div>
 <p class="hinweis">Beispiel-Stoff für die Prepped-Demo (7. Klasse AHS). An deiner Schule siehst du hier den Stoff deiner Lehrkraft.</p>
@@ -195,6 +195,12 @@ aufgaben.forEach((k) => {
 });
 function ticken(){ const s = Math.floor((Date.now() - start) / 1000); $("zeit").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
 $("los").addEventListener("click", () => { $("start").hidden = true; $("test").hidden = false; start = Date.now(); uhr = setInterval(ticken, 1000); ticken(); });
+// EIN Notenschlüssel für Text, Note und Lösungsansicht: Mindestanteil je Note, in ganzen Punkten gerechnet (keine Rundung der Prozente)
+const namen = ["", "Sehr gut", "Gut", "Befriedigend", "Genügend", "Nicht genügend"];
+const GRENZEN = [0.875, 0.75, 0.625, 0.5];
+const MIN_PUNKTE = GRENZEN.map((g) => Math.ceil(g * aufgaben.length - 1e-9));
+function noteAus(punkte){ const i = MIN_PUNKTE.findIndex((m) => punkte >= m); return i < 0 ? 5 : i + 1; }
+$("schluessel").textContent = "Schlüssel bei " + aufgaben.length + " Aufgaben: " + MIN_PUNKTE.map((m, i) => namen[i + 1] + " ab " + m + " Punkten (" + String(GRENZEN[i] * 100).replace(".", ",") + " %)").join(", ") + ".";
 $("abgeben").addEventListener("click", () => {
   clearInterval(uhr);
   let punkte = 0;
@@ -209,9 +215,7 @@ $("abgeben").addEventListener("click", () => {
   });
   $("test").classList.add("fertig");
   $("abgeben").hidden = true;
-  const anteil = punkte / aufgaben.length;
-  const note = anteil >= 0.875 ? 1 : anteil >= 0.75 ? 2 : anteil >= 0.625 ? 3 : anteil >= 0.5 ? 4 : 5;
-  const namen = ["", "Sehr gut", "Gut", "Befriedigend", "Genügend", "Nicht genügend"];
+  const note = noteAus(punkte);
   $("note").textContent = note; $("punkte").textContent = punkte + "/" + aufgaben.length;
   $("ergebnisText").textContent = namen[note] + " – in " + $("zeit").textContent + " Minuten." + (note <= 2 ? " Stark!" : " Schau dir die Lösungswege an und probier es dann noch einmal.");
   $("ergebnis").hidden = false;

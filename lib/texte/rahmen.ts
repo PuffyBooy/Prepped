@@ -18,6 +18,8 @@ const de = {
   menue: "Menü",
   anmelden: "Anmelden",
   kostenlosStarten: "Kostenlos starten",
+  /** Kurzfassung im Kopf auf sehr schmalen Displays (der Link behält die volle Beschriftung als aria-label) */
+  starten: "Starten",
   fuss: {
     label: "Fußzeile",
     produkt: "Produkt",
@@ -83,6 +85,7 @@ export const RAHMEN: Sprachdatei<typeof de> = {
     menue: "Menu",
     anmelden: "Log in",
     kostenlosStarten: "Start for free",
+    starten: "Start",
     fuss: {
       label: "Footer",
       produkt: "Product",

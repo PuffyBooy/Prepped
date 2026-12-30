@@ -38,7 +38,7 @@ import { planVon, startphaseStand } from "@/lib/plaene";
 import { SPRACHEN, type Sprache } from "@/lib/sprache";
 import { spracheAktuell } from "@/lib/sprache-server";
 import { meldung } from "@/lib/texte/meldungen";
-import { heuteInWien } from "@/lib/zeit";
+import { heuteInWien, kalendertageBis } from "@/lib/zeit";
 import { faelligZahl } from "@/lib/fehler-training";
 import { TEXTE as TRAINING_TEXTE } from "./uebungen/fehlerheft/training/texte";
 import { datumKurzIn, HEUTE_TEXTE } from "./heute-texte";
@@ -73,11 +73,16 @@ const datumIn = (d: Date | string, sprache: Sprache) => (sprache === "de" ? datu
 /** „In 3 Tagen“ → „in 3 Tagen“ (nur der erste Buchstabe) */
 const klein = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 
-/** Abgabe-Frist als kurzer Text („Heute“, „Morgen“, „Fr. 21.11.“) */
+/** Abgabe-Frist als kurzer Text („Heute“, „Morgen“, „Fr. 21.11.“) – nach Kalendertag in Wien, nicht nach 24 Stunden */
 function fristText(d: Date, jetzt: number, sprache: Sprache) {
-  const tage = Math.floor((d.getTime() - jetzt) / 86_400_000);
+  const tage = kalendertageBis(d, new Date(jetzt));
   const f = HEUTE_TEXTE[sprache].frist;
   return d.getTime() < jetzt ? f.vorbei : tage < 1 ? f.heute : tage < 2 ? f.morgen : KURZ(sprache).format(d);
+}
+
+/** Datum und Uhrzeit der Frist für die Zeile darunter („Do. 1.1., 21:03“), damit „Morgen“ nie allein steht */
+function fristDatum(d: Date, sprache: Sprache) {
+  return `${KURZ(sprache).format(d)}, ${new Intl.DateTimeFormat(SPRACHEN[sprache].intl, { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Vienna" }).format(d)}`;
 }
 
 function Kopf({ ich, unter, rechts, sprache, gestern = null }: { ich: AktuellerNutzer; unter: string; rechts?: React.ReactNode; sprache: Sprache; gestern?: GesternZeile | null }) {
@@ -318,7 +323,7 @@ async function FuerSchueler({
   const schritt =
     ruhig && !tour && schritteOffen < 3
       ? naechsterSchritt({
-          abgabe: offen[0]?.blatt.frist ? { titel: offen[0].blatt.titel, href: `/abgaben/${offen[0].blatt.id}`, tage: Math.floor((offen[0].blatt.frist.getTime() - jetzt) / 86_400_000) } : null,
+          abgabe: offen[0]?.blatt.frist ? { titel: offen[0].blatt.titel, href: `/abgaben/${offen[0].blatt.id}`, tage: kalendertageBis(offen[0].blatt.frist, new Date(jetzt)) } : null,
           pruefung: naechste ? { titel: naechste.titel || artIn(naechste.art, sprache), fach: naechste.fachName, href: naechste.quelle === "admin" ? `/uebungen/neu?pruefung=${naechste.id}` : "/uebungen/neu", tage: Math.round((new Date(naechste.datum + "T00:00:00Z").getTime() - heuteTag) / 86_400_000) } : null,
           fehlerDran,
           zuletzt: zuletzt[0] ? { thema: zuletzt[0].thema.titel, fach: zuletzt[0].fach.name, href: zuletzt[0].bereich ? `/${zuletzt[0].bereich.id}` : `/${zuletzt[0].thema.id}` } : null,
@@ -386,6 +391,7 @@ async function FuerSchueler({
                   <span className="heute-was">
                     <b>{b.blatt.titel}</b>
                     <small>
+                      {b.blatt.frist ? `${fristDatum(b.blatt.frist, sprache)} · ` : ""}
                       {t.abgabeZeile(b.stand.erledigt, b.stand.noetig)}
                       {b.klasseName ? ` · ${b.klasseName}` : ""}
                     </small>

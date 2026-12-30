@@ -12,10 +12,11 @@ type Uebersetzung = Pick<HilfeArtikel, "titel" | "kurz" | "schritte" | "stichwor
 export const ANLEITUNGEN_EN: Record<string, Uebersetzung> = {
   anmelden: {
     titel: "Sign up and log in",
-    kurz: "You create your account with your teacher's code or invite link.",
+    kurz: "You create your account first. School and class come next, with your teacher's code or invite link.",
     schritte: [
-      "Go to “Sign up” and enter your class code (or open the invite link).",
-      "Choose a username, name, email and password.",
+      "Go to “Sign up” and choose a username, name, email and password.",
+      "Then school and class: enter your teacher's code if you have one. With an invite link this happens by itself.",
+      "Confirm your email: the link comes by email.",
       "Forgot your password? Use “Forgot password” on the login page and the link will come by email.",
     ],
     linkText: "My account",

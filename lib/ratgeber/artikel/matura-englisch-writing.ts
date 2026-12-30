@@ -14,11 +14,11 @@ export default {
     {
       h2: "Writing an der AHS und an der BHS",
       absaetze: [
-        "Writing ist ein Teil der Englisch-Klausur, neben Reading, Listening und Language in Use. An AHS und BHS ist der Aufbau verschieden:",
+        "Writing ist ein Teil der Englisch-Klausur. An AHS und BHS ist der Aufbau verschieden:",
       ],
       liste: [
-        "**AHS:** zwei Schreibaufträge, verschiedene Textsorten. Auf B2 hast du dafür 120 Minuten, auf B1 125 Minuten. Writing zählt ein Viertel der Klausur. Wörterbücher sind nicht erlaubt.",
-        "**BHS:** drei Schreibaufträge. Auf B2 hast du 195 Minuten, auf B1 200 Minuten. Ein (elektronisches) Wörterbuch ist nur im Teil Schreiben erlaubt.",
+        "**AHS:** vier gleich gewichtete Teile: Reading, Listening, Language in Use (Sprachverwendung im Kontext) und Writing. Im Writing zwei Schreibaufträge, verschiedene Textsorten. Auf B2 hast du dafür 120 Minuten, auf B1 125 Minuten. Writing zählt ein Viertel der Klausur. Wörterbücher sind nicht erlaubt.",
+        "**BHS:** drei Teile: Reading, Listening und Writing, ohne Language in Use. Im Writing drei Schreibaufträge. Auf B2 hast du 195 Minuten, auf B1 200 Minuten. Ein (elektronisches) Wörterbuch ist nur im Teil Schreiben erlaubt.",
       ],
     },
     {
@@ -27,7 +27,7 @@ export default {
         "Laut matura.gv.at sind an der AHS Essay (nur B2), Article, E-Mail, Blog und Report möglich. An der BHS sind es Article, E-Mail, Report, Blog und Brochure. Für jede Textsorte gibt es auf matura.gv.at eine Beschreibung der Merkmale, für Blog und Brochure eigene Handreichungen.",
       ],
       liste: [
-        "**Essay:** sachlich, zu einer Frage oder These. Einleitung, Argumente in Absätzen, Schluss mit deiner Position. Kein Titel nötig, aber klare Struktur.",
+        "**Essay (nur AHS, B2):** sachlich, zu einer Frage oder These. Mit Titel: Er nennt das Thema und zeigt den Bezug zur Aufgabe. Dann eine Einleitung mit deiner Kernaussage, für jedes Argument einen eigenen Absatz mit Einleitungssatz und zum Schluss deine Position. Formell, ohne Kontraktionen, die Leser:innen nicht direkt ansprechen.",
         "**Article:** für ein Magazin oder eine Website. Mit Titel, einem Einstieg, der Leser:innen anspricht, und Zwischenteilen. Lebendiger als ein Essay.",
         "**E-Mail:** an eine bestimmte Person, formell oder informell, je nach Aufgabe. Anrede, Grund des Schreibens, Inhaltspunkte, passender Schluss.",
         "**Blog:** persönlicher Ton, direkte Ansprache, oft mit eigenen Erfahrungen. Trotzdem gegliedert.",
@@ -60,7 +60,7 @@ export default {
       ],
       liste: [
         "Alle Inhaltspunkte der Aufgabe unterstrichen und im Text abgehakt?",
-        "Textsorte erkannt: Titel, Anrede oder Zwischenüberschriften, wo sie hingehören?",
+        "Textsorte erkannt: Titel (auch beim Essay), Anrede oder Zwischenüberschriften, wo sie hingehören?",
         "Publikum und Ton klar: Freund:in, Chef:in, Magazin-Leser:innen?",
         "Jeder Absatz hat eine Hauptaussage, verbunden mit Linking Words wie however, therefore, in addition.",
         "Keine Wiederholung derselben Wörter, ein paar genaue Ausdrücke statt good und bad.",
@@ -110,6 +110,14 @@ export default {
   aktualisiert: "2026-12-11",
   quellen: [
     { titel: "matura.gv.at: Lebende Fremdsprachen", url: "https://www.matura.gv.at/srdp/lebende-fremdsprachen" },
+    {
+      titel: "matura.gv.at: Übersicht Charakteristika Textsorten lebende Fremdsprachen (Stand Juni 2025)",
+      url: "https://www.matura.gv.at/downloads/download/%C3%9Cbersicht%20Charakteristika%20Textsorten%20lebende%20Fremdsprachen",
+    },
+    {
+      titel: "matura.gv.at: Die Textsorte Essay (AHS, Englisch B2)",
+      url: "https://www.matura.gv.at/downloads/download/Essay%20als%20Textsorte%20bei%20der%20schriftlichen%20Reifepr%C3%BCfung%20%28AHS%29%20in%20der%20ersten%20lebenden%20Fremdsprache%20Englisch%20B2",
+    },
     {
       titel: "BMB: Überblick Reifeprüfung lebende Fremdsprachen (AHS)",
       url: "https://www.bmb.gv.at/dam/jcr:dec390a8-84e0-4e2c-b8c4-0278fc6f0a80/reifepruefung_ahs_ueberslf.pdf",

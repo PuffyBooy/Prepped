@@ -23,7 +23,7 @@ export default {
       absaetze: [
         "Die Klausur hat laut Prüfungsordnung zwei voneinander unabhängige Aufgabenbereiche: „Grundkompetenzen“ (Teil 1) und „Vernetzung von Grundkompetenzen“ (Teil 2). Für beide zusammen hast du 270 Minuten.",
         "**Teil 1** besteht aus vielen kurzen Aufgaben, die jeweils eine Grundkompetenz prüfen. Grundlage ist der Grundkompetenzenkatalog, den du auf matura.gv.at findest. **Teil 2** hat längere Aufgaben mit Kontext, bei denen du mehrere Kompetenzen verbinden, Ergebnisse deuten und begründen musst.",
-        "Erlaubt sind Schreibzeug, Lineal, Geodreieck, Zirkel, eine freigegebene Formelsammlung und ein elektronisches Hilfsmittel. Das muss mindestens Funktionsgraphen darstellen, Gleichungen numerisch lösen, Ableitungen und Stammfunktionen bestimmen, numerisch integrieren und Stochastik können. Internet und Kommunikation mit anderen sind verboten.",
+        "Erlaubt sind Schreibzeug, Lineal, Geodreieck, Zirkel, eine freigegebene Formelsammlung und ein elektronisches Hilfsmittel. Laut Prüfungsordnung AHS muss es mindestens Funktionsgraphen darstellen, Gleichungen und Gleichungssysteme numerisch lösen, Ableitungs- und Stammfunktionen bestimmen, numerisch integrieren und bei Methoden der Stochastik helfen. Internet und Kommunikation mit anderen sind verboten.",
       ],
     },
     {
@@ -31,10 +31,11 @@ export default {
       absaetze: [
         "An HAK, HTL, HLW und anderen BHS schreibst du Angewandte Mathematik, ebenfalls 270 Minuten. **Teil A** ist für alle BHS gleich und hat mindestens vier unabhängige Aufgaben zum Grundkompetenzenkatalog. **Teil B** ist auf deine Schulform bzw. deinen Cluster zugeschnitten und hat mindestens zwei Aufgaben mit fachlichem Kontext, etwa aus Wirtschaft oder Technik.",
         "Geprüft werden vier Handlungskompetenzen: Modellieren und Transferieren, Operieren und Technologieeinsatz, Interpretieren und Dokumentieren sowie Argumentieren und Kommunizieren. Gerade die letzten beiden unterschätzen viele: Ein richtiges Ergebnis ohne Deutung im Kontext bringt nicht die volle Punktzahl.",
+        "Auch bei Angewandter Mathematik ist ein elektronisches Hilfsmittel erlaubt. Es muss laut Ministerium mindestens Funktionsgraphen darstellen, Gleichungen und Gleichungssysteme numerisch lösen, numerisch integrieren, grundlegende Matrizenrechnung beherrschen und statistische Kenngrößen, lineare Regression und Korrelation sowie Binomial- und Normalverteilung liefern. Ableiten ist dort keine Mindestanforderung. Ab dem Haupttermin 2030/31 braucht das Gerät an der BHS ein CAS.",
       ],
     },
     {
-      h2: "Lernplan: Mathe-Matura in drei Phasen",
+      h2: "Lernplan: Mathe-Matura in vier Phasen",
       absaetze: [
         "Fang spätestens im Jänner an, besser schon im Herbst der Maturaklasse. Mathe ist ein Fach, bei dem sich Lücken aus der 5. oder 6. Klasse rächen, und die holst du nicht in einer Woche auf.",
       ],
@@ -85,7 +86,7 @@ export default {
     },
     {
       f: "Welcher Taschenrechner ist bei der Mathe-Matura erlaubt?",
-      a: "Ein elektronisches Hilfsmittel, das mindestens Funktionsgraphen darstellen, Gleichungen numerisch lösen, ableiten, integrieren und Stochastik kann. Internet und Kommunikation mit anderen sind nicht erlaubt. Welches Gerät deine Schule verwendet, sagt dir deine Lehrkraft.",
+      a: "Ein elektronisches Hilfsmittel mit Mindestfunktionen. An der AHS: Funktionsgraphen, Gleichungen und Gleichungssysteme lösen, Ableitungs- und Stammfunktionen, numerische Integration, Unterstützung in der Stochastik. An der BHS: Funktionsgraphen, Gleichungen und Gleichungssysteme lösen, numerische Integration, Matrizenrechnung, statistische Kenngrößen, lineare Regression und Korrelation, Binomial- und Normalverteilung. Internet und Kommunikation mit anderen sind nicht erlaubt. Welches Gerät deine Schule verwendet, sagt dir deine Lehrkraft.",
     },
     {
       f: "Wo finde ich alte Mathe-Maturaaufgaben mit Lösungen?",

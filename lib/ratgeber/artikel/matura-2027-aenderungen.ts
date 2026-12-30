@@ -21,7 +21,7 @@ export default {
     {
       h2: "Neu: 30 Prozent bei der mündlichen Matura",
       absaetze: [
-        "Seit einigen Jahren fließt deine Note aus der letzten Klasse in die Maturanote ein. Neu ist eine feste Untergrenze bei der Mündlichen. Ab dem Haupttermin 2027 gilt: Die Jahresnote darf nur mitzählen, wenn du die Aufgabenstellung zu mindestens 30 Prozent erfüllt hast. Das gilt für AHS und BHS.",
+        "Seit einigen Jahren fließt deine Note aus der letzten Klasse in die Maturanote ein. Neu ist eine feste Untergrenze bei der Mündlichen. Ab dem Haupttermin 2027 gilt: Die Jahresnote darf nur mitzählen, wenn du die Aufgabenstellung zu mindestens 30 Prozent erfüllt hast. Das gilt für AHS und BHS. Bisher reichte es bei der Mündlichen, an der Prüfung mitzuwirken. Für Wiederholungen von Prüfungen, die vor dem Haupttermin 2027 stattgefunden haben, gilt weiter die bisherige Regel.",
         "Wann sind die 30 Prozent erreicht? Laut Verordnung jedenfalls dann, wenn du bei einer Aufgabenstellung mit mehreren unabhängigen Aufgaben eine davon erfüllst. Ist die Aufgabenstellung nicht so geteilt, reicht es, einen von mehreren Anforderungsbereichen zu erfüllen. Für die Klausur gibt es eine ähnliche Grenze schon länger. Dort gelten die 30 Prozent etwa dann als erreicht, wenn du eine Kompensationsprüfung positiv ablegst.",
         "Wichtig: 30 Prozent heißt nicht automatisch bestanden. Es heißt nur, dass eine gute Jahresnote eine schwache Prüfung ausgleichen darf. Wer bei der Mündlichen nichts Brauchbares sagt, kann sich nicht mehr allein auf die Note der 8. Klasse verlassen.",
       ],

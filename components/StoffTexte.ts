@@ -48,8 +48,8 @@ const de = {
   // Selbst bauen (/hochladen, Prop selbst)
   wohin: "Wofür baust du?",
   wohinWaehlen: "Bitte wählen …",
-  wohinKi: "Nur für mich (Fach erkennt die KI)",
-  nurFuerMich: "Fach, nur für mich",
+  wohinKi: "Für mich (Fach erkennt die KI)",
+  nurFuerMich: "Fach, für mich",
   lerngruppen: "Für eine Lerngruppe",
   wohinFehlt: "Bitte zuerst wählen, wofür du baust (Fach oder Lerngruppe).",
   wofuerText: "Wofür? (z. B. Hausübung, Wiederholung)",
@@ -66,7 +66,10 @@ const de = {
   freigegebenGruppe: "für die Gruppe freigegeben",
   autoFreigabeIch: "Wird nach dem Bauen automatisch für dich freigegeben – du musst nichts drücken.",
   sichtbarIch: "Sehen können das nur du, deine Lehrkräfte im Fach und der Admin. Deine Klasse oder Gruppe sieht es erst, wenn du es teilst.",
-  sichtbarGruppe: "Sehen können das die Mitglieder der Lerngruppe, ihre Lehrkräfte und der Admin.",
+  sichtbarGruppe: "Sehen können das die Mitglieder der Lerngruppe und der Admin.",
+  // direkt vor der Dateiauswahl (vor dem Hochladen), muss zu app/datenschutz und lib/zugang.ts passen
+  vorherIch: "Deine Lehrkräfte im Fach und der Admin können die Lernseiten sehen. Deine Lehrkräfte bekommen einen Hinweis mit deinem Namen. Deine Klasse sieht sie erst, wenn du sie teilst.",
+  vorherGruppe: "Die Mitglieder der Lerngruppe und der Admin können die Lernseiten sehen.",
   alleFuerMich: "Alle für mich freigeben",
   // HochladenFormular
   zuGross: (mb: number) => `zu groß (höchstens ${mb} MB)`,
@@ -102,8 +105,8 @@ const de = {
   schaetzungRest: ". Die echten Kosten siehst du danach beim Stapel.",
   zuViele: (max: number, mitText: boolean, weg: number) =>
     `Höchstens ${max} Dateien pro Stapel${mitText ? " (der eingefügte Text zählt als eine)" : ""}. Bitte ${weg} entfernen oder auf mehrere Stapel aufteilen.`,
-  monatVoll: (schon: number, max: number) =>
-    `Du hast diesen Monat schon ${schon} von ${max} Stapeln hochgeladen. Nächsten Monat geht es weiter. Mit Plus sind es mehr (Konto → Mitgliedschaft).`,
+  monatVoll: (schon: number, max: number, ab: string) =>
+    `Du hast diesen Monat schon ${schon} von ${max} Stapeln hochgeladen. Ab dem ${ab} geht es weiter. Mit Plus sind es mehr (Konto → Mitgliedschaft).`,
   startet: "Startet …",
   machStoff: "Mach daraus Stoff",
   text: "Text",
@@ -188,8 +191,8 @@ export const STOFF_TEXTE: Sprachdatei<typeof de> = {
     kosten: (dollar) => `AI costs for this batch: ${dollar}`,
     wohin: "What are you building for?",
     wohinWaehlen: "Please choose …",
-    wohinKi: "Just for me (the AI detects the subject)",
-    nurFuerMich: "Subject, just for me",
+    wohinKi: "For me (the AI detects the subject)",
+    nurFuerMich: "Subject, for me",
     lerngruppen: "For a study group",
     wohinFehlt: "Please choose first what you're building for (subject or study group).",
     wofuerText: "What for? (e.g. homework, revision)",
@@ -206,7 +209,9 @@ export const STOFF_TEXTE: Sprachdatei<typeof de> = {
     freigegebenGruppe: "published for the group",
     autoFreigabeIch: "Published for you automatically once it is built – you don't need to press anything.",
     sichtbarIch: "Only you, your teachers in this subject and the admin can see it. Your class or group sees it only once you share it.",
-    sichtbarGruppe: "The members of the study group, their teachers and the admin can see it.",
+    sichtbarGruppe: "The members of the study group and the admin can see it.",
+    vorherIch: "Your teachers in this subject and the admin can see the study pages. Your teachers get a notice with your name. Your class only sees them once you share them.",
+    vorherGruppe: "The members of the study group and the admin can see the study pages.",
     alleFuerMich: "Publish all for me",
     zuGross: (mb) => `too big (max. ${mb} MB)`,
     fach: "Subject",
@@ -241,8 +246,8 @@ export const STOFF_TEXTE: Sprachdatei<typeof de> = {
     schaetzungRest: ". You'll see the real costs on the batch afterwards.",
     zuViele: (max, mitText, weg) =>
       `Max. ${max} files per batch${mitText ? " (the pasted text counts as one)" : ""}. Please remove ${weg} or split them into several batches.`,
-    monatVoll: (schon, max) =>
-      `You've already uploaded ${schon} of ${max} batches this month. You can continue next month, and Plus gives you more (Account → Membership).`,
+    monatVoll: (schon, max, ab) =>
+      `You've already uploaded ${schon} of ${max} batches this month. You can continue from ${ab}, and Plus gives you more (Account → Membership).`,
     startet: "Starting …",
     machStoff: "Turn it into study material",
     text: "Text",

@@ -9,14 +9,14 @@ export default {
   beschreibung:
     "Mündliche Matura: wie das Ziehen der Themenbereiche läuft, wie viel Zeit du hast, was die 30-Prozent-Regel heißt und wie du den Themenpool lernst.",
   kurz:
-    "Bei der mündlichen Matura ziehst du zwei Themenbereiche und wählst einen davon. Dann hast du an der AHS mindestens 20 Minuten Vorbereitung, die Prüfung dauert 10 bis 20 Minuten. Ab 2027 zählt deine Jahresnote nur, wenn du die Aufgabe zu mindestens 30 Prozent erfüllst. Lern darum jeden Themenbereich, am besten mit Lernkarten und lautem Erklären.",
+    "Bei der mündlichen Matura ziehst du zwei Themenbereiche und wählst einen davon. Dann hast du an der AHS mindestens 20 Minuten Vorbereitung (in lebenden Fremdsprachen 15), die Prüfung dauert 10 bis 20 Minuten. Ab dem Haupttermin 2027 zählt deine Jahresnote nur, wenn du die Aufgabe zu mindestens 30 Prozent erfüllst. Lern darum jeden Themenbereich, am besten mit Lernkarten und lautem Erklären.",
   abschnitte: [
     {
       h2: "Wie läuft die mündliche Matura an der AHS ab?",
       absaetze: [
         "Für jedes Fach, in dem du mündlich antrittst, gibt es einen Themenpool. Bei der Prüfung liegen alle Themenbereiche verdeckt vor dir. Du ziehst zwei und entscheidest dich für einen. Dazu bekommst du eine schriftliche, kompetenzorientierte Aufgabenstellung, oft in mehrere unabhängige Teilaufgaben gegliedert.",
-        "Laut Prüfungsordnung hast du mindestens 20 Minuten Vorbereitungszeit, in lebenden Fremdsprachen mindestens 15. Die Prüfung selbst dauert mindestens 10 und höchstens 20 Minuten. In lebenden Fremdsprachen gibt es einen monologischen und einen dialogischen Teil. In Deutsch, Latein und Griechisch geht die Aufgabe von einem Text aus.",
-        "An der BHS ist der Ablauf ähnlich, die Zahl der Themenbereiche und manche Details regelt dort aber eine eigene Prüfungsordnung. Frag deine Lehrkraft, wie es bei dir genau läuft.",
+        "Laut Prüfungsordnung hast du mindestens 20 Minuten Vorbereitungszeit, in lebenden Fremdsprachen mindestens 15. Die Prüfung selbst dauert mindestens 10 und höchstens 20 Minuten. Bei einer alternativen Prüfungsform, etwa mit zwei Kandidat:innen in einer Fremdsprache, gelten andere Zeiten (dort mindestens 10 Minuten Vorbereitung für den monologischen Teil). In lebenden Fremdsprachen gibt es einen monologischen und einen dialogischen Teil. In Deutsch, Latein und Griechisch geht die Aufgabe von einem Text aus.",
+        "An der BHS ist der Ablauf ähnlich: mindestens 20 Minuten Vorbereitung, auch in den Fremdsprachen, und 10 bis 20 Minuten Prüfung. Die Zahl der Themenbereiche und manche Details regelt dort aber eine eigene Prüfungsordnung. Frag deine Lehrkraft, wie es bei dir genau läuft.",
       ],
     },
     {
@@ -75,7 +75,7 @@ export default {
     },
     {
       f: "Wie lange dauert die mündliche Matura?",
-      a: "An der AHS mindestens 10 und höchstens 20 Minuten pro Fach. Davor hast du mindestens 20 Minuten Vorbereitung, in lebenden Fremdsprachen mindestens 15.",
+      a: "An der AHS mindestens 10 und höchstens 20 Minuten pro Fach. Davor hast du mindestens 20 Minuten Vorbereitung, in lebenden Fremdsprachen mindestens 15. An der BHS sind es mindestens 20 Minuten Vorbereitung. Bei alternativen Prüfungsformen gelten andere Zeiten.",
     },
     {
       f: "Wie viele Themen gibt es bei der mündlichen Matura?",
@@ -83,7 +83,7 @@ export default {
     },
     {
       f: "Was ist die 30-Prozent-Grenze bei der mündlichen Matura?",
-      a: "Ab dem Haupttermin 2027 zählt die Jahresnote nur dann zur Note der Mündlichen, wenn du die Aufgabe zu mindestens 30 Prozent erfüllst.",
+      a: "Ab dem Haupttermin 2027 zählt die Jahresnote an AHS und BHS nur dann zur Note der Mündlichen, wenn du die Aufgabe zu mindestens 30 Prozent erfüllst. Bis dahin reichte es mitzuwirken, und für Wiederholungen früherer Prüfungen gilt die bisherige Regel.",
     },
   ],
   verwandt: ["matura-2027-aenderungen", "lernkarten-lernen", "matura-lernplan", "pruefungsangst"],

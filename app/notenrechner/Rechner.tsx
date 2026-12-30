@@ -10,8 +10,8 @@ import { TEXTE } from "./texte";
 
 /** localStorage: nur in diesem Browser, nie am Server (die Seite ist ohne Login) */
 const SPEICHER = "prepped_notenrechner_oeffentlich";
-type Stand = { max: number; punkte: number | null; schluessel: number[]; eintraege: NotenEintrag[]; ziel: number };
-const START: Stand = { max: 48, punkte: null, schluessel: [...STANDARD_SCHLUESSEL], eintraege: [], ziel: 2 };
+type Stand = { max: number; punkte: number | null; schluessel: number[]; eintraege: NotenEintrag[]; ziel: number; halbe: boolean };
+const START: Stand = { max: 48, punkte: null, schluessel: [...STANDARD_SCHLUESSEL], eintraege: [], ziel: 2, halbe: true };
 
 function lesen(): Stand {
   try {
@@ -26,6 +26,7 @@ function lesen(): Stand {
       schluessel: schluesselPruefen(roh.schluessel) ?? START.schluessel,
       eintraege: eintraegeLesen(roh.eintraege),
       ziel: [1, 2, 3, 4].includes(ziel) ? ziel : START.ziel,
+      halbe: typeof roh.halbe === "boolean" ? roh.halbe : START.halbe,
     };
   } catch {
     return START;
@@ -76,8 +77,12 @@ export default function OeffentlicherRechner() {
   const schluesselFalsch = schluesselPruefen(felder.map((f) => Number(f))) === null;
   const vorlage = t.punkte.vorlagen.findIndex((v) => v.werte.every((w, i) => w === stand.schluessel[i]));
 
-  const note1 = stand.punkte !== null && stand.punkte <= stand.max ? noteAusPunkten(stand.punkte, stand.max, stand.schluessel) : null;
-  const tabelle = schluesselTabelle(stand.max, stand.schluessel);
+  // Punktestufe: halbe Punkte (Grenze auf den nächsten halben Punkt aufgerundet) oder ganze Punkte
+  const schritt = stand.halbe ? 0.5 : 1;
+  const zuViel = stand.punkte !== null && stand.punkte > stand.max;
+  const note1 = stand.punkte !== null && !zuViel ? noteAusPunkten(stand.punkte, stand.max, stand.schluessel, schritt) : null;
+  const tabelle = schluesselTabelle(stand.max, stand.schluessel, schritt);
+  const pkt = (x: number) => komma(x, x % 1 ? 1 : 0);
 
   const roh = rechnen(stand.eintraege, stand.ziel, STANDARD_GEWICHTE, { punkteMax: stand.max, schluessel: stand.schluessel });
   const r = a.satz ? { ...roh, ...a.satz(roh, stand.ziel, { punkteMax: stand.max, schluessel: stand.schluessel }) } : roh;
@@ -96,7 +101,7 @@ export default function OeffentlicherRechner() {
               inputMode="decimal"
               min={0}
               max={stand.max}
-              step="0.5"
+              step={schritt}
               value={punkteFeld}
               onChange={(e) => {
                 setPunkteFeld(e.target.value);
@@ -123,6 +128,10 @@ export default function OeffentlicherRechner() {
             />
           </div>
         </div>
+        <label className="o-nr-halbe">
+          <input type="checkbox" checked={stand.halbe} onChange={(e) => neu({ halbe: e.target.checked })} /> {t.punkte.halbe}
+          <small className="o-nr-leise"> {t.punkte.halbeHinweis}</small>
+        </label>
 
         <fieldset className="o-nr-schluessel">
           <legend>{t.punkte.schluessel}</legend>
@@ -190,6 +199,10 @@ export default function OeffentlicherRechner() {
               </b>
               <span>{t.punkte.ergebnisSatz(komma(stand.punkte, stand.punkte % 1 ? 1 : 0), String(stand.max), note1, noteText(note1, sprache))}</span>
             </p>
+          ) : zuViel && stand.punkte !== null ? (
+            <p className="o-nr-fehler" role="alert">
+              {t.punkte.zuViel(pkt(stand.punkte), String(stand.max))}
+            </p>
           ) : (
             <p className="o-nr-leise">{t.punkte.keine}</p>
           )}
@@ -212,7 +225,7 @@ export default function OeffentlicherRechner() {
                 <th scope="row">
                   {z.note} · {sprache === "de" ? NOTE_TEXT[z.note] : noteText(z.note, sprache)}
                 </th>
-                <td>{z.bis < z.von ? "–" : `${z.von} ${t.punkte.bis} ${z.bis}`}</td>
+                <td>{z.bis < z.von ? "–" : `${pkt(z.von)} ${t.punkte.bis} ${pkt(z.bis)}`}</td>
                 <td>{z.note < 5 ? `${z.prozent} %` : "–"}</td>
               </tr>
             ))}

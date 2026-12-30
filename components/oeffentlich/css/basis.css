@@ -69,6 +69,11 @@
 .oe .o-nav a::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;border-radius:3px;background:var(--lime);transform:scaleX(0);transform-origin:left;transition:transform .2s}
 .oe .o-nav a:hover::after{transform:scaleX(1)}
 .oe .o-kopf-rechts{display:flex;align-items:center;gap:16px}
+.oe .o-kopf .o-knopf .o-kurz{display:none}
+@media (max-width:380px){
+  .oe .o-kopf .o-knopf .o-lang{display:none}
+  .oe .o-kopf .o-knopf .o-kurz{display:inline}
+}
 .oe .o-menue{display:none}
 .oe .o-kopf .o-innen{position:relative}
 .oe .o-menue summary{list-style:none;cursor:pointer;display:grid;place-items:center;width:40px;height:40px;border:2px solid var(--tinte);border-radius:12px}

@@ -34,7 +34,7 @@ const de = {
     mockAnzahl: "7 Schüler:innen",
     mockZeile: "HÜ 12: 5 von 7 fertig",
   },
-  hinweis: "In der Demo gehen keine Mails raus, der KI-Tutor antwortet nicht und Hochladen ist aus. Alles andere funktioniert wie echt.",
+  hinweis: "In der Demo gehen keine Mails raus, der KI-Tutor antwortet nicht und Hochladen ist aus. Alles andere funktioniert wie echt. Die kleinen Bilder oben sind Beispiele, Thema und Abgaben in der Demo können anders sein.",
   fakten: {
     klasse: ["Beispielklasse", "Fertig befüllt mit Stoff, Prüfungen und Abgaben."],
     nurDu: ["Nur für dich", "Niemand sonst sieht, was du klickst."],
@@ -213,7 +213,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
       mockAnzahl: "7 students",
       mockZeile: "HW 12: 5 of 7 done",
     },
-    hinweis: "In the demo, no emails go out, the AI tutor doesn't answer and uploading is switched off. Everything else works like the real thing.",
+    hinweis: "In the demo, no emails go out, the AI tutor doesn't answer and uploading is switched off. Everything else works like the real thing. The small pictures above are examples, so the topic and submissions in the demo can differ.",
     fakten: {
       klasse: ["Sample class", "Fully stocked with material, exams and assignments."],
       nurDu: ["Just for you", "Nobody else sees what you click."],

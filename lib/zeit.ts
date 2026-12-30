@@ -8,6 +8,22 @@ export function heuteInWien(jetzt: Date = new Date()): string {
   return jetzt.toLocaleDateString("sv-SE", { timeZone: ZEITZONE });
 }
 
+/** Der 1. des nächsten Monats (Wiener Zeit), ausgeschrieben, z. B. „1. Jänner“ – wann monatliche Grenzen neu starten. */
+export function ersterNaechsterMonat(intl = "de-AT", jetzt: Date = new Date()): string {
+  const [j, m] = heuteInWien(jetzt).split("-").map(Number);
+  return new Date(Date.UTC(j, m, 1, 12)).toLocaleDateString(intl, { day: "numeric", month: "long", timeZone: "UTC" });
+}
+
+/**
+ * Kalendertage von heute bis zum Tag von `ziel` in Wiener Zeit (0 = heute, 1 = morgen, negativ = vorbei).
+ * Verglichen werden die Kalendertage, nicht der 24-Stunden-Abstand: Frist 1.1. 21:03 ist am 30.12. um 21:05 „übermorgen“
+ * (2), obwohl nur 47 Stunden dazwischen liegen. Über Jahreswechsel und Zeitumstellung stabil, weil nur Daten zählen.
+ */
+export function kalendertageBis(ziel: Date, jetzt: Date = new Date()): number {
+  const tag = (d: Date) => Date.parse(`${heuteInWien(d)}T00:00:00Z`);
+  return Math.round((tag(ziel) - tag(jetzt)) / 86_400_000);
+}
+
 /** Datum schön auf Deutsch, z. B. "5. Nov. 2026". */
 export function datumKurz(wert: Date | string | null | undefined): string {
   if (!wert) return "–";

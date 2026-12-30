@@ -9,13 +9,13 @@ export default {
   beschreibung:
     "Matura-Lernplan für AHS und BHS: wann du anfängst, wie du Klausuren und mündliche Themenbereiche aufteilst und was in den letzten Wochen vor Mai zählt.",
   kurz:
-    "Starte im Herbst der Maturaklasse. Bis Jänner sicherst du die Grundlagen in den Klausurfächern, ab Februar übst du mit echten Maturaaufgaben und schreibst im April Probe-Klausuren mit Originalzeit. Die mündlichen Themenbereiche bereitest du parallel vor, ein bis zwei pro Woche. Vergiss nicht: Die Leistungen der letzten Schulstufe zählen zur Hälfte mit.",
+    "Starte im Herbst der Maturaklasse. Bis Jänner sicherst du die Grundlagen in den Klausurfächern, ab Februar übst du mit echten Maturaaufgaben und schreibst im April Probe-Klausuren mit Originalzeit. Die mündlichen Themenbereiche bereitest du parallel vor, ein bis zwei pro Woche. Vergiss nicht: Die Leistungen der letzten Schulstufe zählen zur Hälfte mit, bei der Mündlichen ab Haupttermin 2027 nur, wenn du mindestens 30 Prozent der Aufgabe erfüllst.",
   abschnitte: [
     {
       h2: "Wann sollte man mit dem Lernen für die Matura anfangen?",
       absaetze: [
         "Ernsthaft im Herbst der Maturaklasse, also rund sieben Monate vor den Klausuren. Das klingt früh, aber du lernst ja nicht jeden Tag stundenlang. Es geht darum, regelmäßig kleine Einheiten zu machen, statt im April in Panik zu verfallen.",
-        "Dazu kommt ein Grund, den viele vergessen: Die Leistungen der letzten Schulstufe fließen laut Bildungsministerium zur Hälfte in die Beurteilung ein. Bei den Klausuren gilt das, wenn die Klausurprüfung positiv ist (oder bei negativer Klausurarbeit der sogenannte Schwellenwert erreicht wird). Bei den mündlichen Prüfungen gilt es, wenn du an der Prüfung mitwirkst. Was du im Unterricht der Maturaklasse lernst, zählt also doppelt.",
+        "Dazu kommt ein Grund, den viele vergessen: Die Leistungen der letzten Schulstufe fließen laut Bildungsministerium zur Hälfte in die Beurteilung ein. Bei den Klausuren gilt das, wenn die Klausurprüfung positiv ist (oder bei negativer Klausurarbeit der sogenannte Schwellenwert erreicht wird). Bei den mündlichen Prüfungen gilt es ab dem Haupttermin 2027 an AHS und BHS nur, wenn du die Aufgabenstellung zu mindestens 30 Prozent erfüllst. Bis dahin reichte es, an der Prüfung mitzuwirken, und für Wiederholungen von Prüfungen vor dem Haupttermin 2027 gilt weiter diese alte Regel. Was du im Unterricht der Maturaklasse lernst, zählt also doppelt.",
       ],
     },
     {
@@ -39,7 +39,7 @@ export default {
     {
       h2: "Wie bereitet man sich auf die mündliche Matura vor?",
       absaetze: [
-        "An der AHS legen die Lehrkräfte pro Fach einen Themenkorb fest: zwei bis drei Themenbereiche pro Wochenstunde in der Oberstufe, höchstens 18. Bei der Prüfung ziehst du zwei Themenbereiche, wählst einen aus und bekommst dazu eine Aufgabenstellung. Du hast mindestens 20 Minuten Vorbereitungszeit, die Prüfung dauert 10 bis 20 Minuten. An der BHS läuft es laut Ministerium ähnlich: zwei Themenbereiche ziehen, mindestens 20 Minuten Vorbereitung, 10 bis 20 Minuten Prüfung.",
+        "An der AHS legen die Lehrkräfte pro Fach einen Themenkorb fest: zwei bis drei Themenbereiche pro Wochenstunde in der Oberstufe, höchstens 18. Bei der Prüfung ziehst du zwei Themenbereiche, wählst einen aus und bekommst dazu eine Aufgabenstellung. Du hast mindestens 20 Minuten Vorbereitungszeit, in den lebenden Fremdsprachen mindestens 15. Die Prüfung dauert 10 bis 20 Minuten. An der BHS laut Prüfungsordnung: mindestens 20 Minuten Vorbereitung, 10 bis 20 Minuten Prüfung. Bei einer alternativen Prüfungsform (etwa zwei Kandidat:innen gemeinsam in einer Fremdsprache) gelten andere Zeiten, das sagt dir deine Schule.",
         "Das heißt für dich: Du musst nicht jedes Detail auswendig können, aber zu jedem Themenbereich frei reden und Fragen beantworten.",
       ],
       liste: [
@@ -59,7 +59,7 @@ export default {
     {
       h2: "Abschließende Arbeit nicht vergessen",
       absaetze: [
-        "Die abschließende Arbeit (ABA) an der AHS bzw. die Diplomarbeit an der BHS läuft neben dem Lernen her. An der AHS kannst du bis einschließlich Schuljahr 2028/29 statt der ABA eine zusätzliche schriftliche oder mündliche Prüfung wählen. Die Entscheidung triffst du in der vorletzten Schulstufe bis 15. Jänner. Wenn du eine Arbeit schreibst, plan die Abgabe so, dass sie nicht mit deinen Probe-Klausuren im April kollidiert.",
+        "Die abschließende Arbeit (ABA) an der AHS bzw. die Diplomarbeit an der BHS läuft neben dem Lernen her. An der AHS kannst du statt der ABA eine zusätzliche Klausurarbeit oder mündliche Teilprüfung wählen. Das Ablaufdatum (Schuljahr 2028/29) ist mit BGBl. I Nr. 105/2026 weggefallen, die Wahl bleibt also dauerhaft. Die Entscheidung triffst du in der vorletzten Schulstufe bis 15. Jänner. Wenn du eine Arbeit schreibst, plan die Abgabe so, dass sie nicht mit deinen Probe-Klausuren im April kollidiert.",
       ],
     },
     {
@@ -80,11 +80,11 @@ export default {
     },
     {
       f: "Zählt die Jahresnote bei der Matura?",
-      a: "Ja. Die Leistungen der letzten Schulstufe fließen zur Hälfte in die Beurteilung ein, bei Klausuren unter bestimmten Voraussetzungen (positive Klausurprüfung oder erreichter Schwellenwert), bei mündlichen Prüfungen, wenn du mitgewirkt hast.",
+      a: "Ja. Die Leistungen der letzten Schulstufe fließen zur Hälfte in die Beurteilung ein, bei Klausuren unter bestimmten Voraussetzungen (positive Klausurprüfung oder erreichter Schwellenwert). Bei mündlichen Prüfungen gilt ab dem Haupttermin 2027 an AHS und BHS: nur, wenn du die Aufgabenstellung zu mindestens 30 Prozent erfüllst. Für Wiederholungen früherer Prüfungen gilt die bisherige Regel (Mitwirken).",
     },
     {
       f: "Wie läuft die mündliche Matura ab?",
-      a: "Du ziehst zwei Themenbereiche, wählst einen aus und bekommst eine Aufgabe. Nach mindestens 20 Minuten Vorbereitung wirst du 10 bis 20 Minuten geprüft.",
+      a: "Du ziehst zwei Themenbereiche, wählst einen aus und bekommst eine Aufgabe. Nach mindestens 20 Minuten Vorbereitung (an der AHS in lebenden Fremdsprachen 15) wirst du 10 bis 20 Minuten geprüft.",
     },
     {
       f: "Wie oft kann man die Matura wiederholen?",
@@ -108,6 +108,14 @@ export default {
   aktualisiert: "2026-12-11",
   quellen: [
     { titel: "matura.gv.at: Prüfungstermine", url: "https://www.matura.gv.at/pruefungstermine" },
+    {
+      titel: "RIS: BGBl. II Nr. 283/2026 (30 Prozent bei abschließenden Prüfungen, ab Haupttermin 2027)",
+      url: "https://ris.bka.gv.at/Dokumente/BgblAuth/BGBLA_2026_II_283/BGBLA_2026_II_283.html",
+    },
+    {
+      titel: "RIS: BGBl. I Nr. 105/2026, Art. 1 Z 6 (Wahl statt abschließender Arbeit ohne Befristung)",
+      url: "https://www.ris.bka.gv.at/Dokumente/BgblAuth/BGBLA_2026_I_105/BGBLA_2026_I_105.html",
+    },
     {
       titel: "BMB: Mündliche Prüfungen (AHS)",
       url: "https://www.bmb.gv.at/Themen/schule/schulpraxis/zentralmatura/srdp_ahs/muendlichepruefungen.html",
