@@ -173,7 +173,7 @@ async function bauen(p, ziel, extra = async () => {}) {
     pruef((await status(adm, `/${T}`)) === 200, 'Admin sieht es');
     await a.goto(B + '/hochladen/meins');
     const zeile = a.locator(`[data-thema="${T}"]`);
-    pruef((await zeile.count()) === 1 && (await zeile.innerText()).includes('Nur für dich') && (await zeile.innerText()).includes('Prüfung'), '„Mein Stoff“: Thema mit „Nur für dich“ und Prüfung');
+    pruef((await zeile.count()) === 1 && (await zeile.innerText()).includes('Für dich') && (await zeile.innerText()).includes('Prüfung'), '„Mein Stoff“: Thema mit „Für dich“ und Prüfung');
     if (BILDER) {
       const h = await login(b, 'schueler.a', 'schueler.apass1', { ...devices['iPhone 13'], deviceScaleFactor: 2 });
       await h.goto(B + '/hochladen/meins');
