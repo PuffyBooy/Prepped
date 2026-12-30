@@ -50,11 +50,13 @@ export function scLoginAdresse(name?: string, weiter?: string | null): string | 
 }
 
 /**
- * Login-Cookies von Sacré Coeur: „sc.session_token“ (ab dem Cookie-Übergang, Domain=prepped.at) und das alte
- * „better-auth.session_token“ (nur für prepped.at – stammt noch aus der Zeit vor dem Umschalten). Unser eigenes
- * heißt „prepped.session_token“ (lib/login-cookie.ts), Verwechslung ausgeschlossen. Über HTTPS mit __Secure- davor.
+ * Login-Cookie von Sacré Coeur, das noch zur Weiterleitung führt: das alte „better-auth.session_token“ (nur für
+ * prepped.at – stammt noch aus der Zeit vor dem Umschalten). NICHT dabei: „sc.session_token“ (Domain=prepped.at). Es
+ * gilt auch auf prepped.at, weil Sacré Coeur sich das Cookie mit COOKIE_DOMAIN teilt – wer dort angemeldet ist, würde
+ * sonst jedes Mal von der Startseite prepped.at zum Sacré-Coeur-Login geschickt. Unser eigenes heißt
+ * „prepped.session_token“ (lib/login-cookie.ts). Über HTTPS mit __Secure- davor.
  */
-export const SC_COOKIES = ["sc.session_token", "better-auth.session_token"] as const;
+export const SC_COOKIES = ["better-auth.session_token"] as const;
 /** das alte Cookie gilt nur für diesen Host: beim Weiterschicken gleich löschen, sonst landet man immer wieder dort */
 export const SC_ALTES_COOKIE = "better-auth.session_token";
 

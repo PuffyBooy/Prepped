@@ -180,24 +180,24 @@ function jwt(geheimnis, nutzlast) {
     r = await holen(N + '/login?weiter=' + encodeURIComponent('//boese.example/x'));
     pruef(r.status === 200, 'fremde Adresse in weiter: keine Weiterleitung');
 
-    console.log('7 Cookie von Sacré Coeur und hier nicht angemeldet → gleich dorthin (nur Seiten)');
+    console.log('7 altes Cookie von Sacré Coeur und hier nicht angemeldet → gleich dorthin (nur Seiten)');
     r = await holen(N + '/', 'sc.session_token=abc.def');
-    pruef(r.status === 307 && ort(r) === SC + '/', `Startseite → ${ort(r)}`);
-    r = await holen(N + '/kurse?tab=2', 'sc.session_token=abc.def');
+    pruef(r.status === 200, 'geteiltes Cookie sc.session_token (gilt auch auf prepped.at): Startseite bleibt hier');
+    r = await holen(N + '/kurse?tab=2', 'better-auth.session_token=alt.wert');
     pruef(ort(r) === SC + '/kurse?tab=2', 'gleicher Pfad und Query');
     r = await holen(N + '/', 'better-auth.session_token=alt.wert');
     const weg = r.headers.getSetCookie().find((z) => z.startsWith('better-auth.session_token='));
     pruef(ort(r) === SC + '/' && !!weg && /Max-Age=0/.test(weg), 'altes Cookie (von prepped.at vor dem Umschalten) → dorthin, und es wird gelöscht');
     for (const offen of ['/login', '/registrieren', '/passwort-vergessen', '/datenschutz']) {
-      pruef((await holen(N + offen, 'sc.session_token=abc.def')).status === 200, `${offen} bleibt erreichbar`);
+      pruef((await holen(N + offen, 'better-auth.session_token=alt.wert')).status === 200, `${offen} bleibt erreichbar`);
     }
-    r = await holen(N + '/api/konto/daten', 'sc.session_token=abc.def');
+    r = await holen(N + '/api/konto/daten', 'better-auth.session_token=alt.wert');
     pruef(r.status === 401, `API: keine Weiterleitung, wie immer 401 (${r.status})`);
-    r = await fetch(N + '/kurse', { method: 'POST', redirect: 'manual', headers: { cookie: 'sc.session_token=abc.def' } });
+    r = await fetch(N + '/kurse', { method: 'POST', redirect: 'manual', headers: { cookie: 'better-auth.session_token=alt.wert' } });
     pruef(!ort(r).startsWith(SC), 'nur GET wird weitergeleitet');
-    r = await holen(N + '/', 'sc.session_token=abc.def; ' + eigen.split(';')[0]);
+    r = await holen(N + '/', 'better-auth.session_token=alt.wert; ' + eigen.split(';')[0]);
     pruef(r.status === 200, 'hier angemeldet: bleibt hier');
-    r = await holen(B + '/', 'sc.session_token=abc.def');
+    r = await holen(B + '/', 'better-auth.session_token=alt.wert');
     pruef(r.status === 200, 'ohne SC_DOMAIN: bleibt hier');
 
     console.log('8 sw.js leert den Speicher, den Sacré Coeur unter derselben Adresse hatte');
