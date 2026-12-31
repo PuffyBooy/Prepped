@@ -106,7 +106,7 @@ details[open] > summary{border-bottom:1px solid var(--line);padding-bottom:10px;
   <p class="lead">9 Aufgaben mit Tipp und Lösungsweg, dazu ein Zufallsgenerator zum Weiterüben. Kommazahlen mit Beistrich, Brüche als 1/2.</p>
 </header>
 
-<div class="stand"><span class="chip" id="punkte">0 / 9 richtig</span><button type="button" class="zweit" id="zuruecksetzen">Von vorne</button></div>
+<div class="stand"><span class="chip" id="punkte">0 / 9 richtig</span><span class="leise" id="bestwert" hidden></span><button type="button" class="zweit" id="zuruecksetzen">Von vorne</button></div>
 <div class="panel aufgabe" id="a1" data-typ="zahl" data-loesung="80">
 <h3>Aufgabe 1</h3><p>\(f(x) = x^5\). Berechne \(f'(2)\).</p>
 <div class="row"><input type="text" inputmode="decimal" autocomplete="off" aria-label="Antwort zu Aufgabe 1"></div>
@@ -193,8 +193,16 @@ function gleich(a, b){ return Math.abs(a - b) < 1e-6 + 1e-3 * Math.abs(b); }
 function komma(x){ return String(Math.round(x * 1000) / 1000).replace(".", ",").replace("-", "−"); }
 
 const ALLE = 9;
+// geloest = nur Aufgaben, deren AKTUELLE Antwort geprüft und richtig ist. Bestwert = bestes Ergebnis dieser Sitzung, getrennt gezeigt.
 const geloest = new Set();
-function stand(){ document.getElementById("punkte").textContent = geloest.size + " / " + ALLE + " richtig"; }
+let bestwert = 0;
+function stand(){
+  document.getElementById("punkte").textContent = geloest.size + " / " + ALLE + " richtig";
+  bestwert = Math.max(bestwert, geloest.size);
+  const b = document.getElementById("bestwert");
+  b.hidden = bestwert <= geloest.size;
+  b.textContent = "Bisher am besten: " + bestwert + " / " + ALLE;
+}
 document.querySelectorAll(".aufgabe").forEach((k) => {
   const fb = k.querySelector(".fb");
   let wahl = null;
@@ -220,12 +228,18 @@ document.querySelectorAll(".aufgabe").forEach((k) => {
     }
     fb.textContent = ok ? "Richtig" : "Noch nicht";
     fb.className = "fb " + (ok ? "ok" : "no");
-    if (ok) geloest.add(k.id);
+    if (ok) geloest.add(k.id); else geloest.delete(k.id);
     if (!ok && k.dataset.typ !== "zahl") k.querySelector("details.weg").open = true;
     stand();
   }
   k.querySelector(".pruefen").addEventListener("click", pruefen);
   if (eingabe) eingabe.addEventListener("keydown", (ev) => { if (ev.key === "Enter") pruefen(); });
+  // Antwort nachträglich geändert: das alte Ergebnis gilt nicht mehr, bis erneut geprüft wird
+  if (eingabe) eingabe.addEventListener("input", () => {
+    if (!geloest.delete(k.id) && !fb.classList.contains("ok") && !fb.classList.contains("no")) return;
+    fb.textContent = "Noch nicht geprüft"; fb.className = "fb";
+    stand();
+  });
 });
 document.getElementById("zuruecksetzen").addEventListener("click", () => {
   geloest.clear(); stand();

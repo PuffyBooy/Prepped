@@ -154,7 +154,7 @@ export const MATURA_FAECHER: MaturaFach[] = [
         id: "schreiben",
         name: "Schreibaufgabe",
         auftrag:
-          "Schreibaufgaben wie bei der Deutsch-Matura: zu einem Themenpaket 2 Aufgaben (Baustein schreiben, sprache leer = Deutsch) in Matura-Textsorten (z. B. Erörterung, Kommentar, Leserbrief, Meinungsrede, offener Brief, Empfehlung, Zusammenfassung, Textanalyse, Textinterpretation) mit kurzem Textimpuls (als text-Baustein davor), Situation und 3 Arbeitsaufträgen (wiedergeben – analysieren/erläutern – bewerten/Stellung nehmen). Wortzahlen wie bei der Matura je nach Textsorte. kriterien: Inhalt, Aufbau, Stil und Ausdruck, Normative Sprachrichtigkeit. Davor ein kasten (art „tipp“) mit dem Aufbau der Textsorte.",
+          "Schreibaufgaben wie bei der Deutsch-Matura: zu einem Themenpaket 2 Aufgaben (Baustein schreiben, sprache leer = Deutsch) in Matura-Textsorten (nur die sieben der SRDP-Matura: Erörterung, Kommentar, Leserbrief, Meinungsrede, Textanalyse, Textinterpretation, Zusammenfassung) mit kurzem Textimpuls (als text-Baustein davor), Situation und 3 Arbeitsaufträgen (wiedergeben – analysieren/erläutern – bewerten/Stellung nehmen). Wortzahlen wie bei der Matura je nach Textsorte. kriterien: Inhalt, Aufbau, Stil und Ausdruck, Normative Sprachrichtigkeit. Davor ein kasten (art „tipp“) mit dem Aufbau der Textsorte.",
         arten: ["text", "schreiben", "kasten"],
         minuten: 120,
         anzahl: 2,

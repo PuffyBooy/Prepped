@@ -29,25 +29,31 @@ export function schluesselOderStandard(wert: unknown): number[] {
 
 export const istStandard = (s: readonly number[]) => s.every((x, i) => x === STANDARD_SCHLUESSEL[i]);
 
-/** Note aus Punkten nach dem Schlüssel (max = 0 → null) */
-export function noteAusPunkten(punkte: number, max: number, schluessel: readonly number[] = STANDARD_SCHLUESSEL): number | null {
+/**
+ * Note aus Punkten nach dem Schlüssel (max = 0 → null).
+ * schritt = kleinste Punktestufe: 1 = ganze Punkte (Standard), 0,5 = halbe Punkte.
+ */
+export function noteAusPunkten(punkte: number, max: number, schluessel: readonly number[] = STANDARD_SCHLUESSEL, schritt = 1): number | null {
   if (max <= 0) return null;
   // in Punkten vergleichen (wie auf dem Blatt der Lehrkraft): „ab 89 %“ von 48 Punkten = ab 42,72 → ab 43 Punkten
-  for (let n = 1; n <= 4; n++) if (punkte >= ab(n, max, schluessel)) return n;
+  for (let n = 1; n <= 4; n++) if (punkte >= ab(n, max, schluessel, schritt)) return n;
   return 5;
 }
 
-/** Ab wie vielen Punkten gibt es Note n (1–4)? Aufgerundet. Note 5: 0. */
-export function ab(note: number, max: number, schluessel: readonly number[] = STANDARD_SCHLUESSEL): number {
+/**
+ * Ab wie vielen Punkten gibt es Note n (1–4)? Auf die nächste Punktestufe aufgerundet (schritt 1 = ganze, 0,5 = halbe Punkte).
+ * Beispiel 48 Punkte, 76 %: exakt 36,48 → ganze Punkte ab 37, halbe Punkte ab 36,5. Note 5: 0.
+ */
+export function ab(note: number, max: number, schluessel: readonly number[] = STANDARD_SCHLUESSEL, schritt = 1): number {
   if (note >= 5) return 0;
-  return Math.ceil((max * schluessel[note - 1]) / 100 - 1e-9);
+  return Math.ceil((max * schluessel[note - 1]) / 100 / schritt - 1e-9) * schritt;
 }
 
 /** Die Punkte-Bereiche je Note, z. B. für die Tabelle „Notenschlüssel · 48 Punkte“ */
-export function schluesselTabelle(max: number, schluessel: readonly number[] = STANDARD_SCHLUESSEL) {
+export function schluesselTabelle(max: number, schluessel: readonly number[] = STANDARD_SCHLUESSEL, schritt = 1) {
   return [1, 2, 3, 4, 5].map((n) => {
-    const von = ab(n, max, schluessel);
-    const bis = n === 1 ? max : ab(n - 1, max, schluessel) - 1;
+    const von = ab(n, max, schluessel, schritt);
+    const bis = n === 1 ? max : ab(n - 1, max, schluessel, schritt) - schritt;
     return { note: n, text: NOTE_TEXT[n], von, bis, prozent: n < 5 ? schluessel[n - 1] : 0 };
   });
 }

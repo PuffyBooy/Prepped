@@ -13,7 +13,7 @@ import { kursBezug, protokollieren } from "@/lib/protokoll";
 import type { AktuellerNutzer } from "@/lib/session";
 import { dbThemaAnlegen, dbThemaLesen, dbThemaLoeschen, eigeneThemaIds, fachAnlegen, freierSlug, seiteEinstellungen, seiteLoeschen, slugAus } from "@/lib/stoff";
 import { kiApiKey, tutorEinstellungenLesen } from "@/lib/tutor";
-import { heuteInWien, wienZuDate } from "@/lib/zeit";
+import { ersterNaechsterMonat, heuteInWien, wienZuDate } from "@/lib/zeit";
 import { planVon, plusAnzeige } from "@/lib/plaene";
 import { plusText } from "@/lib/plaene-katalog";
 import { KRISEN_REGEL_KURZ } from "@/lib/ki-krise";
@@ -167,7 +167,7 @@ export async function stapelStartGrund(ich: AktuellerNutzer, g?: StapelGrenzen):
   const grenzen = g ?? (await stapelGrenzen(ich));
   const schon = await stapelDiesenMonat(ich.id);
   if (schon < grenzen.proMonat) return null;
-  return `Du hast diesen Monat schon ${schon} von ${grenzen.proMonat} Stapeln hochgeladen. Nächsten Monat geht es weiter – mit Plus sind es mehr (Konto → Mitgliedschaft).`;
+  return `Du hast diesen Monat schon ${schon} von ${grenzen.proMonat} Stapeln hochgeladen. Ab dem ${ersterNaechsterMonat()} geht es weiter – mit Plus sind es mehr (Konto → Mitgliedschaft).`;
 }
 
 /**

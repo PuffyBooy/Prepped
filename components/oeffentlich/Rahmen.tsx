@@ -115,8 +115,9 @@ async function OeffentlicherKopf({ aktiv, sprache }: { aktiv?: NavPunkt; sprache
           <Link className="o-anmelden" href="/login">
             {t.anmelden}
           </Link>
-          <Link className="o-knopf o-klein" href="/registrieren">
-            {t.kostenlosStarten}
+          <Link className="o-knopf o-klein" href="/registrieren" aria-label={t.kostenlosStarten}>
+            <span className="o-lang">{t.kostenlosStarten}</span>
+            <span className="o-kurz" aria-hidden="true">{t.starten}</span>
           </Link>
         </div>
       </div>

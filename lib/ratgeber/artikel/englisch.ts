@@ -20,7 +20,7 @@ export default {
     {
       h2: "Welche Textsorten kommen im Writing?",
       absaetze: [
-        "Laut matura.gv.at sind es an der AHS Essay (nur B2), Article, Email, Blog und Report. An der BHS: Article, Email, Report, Blog und Brochure. Jede Textsorte hat eigene Merkmale: Ein Article braucht einen Titel, der neugierig macht, eine Email eine passende Anrede und einen Schluss, ein Report klare Abschnitte. Bewertet wird nach vier gleich gewichteten Kriterien: Erfüllung der Aufgabenstellung, Kohärenz und Kohäsion, Spektrum sprachlicher Mittel und Sprachrichtigkeit.",
+        "Laut matura.gv.at sind es an der AHS Essay (nur B2), Article, Email, Blog und Report. An der BHS: Article, Email, Report, Blog und Brochure. Jede Textsorte hat eigene Merkmale: Ein Essay braucht einen Titel mit Bezug zur Aufgabe und für jedes Argument einen Absatz, ein Article einen Titel, der neugierig macht, eine Email eine passende Anrede und einen Schluss, ein Report klare Abschnitte. Bewertet wird nach vier gleich gewichteten Kriterien: Erfüllung der Aufgabenstellung, Kohärenz und Kohäsion, Spektrum sprachlicher Mittel und Sprachrichtigkeit.",
       ],
     },
     {

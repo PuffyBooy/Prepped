@@ -6,6 +6,7 @@
  * Das Datum in `lage.sp` kommt schon in der Sprache der Seite (startphaseOeffentlich).
  */
 import type { OeffentlicheLage } from "@/lib/oeffentlich";
+import { PLUS_PREIS } from "@/lib/plus-preise";
 import { link, type Sprache } from "@/lib/sprache";
 
 type Lage = Pick<OeffentlicheLage, "sp" | "kiUsa" | "unter14">;
@@ -114,7 +115,7 @@ export function faqGruppen(lage: Lage, sprache: Sprache = "de"): FragenGruppe[] 
         { f: "Ist Prepped wirklich gratis?", a: gratisAntwort(lage, false, sprache) },
         {
           f: "Was ist der Unterschied zwischen Gratis und Plus?",
-          a: ["Gratis: KI-Tutor mit 10 Fragen pro Tag und 3 Lernstapel pro Monat. Plus: 50 Fragen pro Tag, Rechnung per Foto prüfen, mündlich abfragen, KI-Übungen, Probetest, Matura-Training, Podcast und mehr Lernstapel. Der Preis für Plus folgt."],
+          a: [`Gratis: KI-Tutor mit 10 Fragen pro Tag und 3 Lernstapel pro Monat. Plus: 50 Fragen pro Tag, Rechnung per Foto prüfen, mündlich abfragen, KI-Übungen, Probetest, Matura-Training, Podcast und mehr Lernstapel. Plus kostet ${PLUS_PREIS.de.monat} pro Monat oder ${PLUS_PREIS.de.jahr} fürs Schuljahr.`],
         },
         { f: "Was ist der Gruppen-Pass?", a: ["Hat eine Lerngruppe mindestens 10 Mitglieder mit bestätigter E-Mail, haben alle in der Gruppe Plus."] },
       ],
@@ -160,7 +161,7 @@ function faqGruppenEn(lage: Lage): FragenGruppe[] {
         { f: "Is Prepped really free?", a: gratisAntwort(lage, false, "en") },
         {
           f: "What is the difference between Free and Plus?",
-          a: ["Free: AI tutor with 10 questions a day and 3 study stacks a month. Plus: 50 questions a day, checking your working from a photo, oral quizzing, AI exercises, practice test, Matura training, podcast and more study stacks. The price for Plus is still to come."],
+          a: [`Free: AI tutor with 10 questions a day and 3 study stacks a month. Plus: 50 questions a day, checking your working from a photo, oral quizzing, AI exercises, practice test, Matura training, podcast and more study stacks. Plus costs ${PLUS_PREIS.en.monat} a month or ${PLUS_PREIS.en.jahr} for the school year.`],
         },
         { f: "What is the group pass?", a: ["If a study group has at least 10 members with a confirmed email address, everyone in the group gets Plus."] },
       ],

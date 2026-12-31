@@ -3,6 +3,7 @@
  * app/preise/page.tsx; hier stehen nur die Texte. Teile mit <b> sind Funktionen, die JSX liefern.
  */
 import type { ReactNode } from "react";
+import { PLUS_PREIS } from "@/lib/plus-preise";
 import type { Sprachdatei } from "@/lib/sprache";
 
 const de = {
@@ -53,10 +54,10 @@ const de = {
       stempel: "JETZT GRATIS",
       fuer: "Vor Schularbeit und Matura",
       name: "Plus",
-      preis: "6,99 €",
+      preis: PLUS_PREIS.de.monat,
       einheit: "pro Monat",
-      unter: "Oder 49 € fürs ganze Schuljahr",
-      unterSp: (kurz: string) => `Bis ${kurz} gratis. Danach 6,99 € pro Monat oder 49 € fürs Schuljahr.`,
+      unter: `Oder ${PLUS_PREIS.de.jahr} fürs ganze Schuljahr`,
+      unterSp: (kurz: string) => `Bis ${kurz} gratis. Danach ${PLUS_PREIS.de.monat} pro Monat oder ${PLUS_PREIS.de.jahr} fürs Schuljahr.`,
       punkte: [
         "KI-Tutor: 50 Fragen pro Tag",
         "Foto deiner Rechnung prüfen",
@@ -116,7 +117,7 @@ const de = {
     funktion: "Funktion",
     spalten: {
       gratis: { name: "Gratis", preis: "0 €" },
-      plus: { name: "Plus", preis: "6,99 € pro Monat" },
+      plus: { name: "Plus", preis: `${PLUS_PREIS.de.monat} pro Monat` },
     },
     enthalten: "enthalten",
     nichtEnthalten: "nicht enthalten",
@@ -202,10 +203,10 @@ export const TEXTE: Sprachdatei<typeof de> = {
         stempel: "FREE NOW",
         fuer: "Before class tests and the Matura",
         name: "Plus",
-        preis: "€6.99",
+        preis: PLUS_PREIS.en.monat,
         einheit: "per month",
-        unter: "Or €49 for the whole school year",
-        unterSp: (kurz) => `Free until ${kurz}. After that €6.99 a month or €49 for the school year.`,
+        unter: `Or ${PLUS_PREIS.en.jahr} for the whole school year`,
+        unterSp: (kurz) => `Free until ${kurz}. After that ${PLUS_PREIS.en.monat} a month or ${PLUS_PREIS.en.jahr} for the school year.`,
         punkte: [
           "AI tutor: 50 questions a day",
           "Check a photo of your working",
@@ -265,7 +266,7 @@ export const TEXTE: Sprachdatei<typeof de> = {
       funktion: "Feature",
       spalten: {
         gratis: { name: "Free", preis: "€0" },
-        plus: { name: "Plus", preis: "€6.99 per month" },
+        plus: { name: "Plus", preis: `${PLUS_PREIS.en.monat} per month` },
       },
       enthalten: "included",
       nichtEnthalten: "not included",

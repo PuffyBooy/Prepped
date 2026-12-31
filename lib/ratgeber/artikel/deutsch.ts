@@ -8,13 +8,13 @@ export default {
   beschreibung:
     "Deutsch-Schularbeit in der Oberstufe: welche Textsorten bei der Matura kommen, wie Erörterung, Kommentar und Leserbrief aufgebaut sind und wie du übst.",
   kurz:
-    "Deutsch-Schularbeiten in der Oberstufe üben die Textsorten der Matura, etwa Erörterung, Kommentar, Leserbrief, Textanalyse oder Zusammenfassung. Lern für jede Textsorte Aufbau und Merkmale, lies die Aufgabenstellung genau und hak jeden Arbeitsauftrag ab. Schreib vor der Schularbeit mindestens zwei Texte mit Zeitlimit und lass dir Feedback geben. Bei der Matura schreibst du zwei Texte mit zusammen rund 900 Wörtern.",
+    "Deutsch-Schularbeiten in der Oberstufe üben die Textsorten der Matura, etwa Erörterung, Kommentar, Leserbrief, Textanalyse oder Zusammenfassung. Dazu kommen Schularbeits-Textsorten wie der Offene Brief. Lern für jede Textsorte Aufbau und Merkmale, lies die Aufgabenstellung genau und hak jeden Arbeitsauftrag ab. Schreib vor der Schularbeit mindestens zwei Texte mit Zeitlimit und lass dir Feedback geben. Bei der Matura schreibst du zwei Texte mit zusammen rund 900 Wörtern.",
   abschnitte: [
     {
       h2: "Welche Textsorten gibt es bei der Deutsch-Matura?",
       absaetze: [
-        "Der Leitfaden des Bildungsministeriums für Schularbeiten in der AHS-Oberstufe nennt neun Textsorten: Textanalyse, Textinterpretation, Zusammenfassung, Offener Brief, Leserbrief, Empfehlung, Kommentar, Erörterung und Meinungsrede. Auf matura.gv.at gibt es dazu einen eigenen Textsortenkatalog mit den Merkmalen jeder Textsorte. Lies den am besten einmal ganz durch.",
-        "Bei der Klausur bekommst du laut matura.gv.at drei Aufgabenpakete unter einem Thema, etwa „Medien“ oder „Gesundheit“. Du wählst eines. Jedes Paket hat zwei Aufgaben, die gleich gewichtet sind, und eines der Pakete enthält eine literarische Aufgabe. Deine zwei Texte sollen zusammen 900 Wörter (plus/minus 10 Prozent) haben. Wörterbücher sind erlaubt, Lexika nicht.",
+        "Bei der schriftlichen Matura an AHS und BHS kommen sieben Textsorten vor, so steht es im Textsortenkatalog des Bildungsministeriums auf matura.gv.at: Erörterung, Kommentar, Leserbrief, Meinungsrede, Textanalyse, Textinterpretation und Zusammenfassung. Lies den Katalog am besten einmal ganz durch. Bei Schularbeiten in der AHS-Oberstufe kommen laut Leitfaden des Bildungsministeriums zusätzlich der Offene Brief und die Empfehlung vor. Die brauchst du für die Matura nicht, sie helfen dir aber beim Argumentieren.",
+        "Bei der Klausur bekommst du laut matura.gv.at drei Aufgabenpakete, jedes mit eigenem thematischem Rahmen, etwa „Medien“ oder „Gesundheit“. Du wählst ein Paket und bearbeitest darin beide Aufgaben. Sie sind gleich gewichtet, und eines der Pakete enthält eine literarische Aufgabe. Deine zwei Texte sollen zusammen 900 Wörter (plus/minus 10 Prozent) haben. Wörterbücher sind erlaubt, Lexika nicht.",
       ],
     },
     {
@@ -24,7 +24,7 @@ export default {
         "**Erörterung:** Du wägst eine Frage von mehreren Seiten ab, mit Argumenten und Gegenargumenten, und kommst zu einem begründeten Schluss. Sachlich, eher ausführlich.",
         "**Kommentar:** Du vertrittst eine klare Meinung zu einem aktuellen Thema, pointiert und auch mal zugespitzt. Eine starke Überschrift gehört dazu.",
         "**Leserbrief:** Du reagierst auf einen bestimmten Artikel, nennst ihn am Anfang und nimmst Stellung. Adressat sind die Leser:innen der Zeitung.",
-        "**Offener Brief:** Du richtest dich an eine konkrete Person oder Institution, aber öffentlich, und forderst meist etwas.",
+        "**Offener Brief (nur Schularbeit):** Du richtest dich an eine konkrete Person oder Institution, aber öffentlich, und forderst meist etwas.",
         "**Meinungsrede:** Für Zuhörer:innen geschrieben, mit Anrede, direkter Ansprache und rhetorischen Mitteln.",
       ],
     },
@@ -68,7 +68,7 @@ export default {
   fragen: [
     {
       f: "Welche Textsorten kommen bei der Deutsch-Matura?",
-      a: "Textanalyse, Textinterpretation, Zusammenfassung, Offener Brief, Leserbrief, Empfehlung, Kommentar, Erörterung und Meinungsrede. Die Merkmale stehen im Textsortenkatalog auf matura.gv.at.",
+      a: "Sieben: Erörterung, Kommentar, Leserbrief, Meinungsrede, Textanalyse, Textinterpretation und Zusammenfassung. Das gilt für AHS und BHS laut Textsortenkatalog auf matura.gv.at (Stand September 2020). Offener Brief und Empfehlung kommen nur bei Schularbeiten vor.",
     },
     {
       f: "Wie viele Wörter muss man bei der Deutsch-Matura schreiben?",

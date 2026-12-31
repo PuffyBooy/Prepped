@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PLUS_PREIS } from "@/lib/plus-preise";
 import Logo from "@/components/Logo";
 import OeffentlicherRahmen from "@/components/oeffentlich/Rahmen";
 import { MarkHaken, Ok } from "@/components/oeffentlich/Symbole";
@@ -235,7 +236,7 @@ export default async function PresseSeite() {
             <dt>Gegründet von</dt>
             <dd>Alex, Gründer</dd>
             <dt>Preis</dt>
-            <dd>Gratis nutzbar. Plus kostet 6,99 € im Monat oder 49 € fürs Schuljahr.</dd>
+            <dd>Gratis nutzbar. Plus kostet {PLUS_PREIS.de.monat} im Monat oder {PLUS_PREIS.de.jahr} fürs Schuljahr.</dd>
             <dt>Daten</dt>
             <dd>Server und Datenbank liegen in der EU. KI-Anfragen gehen ohne Namen an Anthropic (USA).</dd>
             <dt>Folgen</dt>
