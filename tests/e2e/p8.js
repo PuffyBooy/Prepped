@@ -54,7 +54,7 @@ const START = Date.now();
   const sa = await login(b, 'schueler.a', 'schueler.apass1');
   pruef((await text(sa, 'body')).includes('Am Samstag 18–19 Uhr Wartung') && await sa.locator('.banner-leiste.warnung').count() === 1, 'Schüler sieht den Banner');
   await a.fill('#b-text', ''); await a.getByRole('button', { name: 'Speichern' }).last().click(); await a.waitForSelector('text=Banner entfernt', { timeout: 8000 });
-  await sa.reload(); pruef(await sa.locator('.banner-leiste').count() === 0, 'Banner wieder weg');
+  await sa.reload(); pruef(await sa.locator('.banner-leiste:not(.startphase)').count() === 0, 'Banner wieder weg');
 
   console.log('5 Als Nutzer ansehen');
   const loginVorher = sql("select coalesce(last_login_at::text,'') from \"user\" where username='schueler.a'");

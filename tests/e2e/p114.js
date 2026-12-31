@@ -82,7 +82,9 @@ const SEITEN = [
 const KONTEN = { admin: ['admin', 'testtest1234'], lehrerin: ['lehrerin', 'lehrerin1234'], schueler: ['schueler.a', 'schueler.apass1'] };
 
 // Animationen, Übergänge und blinkender Cursor aus – sonst ist jedes Bild ein bisschen anders
-const RUHIG = `*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; scroll-behavior: auto !important; }`;
+const RUHIG = `*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; scroll-behavior: auto !important; }
+/* Startphasen-Banner erscheint erst kurz vor dem Ende (Vorlauf) und hängt damit vom Datum ab: für den Bildvergleich ausblenden */
+[data-startphase-banner] { display: none !important; }`;
 
 async function kontext(b, rolle, farbe) {
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, colorScheme: farbe, reducedMotion: 'reduce', locale: 'de-AT', timezoneId: 'Europe/Vienna' });
