@@ -105,7 +105,7 @@ async function bisSichtbar(p, soll) {
       const fehlt = [];
       for (const l of links) if ((await fuss.locator(`a[href="${l}"]`).count()) !== 1) fehlt.push(l);
       const social = p.locator('.o-fuss-social a');
-      pruef((await social.count()) === 3 && (await social.evaluateAll((as) => as.map((a) => a.href.split('/')[2]))).join() === 'www.instagram.com,www.tiktok.com,www.linkedin.com', `${start}: Social-Links Instagram, TikTok, LinkedIn`);
+      pruef((await social.count()) === 4 && (await social.evaluateAll((as) => as.map((a) => a.href.split('/')[2]))).join() === 'www.instagram.com,www.tiktok.com,www.youtube.com,www.linkedin.com', `${start}: Social-Links Instagram, TikTok, YouTube, LinkedIn`);
       pruef((await social.evaluateAll((as) => as.every((a) => a.getAttribute('aria-label') && a.rel.includes('noopener')))), `${start}: Social-Links mit Beschriftung und noopener`);
       pruef(fehlt.length === 0, `${start}: alle Links (${fehlt.length ? 'fehlt ' + fehlt.join(', ') : links.length})`);
     }
