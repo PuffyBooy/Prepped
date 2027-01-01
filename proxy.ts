@@ -11,7 +11,7 @@ import { bremse, ipAusHeadern, zuVieleAnfragen } from "@/lib/versuchsbremse";
 import { sichererPfad } from "@/lib/weiter";
 import { cspFuer, neuerNonce } from "@/lib/csp";
 import { gesperrt, hostAus } from "@/lib/suchmaschinen";
-import { basisDomain, COOKIE_PRAEFIX } from "@/lib/login-cookie";
+import { alteCookieDomain, basisDomain, COOKIE_PRAEFIX, HOST_UEBERGANG_COOKIE, hostUebergangZeilen } from "@/lib/login-cookie";
 import { istSchulInstallation } from "@/lib/schul-installation";
 import { SC_ALTES_COOKIE, SC_COOKIES, scAdresse } from "@/lib/sacre-coeur";
 import { ausAdresse, fassungen, folgtGewaehlterSprache, istSprache, SPRACH_COOKIE, SPRACH_HEADER, type Sprache } from "@/lib/sprache";
@@ -216,9 +216,28 @@ function sprachWeiche(anfrage: NextRequest): { umleiten: NextResponse } | { ziel
   return adresse?.dePfad ? { ziel: { sprache: adresse.sprache, dePfad: adresse.dePfad } } : {};
 }
 
+/** einmal beim Start gelesen, wie COOKIE_PRAEFIX */
+const ALTE_COOKIE_DOMAIN = alteCookieDomain();
+
+/**
+ * Rückweg vom Basis-Domain-Cookie (lib/login-cookie.ts, COOKIE_DOMAIN_ALT): beim ersten Aufruf in diesem Browser das
+ * Login-Cookie auf den eigenen Host übernehmen und für die Basis-Domain löschen. Danach steht der Merker – nie wieder.
+ * Better Auth liest in dieser Anfrage noch das mitgeschickte Cookie, darum muss an der Anfrage nichts geändert werden.
+ */
+function cookieAufHost(anfrage: NextRequest, antwort: Response) {
+  if (!ALTE_COOKIE_DOMAIN || anfrage.cookies.has(HOST_UEBERGANG_COOKIE)) return;
+  const zeilen = hostUebergangZeilen(anfrage.cookies.getAll(), COOKIE_PRAEFIX, ALTE_COOKIE_DOMAIN, anfrage.nextUrl.protocol === "https:" || (anfrage.headers.get("x-forwarded-proto") ?? "").startsWith("https"));
+  try {
+    for (const z of zeilen) antwort.headers.append("Set-Cookie", z);
+  } catch {
+    // unveränderliche Antwort (z. B. Response.redirect) – dann eben beim nächsten Aufruf
+  }
+}
+
 export function proxy(anfrage: NextRequest) {
   const weiche = sprachWeiche(anfrage);
   const antwort = "umleiten" in weiche ? weiche.umleiten : pruefen(anfrage, weiche.ziel);
+  cookieAufHost(anfrage, antwort);
   // Schul-Installation, Testsysteme, SUCHMASCHINEN=aus: nichts davon in Suchmaschinen (lib/suchmaschinen.ts)
   if (gesperrt(hostAus(anfrage.headers))) antwort.headers.set("X-Robots-Tag", "noindex, nofollow");
   return antwort;
